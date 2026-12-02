@@ -1,0 +1,129 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Menu, X, ChevronDown, UserCircle2, LayoutDashboard, LogOut, ShieldCheck, Headset, Hand } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+const logo = "/clutchvela.svg";
+import { useLocale } from "@/i18n/LocaleContext";
+import { LocaleSwitcher } from "@/components/LocaleSwitcher";
+
+const NAV = [
+  { key: "home",       href: "/#top" },
+  { key: "pricing",    href: "/configure#calculator" },
+  { key: "bundles",    href: "/configure#bundles" },
+  { key: "membership", href: "/membership" },
+  { key: "howItWorks", href: "/#why" },
+  { key: "faq",        href: "/#faq" },
+];
+
+export const Header = () => {
+  const [open, setOpen] = useState(false);
+  const { user, isAdmin, isBooster, isSupport, signOut } = useAuth();
+  const { t } = useLocale();
+  return (
+    <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
+      <div className="container flex h-16 items-center justify-between gap-4">
+        <Link to="/" className="flex items-center gap-2">
+          <img src={logo} alt="ClutchVela logo" className="h-10 w-10" width={40} height={40} />
+          <div className="leading-tight">
+            <div className="text-base font-extrabold tracking-tight text-foreground">Clutch<span className="text-accent">Vela</span></div>
+            <div className="-mt-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Boosting</div>
+          </div>
+        </Link>
+
+        <nav className="hidden items-center gap-1 lg:flex">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+                {t("nav.selectGame")} <ChevronDown className="h-4 w-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-44">
+              <DropdownMenuItem asChild>
+                <Link to="/?game=valorant&service=rank#calculator">Valorant</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/?game=cs2&service=rank#calculator">CS2</Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {NAV.map((n) => (
+            <Link key={n.href} to={n.href} className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+              {t(`nav.${n.key}`)}
+            </Link>
+          ))}
+          <Link to="/protection" className="inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-2 text-sm font-semibold text-success transition-colors hover:bg-success/15">
+            <ShieldCheck className="h-4 w-4" /> TradeShield
+          </Link>
+        </nav>
+
+        <div className="hidden items-center gap-2 lg:flex">
+          <LocaleSwitcher />
+          {user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
+                  <UserCircle2 className="h-4 w-4" /> {user.email?.split("@")[0]}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem asChild><Link to="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" /> {t("nav.dashboard")}</Link></DropdownMenuItem>
+                {(isBooster || isAdmin) && <DropdownMenuItem asChild><Link to="/boosters"><Hand className="mr-2 h-4 w-4" /> {t("nav.boosterPortal")}</Link></DropdownMenuItem>}
+                {isAdmin && <DropdownMenuItem asChild><Link to="/admin"><ShieldCheck className="mr-2 h-4 w-4" /> {t("nav.admin")}</Link></DropdownMenuItem>}
+                {(isAdmin || isSupport) && <DropdownMenuItem asChild><Link to="/admin/support"><Headset className="mr-2 h-4 w-4" /> {t("nav.supportInbox")}</Link></DropdownMenuItem>}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={signOut}><LogOut className="mr-2 h-4 w-4" /> {t("nav.signOut")}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button asChild variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
+              <Link to="/auth"><UserCircle2 className="h-4 w-4" /> {t("nav.memberLogin")}</Link>
+            </Button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1 lg:hidden">
+          <LocaleSwitcher />
+          <button onClick={() => setOpen(!open)} className="rounded-lg p-2 text-foreground" aria-label={t("nav.menu")}>
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <div className="border-t border-border/40 bg-card lg:hidden">
+          <nav className="container flex flex-col py-3">
+            {NAV.map((n) => (
+              <Link key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground">
+                {t(`nav.${n.key}`)}
+              </Link>
+            ))}
+            <Link to="/protection" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-semibold text-success hover:bg-secondary">
+              TradeShield
+            </Link>
+            {user ? (
+              <>
+                <Link to="/dashboard" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.dashboard")}</Link>
+                {(isBooster || isAdmin) && <Link to="/boosters" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.boosterPortal")}</Link>}
+                {isAdmin && <Link to="/admin" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.admin")}</Link>}
+                {(isAdmin || isSupport) && <Link to="/admin/support" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.supportInbox")}</Link>}
+                <button onClick={() => { signOut(); setOpen(false); }} className="rounded-lg px-3 py-3 text-left text-sm font-medium text-muted-foreground hover:bg-secondary">{t("nav.signOut")}</button>
+              </>
+            ) : (
+              <Button asChild variant="outline" size="sm" className="mt-2 gap-2 border-accent/40 text-accent">
+                <Link to="/auth" onClick={() => setOpen(false)}><UserCircle2 className="h-4 w-4" /> {t("nav.memberLogin")}</Link>
+              </Button>
+            )}
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+};

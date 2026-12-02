@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.spend_credits(uuid, numeric, uuid) TO authenticated;

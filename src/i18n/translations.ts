@@ -1,0 +1,43 @@
+import type { LanguageCode } from "./config";
+import type { DictNode, LangMap } from "./dicts/types";
+import { core } from "./dicts/core";
+import { marketing } from "./dicts/marketing";
+import { pages } from "./dicts/pages";
+import { account } from "./dicts/account";
+import { checkout } from "./dicts/checkout";
+
+/**
+ * The dictionary is split into slices per area of the site so translations stay
+ * maintainable. Add new copy to the matching slice in `src/i18n/dicts/` and
+ * always provide en/fr/de/es together so every language stays in sync.
+ */
+const SLICES: LangMap[] = [core, marketing, pages, account, checkout];
+
+function deepMerge(target: DictNode, source: DictNode): DictNode {
+  for (const [k, v] of Object.entries(source)) {
+    if (v && typeof v === "object") {
+      const existing = target[k];
+      target[k] = deepMerge(
+        existing && typeof existing === "object" ? (existing as DictNode) : {},
+        v as DictNode,
+      );
+    } else {
+      target[k] = v;
+    }
+  }
+  return target;
+}
+
+function build(lang: LanguageCode): DictNode {
+  return SLICES.reduce<DictNode>((acc, slice) => deepMerge(acc, slice[lang] ?? {}), {});
+}
+
+export const TRANSLATIONS: Record<LanguageCode, DictNode> = {
+  en: build("en"),
+  fr: build("fr"),
+  de: build("de"),
+  es: build("es"),
+};
+
+export type TranslationKey = string; // dot-path; runtime-checked
+export type Translations = DictNode;

@@ -1,0 +1,165 @@
+import { Link, useNavigate } from "react-router-dom";
+import { Header } from "@/components/sections/Header";
+import { Button } from "@/components/ui/button";
+import { Crown, Check, Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { useMembership } from "@/hooks/useMembership";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import { MEMBERSHIP_TIERS, type MembershipTierConfig } from "@/lib/membership";
+import { supabase } from "@/integrations/supabase/client";
+import { EkbShop } from "@/components/EkbShop";
+import { useLocale } from "@/i18n/LocaleContext";
+
+const Membership = () => {
+  const { user } = useAuth();
+  const { isMember, membershipTier, renewsAt, refresh, loading } = useMembership();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const { t, formatPrice } = useLocale();
+  const [busyTier, setBusyTier] = useState<number | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+
+  const tierBenefits = (tier: MembershipTierConfig): string[] => [
+    t("membershipPage.benefitDiscount", { percent: tier.discountPercent }),
+    t("membershipPage.benefitCashback", { percent: tier.cashbackPercent.toFixed(2).replace(/\.00$/, "") }),
+    tier.priorityPerMonth > 1
+      ? t("membershipPage.benefitPriorityMany", { count: tier.priorityPerMonth })
+      : t("membershipPage.benefitPriorityOne", { count: tier.priorityPerMonth }),
+    tier.friendCodes > 1
+      ? t("membershipPage.benefitFriendCodeMany", { count: tier.friendCodes })
+      : t("membershipPage.benefitFriendCodeOne", { count: tier.friendCodes }),
+  ];
+
+  const subscribe = async (tier: number) => {
+    if (!user) { navigate("/auth?redirect=/membership"); return; }
+    setBusyTier(tier);
+    const { data, error } = await supabase.functions.invoke("stripe-membership-checkout", {
+      body: { tier },
+    });
+    if (error || !data?.url) {
+      setBusyTier(null);
+      toast({ title: t("membershipPage.checkoutErrorTitle"), description: error?.message ?? t("membershipPage.checkoutErrorDesc"), variant: "destructive" });
+      return;
+    }
+    window.location.href = data.url as string;
+  };
+
+  const cancel = async () => {
+    if (!user) return;
+    if (!window.confirm(t("membershipPage.cancelConfirm"))) return;
+    setCancelling(true);
+    const { data, error } = await supabase.functions.invoke("stripe-membership-cancel", {
+      body: {},
+    });
+    setCancelling(false);
+    if (error || (data as { error?: string })?.error) {
+      toast({
+        title: t("membershipPage.cancelErrorTitle"),
+        description: (data as { error?: string })?.error ?? error?.message,
+        variant: "destructive",
+      });
+      return;
+    }
+    await refresh();
+    toast({ title: t("membershipPage.cancelledTitle"), description: t("membershipPage.cancelledDesc") });
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className="container py-12">
+        <section className="mx-auto max-w-3xl text-center">
+          <div className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent">
+            <Crown className="h-3.5 w-3.5" /> {t("membershipPage.badge")}
+          </div>
+          <h1 className="text-4xl font-extrabold tracking-tight md:text-5xl">
+            {t("membershipPage.titleLine1")} <span className="text-accent">{t("membershipPage.titleHighlight")}</span>
+          </h1>
+          <p className="mt-4 text-lg text-muted-foreground">
+            {t("membershipPage.subtitle")}
+          </p>
+        </section>
+
+        <section className="mx-auto mt-12 grid max-w-6xl gap-6 lg:grid-cols-3">
+          {MEMBERSHIP_TIERS.map((tier) => {
+            const isCurrent = isMember && membershipTier === tier.tier;
+            const featured = tier.tier === 2;
+            return (
+              <div
+                key={tier.tier}
+                className={`relative overflow-hidden rounded-3xl border p-7 transition-all ${
+                  featured
+                    ? "border-accent/60 bg-gradient-to-br from-card to-background shadow-[var(--shadow-card)] lg:scale-[1.03]"
+                    : "border-border bg-card/60"
+                }`}
+              >
+                {tier.badge && (
+                  <div className="absolute right-4 top-4 rounded-full bg-accent/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-accent">
+                    {tier.badge}
+                  </div>
+                )}
+                <div className="text-xs font-bold uppercase tracking-wider text-accent flex items-center gap-2">
+                  <Crown className="h-4 w-4" /> {t("membershipPage.tierLabel", { tier: tier.tier, name: tier.name })}
+                </div>
+                <div className="mt-3 flex items-baseline gap-2">
+                  <span className="text-4xl font-extrabold">{formatPrice(tier.monthlyPrice)}</span>
+                  <span className="text-sm text-muted-foreground">{t("membershipPage.perMonth")}</span>
+                </div>
+
+                <ul className="mt-6 space-y-2.5 text-sm">
+                  {tierBenefits(tier).map((b) => (
+                    <li key={b} className="flex gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                      <span className="text-foreground/90">{b}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-7">
+                  {loading ? (
+                    <Button variant="hero" className="w-full" disabled><Loader2 className="h-4 w-4 animate-spin" /></Button>
+                  ) : isCurrent ? (
+                    <div className="rounded-xl border border-success/30 bg-success/10 p-3 text-center text-sm font-bold text-success">
+                      {t("membershipPage.activeTier")}
+                      {renewsAt && <div className="mt-0.5 text-xs font-normal text-muted-foreground">{t("membershipPage.renews", { date: new Date(renewsAt).toLocaleDateString() })}</div>}
+                    </div>
+                  ) : (
+                    <Button
+                      onClick={() => subscribe(tier.tier)}
+                      variant={featured ? "hero" : "outline"}
+                      className="w-full gap-2"
+                      disabled={busyTier !== null}
+                    >
+                      {busyTier === tier.tier && <Loader2 className="h-4 w-4 animate-spin" />}
+                      {isMember ? t("membershipPage.switchTo", { name: tier.name }) : t("membershipPage.chooseTier", { name: tier.name })}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+
+        {isMember && (
+          <section className="mx-auto mt-8 max-w-3xl rounded-2xl border border-border bg-card/40 p-5 text-center">
+            <p className="text-sm text-muted-foreground">
+              {t("membershipPage.cancelNotice")}
+            </p>
+            <Button onClick={cancel} variant="outline" size="sm" className="mt-3" disabled={cancelling}>
+              {cancelling && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} {t("membershipPage.cancelButton")}
+            </Button>
+          </section>
+        )}
+
+        <EkbShop />
+
+        <section className="mx-auto mt-10 max-w-3xl text-center text-xs text-muted-foreground">
+          <Link to="/dashboard" className="underline">{t("membershipPage.manageFromDashboard")}</Link>
+        </section>
+      </main>
+    </div>
+  );
+};
+
+export default Membership;

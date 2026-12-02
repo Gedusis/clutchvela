@@ -1,0 +1,190 @@
+import Stripe from "npm:stripe@14.21.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { readSelection, selectionPrice } from "../_shared/selection.ts";
+import { applyMembershipDiscounts } from "../_shared/membership.ts";
+import { MIN_BOOST_PRICE, PRIORITY_FEE } from "../_shared/pricing.ts";
+import { z } from "https://esm.sh/zod@3.25.76";
+
+const headers = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+  "Content-Type": "application/json",
+};
+const reply = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers });
+const requestSchema = z.object({
+  requestId: z.string().uuid(),
+  selection: z.string().max(1800),
+  acceptedTerms: z.literal(true),
+  expectedCents: z.number().int().positive(),
+  credits: z.number().finite().nonnegative(),
+  priorityCredit: z.boolean(),
+  friendCode: z.string().trim().max(64),
+  details: z.object({
+    contact_email: z.string().email().max(255),
+    country: z.string().trim().min(2).max(64),
+    discord_handle: z.string().max(50).optional(),
+    notes: z.string().max(1000).optional(),
+    account_username: z.string().max(100).optional(),
+    account_password: z.string().max(200).optional(),
+  }),
+});
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers });
+  if (req.method !== "POST") return reply({}, 405);
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const token = req.headers.get("Authorization")?.replace(/^Bearer /, "");
+    if (!token) return reply({ error: "Session required" }, 401);
+    const {
+      data: { user },
+      error,
+    } = await admin.auth.getUser(token);
+    if (error || !user) return reply({ error: "Session expired" }, 401);
+    const body = requestSchema.safeParse(await req.json());
+    if (!body.success) return reply({ error: "Invalid checkout details" }, 400);
+    const b = body.data;
+    let selected;
+    try {
+      selected = readSelection(b.selection);
+    } catch {
+      return reply({ error: "Invalid boost selection" }, 400);
+    }
+    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
+      apiVersion: "2023-10-16",
+    });
+    const existing = await admin
+      .from("orders")
+      .select("user_id,status,stripe_session_id")
+      .eq("id", b.requestId)
+      .maybeSingle()
+      .throwOnError();
+    if (existing.data) {
+      if (
+        existing.data.user_id !== user.id ||
+        existing.data.status !== "pending"
+      )
+        return reply({ error: "Checkout is closed" }, 409);
+      const session = await stripe.checkout.sessions.retrieve(
+        existing.data.stripe_session_id,
+      );
+      return session.status === "open"
+        ? reply({ url: session.url })
+        : reply({ error: "Checkout expired. Start a new order." }, 409);
+    }
+    const { data: p } = await admin
+      .from("profiles")
+      .select(
+        "is_member,membership_tier,credit_balance,priority_boosts_remaining",
+      )
+      .eq("user_id", user.id)
+      .single()
+      .throwOnError();
+    if (!p) return reply({ error: "Customer profile missing" }, 409);
+    let pct = 0;
+    if (b.friendCode) {
+      const { data: code } = await admin
+        .from("friend_codes")
+        .select("owner_id,discount_percent,redeemed_at")
+        .eq("code", b.friendCode.toUpperCase())
+        .maybeSingle()
+        .throwOnError();
+      if (!code || code.redeemed_at || code.owner_id === user.id)
+        return reply({ error: "Friend code unavailable" }, 409);
+      pct = code.discount_percent;
+    }
+    const { input, from, to } = selected;
+    const waived =
+      b.priorityCredit &&
+      input.priority &&
+      p.is_member &&
+      p.priority_boosts_remaining > 0;
+    const chargedPriority = input.priority && !waived;
+    const price = selectionPrice(selected, chargedPriority);
+    const discount = applyMembershipDiscounts({
+      subtotal: price.total,
+      isMember: p.is_member,
+      membershipTier: p.membership_tier,
+      friendCodeDiscountPct: pct,
+      creditBalance: p.credit_balance,
+      creditsRequested: b.credits,
+      flatFee: chargedPriority ? PRIORITY_FEE : 0,
+    });
+    const cents = Math.round(discount.total * 100);
+    if (discount.total < MIN_BOOST_PRICE || b.expectedCents !== cents)
+      return reply(
+        { error: "Price changed. Refresh checkout and review the total." },
+        409,
+      );
+    const origin = new URL(Deno.env.get("SITE_URL")!).origin;
+    const session = await stripe.checkout.sessions.create(
+      {
+        mode: "payment",
+        payment_method_types: ["card"],
+        customer_email: b.details.contact_email,
+        client_reference_id: b.requestId,
+        metadata: {
+          order_id: b.requestId,
+          user_id: user.id,
+          kind: "clutchvela_order",
+        },
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency: "eur",
+              unit_amount: cents,
+              product_data: {
+                name: "ClutchVela · " + input.game.toUpperCase(),
+                description: from + " → " + to,
+              },
+            },
+          },
+        ],
+        success_url: origin + "/checkout/success/" + b.requestId,
+        cancel_url: origin + "/checkout/cancel?order=" + b.requestId,
+      },
+      { idempotencyKey: "cv-" + user.id + "-" + b.requestId },
+    );
+    await admin
+      .rpc("reserve_checkout", {
+        customer: user.id,
+        details: {
+          ...b.details,
+          id: b.requestId,
+          session: session.id,
+          selection: b.selection,
+          game: input.game,
+          from_rank: from,
+          to_rank: to,
+          from_index: input.fromIndex ?? 0,
+          to_index: input.toIndex ?? input.wins ?? 0,
+          region: input.region,
+          mode: input.mode,
+          addons: input.addOns,
+          priority: input.priority,
+          base: price.base,
+          total: discount.total,
+          tier: p.is_member ? p.membership_tier : 0,
+          member_discount: discount.memberDiscount,
+          friend: b.friendCode.toUpperCase(),
+          pct,
+          friend_discount: discount.friendDiscount,
+          credits: discount.creditsApplied,
+          waived,
+        },
+      })
+      .throwOnError();
+    return reply({ url: session.url });
+  } catch {
+    return reply(
+      {
+        error:
+          "Could not start checkout. Refresh your order details and try again.",
+      },
+      503,
+    );
+  }
+});
