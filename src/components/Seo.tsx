@@ -11,6 +11,10 @@ interface Meta { title: string; description: string; noindex?: boolean }
 /** Per-route metadata. Dynamic routes fall back to a prefix match. */
 const ROUTE_META: Record<string, Meta> = {
   "/": { title: DEFAULT_TITLE, description: DEFAULT_DESC },
+  "/aim-training": {
+    title: "Aim Training — Sample Routines | ClutchVela",
+    description: "Explore example Aimlabs, CS2 and Valorant routines, training resources and a weekly review plan. Request a personal coaching routine.",
+  },
   "/membership": {
     title: "ClutchVela Membership — Cashback, Priority Boosts & Tokens",
     description: "Three membership tiers with boost discounts, ClutchVela Token cashback and priority queue slots. Cancel any time.",

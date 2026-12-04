@@ -7,6 +7,8 @@ import { Mail, MessageCircle, Clock } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { Link } from "react-router-dom";
+import { useLocale } from "@/i18n/LocaleContext";
 
 function readSession(key:string) {
   try { return sessionStorage.getItem(key) || ""; } catch { return ""; }
@@ -15,6 +17,7 @@ function writeSession(key:string,value:string) {
   try { if (value) sessionStorage.setItem(key,value); else sessionStorage.removeItem(key); } catch { /* Storage is optional. */ }
 }
 const ContactForm = () => {
+  const { t } = useLocale();
   const params = new URLSearchParams(location.search);
   const game = params.get("game");
   const assistantHandoff = params.get("source") === "assistant";
@@ -93,6 +96,7 @@ const ContactForm = () => {
         </form>
 
         <aside className="space-y-4">
+          {serviceTicket && /coaching/.test(params.get("topic") || "") && <Link to={"/aim-training?game=" + (game === "Counter-Strike 2" ? "cs2" : "valorant")} className="block rounded-2xl border border-accent/30 bg-accent/5 p-5 text-sm font-semibold text-accent transition-colors hover:bg-accent/10">{t("training.seeExample")} →</Link>}
           {serviceTicket && <div className="rounded-2xl border border-border bg-card/60 p-6">
             <h2 className="text-xl font-bold">Prefer Discord?</h2>
             <p className="mt-3 text-sm text-muted-foreground">Meet your support team and arrange your service in a private ticket.</p>

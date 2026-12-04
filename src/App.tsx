@@ -16,6 +16,7 @@ import Admin from "./pages/Admin.tsx";
 import Membership from "./pages/Membership.tsx";
 import About from "./pages/About.tsx";
 import Contact from "./pages/Contact.tsx";
+import AimTraining from "./pages/AimTraining";
 import Refund from "./pages/Refund.tsx";
 import Protection from "./pages/Protection.tsx";
 import Disclaimer from "./pages/Disclaimer.tsx";
@@ -90,6 +91,7 @@ const App = () => (
             <Route path="/membership" element={<Membership />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} /><Route path="/request" element={<Contact />} />
+            <Route path="/aim-training" element={<AimTraining />} />
             <Route path="/protection" element={<Protection />} />
             <Route path="/refund-policy" element={<Refund />} />
             <Route path="/disclaimer" element={<Disclaimer />} />
