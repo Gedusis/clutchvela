@@ -224,3 +224,12 @@ All colors MUST be HSL.
   .siteNav.isScrolled>.container {padding-inline:12px}
 }
 @media(prefers-reduced-motion:reduce){.siteNav{transition:none}}
+
+.siteNav.isScrolled {width:min(1200px,calc(100% - 32px));border-radius:14px}
+.siteNav.isScrolled>.container:first-child {height:58px;gap:10px;padding-inline:16px}
+.siteNav.isScrolled>.container:first-child>a img {width:32px;height:32px}
+.siteNav.isScrolled nav :is(a,button) {padding-inline:6px;font-size:12px}
+@media(max-width:767px){
+  .siteNav.isScrolled {width:calc(100% - 20px)}
+  .siteNav.isScrolled>.container:first-child {padding-inline:12px}
+}
