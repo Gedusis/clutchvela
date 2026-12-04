@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>ClutchVela coaching film source</title>
+<style>html,body{margin:0;background:#080b11;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style>
+<canvas id="film" width="1280" height="720"></canvas>
+<script>
+const canvas=document.getElementById("film"),ctx=canvas.getContext("2d");
+const accent="#ff575e",white="#f5f4f1",muted="#9ba5b6";
+const subtitles=[
+[0,5,"You practise every day. But what are you actually improving?"],
+[5,12,"Better aim starts with understanding what needs work."],
+[12,23,"A focused routine. Drills that fit your game. And feedback you can put into practice."],
+[23,30,"Train with a plan. Review your progress. Build consistency."],
+[30,35,"ClutchVela. Find your focus."]
+];
+function text(value,x,y,size=24,color=white,weight=500,align="left"){
+ ctx.fillStyle=color;ctx.font=weight+" "+size+"px 'Segoe UI',Arial,sans-serif";ctx.textAlign=align;ctx.fillText(value,x,y);
+}
+function box(x,y,w,h,fill="#121923",stroke="#28313f",r=16){
+ ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
+ if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}
+}
+function orb(x,y,r=20,a=1){
+ ctx.save();ctx.globalAlpha=a;const g=ctx.createRadialGradient(x-r*.3,y-r*.35,0,x,y,r);g.addColorStop(0,"#ffd8db");g.addColorStop(.3,"#ff7b82");g.addColorStop(1,"#e9354c");ctx.fillStyle=g;ctx.shadowColor="#ff575e60";ctx.shadowBlur=25;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function cross(x,y,alpha=1){
+ ctx.save();ctx.strokeStyle="#f1f3f5";ctx.globalAlpha=alpha;ctx.lineWidth=2;
+ for(const [x1,y1,x2,y2]of[[x-15,y,x-5,y],[x+5,y,x+15,y],[x,y-15,x,y-5],[x,y+5,x,y+15]]){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+ ctx.restore();
+}
+function grid(t){
+ ctx.strokeStyle="#ffffff07";ctx.lineWidth=1;
+ for(let x=0;x<1280;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,720);ctx.stroke()}
+ for(let y=0;y<720;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1280,y);ctx.stroke()}
+ for(let i=0;i<38;i++){const x=(i*179.3)%1280,y=(i*97.7+t*(3+i%3))%720;ctx.fillStyle="#c6d6ee";ctx.globalAlpha=.12+(i%4)*.03;ctx.fillRect(x,y,1.3,1.3)}ctx.globalAlpha=1;
+}
+function logo(x,y,scale=1){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(44,0);ctx.lineTo(31,17);ctx.lineTo(55,17);ctx.lineTo(18,59);ctx.lineTo(29,31);ctx.lineTo(6,31);ctx.lineTo(19,13);ctx.lineTo(0,13);ctx.closePath();ctx.fill();
+ text("Clutch",75,39,42,white,750);text("Vela",205,39,42,accent,750);ctx.restore();
+}
+function background(t){
+ ctx.fillStyle="#090d14";ctx.fillRect(0,0,1280,720);
+ const g=ctx.createRadialGradient(910+Math.sin(t*.2)*50,300,0,860,350,620);
+ g.addColorStop(0,"#3d1c2870");g.addColorStop(.55,"#151b2a60");g.addColorStop(1,"#090d1400");
+ ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);grid(t);
+}
+function scene0(t){
+ text("PRACTICE WITH PURPOSE",80,145,15,accent,700);
+ text("More hours.",80,250,70,white,750);
+ text("Same mistakes?",80,334,70,white,750);
+ text("A better session starts with a clearer goal.",83,397,21,muted);
+ box(780,145,395,350,"#101924aa");
+ const x=970+Math.sin(t*1.1)*90,y=295+Math.cos(t*1.35)*65;
+ orb(x,y,25);cross(x+Math.sin(t*1.8)*55+30,y+22,.75);
+ text("FOCUS  /  CONTROL  /  CONSISTENCY",978,545,12,muted,600,"center");
+}
+function scene1(t){
+ text("Find your focus.",80,155,64,white,750);
+ const titles=["Precision","Tracking","Movement"];
+ const descriptions=["Settle before the shot.","Follow. React. Stay smooth.","Stop. Aim. Commit."];
+ for(let i=0;i<3;i++){
+  const x=80+i*378;box(x,215,356,295,"#101721cc");
+  text(titles[i],x+25,260,25,white,650);text(descriptions[i],x+25,467,17,muted);
+  if(i===0){orb(x+110,350,17,.6);orb(x+235,335,19);cross(x+235+Math.sin(t*2)*8,335)}
+  if(i===1){const px=x+178+Math.sin(t)*90;orb(px,350,22);cross(px-8,350)}
+  if(i===2){ctx.strokeStyle="#465365";ctx.beginPath();ctx.moveTo(x+50,360);ctx.lineTo(x+300,360);ctx.stroke();const px=x+178+Math.sin(t*.8)*75;orb(x+178,322,17,.8);cross(px,345)}
+ }
+}
+function scene2(t){
+ text("Make practice personal.",80,142,58,white,750);
+ text("Your game. Your time. Your focus.",83,186,22,muted);
+ box(80,230,610,320,"#101924cc");
+ for(let i=0;i<3;i++){const x=175+i*170+Math.sin(t*.9+i)*24,y=350+Math.cos(t+i)*48;orb(x,y,17+i*3,.7+i*.1)}
+ const px=365+Math.sin(t*.9+1)*24,py=350+Math.cos(t+1)*48;cross(px,py);
+ text("DRILL PREVIEW",104,264,12,muted,600);
+ const steps=[["Aimlabs","Precision & tracking"],["In-game practice","Movement & first-shot control"],["Session review","One clear focus for next time"]];
+ steps.forEach(([title,desc],i)=>{
+  box(725,230+i*109,455,96,"#131b26cc");
+  ctx.fillStyle=accent;ctx.fillRect(748,255+i*109,3,44);
+  text(title,770,269+i*109,23,white,650);text(desc,770,300+i*109,16,muted);
+ });
+}
+function scene3(t){
+ text("Consistency has a process.",80,155,59,white,750);
+ const labels=["Baseline","Practise","Review"],desc=["Record your starting point.","Repeat your focused routine.","Compare the same tasks."];
+ for(let i=0;i<3;i++){
+  const x=80+i*378;box(x,240,356,260,"#111925cc");
+  text(labels[i],x+24,292,27,white,650);text(desc[i],x+24,461,16,muted);
+  for(let n=0;n<6;n++){const h=22+((n*17+i*11)%48);box(x+30+n*48,409-h,30,h,"#333c4b",null,5)}
+  // These bars illustrate a routine, without presenting client performance metrics.
+  ctx.fillStyle=accent;ctx.globalAlpha=.5+.3*Math.sin(t+i);ctx.fillRect(x+24,325,308,2);ctx.globalAlpha=1;
+ }
+}
+function scene4(t){
+ logo(420,191,1.45);
+ text("Find your focus.",640,390,69,white,750,"center");
+ text("Personal aim routines & one-on-one coaching",640,448,22,muted,500,"center");
+ box(477,485,326,57,accent,null,10);text("Build your routine",640,521,20,"#fff",650,"center");
+ text("CLUTCHVELA",640,585,12,muted,650,"center");
+}
+const scenes=[scene0,scene1,scene2,scene3,scene4],edges=[0,5,12,23,30,35];
+window.drawFilm=function(t){
+ t=Math.max(0,Math.min(34.99,t));background(t);
+ const index=edges.findIndex((e,i)=>i<5&&t>=e&&t<edges[i+1]);
+ const local=t-edges[index],duration=edges[index+1]-edges[index];
+ ctx.save();ctx.globalAlpha=Math.min(1,local/.65,(duration-local)/.5);ctx.translate(0,8*(1-Math.min(1,local/.7)));scenes[index](local);ctx.restore();
+ text("ClutchVela",80,52,18,white,700);text("AIM COACHING",1200,52,12,muted,600,"right");
+ const caption=subtitles[index][2];ctx.font="500 20px 'Segoe UI',Arial,sans-serif";
+ const max=1030,words=caption.split(" "),lines=[];let line="";
+ words.forEach(word=>{if(ctx.measureText(line+word).width>max){lines.push(line.trim());line=""}line+=word+" "});lines.push(line.trim());
+ const h=lines.length*28+24;box(95,683-h,1090,h,"#080c12df",null,10);
+ lines.forEach((value,i)=>text(value,640,683-h+30+i*28,20,"#dbe1ec",500,"center"));
+};
+window.renderFilm=async function(){
+ const type=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm;codecs=vp8";
+ const stream=canvas.captureStream(30),recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:2500000});
+ const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ const done=new Promise(resolve=>recorder.onstop=()=>resolve(new Blob(chunks,{type:"video/webm"})));
+ recorder.start();const start=performance.now();
+ await new Promise(resolve=>{function tick(now){const t=(now-start)/1000;drawFilm(t);if(t<35)requestAnimationFrame(tick);else resolve()}requestAnimationFrame(tick)});
+ recorder.stop();stream.getTracks().forEach(track=>track.stop());
+ const blob=await done;
+ return await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob)});
+};
+drawFilm(31);
+</script></html>

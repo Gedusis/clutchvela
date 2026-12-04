@@ -14,3 +14,4 @@
 @keyframes target-track{0%{left:15%;top:30%}35%{left:60%;top:45%}70%{left:30%;top:20%}100%{left:75%;top:40%}}
 @media(max-width:480px){.training-arena{min-height:220px}.training-orb{width:29px;height:29px}}
 @media(prefers-reduced-motion:reduce){.training-orb{animation:none!important}}
+.coaching-film{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#090d14;border:1px solid hsl(var(--border));border-radius:16px}

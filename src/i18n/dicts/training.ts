@@ -53,7 +53,13 @@ export const training: LangMap = {
       "day": "Weekly review",
       "sourceAim": "Aimlabs fundamentals guide",
       "sourceCS": "Aim Botz by uLLeticaL",
-      "sourceVal": "Riot practice guide"
+      "sourceVal": "Riot practice guide",
+      "filmTitle": "Find your focus.",
+      "filmLabel": "ClutchVela coaching overview",
+      "filmNote": "Captioned animation · 35 seconds",
+      "filmTranscript": "Read the film transcript",
+      "filmDownload": "Download the video",
+      "filmText": "You practise every day. But what are you actually improving? Better aim starts with understanding what needs work. A focused routine. Drills that fit your game. And feedback you can put into practice. Train with a plan. Review your progress. Build consistency. ClutchVela. Find your focus."
     }
   },
   "fr": {
@@ -108,7 +114,13 @@ export const training: LangMap = {
       "day": "Bilan hebdomadaire",
       "sourceAim": "Guide des fondamentaux Aimlabs",
       "sourceCS": "Aim Botz par uLLeticaL",
-      "sourceVal": "Guide d’entraînement Riot"
+      "sourceVal": "Guide d’entraînement Riot",
+      "filmTitle": "Trouvez votre objectif.",
+      "filmLabel": "Présentation du coaching ClutchVela",
+      "filmNote": "Animation sous-titrée · 35 secondes",
+      "filmTranscript": "Lire la transcription anglaise",
+      "filmDownload": "Télécharger la vidéo",
+      "filmText": "You practise every day. But what are you actually improving? Better aim starts with understanding what needs work. A focused routine. Drills that fit your game. And feedback you can put into practice. Train with a plan. Review your progress. Build consistency. ClutchVela. Find your focus."
     }
   },
   "de": {
@@ -163,7 +175,13 @@ export const training: LangMap = {
       "day": "Wochenrückblick",
       "sourceAim": "Aimlabs-Grundlagen",
       "sourceCS": "Aim Botz von uLLeticaL",
-      "sourceVal": "Riot-Trainingsguide"
+      "sourceVal": "Riot-Trainingsguide",
+      "filmTitle": "Finde deinen Fokus.",
+      "filmLabel": "ClutchVela-Coaching im Überblick",
+      "filmNote": "Animation mit Untertiteln · 35 Sekunden",
+      "filmTranscript": "Englisches Transkript lesen",
+      "filmDownload": "Video herunterladen",
+      "filmText": "You practise every day. But what are you actually improving? Better aim starts with understanding what needs work. A focused routine. Drills that fit your game. And feedback you can put into practice. Train with a plan. Review your progress. Build consistency. ClutchVela. Find your focus."
     }
   },
   "es": {
@@ -218,7 +236,13 @@ export const training: LangMap = {
       "day": "Revisión semanal",
       "sourceAim": "Fundamentos de Aimlabs",
       "sourceCS": "Aim Botz de uLLeticaL",
-      "sourceVal": "Guía de práctica de Riot"
+      "sourceVal": "Guía de práctica de Riot",
+      "filmTitle": "Encuentra tu enfoque.",
+      "filmLabel": "Presentación del coaching de ClutchVela",
+      "filmNote": "Animación subtitulada · 35 segundos",
+      "filmTranscript": "Leer la transcripción en inglés",
+      "filmDownload": "Descargar el vídeo",
+      "filmText": "You practise every day. But what are you actually improving? Better aim starts with understanding what needs work. A focused routine. Drills that fit your game. And feedback you can put into practice. Train with a plan. Review your progress. Build consistency. ClutchVela. Find your focus."
     }
   }
 };
