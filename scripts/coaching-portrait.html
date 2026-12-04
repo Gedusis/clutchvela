@@ -148,13 +148,13 @@
       ctx.fillRect(48, 1164, 624 * Math.min(1, t / 35), 2);
     };
     window.renderFilm = async function () {
-      const type = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-        ? "video/webm;codecs=vp9"
-        : "video/webm;codecs=vp8";
-      const stream = canvas.captureStream(30),
+      const type = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+        ? "video/webm;codecs=vp9,opus"
+        : "video/webm";
+      const stream = canvas.captureStream(30), narration = await window.prepareNarration(stream),
         recorder = new MediaRecorder(stream, {
           mimeType: type,
-          videoBitsPerSecond: 2300000,
+          videoBitsPerSecond: 1200000, audioBitsPerSecond: 96000,
         }),
         chunks = [];
       recorder.ondataavailable = (event) => {
@@ -166,6 +166,7 @@
             resolve(new Blob(chunks, { type: "video/webm" }))),
       );
       recorder.start();
+      narration.start();
       const start = performance.now();
       await new Promise((resolve) => {
         function tick(now) {
@@ -178,6 +179,7 @@
       });
       recorder.stop();
       stream.getTracks().forEach((track) => track.stop());
+      narration.close();
       const blob = await done;
       return await new Promise((resolve) => {
         const reader = new FileReader();

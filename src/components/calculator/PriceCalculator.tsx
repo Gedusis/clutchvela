@@ -756,7 +756,7 @@ export const PriceCalculator = () => {
               <div className="font-semibold">{t("calculator.priorityOrder")}</div>
               <div className="text-xs text-muted-foreground">{t("calculator.prioritySkipQueue")}</div>
             </div>
-            <Switch checked={priority} onCheckedChange={setPriority} />
+            <Switch aria-label={t("calculator.priorityOrder")} checked={priority} onCheckedChange={setPriority} />
           </div>
         </div>
 
@@ -823,7 +823,7 @@ export const PriceCalculator = () => {
               </div>
             )}
 
-            {["rank","map","wingman"].includes(service) && !usePremierNumeric && <div className="mt-4 flex w-full min-w-0 gap-2 overflow-x-auto pb-2" aria-label={t("experience.rankJourney")}>{ranks.slice(from,to+1).map(rank=><div key={rank.id} className="flex min-w-12 shrink-0 flex-col items-center rounded-lg border border-border bg-background/30 p-2">{rank.image&&<img src={rank.image} alt="" className="h-7 w-7 object-contain" loading="lazy"/>}<span className="mt-1 whitespace-nowrap text-[9px] text-muted-foreground">{rank.name} {rank.tier}</span></div>)}</div>}
+            {["rank","map","wingman"].includes(service) && !usePremierNumeric && <div role="region" tabIndex={0} className="mt-4 flex w-full min-w-0 gap-2 overflow-x-auto pb-2" aria-label={t("experience.rankJourney")}>{ranks.slice(from,to+1).map(rank=><div key={rank.id} className="flex min-w-12 shrink-0 flex-col items-center rounded-lg border border-border bg-background/30 p-2">{rank.image&&<img src={rank.image} alt="" className="h-7 w-7 object-contain" loading="lazy"/>}<span className="mt-1 whitespace-nowrap text-[9px] text-muted-foreground">{rank.name} {rank.tier}</span></div>)}</div>}
             <ul className="mt-4 space-y-2 text-sm">
               {result.breakdown.map((b) => (
                 <li key={b.label} className="flex justify-between gap-3 text-muted-foreground">

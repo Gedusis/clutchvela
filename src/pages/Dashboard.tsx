@@ -1,4 +1,5 @@
 import { SupportTickets } from "@/components/SupportTickets";
+import { NotificationInbox } from "@/components/NotificationInbox";
 import { toast } from "sonner";
 import { SavedQuotes } from "@/components/SavedQuotes";
 import { useEffect, useState } from "react";
@@ -48,7 +49,7 @@ const Dashboard = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-10">
+      <main id="main-content" className="container py-10">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight">{t("dashboard.title")}</h1>
@@ -123,6 +124,7 @@ const Dashboard = () => {
             })}
           </div>
         )}
+        <NotificationInbox />
         <SavedQuotes />
         <SupportTickets />
       </main>

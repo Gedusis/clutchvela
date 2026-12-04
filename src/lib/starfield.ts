@@ -19,4 +19,7 @@ export function mountStarfield() {
     field.append(star);
   }
   document.body.prepend(field);
+  const visibility = () => field.classList.toggle("paused", document.hidden);
+  document.addEventListener("visibilitychange", visibility);
+  visibility();
 }

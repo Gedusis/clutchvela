@@ -3,22 +3,26 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { createHash } from "node:crypto";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
-import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   define: {
     __STOREFRONT_VERSION__: JSON.stringify(createHash("sha256")
-      .update(readFileSync(path.resolve(__dirname, "dist/app.js")))
-      .update(readFileSync(path.resolve(__dirname, "dist/style.css")))
+      .update(readFileSync(path.resolve(import.meta.dirname, "dist/app.js")))
+      .update(readFileSync(path.resolve(import.meta.dirname, "dist/style.css")))
       .digest("hex").slice(0, 12)),
   },
   server: {
     host: "127.0.0.1",
     port: 8175,
+    strictPort: true,
     hmr: {
       overlay: false,
     },
+  },
+  preview: {
+    host: "127.0.0.1", port: 8176, strictPort: true,
+    allowedHosts: [new URL(loadEnv(mode, process.cwd(), "VITE_").VITE_SITE_URL || "http://127.0.0.1:8176").hostname],
   },
   build: { outDir: "release" },
   plugins: [{
@@ -38,18 +42,18 @@ export default defineConfig(({ mode }) => ({
       const configured = loadEnv(mode, process.cwd(), "VITE_").VITE_SITE_URL || process.env.VITE_SITE_URL;
       const origin = configured ? new URL(configured).origin : "http://127.0.0.1:8175";
       for (const name of ["robots.txt","sitemap.xml"]) {
-        const template = readFileSync(path.resolve(__dirname,"public",name),"utf8");
-        writeFileSync(path.resolve(__dirname,"release",name),template.replaceAll("__PUBLIC_ORIGIN__",origin));
+        const template = readFileSync(path.resolve(import.meta.dirname,"public",name),"utf8");
+        writeFileSync(path.resolve(import.meta.dirname,"release",name),template.replaceAll("__PUBLIC_ORIGIN__",origin));
       }
-      cpSync(path.resolve(__dirname, "src/assets/ranks"), path.resolve(__dirname, "release/ranks"), {recursive: true});
+      cpSync(path.resolve(import.meta.dirname, "src/assets/ranks"), path.resolve(import.meta.dirname, "release/ranks"), {recursive: true});
       for (const name of ["assets", "app.js", "style.css"]) {
-        cpSync(path.resolve(__dirname, "dist", name), path.resolve(__dirname, "release", name), { recursive: true });
+        cpSync(path.resolve(import.meta.dirname, "dist", name), path.resolve(import.meta.dirname, "release", name), { recursive: true });
       }
     },
-  }, react(), mode === "development" && componentTagger()].filter(Boolean),
+  }, react()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
     dedupe: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "@tanstack/react-query", "@tanstack/query-core"],
   },

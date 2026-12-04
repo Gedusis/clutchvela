@@ -20,6 +20,7 @@ body:has(.snowField) {
   opacity: var(--alpha);
   animation: star-fall var(--duration) linear var(--delay) infinite;
 }
+.snowField.paused i { animation-play-state: paused; }
 @keyframes star-fall {
   0% { transform: translate(0, 0); }
   52% { transform: translate(var(--sway), 52vh); }

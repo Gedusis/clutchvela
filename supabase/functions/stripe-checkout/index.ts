@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { readSelection, selectionPrice } from "../_shared/selection.ts";
 import { applyMembershipDiscounts } from "../_shared/membership.ts";
 import { MIN_BOOST_PRICE, PRIORITY_FEE } from "../_shared/pricing.ts";
-import { z } from "https://esm.sh/zod@3.25.76";
+import { z } from "https://esm.sh/zod@4.6.7";
 
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -114,7 +114,9 @@ Deno.serve(async (req) => {
       flatFee: chargedPriority ? PRIORITY_FEE : 0,
     });
     const cents = Math.round(discount.total * 100);
-    if (discount.total < MIN_BOOST_PRICE || b.expectedCents !== cents)
+    if (discount.total < MIN_BOOST_PRICE)
+      return reply({ error: `Minimum order is €${MIN_BOOST_PRICE.toFixed(2)} after discounts and credits.` }, 400);
+    if (b.expectedCents !== cents)
       return reply(
         { error: "Price changed. Refresh checkout and review the total." },
         409,

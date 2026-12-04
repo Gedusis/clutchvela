@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { UserRound } from "lucide-react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/sections/PageShell";
 import { useLocale } from "@/i18n/LocaleContext";
@@ -12,6 +13,7 @@ type Member = {
   languages: string[];
   main_games: string[];
   peak_rank: string | null;
+  specialties?: string[];
 };
 export default function Team() {
   const { t } = useLocale();
@@ -19,9 +21,9 @@ export default function Team() {
     [error, setError] = useState("");
   useEffect(() => {
     let mounted = true;
-    supabase
+    (supabase as SupabaseClient)
       .from("booster_profiles")
-      .select("id,display_name,avatar_url,bio,languages,main_games,peak_rank")
+      .select("id,display_name,avatar_url,bio,languages,main_games,peak_rank,specialties")
       .eq("is_verified", true)
       .eq("is_active", true)
       .then(({ data, error }) => {
@@ -69,6 +71,7 @@ export default function Team() {
               </p>
             )}
             <p className="my-3 text-sm text-muted-foreground">{member.bio}</p>
+            <div className="mb-3 flex flex-wrap gap-2">{member.specialties?.map(value => <span key={value} className="rounded-full bg-secondary px-2 py-1 text-sm">{t("finish." + value)}</span>)}</div>
             <p className="text-xs text-muted-foreground">
               {member.main_games?.join(" · ")}
               <br />

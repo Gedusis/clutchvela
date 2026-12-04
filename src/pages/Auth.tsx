@@ -111,7 +111,7 @@ const Auth = () => {
   };
 
   if (params.get("mode") === "recovery") return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-16">
+    <main id="main-content" className="flex min-h-screen items-center justify-center bg-background px-4 py-16">
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8">
         <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground">← Sign in</Link>
         <h1 className="mb-3 mt-6 text-2xl font-bold">Reset your password</h1>

@@ -180,13 +180,13 @@ window.drawFilm=function(t){
  lines.forEach((value,i)=>text(value,640,683-h+30+i*28,20,"#dbe1ec",500,"center"));
 };
 window.renderFilm=async function(){
- const type=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm;codecs=vp8";
- const stream=canvas.captureStream(30),recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:2500000});
+ const type=MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")?"video/webm;codecs=vp9,opus":"video/webm";
+ const stream=canvas.captureStream(30),narration=await window.prepareNarration(stream),recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:1500000,audioBitsPerSecond:96000});
  const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
  const done=new Promise(resolve=>recorder.onstop=()=>resolve(new Blob(chunks,{type:"video/webm"})));
- recorder.start();const start=performance.now();
+ recorder.start();narration.start();const start=performance.now();
  await new Promise(resolve=>{function tick(now){const t=(now-start)/1000;drawFilm(t);if(t<35)requestAnimationFrame(tick);else resolve()}requestAnimationFrame(tick)});
- recorder.stop();stream.getTracks().forEach(track=>track.stop());
+ recorder.stop();stream.getTracks().forEach(track=>track.stop());narration.close();
  const blob=await done;
  return await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob)});
 };

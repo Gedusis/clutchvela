@@ -145,16 +145,28 @@ $$('[data-filter]').forEach(b=>b.onclick=()=>filter(b.dataset.filter));
 $$('[data-jump]').forEach(a=>a.onclick=()=>filter(a.dataset.jump));
 const video=$('video'), motion=$('.motion');
 video.loop=true;
+video.preload='none';
+let clipTimer, heroVisible=true, userPaused=false, clipReady=false;
+const allowAutoplay=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||'');
+function playHero(manual=false){
+ if(!manual&&(!heroVisible||document.hidden||userPaused||!allowAutoplay()))return;
+ const clip=config.clips[document.body.dataset.theme];if(!clip)return;
+ if(!video.getAttribute('src')){video.src=clip;video.hidden=false;}
+ video.play().catch(()=>{});
+}
 function selectGame(key){
  if(document.body.dataset.theme===key)return;
  document.body.dataset.theme=key;
  $('.scene').style.backgroundImage='url("assets/'+games[key].art+'")';
  $$('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===key)));
  video.pause();video.removeAttribute('src');video.load();video.hidden=true;motion.hidden=true;
- if(config.clips[key]){video.src=config.clips[key];video.hidden=false;motion.hidden=false;motion.textContent='Play clip';if(!matchMedia('(prefers-reduced-motion: reduce)').matches)video.play().catch(()=>{});}
+ clearTimeout(clipTimer);userPaused=false;clipReady=false;
+ if(config.clips[key]){motion.hidden=false;motion.textContent='Play clip';clipTimer=setTimeout(()=>{clipReady=true;playHero()},1400);}
 }
 video.onplaying=()=>motion.textContent='Pause clip';video.onpause=()=>motion.textContent='Play clip';
-video.onerror=()=>{video.hidden=true;motion.hidden=true};motion.onclick=()=>video.paused?video.play().catch(()=>{}):video.pause();
+video.onerror=()=>{video.hidden=true;motion.hidden=true};motion.onclick=()=>{userPaused=!video.paused;if(video.paused)playHero(true);else video.pause();};
+new IntersectionObserver(entries=>{heroVisible=entries[0].isIntersecting;if(!heroVisible)video.pause();else if(clipReady)playHero();},{threshold:.08}).observe($('.hero'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)video.pause();else if(clipReady)playHero();});
 $$('[data-game]').forEach(b=>b.onclick=()=>selectGame(b.dataset.game));selectGame('val');
 const dialog=$('dialog');
 function show(html){$('#dialogBody').innerHTML=html;if(!dialog.open)dialog.showModal()}
@@ -329,7 +341,7 @@ const serverContent = {
  }).join(''),
  announcements:post('29 Oct 2024','<b>2025 seasonal pricing</b><p>January–May and September–November: regular prices.</p><ul><li>June · 10% off Iron–Gold</li><li>July · 10% off Gold–Ascendant</li><li>August · 10% off Ascendant–Immortal</li><li>December · 10% off Iron–Immortal</li></ul>These discounts remain the same unless a new announcement updates the terms.')
  +post('30 Jan 2025','<b>Rank bundles</b><p>Iron 1 to Silver 1, Silver 1 to Platinum 1, and Gold 1 to Diamond 1. See '+goRoom('boost-prices')+' for prices.</p>')
- +post('28 Apr 2025','<b>US client update</b><p>Most of our boosters are in the EU. Because of ping and performance, US clients can order solo boosts only, at twice the standard EU rate. The announced limit was Immortal 1, with plans to raise it to Immortal 3.</p>Thank you for understanding and supporting our service!') 
+ +post('28 Apr 2025','<b>US client update</b><p>Most of our boosters are in the EU. Because of ping and performance, US clients can order solo boosts only, at twice the standard EU rate. The announced limit was Immortal 1, with plans to raise it to Immortal 3.</p>Thank you for understanding and supporting our service!')
  +post('20 Aug 2025','Thanks for the support! Follow our '+goRoom('instagram')+' for a 10% discount on your next order. We hope you had a great episode! ❤️')
  +post('27 Jan 2026','<b>🎉 New referral rewards</b><p>Invite five friends and receive 20% off your next order. Your friends get a 10% welcome discount on their first boost.</p><ol><li>Friends must join through your invite link.</li><li>They must use your nickname to claim their discount.</li><li>Open a ticket once you reach five invites to claim your reward.</li></ol>Thank you for helping us grow! 💛')
 };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X, ChevronDown, UserCircle2, LayoutDashboard, LogOut, ShieldCheck, Headset, Hand } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ const NAV = [
 
 export const Header = () => {
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 16);
@@ -35,7 +36,8 @@ export const Header = () => {
   const { user, isAdmin, isBooster, isSupport, signOut } = useAuth();
   const { t } = useLocale();
   return (
-    <header className={`siteNav sticky top-0 z-50 ${scrolled ? "isScrolled" : ""}`}>
+    <header onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }} className={`siteNav sticky top-0 z-50 ${scrolled ? "isScrolled" : ""}`}>
+      <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>
       <div className="container flex h-16 items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2">
           <img src={logo} alt="ClutchVela logo" className="h-10 w-10" width={40} height={40} />
@@ -101,7 +103,7 @@ export const Header = () => {
 
         <div className="flex items-center gap-1 lg:hidden">
           <LocaleSwitcher />
-          <button onClick={() => setOpen(!open)} className="rounded-lg p-2 text-foreground" aria-label={t("nav.menu")}>
+          <button ref={menuButton} onClick={() => setOpen(!open)} className="rounded-lg p-3 text-foreground" aria-label={t("nav.menu")} aria-expanded={open} aria-controls="mobile-navigation">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
@@ -109,7 +111,9 @@ export const Header = () => {
 
       {open && (
         <div className="border-t border-border/40 bg-card lg:hidden">
-          <nav className="container flex flex-col py-3">
+          <nav id="mobile-navigation" className="container max-h-[75dvh] flex flex-col overflow-auto py-3">
+            <Link to="/aim-training" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("training.eyebrow")}</Link>
+            <Link to="/coaching-studio" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("training.studio")}</Link>
             {NAV.map((n) => (
               <Link key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground">
                 {t(`nav.${n.key}`)}

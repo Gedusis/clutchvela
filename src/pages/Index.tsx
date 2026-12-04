@@ -4,5 +4,5 @@ import { Bundles } from "@/components/sections/Bundles";
 import { Footer } from "@/components/sections/Footer";
 
 export default function Configure() {
-  return <div className="min-h-screen bg-background text-foreground"><Header /><main><PriceCalculator /><Bundles /></main><Footer /></div>;
+  return <div className="min-h-screen bg-background text-foreground"><Header /><main id="main-content"><PriceCalculator /><Bundles /></main><Footer /></div>;
 }

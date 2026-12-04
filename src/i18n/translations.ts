@@ -7,13 +7,14 @@ import { account } from "./dicts/account";
 import { experience } from "./dicts/experience";
 import { training } from "./dicts/training";
 import { checkout } from "./dicts/checkout";
+import { finish } from "./dicts/finish";
 
 /**
  * The dictionary is split into slices per area of the site so translations stay
  * maintainable. Add new copy to the matching slice in `src/i18n/dicts/` and
  * always provide en/fr/de/es together so every language stays in sync.
  */
-const SLICES: LangMap[] = [core, marketing, pages, account, checkout, training, experience];
+const SLICES: LangMap[] = [core, marketing, pages, account, checkout, training, experience, finish];
 
 function deepMerge(target: DictNode, source: DictNode): DictNode {
   for (const [k, v] of Object.entries(source)) {

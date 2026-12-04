@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import fs from "node:fs";
 const db = new PGlite();
 await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
-create schema auth;create table auth.users(id uuid primary key,email text, raw_user_meta_data jsonb default '{}',created_at timestamptz default now());
+create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,is_anonymous boolean default false, raw_user_meta_data jsonb default '{}',created_at timestamptz default now());
 create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('is_anonymous',coalesce(nullif(current_setting('request.jwt.claim.is_anonymous',true),''),'false')::boolean)$$;
 create schema storage;create table storage.buckets(id text primary key,name text, public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(bucket_id text,name text,owner uuid);
@@ -235,4 +235,57 @@ try{await db.query("insert into coaching_clips(title,game,storage_path) values('
 try{await db.query("insert into storage.objects(bucket_id,name) values('coaching-clips',$1)",[who+'/guest.webm']);throw Error("Guest uploaded coaching object")}catch(error){if(!error.message.includes("row-level security"))throw error}
 await db.exec("reset role");
 console.log("Anonymous checkout identities cannot bypass registered coaching uploads: pass.");
+await db.query("select set_config('request.jwt.claim.is_anonymous','false',false)");
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[staff]);
+await db.exec("set role authenticated");
+const publishedAt = new Date(Date.now()+48*60*60*1000), laterAt = new Date(publishedAt.getTime()+60*60*1000);
+const published=await db.query("insert into coaching_slots(coach_id,starts_at,game) values($1,$2,'valorant') returning id",[staff,publishedAt.toISOString()]);
+const later=await db.query("insert into coaching_slots(coach_id,starts_at,game) values($1,$2,'valorant') returning id",[staff,laterAt.toISOString()]);
+try { await db.query("insert into coaching_slots(coach_id,starts_at,game) values($1,$2,'cs2')",[staff,new Date(publishedAt.getTime()+15*60*1000).toISOString()]); throw Error('Overlapping availability accepted'); } catch(e) { if(!e.message.includes('overlaps')) throw e; }
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[who]);
+const booked=await db.query("select (book_coaching_slot($1,'Europe/Vilnius',null)).id as id",[published.rows[0].id]);
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[stranger]);
+try { await db.query("select book_coaching_slot($1,'Europe/Vilnius',null)",[published.rows[0].id]); throw Error('Double booking accepted'); } catch(e) { if(!e.message.includes('already has a session')) throw e; }
+try { await db.query("select cancel_coaching_session($1)",[booked.rows[0].id]); throw Error('Foreign cancellation accepted'); } catch(e) { if(!e.message.includes('unavailable')) throw e; }
+try { await db.query("select book_coaching_slot($1,'Europe/Vilnius',$2)",[later.rows[0].id,booked.rows[0].id]); throw Error('Foreign reschedule accepted'); } catch(e) { if(!e.message.includes('cannot be rescheduled')) throw e; }
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[who]);
+await db.query("select book_coaching_slot($1,'Europe/Vilnius',$2)",[later.rows[0].id,booked.rows[0].id]);
+await db.query("select cancel_coaching_session($1)",[booked.rows[0].id]);
+await db.query("select cancel_coaching_session($1)",[booked.rows[0].id]);
+await db.query("select book_coaching_slot($1,'Europe/Vilnius',null)",[later.rows[0].id]);
+await db.query("select set_config('request.jwt.claim.is_anonymous','true',false)");
+try { await db.query("select book_coaching_slot($1,'Europe/Vilnius',null)",[published.rows[0].id]); throw Error('Anonymous booking accepted'); } catch(e) { if(!e.message.includes('Registered account')) throw e; }
+await db.query("select set_config('request.jwt.claim.is_anonymous','false',false)");
+console.log('Published slots, overlap protection, private rescheduling, cancellation replay and rebooking: pass.');
+
+const ownNotices=await db.query("select id from user_notifications where user_id=$1",[who]);
+if(!ownNotices.rows.length)throw Error('Missing persistent notifications');
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[stranger]);
+if((await db.query("select id from user_notifications where user_id=$1",[who])).rows.length)throw Error('Foreign notifications exposed');
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[who]);
+await db.query("update user_notifications set read_at=now() where id=$1",[ownNotices.rows[0].id]);
+try { await db.query("update user_notifications set path='/admin' where id=$1",[ownNotices.rows[0].id]); throw Error('Notification content tampering accepted'); } catch(e) { if(!e.message.includes('permission denied'))throw e; }
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[booster]);
+await db.query("update booster_profiles set specialties=array['tracking'],achievement_text='Rank achievement',achievement_url='https://example.invalid/proof' where user_id=$1",[booster]);
+try { await db.query("update booster_profiles set achievement_verified_at=now() where user_id=$1",[booster]); throw Error('Coach self-approved achievement'); } catch(e) { if(!e.message.includes('Staff review required')) throw e; }
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[staff]);
+await db.query("update booster_profiles set achievement_verified_at=now() where user_id=$1",[booster]);
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[booster]);
+await db.query("update booster_profiles set achievement_text='Changed achievement' where user_id=$1",[booster]);
+if((await db.query("select achievement_verified_at from booster_profiles where user_id=$1",[booster])).rows[0].achievement_verified_at)throw Error('Changed evidence retained approval');
+await db.exec('reset role');
+console.log('Private durable inbox, read-only notification content, admin achievement approval and revocation on edits: pass.');
+await db.query("update auth.users set email='confirmed@example.invalid',email_confirmed_at=now() where id=$1",[who]);
+const mailNotice=await db.query("insert into user_notifications(user_id,kind,path) values($1,'supportReply','/dashboard#support-tickets') returning id",[who]);
+await db.exec('set role authenticated');
+try { await db.query('select * from claim_notification_emails(20)'); throw Error('Customer claimed email worker jobs'); } catch(e) { if(!e.message.includes('permission denied'))throw e; }
+await db.exec('reset role');
+await db.exec('set role service_role');
+const mailJobs=await db.query('select * from claim_notification_emails(20)');
+if(mailJobs.rows.length!==1||mailJobs.rows[0].notification_id!==mailNotice.rows[0].id)throw Error('Verified email was not queued');
+if((await db.query('select * from claim_notification_emails(20)')).rows.length)throw Error('Concurrent email worker claimed leased job');
+await db.query('select finish_notification_email($1,$2,$3)',[mailJobs.rows[0].notification_id,mailJobs.rows[0].lease,'provider-test']);
+if((await db.query('select * from claim_notification_emails(20)')).rows.length)throw Error('Sent email queued again');
+await db.exec('reset role');
+console.log('Email queue is server-only, requires verified recipients, leases jobs once and does not resend completed jobs: pass.');
 await db.close();

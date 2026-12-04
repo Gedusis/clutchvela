@@ -7,7 +7,7 @@ import { XCircle, ArrowLeft } from "lucide-react";
 const CheckoutCancel = () => (
   <div className="min-h-screen bg-background">
     <Header />
-    <main className="container max-w-2xl py-16">
+    <main id="main-content" className="container max-w-2xl py-16">
       <div className="rounded-3xl border border-destructive/30 bg-gradient-to-br from-destructive/10 via-card to-card p-10 text-center">
         <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-destructive/20 text-destructive">
           <XCircle className="h-9 w-9" />

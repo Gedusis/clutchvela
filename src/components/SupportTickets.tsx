@@ -139,7 +139,7 @@ export function SupportTickets() {
     );
   }
   return (
-    <section className="my-8 rounded-2xl border border-border bg-card/60 p-5">
+    <section id="support-tickets" className="my-8 rounded-2xl border border-border bg-card/60 p-5">
       <h2 className="mb-4 text-xl font-bold">
         {t("experience.supportTickets")}
       </h2>

@@ -15,6 +15,7 @@ const clients = [],
   objects = [],
   orders = [],
   bookings = [],
+  availability = [],
   clips = [],
   threads = [];
 const channels = [];
@@ -121,6 +122,7 @@ async function cleanup() {
     if (result.error) failures.push(table + ": " + result.error.message);
   };
   await remove("coaching_sessions", "id", bookings);
+  await remove("coaching_slots", "id", availability);
   await remove("coaching_clips", "id", clips);
   await remove("support_threads", "id", threads);
   await remove("reviews", "order_id", orders);
@@ -331,6 +333,28 @@ try {
   );
   await sessionEvent();
   pass("Staff-confirmed session request with real realtime notification");
+
+  const future = new Date(Date.now() + 172800000), next = new Date(future.getTime() + 3600000);
+  const published = must(await staff.client.from("coaching_slots").insert([
+    { coach_id: staff.id, starts_at: future.toISOString(), game: "cs2" },
+    { coach_id: staff.id, starts_at: next.toISOString(), game: "cs2" },
+  ]).select("id,starts_at"), "Publish coaching availability");
+  availability.push(...published.map(row => row.id));
+  published.sort((a,b) => a.starts_at.localeCompare(b.starts_at));
+  const listed = must(await a.client.rpc("available_coaching_slots", { _game: "cs2", _from: future.toISOString(), _until: new Date(next.getTime()+3600000).toISOString() }), "Read published availability");
+  assert(listed.some(row => row.id === published[0].id), "Published slot absent");
+  const booked = must(await a.client.rpc("book_coaching_slot", { _slot: published[0].id, _timezone: "Europe/Vilnius" }), "Book published time");
+  bookings.push(booked.id);
+  assert((await b.client.rpc("book_coaching_slot", { _slot: published[0].id, _timezone: "Europe/Vilnius" })).error, "Slot double-booked");
+  assert((await b.client.rpc("cancel_coaching_session", { _session: booked.id })).error, "Foreign session cancelled");
+  must(await a.client.rpc("book_coaching_slot", { _slot: published[1].id, _timezone: "Europe/Vilnius", _replace: booked.id }), "Reschedule own session");
+  must(await a.client.rpc("cancel_coaching_session", { _session: booked.id }), "Cancel own session");
+  const notices = must(await a.client.from("user_notifications").select("id").eq("user_id", a.id), "Persistent notifications");
+  assert(notices.length >= 3, "Session changes not persisted in inbox");
+  assert(!must(await b.client.from("user_notifications").select("id").eq("user_id", a.id), "Foreign inbox").length, "Foreign inbox exposed");
+  must(await a.client.from("user_notifications").update({ read_at: new Date().toISOString() }).eq("id", notices[0].id), "Mark notification read");
+  assert((await a.client.from("user_notifications").update({ path: "/admin" }).eq("id", notices[0].id)).error, "Notification modified by customer");
+  pass("Published slot booking/rescheduling/cancellation, double-book prevention and private persistent inbox");
 
   const orderId = crypto.randomUUID();
   orders.push(orderId);

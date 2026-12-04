@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { OwnerPanel } from "@/components/OwnerPanel";
+import { CoachProfileEditor } from "@/components/CoachProfileEditor";
+import { CoachingSessions } from "@/components/CoachingSessions";
 import { useAuth } from "@/hooks/useAuth";
 
 const STATUSES = ["pending", "paid", "in_progress", "completed", "cancelled", "refunded"] as const;
@@ -183,7 +185,7 @@ const Admin = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-10">
+      <main id="main-content" className="container py-10">
         <div className="mb-6 flex items-center gap-2 text-accent">
           <ShieldCheck className="h-5 w-5" /> <span className="text-xs font-bold uppercase tracking-wider">Admin panel</span>
         </div>
@@ -446,6 +448,8 @@ const Admin = () => {
             </table>
           </div>
         )}
+        <CoachingSessions />
+        <CoachProfileEditor review />
       </main>
     </div>
   );

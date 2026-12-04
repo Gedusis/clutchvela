@@ -122,7 +122,7 @@ const OrderDetail = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-10">
+      <main id="main-content" className="container py-10">
         <Link to="/dashboard" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> {t("orderDetail.backToDashboard")}
         </Link>

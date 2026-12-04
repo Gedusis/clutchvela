@@ -2,7 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+/* Keyboard focus remains visible on custom cards, controls and links. */
+:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 4px; }
+.skip-content { position: fixed; top: 8px; left: 16px; z-index: 100; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; border-radius: 8px; background: hsl(var(--background)); color: hsl(var(--foreground)); }
+.skip-content:focus { clip-path: none; width: auto; height: auto; overflow: visible; padding: 12px 18px; }
+html { scroll-padding-top: 100px; color-scheme: dark; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+@media (max-width: 640px) { input, textarea, select { font-size: 16px; } }
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here.
 All colors MUST be HSL.
 */
 
@@ -19,7 +27,7 @@ All colors MUST be HSL.
     --popover-foreground: 210 40% 98%;
 
     --primary: 3 89% 61%;
-    --primary-foreground: 210 40% 98%;
+    --primary-foreground: 0 0% 5%;
     --primary-glow: 5 94% 72%;
 
     --secondary: 225 30% 14%;
@@ -37,8 +45,8 @@ All colors MUST be HSL.
     --coral: 355 78% 70%;
     --coral-foreground: 225 40% 6%;
 
-    --destructive: 0 75% 55%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 80% 64%;
+    --destructive-foreground: 0 0% 5%;
 
     --border: 225 25% 18%;
     --input: 225 25% 16%;
@@ -157,7 +165,7 @@ All colors MUST be HSL.
 /* Purchase configurator */
 :root:has([data-boost-game]) {
   color-scheme: dark;
-  --primary-foreground: 0 0% 100%;
+  --primary-foreground: 0 0% 5%;
 }
 :root:has([data-boost-game]) * {
   scrollbar-width: thin;

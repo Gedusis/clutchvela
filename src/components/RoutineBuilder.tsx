@@ -3,15 +3,19 @@ import { useNavigate } from "react-router-dom";
 import { useLocale } from "@/i18n/LocaleContext";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/hooks/useAuth";
+import { planWeek } from "@/lib/trainingPlan";
 
-export function RoutineBuilder() {
+function Builder() {
   const { t } = useLocale();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [scheduled, setScheduled] = useState(false);
   const copy = (key: string) => t("training." + key);
   const [saved] = useState(() => {
     try {
       const item = JSON.parse(
-        localStorage.getItem("cv-personal-routine") || "null",
+        localStorage.getItem("cv-personal-routine:" + (user?.id || "guest")) || "null",
       );
       return item &&
         ["Valorant", "CS2"].includes(item.game) &&
@@ -30,6 +34,7 @@ export function RoutineBuilder() {
   const [plan, setPlan] = useState(saved?.text || "");
   const [error, setError] = useState(false);
   function create() {
+    setScheduled(false);
     const aim = Math.round(minutes * 0.35),
       ingame = Math.round(minutes * 0.45),
       review = minutes - aim - ingame;
@@ -52,7 +57,7 @@ export function RoutineBuilder() {
     setPlan(text);
     try {
       localStorage.setItem(
-        "cv-personal-routine",
+        "cv-personal-routine:" + (user?.id || "guest"),
         JSON.stringify({
           game,
           minutes,
@@ -155,8 +160,14 @@ export function RoutineBuilder() {
           <Button variant="outline" onClick={send}>
             {copy("sendPlan")} →
           </Button>
+          <Button className="ml-0 mt-3 sm:ml-3" onClick={() => {
+            try { planWeek(user?.id || "guest", { game, minutes, focus }); setScheduled(true); setError(false); }
+            catch { setError(true); }
+          }}>{t("finish.planWeek")}</Button>
+          {scheduled && <p role="status" className="mt-3 text-sm text-success">{t("finish.weekScheduled")}</p>}
         </div>
       )}
     </section>
   );
 }
+export function RoutineBuilder() { const { user } = useAuth(); return <Builder key={user?.id || "guest"}/>; }

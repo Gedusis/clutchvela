@@ -10,6 +10,7 @@ import { Loader2, PackageOpen, CheckCircle2, Hourglass, Hand, BadgeCheck, Shield
 import { STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import { cn } from "@/lib/utils";
 import { BoosterEarnings } from "@/components/BoosterEarnings";
+import { CoachProfileEditor } from "@/components/CoachProfileEditor";
 import { useLocale } from "@/i18n/LocaleContext";
 
 /** Booster portal: queue of unclaimed orders + booster's active orders. */
@@ -63,7 +64,7 @@ const Boosters = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-10">
+      <main id="main-content" className="container py-10">
         <div className="mb-8">
           <div className="mb-1 inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-glow">
             <Hand className="h-3 w-3" /> {t("boostersPage.boosterPortal")}
@@ -160,6 +161,7 @@ const Boosters = () => {
           </div>
         )}
         <BoosterEarnings />
+        <CoachProfileEditor key={user?.id} />
       </main>
     </div>
   );

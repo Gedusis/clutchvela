@@ -42,7 +42,7 @@ const CheckoutSuccess = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container max-w-2xl py-16">
+      <main id="main-content" className="container max-w-2xl py-16">
         {loading ? (
           <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
         ) : !order || !["paid","in_progress","completed"].includes(order.status) ? (

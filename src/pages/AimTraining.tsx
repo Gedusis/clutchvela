@@ -7,6 +7,7 @@ import { useLocale } from "@/i18n/LocaleContext";
 import "./aim-training.css";
 import { AimTrainer } from "@/components/AimTrainer";
 import { RoutineBuilder } from "@/components/RoutineBuilder";
+import { PracticeCalendar } from "@/components/PracticeCalendar";
 const TrainingHistory=lazy(()=>import("@/components/TrainingHistory"));
 import { AimDrillPreview } from "@/components/AimDrillPreview";
 
@@ -48,14 +49,14 @@ export default function AimTraining() {
       <div data-boost-game={environment === "cs2" ? "cs2" : "valorant"} className="training-showcase">
         <section className="mb-12 grid gap-6 lg:grid-cols-[1.65fr_1fr]" aria-label={copy("filmLabel")}>
           <div>
-            <video className="coaching-film" controls playsInline preload="none" poster="/media/clutchvela-coaching-poster.png?v=4" aria-label={copy("filmLabel")}>
-              <source src="/media/clutchvela-coaching.webm?v=4" type="video/webm" />
+            <video className="coaching-film" controls playsInline preload="none" poster="/media/clutchvela-coaching-poster.png?v=5" aria-label={copy("filmLabel")}>
+              <source src="/media/clutchvela-coaching.webm?v=5" type="video/webm" />
               <track kind="captions" src="/media/clutchvela-coaching.en.vtt" srcLang="en" label="English" />
-              <a href="/media/clutchvela-coaching.webm?v=4" download>{copy("filmDownload")}</a>
+              <a href="/media/clutchvela-coaching.webm?v=5" download>{copy("filmDownload")}</a>
             </video>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>{copy("filmLabel")} · {copy("filmNote")}</span>
-              <a href="/media/clutchvela-coaching.webm?v=4" download className="underline underline-offset-4 hover:text-foreground">{copy("filmDownload")}</a>
+              <a href="/media/clutchvela-coaching.webm?v=5" download className="underline underline-offset-4 hover:text-foreground">{copy("filmDownload")}</a>
             </div>
             <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">{copy("filmTranscript")}</summary><p className="mt-3 leading-relaxed">{copy("filmText")}</p></details>
             <a href="/media/clutchvela-coaching-vertical.webm" download className="mt-3 inline-block text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">{copy("portraitDownload")} · 9:16</a>
@@ -108,6 +109,7 @@ export default function AimTraining() {
 
         <AimTrainer onResult={()=>setRevision(value=>value+1)} />
         <RoutineBuilder />
+        <PracticeCalendar />
         <Button asChild variant="outline"><Link to="/coaching-studio">{copy("studio")} →</Link></Button>
         <Suspense fallback={null}><TrainingHistory revision={revision}/></Suspense>
 

@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale } from "@/i18n/LocaleContext";
 import { Button } from "@/components/ui/button";
+import { CoachingCalendar } from "@/components/CoachingCalendar";
 const db = supabase as SupabaseClient;
 type Session = {
   id: string;
@@ -23,7 +24,9 @@ export function CoachingSessions() {
     [game, setGame] = useState("valorant"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [sent, setSent] = useState(false);
+    [sent, setSent] = useState<"" | "requested" | "booked">("");
+  const [replace, setReplace] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const staff = isAdmin || isSupport;
   useEffect(() => {
@@ -79,13 +82,13 @@ export function CoachingSessions() {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [user, staff]);
+  }, [user, staff, revision]);
   async function request(event: React.FormEvent) {
     event.preventDefault();
     if (!user || busy) return;
     setBusy(true);
     setError("");
-    setSent(false);
+    setSent("");
     try {
       const requested = new Date(time);
       if (
@@ -108,7 +111,7 @@ export function CoachingSessions() {
         result.data,
         ...current.filter((row) => row.id !== result.data.id),
       ]);
-      setSent(true);
+      setSent("requested");
     } catch (error) {
       setError((error as Error).message);
     } finally {
@@ -137,36 +140,56 @@ export function CoachingSessions() {
       <h2 className="mb-5 text-xl font-bold">
         {t("experience.requestSession")}
       </h2>
+      <CoachingCalendar
+        key={user.id}
+        replace={replace}
+        onStop={() => setReplace(null)}
+        onBooked={() => {
+          setError("");
+          setReplace(null);
+          setSent("booked");
+          setRevision((v) => v + 1);
+        }}
+      />
       {!staff && (
-        <form onSubmit={request} className="flex flex-wrap items-end gap-4">
-          <label className="text-sm">
-            {t("experience.preferredTime")}
-            <input
-              type="datetime-local"
-              value={time}
-              onChange={(event) => setTime(event.target.value)}
-              required
-              className="mt-2 block rounded-lg border border-border bg-background p-3"
-            />
-          </label>
-          <select
-            aria-label={t("training.yourGame")}
-            value={game}
-            onChange={(event) => setGame(event.target.value)}
-            className="rounded-lg border border-border bg-background p-3"
-          >
-            <option value="valorant">Valorant</option>
-            <option value="cs2">CS2</option>
-          </select>
-          <Button disabled={busy}>{t("experience.requestTime")}</Button>
-          <span className="text-xs text-muted-foreground">
-            30 min · {t("experience.timezone")} · {zone}
-          </span>
-        </form>
+        <details className="mb-5 rounded-xl border border-border p-4">
+          <summary className="cursor-pointer text-sm font-semibold">
+            {t("finish.requestAnotherTime")}
+          </summary>
+          <form onSubmit={request} className="flex flex-wrap items-end gap-4">
+            <label className="text-sm">
+              {t("experience.preferredTime")}
+              <input
+                type="datetime-local"
+                value={time}
+                onChange={(event) => setTime(event.target.value)}
+                required
+                className="mt-2 block rounded-lg border border-border bg-background p-3"
+              />
+            </label>
+            <select
+              aria-label={t("training.yourGame")}
+              value={game}
+              onChange={(event) => setGame(event.target.value)}
+              className="rounded-lg border border-border bg-background p-3"
+            >
+              <option value="valorant">Valorant</option>
+              <option value="cs2">CS2</option>
+            </select>
+            <Button disabled={busy}>{t("experience.requestTime")}</Button>
+            <span className="text-xs text-muted-foreground">
+              30 min · {t("experience.timezone")} · {zone}
+            </span>
+          </form>
+        </details>
       )}
       {sent && (
         <p role="status" className="mt-4 text-sm text-accent">
-          {t("experience.requestSent")}
+          {t(
+            sent === "booked"
+              ? "finish.confirmedBooking"
+              : "experience.requestSent",
+          )}
         </p>
       )}
       {error && (
@@ -185,7 +208,11 @@ export function CoachingSessions() {
               {new Date(row.requested_at).toLocaleString()}
               <br />
               <span className="text-xs text-muted-foreground">
-                {t("experience." + row.status)}
+                {t(
+                  row.status === "cancelled"
+                    ? "finish.sessionCancelled"
+                    : "experience." + row.status,
+                )}
               </span>
             </span>
             {staff && row.status === "requested" && (
@@ -207,6 +234,50 @@ export function CoachingSessions() {
                 </Button>
               </div>
             )}
+            {["requested", "confirmed"].includes(row.status) &&
+              new Date(row.requested_at).getTime() > Date.now() && (
+                <div className="flex flex-wrap gap-2">
+                  {!staff && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        setReplace(row.id);
+                        document
+                          .getElementById("coaching-calendar")
+                          ?.scrollIntoView({
+                            behavior: "smooth",
+                            block: "center",
+                          });
+                      }}
+                    >
+                      {t("finish.reschedule")}
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      setError("");
+                      const result = await db.rpc("cancel_coaching_session", {
+                        _session: row.id,
+                      });
+                      setBusy(false);
+                      if (result.error) setError(result.error.message);
+                      else {
+                        setSent("");
+                        if (replace === row.id) setReplace(null);
+                        setRevision((v) => v + 1);
+                      }
+                    }}
+                  >
+                    {t("finish.cancelSession")}
+                  </Button>
+                </div>
+              )}
           </div>
         ))}
       </div>

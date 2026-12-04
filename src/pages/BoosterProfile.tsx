@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/sections/PageShell";
 import { Loader2, Star, Globe, Trophy, Gamepad2, BadgeCheck } from "lucide-react";
 import { useLocale } from "@/i18n/LocaleContext";
+import { CoachDetails } from "@/components/CoachDetails";
+import type { CoachingDetails } from "@/components/CoachProfileEditor";
 
-interface BoosterProfileRow {
+interface BoosterProfileRow extends CoachingDetails {
   id: string;
   user_id: string;
   display_name: string;
@@ -30,22 +33,30 @@ const BoosterProfile = () => {
   const [profile, setProfile] = useState<BoosterProfileRow | null>(null);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [completed, setCompleted] = useState(0);
+  const [rating, setRating] = useState(0), [reviewCount, setReviewCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!id) return;
+    let active = true;
+    setLoading(true); setProfile(null); setReviews([]); setCompleted(0); setRating(0); setReviewCount(0);
     (async () => {
       const { data: p } = await supabase.from("booster_profiles").select("*").eq("id", id).maybeSingle();
+      if (!active) return;
       if (!p) { setLoading(false); return; }
-      setProfile(p as BoosterProfileRow);
-      const [{ data: r }, { count }] = await Promise.all([
+      setProfile(p as unknown as BoosterProfileRow);
+      const [{ data: r }, { data: totals }] = await Promise.all([
         supabase.from("reviews").select("id, rating, comment, display_name, created_at").eq("booster_id", p.user_id).order("created_at", { ascending: false }).limit(20),
-        supabase.from("orders").select("id", { count: "exact", head: true }).eq("booster_id", p.user_id).eq("status", "completed"),
+        (supabase as SupabaseClient).rpc("booster_public_summary", { _profile: id }),
       ]);
+      if (!active) return;
       setReviews((r ?? []) as ReviewRow[]);
-      setCompleted(count ?? 0);
+      setCompleted(Number(totals?.[0]?.completed || 0));
+      setRating(Number(totals?.[0]?.rating || 0));
+      setReviewCount(Number(totals?.[0]?.review_count || 0));
       setLoading(false);
     })();
+    return () => { active = false; };
   }, [id]);
 
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-background"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>;
@@ -57,7 +68,7 @@ const BoosterProfile = () => {
     );
   }
 
-  const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
+  const avg = rating;
 
   return (
     <PageShell eyebrow={t("boosterProfile.eyebrow")} title={profile.display_name} subtitle={profile.bio ?? t("boosterProfile.defaultBio")}>
@@ -81,7 +92,7 @@ const BoosterProfile = () => {
                 <Star key={i} className={`h-4 w-4 ${i < Math.round(avg) ? "fill-current" : "opacity-30"}`} />
               ))}
             </div>
-            <div className="mt-1 text-sm font-bold">{avg ? avg.toFixed(2) : "—"} <span className="text-xs text-muted-foreground">({reviews.length})</span></div>
+            <div className="mt-1 text-sm font-bold">{avg ? avg.toFixed(2) : "—"} <span className="text-xs text-muted-foreground">({reviewCount})</span></div>
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-lg bg-secondary p-2"><div className="font-extrabold text-accent">{completed}</div><div className="text-muted-foreground">{t("boosterProfile.completed")}</div></div>
               <div className="rounded-lg bg-secondary p-2"><div className="font-extrabold text-accent">{profile.peak_rank ?? "—"}</div><div className="text-muted-foreground">{t("boosterProfile.peak")}</div></div>
@@ -105,7 +116,8 @@ const BoosterProfile = () => {
           )}
         </aside>
 
-        <section>
+        <section className="space-y-6">
+          <CoachDetails profile={profile}/>
           <h2 className="mb-4 flex items-center gap-2 text-xl font-bold"><Trophy className="h-5 w-5 text-accent" /> {t("boosterProfile.reviewsHeading")}</h2>
           {reviews.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card/40 p-10 text-center text-sm text-muted-foreground">{t("boosterProfile.noReviews")}</div>

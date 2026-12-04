@@ -189,7 +189,7 @@ const Checkout = () => {
     } finally { setBusy(false); }
   };
 
-  if (!selection) return <main className="container py-24"><h1>Choose a valid boost to continue</h1><Link to="/configure">Back to services</Link></main>;
+  if (!selection) return <main id="main-content" className="container py-24"><h1>Choose a valid boost to continue</h1><Link to="/configure">Back to services</Link></main>;
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -203,14 +203,14 @@ const Checkout = () => {
   return (
     <div data-boost-game={game} className="min-h-screen bg-background">
       <Header />
-      <main className="container py-10">
+      <main id="main-content" className="container py-10">
         <Link to={`/configure?${params.toString()}#calculator`} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to calculator
         </Link>
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* LEFT: details + payment */}
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="min-w-0 space-y-6">
             {!isMember && <MembershipUpsell subtotal={result.total} />}
 
             <div className="space-y-6 rounded-2xl border border-border bg-card/60 p-6">
@@ -219,7 +219,7 @@ const Checkout = () => {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  {(!user || user.is_anonymous) && <p className="mb-3 text-sm text-muted-foreground">Guest orders are accessible in this browser. <Link className="text-accent" to="/auth" state={{from:{pathname:location.pathname,search:location.search}}}>Sign in</Link> for access across devices.</p>}
+                  {(!user || user.is_anonymous) && <p className="mb-3 text-sm text-muted-foreground">Guest orders are accessible in this browser. <Link className="text-accent underline underline-offset-4" to="/auth" state={{from:{pathname:location.pathname,search:location.search}}}>Sign in</Link> for access across devices.</p>}
                   <Label htmlFor="email">Contact email *</Label>
                   <Input id="email" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} required maxLength={255} />
                 </div>
@@ -290,6 +290,7 @@ const Checkout = () => {
                       <span className="font-mono text-success">−{formatEUR(creditsToSpend)}</span>
                     </div>
                     <Slider
+                      aria-label={translate("finish.creditAmount")}
                       min={0}
                       max={maxCredits}
                       step={0.5}
@@ -313,6 +314,7 @@ const Checkout = () => {
               </div>
               <div className="mt-3 flex gap-2">
                 <Input
+                  aria-label={translate("finish.friendCodeLabel")}
                   value={friendCode}
                   onChange={(e) => { setFriendCode(e.target.value.toUpperCase()); setFriendCodeStatus(null); }}
                   placeholder="CV-XXXXXX"
@@ -332,8 +334,8 @@ const Checkout = () => {
             <div className="space-y-5 rounded-2xl border border-border bg-card/60 p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-bold">Choose payment method</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Fast checkout, buyer protection styling, and wallet-friendly payment options.</p>
+                  <h2 className="text-lg font-bold">{translate("finish.paymentTitle")}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{translate("finish.paymentIntro")}</p>
                 </div>
                 <span className="inline-flex items-center gap-1 text-xs text-success">
                   <Lock className="h-3 w-3" /> Secure checkout
@@ -347,7 +349,7 @@ const Checkout = () => {
                   </span>
                   <CreditCard className="mb-2 h-5 w-5 text-primary" />
                   <div className="text-sm font-bold text-foreground">Credit / Debit card</div>
-                  <div className="text-[11px] text-muted-foreground">Secured by Stripe · Apple Pay & Google Pay supported.</div>
+                  <div className="text-sm text-muted-foreground">{translate("finish.walletAvailability")}</div>
                 </div>
                 <a
                   href="https://discord.gg/N4J4NG8EW"
@@ -376,7 +378,7 @@ const Checkout = () => {
                   <div>
                     <div className="text-sm font-bold text-foreground">TradeShield payment protection</div>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Every order is covered: if we cannot start on time or deliver as promised, you're protected by our refund and support standards.
+                    {translate("finish.refundNotice")}
                     </p>
                   </div>
                 </div>
@@ -394,7 +396,7 @@ const Checkout = () => {
                   {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  Required so your booster connects from a matching VPN region — protects your account from suspicious-login flags.
+                  {translate("finish.countryHelp")}
                 </p>
               </div>
 
@@ -427,9 +429,7 @@ const Checkout = () => {
               <div className="flex items-start gap-2 rounded-lg border border-border bg-background/40 p-3 text-xs text-muted-foreground">
                 <Lock className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                 <span>
-                  All payments are securely processed via <strong className="text-foreground">Stripe</strong>. We never see or
-                  store your card details. Funds are held for 24 hours after purchase — if any issue occurs with your boost, a
-                  refund can be issued.
+                  {translate("finish.paymentSecurity")}
                 </span>
               </div>
 
@@ -440,9 +440,7 @@ const Checkout = () => {
                 <span className="rounded bg-background/60 px-2 py-1"> Pay</span>
                 <span className="rounded bg-background/60 px-2 py-1">G Pay</span>
               </div>
-              <p className="text-center text-[11px] text-muted-foreground">
-                Stripe test mode active — use card 4242 4242 4242 4242 with any future date and any CVC to simulate a payment.
-              </p>
+              {import.meta.env.VITE_APP_ENV === "staging" && <p className="text-center text-sm text-muted-foreground">{translate("finish.testCardHint")}</p>}
             </div>
           </form>
 
@@ -482,7 +480,7 @@ const Checkout = () => {
                 )}
                 {breakdown.memberDiscount > 0 && (
                   <li className="flex justify-between gap-3 text-success">
-                    <span>Member discount (10%)</span>
+                    <span>{translate("finish.memberDiscount")}</span>
                     <span className="font-mono">−{formatEUR(breakdown.memberDiscount)}</span>
                   </li>
                 )}

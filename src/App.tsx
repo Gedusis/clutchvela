@@ -38,6 +38,7 @@ const CheckoutCancel = lazy(() => import("./pages/CheckoutCancel.tsx"));
 import { SupportChat } from "@/components/SupportChat";
 import { CookieBanner } from "@/components/CookieBanner";
 import { Seo } from "@/components/Seo";
+import { NotificationProvider } from "@/components/NotificationInbox";
 
 const queryClient = new QueryClient();
 
@@ -116,6 +117,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
+            <NotificationProvider>
             <ScrollManager />
             <Seo />
             <LocaleBoundary>
@@ -198,6 +200,7 @@ const App = () => (
             </LocaleBoundary>
             <SupportChat />
             <CookieBanner />
+            </NotificationProvider>
           </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>

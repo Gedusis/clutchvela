@@ -134,7 +134,7 @@ const AdminSupport = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-10">
+      <main id="main-content" className="container py-10">
         <div className="mb-6 flex items-center gap-2 text-accent">
           <ShieldCheck className="h-5 w-5" /> <span className="text-xs font-bold uppercase tracking-wider">Admin · Support inbox</span>
         </div>

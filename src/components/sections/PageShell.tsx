@@ -20,7 +20,7 @@ export const PageShell = ({ title, subtitle, eyebrow, children }: PageShellProps
   <div className="min-h-screen bg-background text-foreground">
     <TopBar />
     <Header />
-    <main>
+    <main id="main-content">
       <section className="border-b border-border/40 bg-gradient-to-b from-card/40 to-background">
         <div className="container py-16 sm:py-20">
           {eyebrow && (

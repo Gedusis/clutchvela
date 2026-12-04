@@ -68,7 +68,7 @@ const Membership = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container py-12">
+      <main id="main-content" className="container py-12">
         <section className="mx-auto max-w-3xl text-center">
           <div className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent">
             <Crown className="h-3.5 w-3.5" /> {t("membershipPage.badge")}
