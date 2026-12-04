@@ -16,7 +16,13 @@ Provider references: [Resend sending API](https://resend.com/docs/api-reference/
 
 ## Permanent preview / production
 
-The current Cloudflare quick tunnel depends on the home PC and is temporary. Build with the intended environment and deploy `release/` to static hosting, with an SPA rewrite to `index.html`. The authored `dist/` folder must stay in Git.
+The private staging frontend is deployed at [clutchvela.gedas-vait-8373.chatgpt.site](https://clutchvela.gedas-vait-8373.chatgpt.site). It runs independently of the home PC. Sites access is restricted to the owner's ChatGPT account; the application still uses its existing Supabase account login inside that boundary. This is a private test deployment connected to `clutchvela-staging` and Stripe Sandbox, not a public customer launch.
+
+The previous Cloudflare quick tunnel depends on the home PC and is temporary. Its Auth/checkout origin remains allowed alongside local development. The permanent Site origin is now the canonical staging Auth and checkout origin. Custom SMTP is still unconfigured.
+
+Hosted acceptance passed: unsigned visitors receive 401; direct SPA routes and canonical sitemap work; actual account login and page rendering work at 390px and 1440px without horizontal overflow or uncaught browser errors. A generated recovery link retains the permanent origin. Unpaid Stripe Sandbox sessions return to the hosted/local origins, while an untrusted request origin falls back to the canonical Site origin. The temporary QA identity, pending orders and open sessions were cleaned up. This check sent no email and made no payment.
+
+Build with the intended environment and deploy `release/` to static hosting, with an SPA rewrite to `index.html`. The authored `dist/` folder must stay in Git. GitHub pushes do not automatically refresh this private deployment: rebuild, prepare an isolated snapshot and publish a new Site version when frontend changes are ready.
 
 Set the final origin in `VITE_SITE_URL`, server `SITE_URL`, Stripe return origins and Supabase Auth Site URL / redirect allowlist. Verify signup, password recovery and return from Stripe on that exact origin. Keep the staging database and Stripe Sandbox separate from production.
 
