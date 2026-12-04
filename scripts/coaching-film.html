@@ -2,6 +2,7 @@
 <html lang="en"><meta charset="utf-8"><title>ClutchVela coaching film source</title>
 <style>html,body{margin:0;background:#080b11;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style>
 <canvas id="film" width="1280" height="720"></canvas>
+<!-- AIM_SCENE_BUNDLE -->
 <script>
 const canvas=document.getElementById("film"),ctx=canvas.getContext("2d");
 const accent="#ff575e",white="#f5f4f1",muted="#9ba5b6";
@@ -52,73 +53,8 @@ function cross(x,y,alpha=1,shot=0){
  ctx.restore();
 }
 
-function hitEffect(x,y,time,radius=18){
- const lifetime=.48;
- if(time<0||time>lifetime)return;
- const progress=time/lifetime;
- ctx.save();ctx.translate(x,y);
- ctx.globalAlpha*=1-smooth((progress-.45)/.55);
- if(progress<.25){
-  ctx.strokeStyle="#c8ffff";ctx.lineWidth=1.2;ctx.globalAlpha*=1-progress;
-  ctx.beginPath();ctx.arc(0,0,radius*(.8+progress*2),0,Math.PI*2);ctx.stroke();
- }
- for(let i=0;i<8;i++){
-  const angle=i*Math.PI/4+.2;
-  const speed=radius*(2.5+(i%3)*.65);
-  const dx=Math.cos(angle)*speed*progress;
-  const dy=Math.sin(angle)*speed*progress-radius*1.1*progress+radius*2.7*progress*progress;
-  ctx.save();ctx.translate(dx,dy);ctx.rotate(angle+(i%2?1:-1)*progress*2.3);
-  const size=radius*(.54+(i%3)*.09)*(1-progress*.25);
-  const shading=ctx.createLinearGradient(-size,-size,size,size);
-  shading.addColorStop(0,"#b5ffff");shading.addColorStop(.3,"#38e6ef");shading.addColorStop(1,"#078b9f");
-  ctx.fillStyle=shading;ctx.beginPath();
-  ctx.moveTo(-size*.3,-size*.3);ctx.quadraticCurveTo(size*.5,-size*1.1,size*.8,-size*.1);
-  ctx.quadraticCurveTo(size*.7,size*.5,-size*.5,size*.55);ctx.closePath();ctx.fill();
-  ctx.strokeStyle="#b6ffff80";ctx.lineWidth=.8;ctx.stroke();ctx.restore();
- }
- ctx.restore();
-}
-function targetGrid(x,y,width,height){
- return Array.from({length:16},(_,index)=>[x+(index%4)*width/3,y+Math.floor(index/4)*height/3]);
-}
-function precision(time,points,radius=18){
- const duration=.68,travel=.26,fire=.34;
- const turn=Math.floor(time/duration),phase=time%duration;
- const order=points.length===16?[5,14,2,11,0,9,7,12,3,10,4,15,1,8,6,13]:points.map((_,i)=>i);
- const current=order[turn%order.length],previous=order[(turn+order.length-1)%order.length];
- const target=points[current],origin=points[previous];
- const progress=smooth(phase/travel);
- points.forEach(([x,y],index)=>{
-  let alpha=1,size=radius;
-  if(index===current&&phase>=fire){alpha=1-clamp((phase-fire)/.035);size=radius*(.8+alpha*.2)}
-  if(index===previous){alpha=smooth((phase-.19)/.2);size=radius*(.75+alpha*.25)}
-  if(alpha>0)orb(x,y,size,alpha);
- });
- const x=origin[0]+(target[0]-origin[0])*progress,y=origin[1]+(target[1]-origin[1])*progress;
- hitEffect(target[0],target[1],phase-fire,radius);
- if(turn>0)hitEffect(origin[0],origin[1],duration+phase-fire,radius);
- const shot=phase>=fire?1-clamp((phase-fire)/.1):0;
- cross(x,y,1,shot);
- return {cursor:[x,y],target,phase,shot,targets:points.length};
-}
-function practiceWall(x,y,w,h){
- box(x,y,w,h,"#333c44","#4b5660",14);
- ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,14);ctx.clip();
- const gradient=ctx.createLinearGradient(0,y,0,y+h);gradient.addColorStop(0,"#3e4851");gradient.addColorStop(.75,"#303a43");gradient.addColorStop(1,"#26313a");
- ctx.fillStyle=gradient;ctx.fillRect(x,y,w,h);
-
- const size=Math.max(16,Math.round(w/17));
- for(let row=0;row<Math.ceil(h/size);row++){
-  for(let col=0;col<Math.ceil(w/size);col++){
-   ctx.fillStyle=(row+col)%2?"#ffffff05":"#0000000a";
-   ctx.fillRect(x+col*size,y+row*size,size,size);
-  }
- }
- const floor=y+h*.85;
- ctx.fillStyle="#263039";ctx.fillRect(x,floor,w,h*.15);
- ctx.strokeStyle="#b6c8d21a";ctx.beginPath();ctx.moveTo(x,floor);ctx.lineTo(x+w,floor);ctx.stroke();
- ctx.restore();
-}
+function hitEffect(x,y,time,radius=18){AimScene.drawShatter(ctx,x,y,radius,time)}
+function practiceWall(x,y,w,h){AimScene.drawRoom(ctx,x,y,w,h)}
 function grid(t){
  ctx.strokeStyle="#ffffff07";ctx.lineWidth=1;
  for(let x=0;x<1280;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,720);ctx.stroke()}
@@ -158,11 +94,8 @@ function scene1(t){
    text(titles[i],x+25,260,25,white,650);
    practiceWall(x+18,284,320,135);
    text(descriptions[i],x+25,467,17,muted);
-   if(i===0)precision(Math.max(0,t-.4),targetGrid(x+83,307,190,84),9);
-   if(i===1){
-    const px=x+178+Math.sin(t*.85)*95,py=350+Math.sin(t*1.2)*18;
-    orb(px,py,19);cross(px,py);
-   }
+   if(i===0)AimScene.drawAimScene(ctx,x+18,284,320,135,Math.max(0,t-.4),"flick");
+   if(i===1)AimScene.drawAimScene(ctx,x+18,284,320,135,t,"tracking");
    if(i===2){
     const phase=t%2.6,moving=phase<1.1;
     const px=x+178+(1-smooth(phase/1.1))*75;
@@ -181,7 +114,8 @@ function scene2(t){
  reveal(t,.15,()=>{
   practiceWall(80,230,610,320);
   text("AIM DRILL  /  CONTROLLED SWITCHING",104,264,12,"#c0d0da",600);
-  precision(Math.max(0,t-.7),targetGrid(170,300,430,190),18);
+  AimScene.drawAimScene(ctx,80,230,610,320,Math.max(0,t-.7),"flick");
+  text("AIM DRILL  /  CONTROLLED SWITCHING",104,251,11,"#c0d0da",600);
  });
  const steps=[["Aimlabs","Precision & tracking"],["In-game practice","Movement & first-shot control"],["Session review","One clear focus for next time"]];
  steps.forEach(([title,desc],i)=>{

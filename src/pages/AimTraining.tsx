@@ -5,6 +5,7 @@ import { PageShell } from "@/components/sections/PageShell";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/i18n/LocaleContext";
 import "./aim-training.css";
+import { AimDrillPreview } from "@/components/AimDrillPreview";
 
 const resources = [
   ["sourceAim", "https://aimlabs.com/articles/aimlabs/train-your-core-fundamentals-with-the-aimlabs-aim-basics-routine/"],
@@ -17,7 +18,7 @@ export default function AimTraining() {
   const [params] = useSearchParams();
   const [environment, setEnvironment] = useState(params.get("game") === "cs2" ? "cs2" : "valorant");
   const [game, setGame] = useState(params.get("game") === "cs2" ? "Counter-Strike 2" : "Valorant");
-  const [focus, setFocus] = useState("flick");
+  const [focus, setFocus] = useState<"flick" | "tracking">("flick");
   const [playing, setPlaying] = useState(false);
   const prefix = environment === "aimlabs" ? "aim" : environment === "cs2" ? "cs" : "val";
   const copy = (key: string) => t("training." + key);
@@ -43,14 +44,14 @@ export default function AimTraining() {
       <div data-boost-game={environment === "cs2" ? "cs2" : "valorant"} className="training-showcase">
         <section className="mb-12 grid gap-6 lg:grid-cols-[1.65fr_1fr]" aria-label={copy("filmLabel")}>
           <div>
-            <video className="coaching-film" controls playsInline preload="none" poster="/media/clutchvela-coaching-poster.png?v=3" aria-label={copy("filmLabel")}>
-              <source src="/media/clutchvela-coaching.webm?v=3" type="video/webm" />
+            <video className="coaching-film" controls playsInline preload="none" poster="/media/clutchvela-coaching-poster.png?v=4" aria-label={copy("filmLabel")}>
+              <source src="/media/clutchvela-coaching.webm?v=4" type="video/webm" />
               <track kind="captions" src="/media/clutchvela-coaching.en.vtt" srcLang="en" label="English" />
-              <a href="/media/clutchvela-coaching.webm?v=3" download>{copy("filmDownload")}</a>
+              <a href="/media/clutchvela-coaching.webm?v=4" download>{copy("filmDownload")}</a>
             </video>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>{copy("filmLabel")} · {copy("filmNote")}</span>
-              <a href="/media/clutchvela-coaching.webm?v=3" download className="underline underline-offset-4 hover:text-foreground">{copy("filmDownload")}</a>
+              <a href="/media/clutchvela-coaching.webm?v=4" download className="underline underline-offset-4 hover:text-foreground">{copy("filmDownload")}</a>
             </div>
             <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">{copy("filmTranscript")}</summary><p className="mt-3 leading-relaxed">{copy("filmText")}</p></details>
           </div>
@@ -81,16 +82,10 @@ export default function AimTraining() {
             <div className="flex flex-wrap items-center justify-between gap-3 p-5">
               <span className="text-xs font-semibold text-muted-foreground">{copy("preview")}</span>
               <div className="flex gap-2">
-                {["flick", "tracking"].map(value => <button key={value} aria-pressed={focus === value} onClick={() => setFocus(value)} type="button" className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground aria-pressed:border-accent/50 aria-pressed:text-accent">{copy(value)}</button>)}
+                {(["flick", "tracking"] as const).map(value => <button key={value} aria-pressed={focus === value} onClick={() => setFocus(value)} type="button" className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground aria-pressed:border-accent/50 aria-pressed:text-accent">{copy(value)}</button>)}
               </div>
             </div>
-            <div className={"training-arena " + focus} aria-hidden="true">
-              <div className="training-floor" />
-              <div className="training-orb orb-one" />
-              <div className="training-orb orb-two" />
-              <div className="training-orb orb-three" />
-              <Crosshair className="training-crosshair" size={30} />
-            </div>
+            <AimDrillPreview mode={focus} />
             <p className="border-t border-border/50 p-5 text-sm leading-relaxed text-muted-foreground">{copy("previewNote")}</p>
           </div>
 
