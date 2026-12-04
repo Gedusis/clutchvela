@@ -412,7 +412,7 @@ const Checkout = () => {
                 </span>
               </label>
 
-              <Button type="submit" variant="hero" size="lg" className="w-full gap-2" disabled={busy || !acceptedTerms || breakdown.total < MIN_BOOST_PRICE}>
+              <Button type="submit" variant="hero" size="lg" className="sticky bottom-4 z-20 w-full gap-2 shadow-lg sm:static sm:shadow-none" disabled={busy || !acceptedTerms || breakdown.total < MIN_BOOST_PRICE}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Pay with Stripe — {formatEUR(breakdown.total)}
               </Button>

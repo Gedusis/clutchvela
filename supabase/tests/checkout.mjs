@@ -4,7 +4,8 @@ const db = new PGlite();
 await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
 create schema auth;create table auth.users(id uuid primary key,email text, raw_user_meta_data jsonb default '{}',created_at timestamptz default now());
 create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
-create schema storage;create table storage.buckets(id text primary key,name text, public boolean);create table storage.objects(bucket_id text,name text,owner uuid);
+create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('is_anonymous',coalesce(nullif(current_setting('request.jwt.claim.is_anonymous',true),''),'false')::boolean)$$;
+create schema storage;create table storage.buckets(id text primary key,name text, public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(bucket_id text,name text,owner uuid);
 create function storage.foldername(text) returns text[] language sql as $$select string_to_array($1,'/')$$; create publication supabase_realtime;`);
 for (const f of fs.readdirSync("supabase/migrations").sort()) {
   try {
@@ -164,4 +165,74 @@ if (
 )
   throw Error("Contact ticket incomplete");
 console.log("Guest contact creates one ticket and its first message: pass.");
+
+const clipId=crypto.randomUUID(),stranger=crypto.randomUUID();
+await db.query("insert into auth.users(id) values($1)",[stranger]);
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[who]);
+await db.exec("set role authenticated");
+await db.query("insert into coaching_clips(id,user_id,title,game,storage_path) values($1,$2,'Test session','valorant',$3)",[clipId,who,who+"/test.webm"]);
+await db.query("insert into coaching_notes(clip_id,message,at_seconds) values($1,'Review this duel',4.2)",[clipId]);
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[stranger]);
+const hiddenClips=await db.query("select id from coaching_clips where id=$1",[clipId]);
+const hiddenNotes=await db.query("select id from coaching_notes where clip_id=$1",[clipId]);
+if(hiddenClips.rows.length||hiddenNotes.rows.length)throw Error("Private coaching data exposed");
+try{await db.query("insert into coaching_notes(clip_id,message,at_seconds) values($1,'Foreign note',0)",[clipId]);throw Error("Foreign note accepted")}catch(error){if(!error.message.includes("row-level security"))throw error}
+await db.exec("reset role");
+console.log("Coaching clips and timestamp notes enforce customer isolation: pass.");
+
+const updateOrder={...details,id:crypto.randomUUID(),session:"cs_updates",credits:0,base:10,total:10};
+await reserve(updateOrder);await settle(updateOrder,1000,false);
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[booster]);
+await db.query("select claim_order($1)",[updateOrder.id]);
+await db.query("select record_order_status($1,'in_progress','Started')",[updateOrder.id]);
+try{await db.query("select record_order_status($1,'paid','Invalid reversal')",[updateOrder.id]);throw Error("Invalid transition accepted")}catch(error){if(!error.message.includes("Invalid order transition"))throw error}
+const updateState=await db.query("select status from orders where id=$1",[updateOrder.id]);
+const updateEvent=await db.query("select note from order_status_events where order_id=$1 and note in ('Started','Invalid reversal')",[updateOrder.id]);
+if(updateState.rows[0].status!=="in_progress"||updateEvent.rows.length!==1||updateEvent.rows[0].note!=="Started")throw Error("Non-atomic order update");
+console.log("Order status and timeline update atomically and reject reversal: pass.");
+
+const staff=crypto.randomUUID();
+await db.query("insert into auth.users(id) values($1)",[staff]);
+await db.query("insert into user_roles(user_id,role) values($1,'admin')",[staff]);
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[who]);
+await db.exec("set role authenticated");
+const slot=new Date(Date.now()+24*60*60*1000);
+const firstBooking=await db.query("insert into coaching_sessions(requested_at,timezone,game) values($1,'Europe/Vilnius','valorant') returning id",[slot.toISOString()]);
+const secondBooking=await db.query("insert into coaching_sessions(requested_at,timezone,game) values($1,'Europe/Vilnius','cs2') returning id",[new Date(slot.getTime()+15*60*1000).toISOString()]);
+const unauthorizedConfirm=await db.query("update coaching_sessions set status='confirmed',coach_id=$1 where id=$2 returning id",[who,firstBooking.rows[0].id]);
+if(unauthorizedConfirm.rows.length)throw Error("Customer confirmed their own appointment");
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[staff]);
+await db.query("update coaching_sessions set status='confirmed',coach_id=$1 where id=$2",[staff,firstBooking.rows[0].id]);
+try{await db.query("update coaching_sessions set status='confirmed',coach_id=$1 where id=$2",[staff,secondBooking.rows[0].id]);throw Error("Overlapping session confirmed")}catch(error){if(!error.message.includes("already has a session"))throw error}
+await db.exec("reset role");
+console.log("Coaching sessions require staff confirmation and prevent overlapping bookings: pass.");
+await db.exec("alter table storage.objects enable row level security; grant usage on schema storage to authenticated; grant select,insert,delete on storage.objects to authenticated");
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[who]);
+await db.exec("set role authenticated");
+const attachmentPath=id+"/"+who+"/test.pdf";
+await db.query("insert into storage.objects(bucket_id,name) values('order-attachments',$1)",[attachmentPath]);
+await db.query("insert into order_attachments(order_id,filename,storage_path) values($1,'private.pdf',$2)",[id,attachmentPath]);
+await db.query("update coaching_clips set publication_consent=true where id=$1",[clipId]);
+try{await db.query("update coaching_clips set user_id=$1 where id=$2",[stranger,clipId]);throw Error("Clip ownership changed")}catch(error){if(!error.message.includes("permission denied"))throw error}
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[stranger]);
+const foreignAttachments=await db.query("select id from order_attachments where storage_path=$1",[attachmentPath]);
+const foreignFiles=await db.query("select name from storage.objects where name=$1",[attachmentPath]);
+if(foreignAttachments.rows.length||foreignFiles.rows.length)throw Error("Foreign order attachment exposed");
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[booster]);
+const assignedFiles=await db.query("select name from storage.objects where name=$1",[attachmentPath]);
+if(assignedFiles.rows.length!==1)throw Error("Assigned booster cannot read attachment");
+await db.exec("reset role");
+await db.query("update orders set booster_id=null where id=$1",[id]);
+await db.exec("set role authenticated");
+const releasedFiles=await db.query("select name from storage.objects where name=$1",[attachmentPath]);
+if(releasedFiles.rows.length)throw Error("Former booster still sees order attachment");
+await db.exec("reset role");
+console.log("Private attachment storage follows order access; clip consent cannot change ownership: pass.");
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[who]);
+await db.query("select set_config('request.jwt.claim.is_anonymous','true',false)");
+await db.exec("set role authenticated");
+try{await db.query("insert into coaching_clips(title,game,storage_path) values('Guest clip','cs2',$1)",[who+'/guest.webm']);throw Error("Guest uploaded coaching clip")}catch(error){if(!error.message.includes("row-level security"))throw error}
+try{await db.query("insert into storage.objects(bucket_id,name) values('coaching-clips',$1)",[who+'/guest.webm']);throw Error("Guest uploaded coaching object")}catch(error){if(!error.message.includes("row-level security"))throw error}
+await db.exec("reset role");
+console.log("Anonymous checkout identities cannot bypass registered coaching uploads: pass.");
 await db.close();

@@ -1,3 +1,4 @@
+import { useLocale } from "@/i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +11,7 @@ import type { OrderRow } from "@/lib/orderHelpers";
 
 const CheckoutSuccess = () => {
   const { id } = useParams();
+  const {t}=useLocale();
   const {user} = useAuth();
   const [linkStatus,setLinkStatus] = useState("");
   async function saveGuestOrder(email:string) {
@@ -66,6 +68,10 @@ const CheckoutSuccess = () => {
                 </div>
               </div>
             )}
+            <div className="mt-6 rounded-xl border border-border bg-background/30 p-5 text-left">
+              <h2 className="mb-3 font-semibold">{t("experience.nextSteps")}</h2>
+              <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">{["stepAssigned","stepChat","stepTrack"].map(key=><li key={key}>{t("experience."+key)}</li>)}</ol>
+            </div>
             {user?.is_anonymous && <div className="mt-6"><Button variant="outline" disabled={Boolean(linkStatus)} onClick={()=>saveGuestOrder(order.contact_email)}>Save this order to my email</Button>{linkStatus && <p role="status">{linkStatus}</p>}</div>}
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               {order && (

@@ -1,3 +1,6 @@
+import { SupportTickets } from "@/components/SupportTickets";
+import { toast } from "sonner";
+import { SavedQuotes } from "@/components/SavedQuotes";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,16 +25,25 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (!user) return;
+    let active=true;
+    setOrders([]);
     supabase
       .from("orders")
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .then(({ data }) => {
-        setOrders((data ?? []) as OrderRow[]);
+        if(!active)return;
+        setOrders(previous=>{const merged=new Map((data??[]).map(row=>[row.id,row as OrderRow]));for(const row of previous){const fetched=merged.get(row.id);if(!fetched||row.updated_at>fetched.updated_at)merged.set(row.id,row)}return [...merged.values()].sort((a,b)=>b.created_at.localeCompare(a.created_at))});
         setLoading(false);
       });
-  }, [user]);
+    const channel=supabase.channel("dashboard-"+user.id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"orders",filter:"user_id=eq."+user.id},({new:row})=>{
+      if(!active)return;
+      setOrders(previous=>previous.some(item=>item.id===row.id)?previous.map(item=>item.id===row.id?row as OrderRow:item):[row as OrderRow,...previous]);
+      toast.message(t("experience.newUpdate"),{description:row.order_number+" · "+(STATUS_STYLES[row.status]?.label||row.status)});
+    }).subscribe();
+    return()=>{active=false;supabase.removeChannel(channel)};
+  }, [user,t]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -42,7 +54,8 @@ const Dashboard = () => {
             <h1 className="text-3xl font-extrabold tracking-tight">{t("dashboard.title")}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.subtitle")}</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline"><Link to="/coaching-studio">{t("training.studio")}</Link></Button>
             {isAdmin && (
               <Button variant="outline" asChild className="gap-2">
                 <Link to="/admin"><ShieldCheck className="h-4 w-4" /> {t("dashboard.admin")}</Link>
@@ -110,6 +123,8 @@ const Dashboard = () => {
             })}
           </div>
         )}
+        <SavedQuotes />
+        <SupportTickets />
       </main>
     </div>
   );

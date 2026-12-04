@@ -1,3 +1,4 @@
+import { OrderAttachments } from "@/components/OrderAttachments";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -73,7 +74,7 @@ const OrderDetail = () => {
       })
       .subscribe(status => { if (status === "SUBSCRIBED") void load(); });
     return () => { active=false; supabase.removeChannel(ch); };
-  }, [id, user, navigate, toast]);
+  }, [id, user, navigate, toast, t]);
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,6 +155,7 @@ const OrderDetail = () => {
 
           {/* Order summary */}
           <aside className="space-y-4">
+            <OrderAttachments orderId={order.id}/>
             <OrderProgress
               orderId={order.id}
               progressPct={order.progress_pct ?? 0}
@@ -168,6 +170,7 @@ const OrderDetail = () => {
               currentStatus={order.status}
               onStatusChanged={(s) => setOrder({ ...order, status: s as OrderRow["status"] })}
             />
+            <Button asChild variant="outline"><Link to={"/configure?"+(order.checkout_selection||new URLSearchParams({game:order.game,service:"rank"}).toString())}>{t("experience.repeatOrder")}</Link></Button>
             {canReview && (
               <ReviewForm orderId={order.id} boosterId={order.booster_id} customerName={user?.email?.split("@")[0] ?? null} />
             )}

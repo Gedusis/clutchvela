@@ -10,4 +10,7 @@
   <url><loc>__PUBLIC_ORIGIN__/terms</loc><priority>0.4</priority></url>
   <url><loc>__PUBLIC_ORIGIN__/privacy</loc><priority>0.4</priority></url>
   <url><loc>__PUBLIC_ORIGIN__/disclaimer</loc><priority>0.4</priority></url>
+  <url><loc>__PUBLIC_ORIGIN__/aim-training</loc><priority>0.8</priority></url>
+  <url><loc>__PUBLIC_ORIGIN__/team</loc><priority>0.7</priority></url>
+  <url><loc>__PUBLIC_ORIGIN__/results</loc><priority>0.7</priority></url>
 </urlset>

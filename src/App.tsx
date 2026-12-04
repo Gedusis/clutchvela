@@ -1,37 +1,40 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/useAuth";
 import { LocaleProvider, useLocale } from "@/i18n/LocaleContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import Index from "./pages/Index.tsx";
-import Auth from "./pages/Auth.tsx";
-import Dashboard from "./pages/Dashboard.tsx";
-import Checkout from "./pages/Checkout.tsx";
-import OrderDetail from "./pages/OrderDetail.tsx";
-import Admin from "./pages/Admin.tsx";
-import Membership from "./pages/Membership.tsx";
-import About from "./pages/About.tsx";
-import Contact from "./pages/Contact.tsx";
-import AimTraining from "./pages/AimTraining";
-import Refund from "./pages/Refund.tsx";
-import Protection from "./pages/Protection.tsx";
-import Disclaimer from "./pages/Disclaimer.tsx";
-import Privacy from "./pages/Privacy.tsx";
-import Terms from "./pages/Terms.tsx";
-import BecomeBooster from "./pages/BecomeBooster.tsx";
-import ComingSoon from "./pages/ComingSoon.tsx";
-import BundleDetail from "./pages/BundleDetail.tsx";
-import NotFound from "./pages/NotFound.tsx";
-import Boosters from "./pages/Boosters.tsx";
-import BoosterProfile from "./pages/BoosterProfile.tsx";
-import CheckoutSuccess from "./pages/CheckoutSuccess.tsx";
-import AdminSupport from "./pages/AdminSupport.tsx";
-import ResetPassword from "./pages/ResetPassword.tsx";
-import CheckoutCancel from "./pages/CheckoutCancel.tsx";
+const Index = lazy(() => import("./pages/Index.tsx"));
+const Auth = lazy(() => import("./pages/Auth.tsx"));
+const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
+const Checkout = lazy(() => import("./pages/Checkout.tsx"));
+const OrderDetail = lazy(() => import("./pages/OrderDetail.tsx"));
+const Admin = lazy(() => import("./pages/Admin.tsx"));
+const Membership = lazy(() => import("./pages/Membership.tsx"));
+const About = lazy(() => import("./pages/About.tsx"));
+const Contact = lazy(() => import("./pages/Contact.tsx"));
+const Team = lazy(() => import("./pages/Team"));
+const CustomerResults = lazy(() => import("./pages/CustomerResults"));
+const CoachingStudio = lazy(() => import("./pages/CoachingStudio"));
+const AimTraining = lazy(() => import("./pages/AimTraining"));
+const Refund = lazy(() => import("./pages/Refund.tsx"));
+const Protection = lazy(() => import("./pages/Protection.tsx"));
+const Disclaimer = lazy(() => import("./pages/Disclaimer.tsx"));
+const Privacy = lazy(() => import("./pages/Privacy.tsx"));
+const Terms = lazy(() => import("./pages/Terms.tsx"));
+const BecomeBooster = lazy(() => import("./pages/BecomeBooster.tsx"));
+const ComingSoon = lazy(() => import("./pages/ComingSoon.tsx"));
+const BundleDetail = lazy(() => import("./pages/BundleDetail.tsx"));
+const NotFound = lazy(() => import("./pages/NotFound.tsx"));
+const Boosters = lazy(() => import("./pages/Boosters.tsx"));
+const BoosterProfile = lazy(() => import("./pages/BoosterProfile.tsx"));
+const CheckoutSuccess = lazy(() => import("./pages/CheckoutSuccess.tsx"));
+const AdminSupport = lazy(() => import("./pages/AdminSupport.tsx"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword.tsx"));
+const CheckoutCancel = lazy(() => import("./pages/CheckoutCancel.tsx"));
 import { SupportChat } from "@/components/SupportChat";
 import { CookieBanner } from "@/components/CookieBanner";
 import { Seo } from "@/components/Seo";
@@ -42,23 +45,54 @@ const queryClient = new QueryClient();
 const ScrollManager = () => {
   const { pathname, search, hash } = useLocation();
   useEffect(() => {
-    if (hash) {
-      const id = hash.slice(1);
-      // Wait one frame so target section is rendered before scrolling.
-      requestAnimationFrame(() => {
-        const el = document.getElementById(id);
-        if (el) {
-          const y = el.getBoundingClientRect().top + window.scrollY;
-          window.scrollTo({ top: y, behavior: "smooth" });
-        }
-        else window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-    } else {
+    if (!hash) {
       window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      return;
     }
+    let frame = 0;
+    const move = () => {
+      const element = document.getElementById(hash.slice(1));
+      if (!element) return false;
+      frame = requestAnimationFrame(() =>
+        window.scrollTo({
+          top: Math.max(0, element.getBoundingClientRect().top + scrollY - 100),
+          behavior: "smooth",
+        }),
+      );
+      return true;
+    };
+    if (move()) return () => cancelAnimationFrame(frame);
+    const observer = new MutationObserver(() => {
+      if (move()) observer.disconnect();
+    });
+    observer.observe(document.getElementById("root")!, {
+      childList: true,
+      subtree: true,
+    });
+    const timer = setTimeout(() => observer.disconnect(), 5000);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
   }, [pathname, search, hash]);
   return null;
 };
+function RouteLoading() {
+  const { t } = useLocale();
+  return (
+    <div
+      role="status"
+      className="container min-h-[50vh] py-20 text-muted-foreground"
+    >
+      {t("common.loading")}
+    </div>
+  );
+}
+function ConfigureRoute() {
+  const { search } = useLocation();
+  return <Index key={search} />;
+}
 
 /** Re-mounts the routed tree whenever language or currency changes,
  *  so any non-reactive helpers like formatEUR() recompute their output. */
@@ -68,55 +102,105 @@ const LocaleBoundary = ({ children }: { children: React.ReactNode }) => {
 };
 
 function ReturnHome() {
-  useEffect(() => { window.location.reload(); }, []);
+  useEffect(() => {
+    window.location.reload();
+  }, []);
   return null;
 }
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <LocaleProvider>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <ScrollManager />
-          <Seo />
-          <LocaleBoundary>
-          <Routes>
-            <Route path="/" element={<ReturnHome />} />
-            <Route path="/configure" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/membership" element={<Membership />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} /><Route path="/request" element={<Contact />} />
-            <Route path="/aim-training" element={<AimTraining />} />
-            <Route path="/protection" element={<Protection />} />
-            <Route path="/refund-policy" element={<Refund />} />
-            <Route path="/disclaimer" element={<Disclaimer />} />
-            <Route path="/privacy" element={<Privacy />} />
-            <Route path="/terms" element={<Terms />} />
-            <Route path="/become-a-booster" element={<BecomeBooster />} />
-            <Route path="/coming-soon/:slug" element={<ComingSoon />} />
-            <Route path="/bundles/:id" element={<BundleDetail />} />
-            <Route path="/boosters/:id" element={<BoosterProfile />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/checkout/success/:id" element={<ProtectedRoute><CheckoutSuccess /></ProtectedRoute>} />
-            <Route path="/checkout/cancel" element={<CheckoutCancel />} />
-            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/orders/:id" element={<ProtectedRoute><OrderDetail /></ProtectedRoute>} />
-            <Route path="/boosters" element={<ProtectedRoute requireBooster><Boosters /></ProtectedRoute>} />
-            <Route path="/admin" element={<ProtectedRoute requireAdmin><Admin /></ProtectedRoute>} />
-            <Route path="/admin/support" element={<ProtectedRoute requireStaff><AdminSupport /></ProtectedRoute>} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-          </LocaleBoundary>
-          <SupportChat />
-          <CookieBanner />
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <AuthProvider>
+            <ScrollManager />
+            <Seo />
+            <LocaleBoundary>
+              <Suspense fallback={<RouteLoading />}>
+                <Routes>
+                  <Route path="/" element={<ReturnHome />} />
+                  <Route path="/configure" element={<ConfigureRoute />} />
+                  <Route path="/auth" element={<Auth />} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
+                  <Route path="/membership" element={<Membership />} />
+                  <Route path="/about" element={<About />} />
+                  <Route path="/contact" element={<Contact />} />
+                  <Route path="/request" element={<Contact />} />
+                  <Route path="/aim-training" element={<AimTraining />} />
+                  <Route path="/coaching-studio" element={<CoachingStudio />} />
+                  <Route path="/team" element={<Team />} />
+                  <Route path="/results" element={<CustomerResults />} />
+                  <Route path="/protection" element={<Protection />} />
+                  <Route path="/refund-policy" element={<Refund />} />
+                  <Route path="/disclaimer" element={<Disclaimer />} />
+                  <Route path="/privacy" element={<Privacy />} />
+                  <Route path="/terms" element={<Terms />} />
+                  <Route path="/become-a-booster" element={<BecomeBooster />} />
+                  <Route path="/coming-soon/:slug" element={<ComingSoon />} />
+                  <Route path="/bundles/:id" element={<BundleDetail />} />
+                  <Route path="/boosters/:id" element={<BoosterProfile />} />
+                  <Route path="/checkout" element={<Checkout />} />
+                  <Route
+                    path="/checkout/success/:id"
+                    element={
+                      <ProtectedRoute>
+                        <CheckoutSuccess />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="/checkout/cancel" element={<CheckoutCancel />} />
+                  <Route
+                    path="/dashboard"
+                    element={
+                      <ProtectedRoute>
+                        <Dashboard />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/orders/:id"
+                    element={
+                      <ProtectedRoute>
+                        <OrderDetail />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/boosters"
+                    element={
+                      <ProtectedRoute requireBooster>
+                        <Boosters />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin"
+                    element={
+                      <ProtectedRoute requireAdmin>
+                        <Admin />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/support"
+                    element={
+                      <ProtectedRoute requireStaff>
+                        <AdminSupport />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </Suspense>
+            </LocaleBoundary>
+            <SupportChat />
+            <CookieBanner />
+          </AuthProvider>
+        </BrowserRouter>
+      </TooltipProvider>
     </LocaleProvider>
   </QueryClientProvider>
 );

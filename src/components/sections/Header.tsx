@@ -54,11 +54,14 @@ export const Header = () => {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-44">
               <DropdownMenuItem asChild>
-                <Link to="/?game=valorant&service=rank#calculator">Valorant</Link>
+                <Link to="/configure?game=valorant&service=rank#calculator">Valorant</Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link to="/?game=cs2&service=rank#calculator">CS2</Link>
+                <Link to="/configure?game=cs2&service=rank#calculator">CS2</Link>
               </DropdownMenuItem>
+              <DropdownMenuSeparator/>
+              <DropdownMenuItem asChild><Link to="/aim-training">{t("training.eyebrow")}</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link to="/coaching-studio">{t("training.studio")}</Link></DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           {NAV.map((n) => (

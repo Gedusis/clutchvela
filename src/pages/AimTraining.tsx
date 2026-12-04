@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Crosshair, Download, ArrowRight, Play, Target, Activity } from "lucide-react";
 import { PageShell } from "@/components/sections/PageShell";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/i18n/LocaleContext";
 import "./aim-training.css";
+import { AimTrainer } from "@/components/AimTrainer";
+import { RoutineBuilder } from "@/components/RoutineBuilder";
+const TrainingHistory=lazy(()=>import("@/components/TrainingHistory"));
 import { AimDrillPreview } from "@/components/AimDrillPreview";
 
 const resources = [
@@ -19,6 +22,7 @@ export default function AimTraining() {
   const [environment, setEnvironment] = useState(params.get("game") === "cs2" ? "cs2" : "valorant");
   const [game, setGame] = useState(params.get("game") === "cs2" ? "Counter-Strike 2" : "Valorant");
   const [focus, setFocus] = useState<"flick" | "tracking">("flick");
+  const [revision,setRevision]=useState(0);
   const [playing, setPlaying] = useState(false);
   const prefix = environment === "aimlabs" ? "aim" : environment === "cs2" ? "cs" : "val";
   const copy = (key: string) => t("training." + key);
@@ -54,6 +58,7 @@ export default function AimTraining() {
               <a href="/media/clutchvela-coaching.webm?v=4" download className="underline underline-offset-4 hover:text-foreground">{copy("filmDownload")}</a>
             </div>
             <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">{copy("filmTranscript")}</summary><p className="mt-3 leading-relaxed">{copy("filmText")}</p></details>
+            <a href="/media/clutchvela-coaching-vertical.webm" download className="mt-3 inline-block text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">{copy("portraitDownload")} · 9:16</a>
           </div>
           <div className="flex flex-col justify-center rounded-2xl border border-border bg-card/60 p-6 sm:p-8">
             <Target size={25} className="mb-5 text-accent" />
@@ -100,6 +105,11 @@ export default function AimTraining() {
             <Button variant="outline" className="mt-7 gap-2" onClick={downloadPlan}><Download size={15} />{copy("download")}</Button>
           </div>
         </div>
+
+        <AimTrainer onResult={()=>setRevision(value=>value+1)} />
+        <RoutineBuilder />
+        <Button asChild variant="outline"><Link to="/coaching-studio">{copy("studio")} →</Link></Button>
+        <Suspense fallback={null}><TrainingHistory revision={revision}/></Suspense>
 
         <div className="my-7 rounded-2xl border border-border bg-card/60 p-6 sm:p-8">
           <h2 className="flex items-center gap-3 text-xl font-bold"><Activity className="text-accent" size={20} />{copy("weekTitle")}</h2>

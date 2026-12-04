@@ -20,6 +20,12 @@ describe("Assistant flows",()=>{
   expect(game?.actions[0].href).toContain("/request?");
   expect(game?.actions[0].href).toContain("Online+coaching");
  });
+ it("routes practice, saved quotes and bookings to their actual tools",async()=>{
+  expect((await guideReply("personal routine",{language:"en"}))?.actions[0].href).toBe("/aim-training#routine-builder");
+  expect((await guideReply("training history",{language:"en"}))?.actions[0].href).toBe("/aim-training#training-history");
+  expect((await guideReply("saved quotes",{language:"en"}))?.actions[0].href).toBe("/configure#saved-quotes");
+  expect((await guideReply("book a coaching session",{language:"en"}))?.text).toContain("must confirm");
+ });
  it("does not fetch orders before sign-in",async()=>{
   api.getUser.mockResolvedValue({data:{user:null},error:null});
   const result=await guideReply("Where is my order?",{language:"en"});

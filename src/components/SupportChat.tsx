@@ -19,7 +19,7 @@ interface Message {
 }
 
 /** Floating site-wide support chat. Stored in support_threads / support_messages. */
-export const SupportChat = forwardRef<HTMLDivElement, Record<string, never>>((_, ref) => {
+const SupportChatSession = forwardRef<HTMLDivElement, object>((_, ref) => {
   const { user, isAdmin } = useAuth();
   const { toast } = useToast();
   const { t } = useLocale();
@@ -56,10 +56,10 @@ export const SupportChat = forwardRef<HTMLDivElement, Record<string, never>>((_,
       setThreadId(id);
       setThreadStatus(status);
       const { data: msgs } = await supabase.from("support_messages").select("id, message, sender_id, sender_role, created_at").eq("thread_id", id).order("created_at");
-      setMessages((msgs ?? []) as Message[]);
+      if(active)setMessages((msgs ?? []) as Message[]);
     })();
     return () => { active = false; };
-  }, [open, user, toast, isAdmin]);
+  }, [open, user, toast, isAdmin, t]);
 
   // Realtime new messages
   useEffect(() => {
@@ -69,6 +69,7 @@ export const SupportChat = forwardRef<HTMLDivElement, Record<string, never>>((_,
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages", filter: `thread_id=eq.${threadId}` }, (p) => {
         setMessages((prev) => prev.some((m) => m.id === (p.new as Message).id) ? prev : [...prev, p.new as Message]);
       })
+      .on("postgres_changes",{event:"UPDATE",schema:"public",table:"support_threads",filter:"id=eq."+threadId},({new:row})=>setThreadStatus(row.status))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [threadId]);
@@ -82,16 +83,17 @@ export const SupportChat = forwardRef<HTMLDivElement, Record<string, never>>((_,
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.trim() || !user || !threadId) return;
+    if (busy || !draft.trim() || !user || !threadId) return;
     setBusy(true);
-    const { error } = await supabase.from("support_messages").insert({
+    const { data, error } = await supabase.from("support_messages").insert({
       thread_id: threadId,
       sender_id: user.id,
       sender_role: "customer",
       message: draft.trim().slice(0, 2000),
-    });
+    }).select("id,message,sender_id,sender_role,created_at").single();
     setBusy(false);
     if (error) { toast({ title: t("support.toastCouldNotSend"), description: error.message, variant: "destructive" }); return; }
+    if(data)setMessages(current=>current.some(row=>row.id===data.id)?current:[...current,data]);
     setDraft("");
     setThreadStatus("open");
   };
@@ -118,7 +120,7 @@ export const SupportChat = forwardRef<HTMLDivElement, Record<string, never>>((_,
       )}
 
       {open && (
-        <div ref={ref} className="fixed bottom-5 right-5 z-50 flex h-[480px] w-[340px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+        <div ref={ref} className="fixed bottom-5 right-5 z-50 flex h-[480px] max-h-[calc(100dvh-2.5rem)] w-[340px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
           <header className="flex items-center justify-between border-b border-border bg-gradient-to-r from-primary/10 to-accent/10 px-4 py-3">
             <div className="flex items-center gap-2">
               <Headset className="h-4 w-4 text-accent" />
@@ -189,4 +191,9 @@ export const SupportChat = forwardRef<HTMLDivElement, Record<string, never>>((_,
   );
 });
 
-SupportChat.displayName = "SupportChat";
+SupportChatSession.displayName = "SupportChatSession";
+export const SupportChat=forwardRef<HTMLDivElement,object>((props,ref)=>{
+ const {user}=useAuth();
+ return <SupportChatSession key={user?.id||"guest"} ref={ref} {...props}/>;
+});
+SupportChat.displayName="SupportChat";

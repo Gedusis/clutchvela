@@ -353,3 +353,16 @@ body>header.isScrolled .navdiscord {font-size:11px;padding:5px 10px;border-color
 .trainingSample b{display:block;color:#f0f1f5;font-size:14px;margin-bottom:3px}
 .trainingSample>span:last-child{font-size:23px;color:var(--accent)}
 .trainingSample:hover{border-color:var(--accent);background:#1b1e25}
+
+.orderGuide{margin-top:18px;border:1px solid #ffffff14;background:#14161bc9;border-radius:12px;padding:16px 20px}
+.orderGuide summary{cursor:pointer;font-size:14px;font-weight:650;color:#dfe2e9}
+.orderGuideSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.orderGuideSteps article{padding:18px;border:1px solid #ffffff16;border-radius:10px}
+.orderGuideSteps b{font-size:14px}.orderGuideSteps p{margin:8px 0 0;font-size:13px;line-height:1.6}
+.orderGuide[open] article{animation:order-step 9s ease-in-out infinite}
+.orderGuide[open] article:nth-child(2){animation-delay:3s}.orderGuide[open] article:nth-child(3){animation-delay:6s}
+@keyframes order-step{0%,30%,100%{border-color:#ffffff16}5%,24%{border-color:var(--accent)}}
+.orderReviewsLink{display:block;width:fit-content;margin:-12px 0 24px;font-size:12px;color:#aab1bf}
+.orderReviewsLink:hover{color:var(--accent)}
+@media(max-width:680px){.orderGuideSteps{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.orderGuide[open] article{animation:none}}

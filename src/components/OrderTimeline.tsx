@@ -58,7 +58,7 @@ export const OrderTimeline = ({
     const ch = supabase
       .channel(`status-${orderId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_status_events", filter: `order_id=eq.${orderId}` }, (p) => {
-        setEvents((prev) => [...prev, p.new as Event]);
+        setEvents((prev) => prev.some(event=>event.id===p.new.id)?prev:[...prev,p.new as Event]);
       })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -74,20 +74,10 @@ export const OrderTimeline = ({
       else onStatusChanged?.(status);
       return;
     }
-    const { error: e1 } = await supabase
-      .from("orders")
-      .update({ status: status as "paid" | "in_progress" | "completed" | "cancelled" })
-      .eq("id", orderId);
-    if (e1) { setBusy(false); toast({ title: t("orderStatus.updateFailedTitle"), description: e1.message, variant: "destructive" }); return; }
-    const { error: e2 } = await supabase.from("order_status_events").insert({
-      order_id: orderId,
-      status,
-      note: note.trim() ? note.trim().slice(0, 500) : null,
-      actor_id: user.id,
-      actor_role: "booster",
-    });
+    const updateStatus=supabase.rpc.bind(supabase) as (name:string,args:Record<string,unknown>)=>PromiseLike<{error:{message:string}|null}>;
+    const {error}=await updateStatus("record_order_status",{_order_id:orderId,_status:status,_note:note.trim()||null});
     setBusy(false);
-    if (e2) { toast({ title: t("orderStatus.couldNotLogEventTitle"), description: e2.message, variant: "destructive" }); return; }
+    if(error){toast({title:t("orderStatus.updateFailedTitle"),description:error.message,variant:"destructive"});return}
     setNote("");
     toast({ title: t("orderStatus.statusUpdatedTitle") });
     onStatusChanged?.(status);

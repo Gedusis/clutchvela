@@ -1,0 +1,446 @@
+import { CoachingSessions } from "@/components/CoachingSessions";
+import { useEffect, useRef, useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { PageShell } from "@/components/sections/PageShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useLocale } from "@/i18n/LocaleContext";
+import { toast } from "sonner";
+type Clip = {
+  id: string;
+  user_id: string;
+  title: string;
+  game: string;
+  storage_path: string;
+  publication_consent: boolean;
+};
+type Note = {
+  id: string;
+  sender_id: string;
+  message: string;
+  at_seconds: number;
+  created_at: string;
+};
+const db = supabase as SupabaseClient;
+
+function StudioForm() {
+  const { user, isAdmin, isSupport } = useAuth();
+  const { t } = useLocale();
+  const copy = (key: string) => t("training." + key);
+  const [clips, setClips] = useState<Clip[]>([]);
+  const [active, setActive] = useState<Clip | null>(null);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [source, setSource] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [title, setTitle] = useState("");
+  const [game, setGame] = useState("valorant");
+  const [note, setNote] = useState("");
+  const [seconds, setSeconds] = useState(0);
+  const [consent, setConsent] = useState(false);
+  const [compareId, setCompareId] = useState(""),
+    [compareSource, setCompareSource] = useState("");
+  const activeId = active?.id,
+    activePath = active?.storage_path;
+  const file = useRef<HTMLInputElement>(null),
+    video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (!user) return;
+    let current = true;
+    setClips([]);
+    setActive(null);
+    const query = db
+      .from("coaching_clips")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (!isAdmin && !isSupport) query.eq("user_id", user.id);
+    query.then(({ data, error }) => {
+      if (!current) return;
+      if (error) setError(error.message);
+      else setClips(data || []);
+    });
+    return () => {
+      current = false;
+    };
+  }, [user, isAdmin, isSupport]);
+  useEffect(() => {
+    setNotes([]);
+    setSource("");
+    setSeconds(0);
+    setNote("");
+    setCompareId("");
+    setCompareSource("");
+    if (!activeId || !activePath) return;
+    let current = true;
+    Promise.all([
+      supabase.storage.from("coaching-clips").createSignedUrl(activePath, 3600),
+      db
+        .from("coaching_notes")
+        .select("*")
+        .eq("clip_id", activeId)
+        .order("created_at"),
+    ]).then(([url, comments]) => {
+      if (!current) return;
+      if (url.error || comments.error) {
+        setError(url.error?.message || comments.error?.message || "");
+        return;
+      }
+      setSource(url.data.signedUrl);
+      setNotes((existing) =>
+        [
+          ...new Map(
+            [...(comments.data || []), ...existing].map((row) => [row.id, row]),
+          ).values(),
+        ].sort((a, b) => a.created_at.localeCompare(b.created_at)),
+      );
+    });
+    const channel = supabase
+      .channel("clip-notes-" + activeId)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "coaching_notes",
+          filter: "clip_id=eq." + activeId,
+        },
+        ({ new: row }) => {
+          setNotes((existing) =>
+            existing.some((item) => item.id === row.id)
+              ? existing
+              : [...existing, row as Note],
+          );
+        },
+      )
+      .subscribe();
+    return () => {
+      current = false;
+      supabase.removeChannel(channel);
+    };
+  }, [activeId, activePath]);
+  useEffect(() => {
+    setCompareSource("");
+    if (!compareId) return;
+    let current = true;
+    const clip = clips.find((item) => item.id === compareId);
+    if (!clip) return;
+    supabase.storage
+      .from("coaching-clips")
+      .createSignedUrl(clip.storage_path, 3600)
+      .then((result) => {
+        if (!current) return;
+        if (result.error) setError(result.error.message);
+        else setCompareSource(result.data.signedUrl);
+      });
+    return () => {
+      current = false;
+    };
+  }, [compareId, clips]);
+  async function upload(event: React.FormEvent) {
+    event.preventDefault();
+    const media = file.current?.files?.[0];
+    if (!media || !user || busy) return;
+    if (
+      media.size > 50 * 1024 * 1024 ||
+      !["video/mp4", "video/webm", "video/quicktime"].includes(media.type)
+    ) {
+      toast.error(copy("fileLimit"));
+      return;
+    }
+    setBusy(true);
+    setError("");
+    const path =
+      user.id +
+      "/" +
+      crypto.randomUUID() +
+      "." +
+      { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" }[
+        media.type
+      ];
+    try {
+      const stored = await supabase.storage
+        .from("coaching-clips")
+        .upload(path, media, { upsert: false, contentType: media.type });
+      if (stored.error) throw stored.error;
+      const record = await db
+        .from("coaching_clips")
+        .insert({
+          user_id: user.id,
+          title: title.trim(),
+          game,
+          storage_path: path,
+          publication_consent: consent,
+        })
+        .select("*")
+        .single();
+      if (record.error) {
+        await supabase.storage.from("coaching-clips").remove([path]);
+        throw record.error;
+      }
+      setClips((current) => [record.data, ...current]);
+      setActive(record.data);
+      setTitle("");
+      if (file.current) file.current.value = "";
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : String((error as { message?: string }).message || error),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function addNote(event: React.FormEvent) {
+    event.preventDefault();
+    if (!active || !user || busy) return;
+    setBusy(true);
+    try {
+      const { data, error } = await db
+        .from("coaching_notes")
+        .insert({
+          clip_id: active.id,
+          sender_id: user.id,
+          at_seconds: Math.round(seconds * 10) / 10,
+          message: note.trim(),
+        })
+        .select("*")
+        .single();
+      if (error) throw error;
+      setNotes((current) =>
+        current.some((row) => row.id === data.id)
+          ? current
+          : [...current, data],
+      );
+      setNote("");
+    } catch (error) {
+      setError((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <PageShell
+      eyebrow={copy("eyebrow")}
+      title={copy("studio")}
+      subtitle={copy("studioIntro")}
+    >
+      <CoachingSessions />
+      {error && (
+        <p
+          role="alert"
+          className="mb-5 rounded-xl border border-destructive/40 p-4 text-sm text-destructive"
+        >
+          {error}
+        </p>
+      )}
+      {!user || user.is_anonymous ? (
+        <Button asChild>
+          <Link to="/auth">{copy("signInUpload")}</Link>
+        </Button>
+      ) : (
+        <>
+          <form
+            onSubmit={upload}
+            className="mb-8 grid gap-4 rounded-2xl border border-border bg-card/70 p-6 sm:grid-cols-2"
+          >
+            <label className="text-sm">
+              {copy("clipTitle")}
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+                maxLength={120}
+                className="mt-2"
+              />
+            </label>
+            <label className="text-sm">
+              {copy("yourGame")}
+              <select
+                value={game}
+                onChange={(e) => setGame(e.target.value)}
+                className="mt-2 block w-full rounded-md border border-input bg-background p-2"
+              >
+                <option value="valorant">Valorant</option>
+                <option value="cs2">CS2</option>
+              </select>
+            </label>
+            <label className="text-sm">
+              {copy("fileLimit")}
+              <input
+                ref={file}
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime"
+                required
+                className="mt-2 block w-full text-sm"
+              />
+            </label>
+            <label className="flex items-start gap-3 text-xs text-muted-foreground sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(event) => setConsent(event.target.checked)}
+              />
+              {t("experience.publicationConsent")}
+            </label>
+            <Button type="submit" disabled={busy} className="self-end">
+              {copy(busy ? "uploading" : "uploadClip")}
+            </Button>
+          </form>
+          <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+            <nav aria-label={copy("yourClips")} className="space-y-2">
+              {clips.map((clip) => (
+                <button
+                  type="button"
+                  key={clip.id}
+                  disabled={busy}
+                  aria-pressed={active?.id === clip.id}
+                  onClick={() => setActive(clip)}
+                  className="block w-full rounded-xl [overflow-wrap:anywhere] border border-border bg-card p-4 text-left text-sm aria-pressed:border-accent"
+                >
+                  {clip.title}
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {clip.game.toUpperCase()}
+                  </span>
+                </button>
+              ))}
+            </nav>
+            {active && (
+              <section className="rounded-2xl border border-border bg-card/70 p-5">
+                <h2 className="mb-4 font-bold">{active.title}</h2>
+                {clips.filter(
+                  (clip) => clip.id !== active.id && clip.game === active.game,
+                ).length > 0 && (
+                  <label className="mb-4 block text-sm">
+                    {t("experience.compareClips")}
+                    <select
+                      value={compareId}
+                      onChange={(event) => setCompareId(event.target.value)}
+                      className="mt-2 block w-full rounded-lg border border-border bg-background p-3"
+                    >
+                      <option value="">—</option>
+                      {clips
+                        .filter(
+                          (clip) =>
+                            clip.id !== active.id && clip.game === active.game,
+                        )
+                        .map((clip) => (
+                          <option key={clip.id} value={clip.id}>
+                            {clip.title}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+                <div
+                  className={
+                    "grid gap-3 " + (compareSource ? "xl:grid-cols-2" : "")
+                  }
+                >
+                  {source && (
+                    <video
+                      ref={video}
+                      controls
+                      playsInline
+                      src={source}
+                      className="max-h-[480px] w-full rounded-xl bg-black"
+                      onTimeUpdate={(e) =>
+                        setSeconds(e.currentTarget.currentTime)
+                      }
+                    />
+                  )}
+                  {compareSource && (
+                    <video
+                      controls
+                      playsInline
+                      src={compareSource}
+                      className="max-h-[480px] w-full rounded-xl bg-black"
+                      aria-label={t("experience.comparison")}
+                    />
+                  )}
+                </div>
+                {active.user_id === user.id && (
+                  <label className="my-4 flex items-start gap-3 text-xs text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={active.publication_consent}
+                      disabled={busy}
+                      onChange={async (event) => {
+                        const value = event.target.checked;
+                        setBusy(true);
+                        const result = await db
+                          .from("coaching_clips")
+                          .update({ publication_consent: value })
+                          .eq("id", active.id);
+                        if (result.error) setError(result.error.message);
+                        else {
+                          setActive({ ...active, publication_consent: value });
+                          setClips((current) =>
+                            current.map((clip) =>
+                              clip.id === active.id
+                                ? { ...clip, publication_consent: value }
+                                : clip,
+                            ),
+                          );
+                        }
+                        setBusy(false);
+                      }}
+                    />
+                    {t("experience.publicationConsent")}
+                  </label>
+                )}
+                <form onSubmit={addNote} className="my-5 flex flex-wrap gap-3">
+                  <label className="min-w-[220px] flex-1 text-sm">
+                    {copy("timestampNote")} · {seconds.toFixed(1)}s
+                    <Input
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      maxLength={1000}
+                      required
+                      className="mt-2"
+                    />
+                  </label>
+                  <Button disabled={busy} className="self-end">
+                    {copy("addNote")}
+                  </Button>
+                </form>
+                <div className="space-y-3">
+                  {notes.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-border p-4 text-sm"
+                    >
+                      <button
+                        type="button"
+                        className="mb-2 text-xs font-semibold text-accent"
+                        onClick={() => {
+                          if (video.current)
+                            video.current.currentTime = Number(item.at_seconds);
+                        }}
+                      >
+                        {Number(item.at_seconds).toFixed(1)}s ↗
+                      </button>
+                      <p className="whitespace-pre-wrap">{item.message}</p>
+                      <time className="mt-2 block text-xs text-muted-foreground">
+                        {new Date(item.created_at).toLocaleString()}
+                      </time>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        </>
+      )}
+    </PageShell>
+  );
+}
+
+export default function CoachingStudio() {
+  const { user } = useAuth();
+  return <StudioForm key={user?.id || "guest"} />;
+}

@@ -1,3 +1,4 @@
+import { useLocale } from "@/i18n/LocaleContext";
 import { PageShell } from "@/components/sections/PageShell";
 
 const sections = [
@@ -23,14 +24,16 @@ const sections = [
   },
 ];
 
-const Privacy = () => (
+const Privacy = () => {
+ const {t}=useLocale();
+ return (
   <PageShell
     eyebrow="Privacy Notice"
     title="Your data is handled securely."
     subtitle="What we collect, how we use it, and how your payments stay protected."
   >
     <div className="mx-auto max-w-3xl space-y-5">
-      {sections.map((s) => (
+      {[...sections,{title:t("experience.privacyTrainingTitle"),body:t("experience.privacyTrainingBody")}].map((s) => (
         <div key={s.title} className="rounded-2xl border border-border bg-card/60 p-6">
           <h2 className="text-lg font-bold">{s.title}</h2>
           <p className="mt-2 text-sm text-muted-foreground sm:text-base">{s.body}</p>
@@ -39,5 +42,6 @@ const Privacy = () => (
     </div>
   </PageShell>
 );
+};
 
 export default Privacy;

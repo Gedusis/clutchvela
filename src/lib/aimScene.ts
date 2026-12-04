@@ -128,3 +128,18 @@ export function drawAimScene(ctx: CanvasRenderingContext2D, x: number, y: number
   }
   ctx.restore();
 }
+
+export function drawInteractiveDrill(ctx: CanvasRenderingContext2D, width: number, height: number, seconds: number, mode: "flick" | "tracking", cells: number[], cursor: Point | null, burst?: {cell:number;age:number}) {
+  drawRoom(ctx,0,0,width,height);
+  const position=(p:Point)=>({x:width*(.25+p.x*.5),y:height*(.27+p.y*.37)});
+  const radius=Math.min(width*.029,height*.047);
+  const targets=mode==="tracking"?[{x:.5+Math.sin(seconds*.85)*.46,y:.5+Math.sin(seconds*1.2)*.3}]:cells.map(gridPoint);
+  targets.forEach(p=>{const target=position(p);sphere(ctx,target.x,target.y,radius,height*.86)});
+  if(burst){const target=position(gridPoint(burst.cell));drawShatter(ctx,target.x,target.y,radius,burst.age)}
+  if(cursor)crosshair(ctx,cursor.x*width,cursor.y*height,Math.max(.65,radius/20));
+}
+export function hitTrainingTarget(cursor: Point, width: number, height: number, cell?:number, seconds=0) {
+  const p=cell===undefined?{x:.5+Math.sin(seconds*.85)*.46,y:.5+Math.sin(seconds*1.2)*.3}:gridPoint(cell);
+  const x=width*(.25+p.x*.5),y=height*(.27+p.y*.37);
+  return Math.hypot(cursor.x*width-x,cursor.y*height-y)<=Math.min(width*.029,height*.047);
+}

@@ -1,6 +1,6 @@
 import type { Tables } from "@/integrations/supabase/types";
 
-export type OrderRow = Tables<"orders">;
+export type OrderRow = Tables<"orders"> & { checkout_selection?: string | null };
 
 export const STATUS_STYLES: Record<string, { label: string; className: string }> = {
   pending:     { label: "Pending payment",  className: "bg-muted text-muted-foreground border-border" },

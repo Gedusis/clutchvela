@@ -10,6 +10,17 @@ ClutchVela is a full-stack marketplace for Valorant and Counter-Strike 2 ranked 
 - **Calculator and checkout** — The browser and server share pricing rules for rank ranges, Premier ratings, bundles and game-specific add-ons. Checkout supports accounts and guests.
 - **Order fulfilment** — Verified boosters can claim an order, post progress and complete it. Customers can follow the timeline and chat with their booster. Completion records the payout once.
 - **Membership and support** — Subscription tiers, referral credits and a token shop sit alongside customer support threads and a staff inbox.
+- **Aim practice** — A 30-second interactive flicking or tracking drill, personal routine builder, seven-day practice calendar and accuracy history. Results are browser-local and separated by signed-in account; pointer and touch results have separate filters.
+- **Coaching studio** — Private video uploads with timestamp notes, optional publication consent, clip comparison and session requests. Staff confirm sessions; database rules reject overlapping confirmed bookings.
+- **Returning customers** — Saved calculator quotes, order-again links, private order attachments, dashboard status notifications and a support ticket inbox.
+
+## Current improvement branch
+
+The new coaching, attachment, booking, atomic status update and public review features require the migrations dated `20261204` before their hosted endpoints can be used. Local database checks apply the complete migration chain and test customer isolation, assignment-based storage access, staff-only booking confirmation and overlapping appointments. They do not prove hosted Auth, Storage uploads, Realtime delivery or Stripe delivery.
+
+Public routes include `/aim-training`, `/team` and `/results`. `/coaching-studio` requires a signed-in account to upload or request a session; `/dashboard` contains customer tickets and orders. Public review filters use feedback from completed orders. Customer case studies and matched before/after recordings still require authentic, consented footage.
+
+The 35-second coaching animations are available in landscape and portrait formats under `public/media/`. They have captions and no voice track. Generate the portrait version with `node scripts/render-coaching.cjs <path-to-playwright-package> --portrait`; omit `--portrait` for the landscape film. Chrome and the Playwright package must be available locally.
 
 ## Architecture
 
@@ -49,4 +60,6 @@ The database suite runs the migration chain against an isolated in-memory Postgr
 6. Coordinate the production frontend, migrations and function deployment. The new checkout accepts service selections and creates the order server-side. The legacy frontend inserts orders directly. Finish or expire any old open Stripe sessions and reconcile historical payments before switching versions. Publish release with the final domain and matching Auth redirects.
 
 The configured support mailbox is still ekbservicehelp@gmail.com. Replace it with a confirmed ClutchVela address when available. The homepage Discord invite also has an expiry date.
+
+Before public release, complete the separate staging purchase and email recovery checks above, confirm real payment methods and availability displays, provide approved public social links, and review all public service guarantees against the actual operating process.
 

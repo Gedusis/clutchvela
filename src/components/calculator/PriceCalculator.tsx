@@ -1,3 +1,4 @@
+import { SaveQuote, SavedQuotes } from "@/components/SavedQuotes";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -19,6 +20,7 @@ import {
   VALORANT_RANKS,
   MIN_BOOST_PRICE,
   PREMIER_MIN_RATING,
+  type CalcInput,
   type BoostMode,
   type GameId,
   type Rank,
@@ -232,7 +234,6 @@ export const PriceCalculator = () => {
     const s = params.get("service");
     if (g === "cs2" || g === "valorant") setGame(g);
     if (s && ["rank", "placement", "wingman", "map", "wins"].includes(s)) setService(s as ServiceType);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
   // Reset when switching games
@@ -281,26 +282,17 @@ export const PriceCalculator = () => {
     return out;
   }, [winValRank]);
 
-  const result = useMemo(
-    () => calcBoostPrice({
-      game, service,
-      fromIndex: from, toIndex: to,
-      fromRating: usePremierNumeric ? csFromRating : undefined,
-      toRating:   usePremierNumeric ? csToRating   : undefined,
-      wins, mapId, region, mode, addOns, priority,
-      winFromRankIndex: winValRank,
-      winFromRR: winValRR,
-      winFromRating: winCsRating,
-    }),
-    [game, service, from, to, csFromRating, csToRating, usePremierNumeric, wins, mapId, region, mode, addOns, priority, winValRank, winValRR, winCsRating],
-  );
+  const priceInput:CalcInput = {
+    game, service,fromIndex:from,toIndex:to,
+    fromRating:usePremierNumeric?csFromRating:undefined,toRating:usePremierNumeric?csToRating:undefined,
+    wins,mapId,region,mode,addOns,priority,winFromRankIndex:winValRank,winFromRR:winValRR,winFromRating:winCsRating,
+  };
+  const result=calcBoostPrice(priceInput);
 
   const toggleAddOn = (id: string) =>
     setAddOns((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
-  const goToCheckout = () => {
-    if (usePremierNumeric && csFromRating < PREMIER_MIN_RATING) return;
-    if (result.total < MIN_BOOST_PRICE) return;
+  const selectionParams = () => {
     const params = new URLSearchParams({
       game, service, region, mode,
       addons: addOns.join(","), priority: priority ? "1" : "0",
@@ -320,7 +312,11 @@ export const PriceCalculator = () => {
     }
     else { params.set("from", String(from)); params.set("to", String(to)); }
     if (service === "map") params.set("map", mapId);
-    navigate(`/checkout?${params.toString()}`);
+    return params;
+  };
+  const goToCheckout = () => {
+    if (usePremierNumeric && csFromRating < PREMIER_MIN_RATING || result.total < MIN_BOOST_PRICE) return;
+    navigate("/checkout?" + selectionParams());
   };
 
   // Service tab definitions, filtered per game below.
@@ -365,14 +361,14 @@ export const PriceCalculator = () => {
         <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-glow">
           <Zap className="h-3.5 w-3.5" /> {t("calculator.badge")}
         </div>
-        <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
           {t("calculator.titlePrefix")} <span className="text-accent">{t("calculator.titleAccent")}</span>
-        </h2>
+        </h1>
         <p className="mt-3 text-muted-foreground">{t("calculator.subtitle")}</p>
         <div className="mt-4 flex justify-center"><BoostersOnline /></div>
       </div>
 
-      <div className="boost-panel grid gap-8 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur lg:grid-cols-[1fr_360px] lg:p-8">
+      <div className="boost-panel grid grid-cols-1 gap-8 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur lg:grid-cols-[minmax(0,1fr)_360px] lg:p-8">
         {/* LEFT: configuration */}
         <div className="space-y-6">
           {/* Game switch */}
@@ -724,6 +720,7 @@ export const PriceCalculator = () => {
             </div>
           </div>
 
+          <details className="rounded-xl border border-border bg-background/30 p-4 text-sm"><summary className="cursor-pointer font-semibold">{t("experience.compareModes")}</summary><div className="mt-3 grid gap-4 sm:grid-cols-2"><p className="text-muted-foreground"><strong className="text-foreground">Solo</strong><br/>{t("experience.soloInfo")}</p><p className="text-muted-foreground"><strong className="text-foreground">Duo</strong><br/>{t("experience.duoInfo")}</p></div></details>
           {/* Add-ons */}
           <div>
             <Label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -746,6 +743,7 @@ export const PriceCalculator = () => {
                   >
                     <div className={cn("text-sm font-semibold", active ? "text-coral" : "text-foreground")}>{t(a.labelKey)}</div>
                     <div className="mt-0.5 text-xs text-muted-foreground">{t(a.descriptionKey)}</div>
+                    <span className="mt-2 block text-xs font-semibold text-accent">{active?"−":"+"}{formatEUR(Math.abs(calcBoostPrice({...priceInput,addOns:active?addOns.filter(id=>id!==a.id):[...addOns,a.id]}).total-result.total))}</span>
                   </button>
                 );
               })}
@@ -763,7 +761,7 @@ export const PriceCalculator = () => {
         </div>
 
         {/* RIGHT: summary */}
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <div className="boost-summary overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
             <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.orderSummary")}</div>
 
@@ -825,6 +823,7 @@ export const PriceCalculator = () => {
               </div>
             )}
 
+            {["rank","map","wingman"].includes(service) && !usePremierNumeric && <div className="mt-4 flex w-full min-w-0 gap-2 overflow-x-auto pb-2" aria-label={t("experience.rankJourney")}>{ranks.slice(from,to+1).map(rank=><div key={rank.id} className="flex min-w-12 shrink-0 flex-col items-center rounded-lg border border-border bg-background/30 p-2">{rank.image&&<img src={rank.image} alt="" className="h-7 w-7 object-contain" loading="lazy"/>}<span className="mt-1 whitespace-nowrap text-[9px] text-muted-foreground">{rank.name} {rank.tier}</span></div>)}</div>}
             <ul className="mt-4 space-y-2 text-sm">
               {result.breakdown.map((b) => (
                 <li key={b.label} className="flex justify-between gap-3 text-muted-foreground">
@@ -834,6 +833,7 @@ export const PriceCalculator = () => {
               ))}
             </ul>
 
+            <SaveQuote query={selectionParams().toString()} title={(game==="cs2"?"CS2":"Valorant")+" · "+(game==="cs2"&&service==="rank"?"Premier":t("experience.service"+service))} price={result.total}/>
             <div className="my-5 h-px bg-border" />
 
             <div className="flex items-end justify-between">
@@ -871,6 +871,7 @@ export const PriceCalculator = () => {
           </div>
         </aside>
       </div>
+      <SavedQuotes />
     </section>
   );
 };

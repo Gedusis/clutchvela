@@ -15,6 +15,10 @@ const ROUTE_META: Record<string, Meta> = {
     title: "Aim Training — Sample Routines | ClutchVela",
     description: "Explore example Aimlabs, CS2 and Valorant routines, training resources and a weekly review plan. Request a personal coaching routine.",
   },
+  "/coaching-studio": {title:"Coaching Studio | ClutchVela",description:"Private coaching clips, timestamp notes and session requests.",noindex:true},
+  "/request": {title:"Service Request | ClutchVela",description:"Discuss your goals with ClutchVela support.",noindex:true},
+  "/team": {title:"Meet the Team | ClutchVela",description:"Active verified boosters, their games, languages and profiles."},
+  "/results": {title:"Verified Order Reviews | ClutchVela",description:"Customer feedback for completed ClutchVela orders, filtered by game and service."},
   "/membership": {
     title: "ClutchVela Membership — Cashback, Priority Boosts & Tokens",
     description: "Three membership tiers with boost discounts, ClutchVela Token cashback and priority queue slots. Cancel any time.",

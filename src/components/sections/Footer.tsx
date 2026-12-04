@@ -18,25 +18,28 @@ export const Footer = () => {
     {
       titleKey: "footer.colGames",
       links: [
-        { labelKey: "footer.valorant", to: "/?game=valorant&service=rank#calculator" },
-        { labelKey: "footer.cs2",      to: "/?game=cs2&service=rank#calculator" },
+        { labelKey: "footer.valorant", to: "/configure?game=valorant&service=rank#calculator" },
+        { labelKey: "footer.cs2",      to: "/configure?game=cs2&service=rank#calculator" },
       ],
     },
     {
       titleKey: "footer.colServices",
       links: [
-        { labelKey: "footer.rankBoost",       to: "/?service=rank#calculator" },
-        { labelKey: "footer.placementGames",  to: "/?service=placement#calculator" },
-        { labelKey: "footer.winBoost",        to: "/?service=wins#calculator" },
-        { labelKey: "footer.wingman",         to: "/?game=cs2&service=wingman#calculator" },
-        { labelKey: "footer.mapBoost",        to: "/?game=cs2&service=map#calculator" },
-        { labelKey: "footer.faceit",          to: "/coming-soon/faceit" },
-        { labelKey: "footer.coaching",        to: "/coming-soon/coaching" },
+        { labelKey: "footer.rankBoost",       to: "/configure?service=rank#calculator" },
+        { labelKey: "footer.placementGames",  to: "/configure?service=placement#calculator" },
+        { labelKey: "footer.winBoost",        to: "/configure?service=wins#calculator" },
+        { labelKey: "footer.wingman",         to: "/configure?game=cs2&service=wingman#calculator" },
+        { labelKey: "footer.mapBoost",        to: "/configure?game=cs2&service=map#calculator" },
+        { labelKey: "footer.faceit",          to: "/request?game=Counter-Strike+2&topic=FACEIT+coaching" },
+        { labelKey: "footer.coaching",        to: "/request?game=Valorant&topic=Online+coaching" },
       ],
     },
     {
       titleKey: "footer.colCompany",
       links: [
+        { labelKey: "experience.teamTitle", to: "/team" },
+        { labelKey: "experience.resultsTitle", to: "/results" },
+        { labelKey: "training.studio", to: "/coaching-studio" },
         { labelKey: "footer.about",           to: "/about" },
         { labelKey: "footer.becomeBooster",   to: "/become-a-booster" },
         { labelKey: "footer.contact",         to: "/contact" },
@@ -50,8 +53,8 @@ export const Footer = () => {
   ];
 
   const socials: { Icon: typeof Mail | typeof DiscordIcon; href?: string; to?: string; labelKey: string }[] = [
-    { Icon: Instagram,   href: "https://www.instagram.com/elokingsboosting?igsh=MTE0aDFtYWQ1ZzZpeA%3D%3D&utm_source=qr", labelKey: "footer.instagram" },
-    { Icon: Music2,      href: "https://www.tiktok.com/@valorantrankups", labelKey: "footer.tiktok" },
+    { Icon: Instagram,   to: "/coming-soon/instagram", labelKey: "footer.instagram" },
+    { Icon: Music2,      to: "/coming-soon/tiktok", labelKey: "footer.tiktok" },
     { Icon: DiscordIcon, href: "https://discord.gg/N4J4NG8EW", labelKey: "footer.discord" },
     { Icon: Mail,        href: "https://mail.google.com/mail/?view=cm&fs=1&to=ekbservicehelp@gmail.com", labelKey: "footer.gmail" },
     { Icon: Twitter,     to: "/coming-soon/twitter",  labelKey: "footer.twitterSoon" },

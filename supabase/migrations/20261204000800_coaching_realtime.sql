@@ -1,0 +1,1 @@
+alter publication supabase_realtime add table public.coaching_notes,public.coaching_sessions,public.order_attachments;

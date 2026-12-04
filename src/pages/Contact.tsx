@@ -27,7 +27,11 @@ const ContactForm = () => {
   const receiptKey = draftKey + ":receipt";
   const [confirmation,setConfirmation] = useState(() => readSession(receiptKey));
   const [draft] = useState<Record<string,string>>(() => {
-    try { const stored = JSON.parse(readSession(draftKey) || "null"); return stored || (assistantHandoff ? {subject:"Assistant support request",msg:readSession("cv-assistant-handoff")} : {}); } catch { return {}; }
+    try {
+      const stored = JSON.parse(readSession(draftKey) || "null") || {};
+      const incoming = assistantHandoff ? readSession("cv-assistant-handoff") : params.get("source") === "training-plan" ? readSession("cv-training-request") : "";
+      return incoming ? {...stored,subject:params.get("topic") || "Assistant support request",msg:incoming} : stored;
+    } catch { return {}; }
   });
   const [sending, setSending] = useState(false);
 
@@ -50,6 +54,7 @@ const ContactForm = () => {
       writeSession(receiptKey,receipt);
       setConfirmation(receipt);
       writeSession(draftKey,"");
+      if (params.get("source")==="training-plan") writeSession("cv-training-request","");
       if (assistantHandoff) writeSession("cv-assistant-handoff","");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not send message");
