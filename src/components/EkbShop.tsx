@@ -136,7 +136,7 @@ export const EkbShop = () => {
       return;
     }
     setBusy(true);
-    const { error } = await (supabase.rpc as any)("redeem_tokens", {
+    const { error } = await supabase.rpc("redeem_tokens", {
       _reward_id: open.id,
       _reward_label: open.label,
       _tokens: open.cost,

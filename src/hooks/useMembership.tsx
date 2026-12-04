@@ -74,12 +74,12 @@ export function useMembership() {
 
     setSnapshot({
       isMember: !!profile?.is_member,
-      membershipTier: Number((profile as any)?.membership_tier ?? 0),
+      membershipTier: Number(profile?.membership_tier ?? 0),
       memberSince: profile?.member_since ?? null,
       renewsAt: profile?.member_renews_at ?? null,
       creditBalance: Number(profile?.credit_balance ?? 0),
       priorityRemaining: Number(profile?.priority_boosts_remaining ?? 0),
-      tokenBalance: Number((profile as any)?.token_balance ?? 0),
+      tokenBalance: Number(profile?.token_balance ?? 0),
     });
     setCodes((codeRows ?? []) as FriendCode[]);
     setLedger((ledgerRows ?? []) as CreditEntry[]);

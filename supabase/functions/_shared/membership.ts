@@ -72,7 +72,7 @@ export function applyMembershipDiscounts(
   // Flat fees (priority) are never discounted — strip them out, add back at the end.
   const subtotal = round2(rawSubtotal - flatFee);
 
-  const tierCfg = input.isMember ? getTier((input as any).membershipTier ?? 2) : null;
+  const tierCfg = input.isMember ? getTier(input.membershipTier ?? 2) : null;
   const discountPct = tierCfg?.discountPercent ?? 0;
   const memberDiscount = input.isMember
     ? round2(subtotal * (discountPct / 100))
