@@ -1,0 +1,35 @@
+body:has(.snowField) {
+  isolation: isolate;
+  --star-accent: var(--accent-light, hsl(var(--primary, 355 86% 60%)));
+}
+.snowField {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.snowField i {
+  position: absolute;
+  top: -4px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--tint);
+  opacity: var(--alpha);
+  animation: star-fall var(--duration) linear var(--delay) infinite;
+}
+@keyframes star-fall {
+  0% { transform: translate(0, 0); }
+  52% { transform: translate(var(--sway), 52vh); }
+  100% { transform: translate(0, calc(100dvh + 8px)); }
+}
+#root .min-h-screen.bg-background { background-color: transparent; }
+body:has(#root):has(.snowField) {
+  background-image: radial-gradient(ellipse at 10% 25%, hsl(var(--primary) / .06), transparent 60%);
+  background-attachment: fixed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowField i { animation-play-state: paused; }
+}

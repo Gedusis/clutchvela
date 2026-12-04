@@ -203,7 +203,7 @@ const Checkout = () => {
     <div data-boost-game={game} className="min-h-screen bg-background">
       <Header />
       <main className="container py-10">
-        <Link to="/#calculator" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+        <Link to={`/configure?${params.toString()}#calculator`} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> Back to calculator
         </Link>
 

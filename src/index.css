@@ -153,3 +153,46 @@ All colors MUST be HSL.
   --primary: 26 98% 56%;
   --primary-glow: 34 100% 66%;
 }
+
+/* Purchase configurator */
+:root:has([data-boost-game]) {
+  color-scheme: dark;
+  --primary-foreground: 0 0% 100%;
+}
+:root:has([data-boost-game]) * {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / .32) transparent;
+}
+:root:has([data-boost-game]) ::-webkit-scrollbar { width: 6px; height: 6px; }
+:root:has([data-boost-game]) ::-webkit-scrollbar-track { background: transparent; }
+:root:has([data-boost-game]) ::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / .32);
+  border-radius: 12px;
+}
+:root:has([data-boost-game]) ::-webkit-scrollbar-thumb:hover { background: hsl(var(--accent) / .65); }
+:root:has([data-boost-game]) ::-webkit-scrollbar-button { display: none; }
+.boost-panel {
+  background: linear-gradient(145deg,hsl(var(--card) / .96),hsl(var(--background) / .98));
+  box-shadow: 0 24px 80px hsl(0 0% 0% / .22);
+}
+.rank-grid { padding: 10px; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.rank-grid button {
+  min-height: 88px;
+  border-color: hsl(var(--border) / .65);
+  transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+.rank-grid button:not(:disabled):hover {
+  background: hsl(var(--accent) / .07);
+  border-color: hsl(var(--accent) / .5);
+}
+.rank-grid button[aria-pressed="true"] {
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--accent) / .8);
+  background: hsl(var(--accent) / .12);
+  box-shadow: inset 0 0 0 1px hsl(var(--accent) / .2);
+}
+.rank-grid button img { transition: transform .22s ease; }
+.rank-grid button:not(:disabled):hover img { transform: translateY(-2px) scale(1.08); }
+.boost-summary { border-color: hsl(var(--accent) / .24); }
+@media(min-width:1024px) { .boost-summary { position: sticky; top: 100px; } }
+@media(prefers-reduced-motion:reduce) { .rank-grid button,.rank-grid button img { transition: none; } }

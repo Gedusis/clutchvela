@@ -8,11 +8,29 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-const Contact = () => {
+function readSession(key:string) {
+  try { return sessionStorage.getItem(key) || ""; } catch { return ""; }
+}
+function writeSession(key:string,value:string) {
+  try { if (value) sessionStorage.setItem(key,value); else sessionStorage.removeItem(key); } catch { /* Storage is optional. */ }
+}
+const ContactForm = () => {
+  const params = new URLSearchParams(location.search);
+  const game = params.get("game");
+  const assistantHandoff = params.get("source") === "assistant";
+  const topics = ["Account leveling","Online coaching",...(game === "Valorant" ? [] : ["FACEIT coaching"]),"Order question","Other"];
+  const serviceTicket = game === "Valorant" || game === "Counter-Strike 2";
+  const draftKey = "cv-contact:" + JSON.stringify([game,params.get("topic")]);
+  const receiptKey = draftKey + ":receipt";
+  const [confirmation,setConfirmation] = useState(() => readSession(receiptKey));
+  const [draft] = useState<Record<string,string>>(() => {
+    try { const stored = JSON.parse(readSession(draftKey) || "null"); return stored || (assistantHandoff ? {subject:"Assistant support request",msg:readSession("cv-assistant-handoff")} : {}); } catch { return {}; }
+  });
   const [sending, setSending] = useState(false);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setConfirmation("");
     setSending(true);
     const form = e.target as HTMLFormElement;
     const fd = new FormData(form);
@@ -22,9 +40,14 @@ const Contact = () => {
     const msg = String(fd.get("msg") ?? "").trim().slice(0, 2000);
 
     try {
-      const submit = supabase.rpc.bind(supabase) as (name: "submit_contact", args: Record<string,string>) => PromiseLike<{error:{message:string}|null}>;
-      const {error} = await submit("submit_contact",{contact_name:name,email,title:subject,body:msg});
-      if (error) throw Error(error.message);
+      const submit = supabase.rpc.bind(supabase) as (name: "submit_contact", args: Record<string,string>) => PromiseLike<{data:string|null,error:{message:string}|null}>;
+      const {data,error} = await submit("submit_contact",{contact_name:name,email,title:serviceTicket ? game + " — " + subject : subject,body:msg});
+      if (error || !data) throw Error(error?.message || "Ticket reference missing");
+      const receipt = "Ticket #" + data + " · Status at submission: Open. Support will reply to " + email + ". Quote this number when contacting support.";
+      writeSession(receiptKey,receipt);
+      setConfirmation(receipt);
+      writeSession(draftKey,"");
+      if (assistantHandoff) writeSession("cv-assistant-handoff","");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not send message");
       return;
@@ -33,42 +56,51 @@ const Contact = () => {
     }
     toast.success("Message sent to ClutchVela support.");
     form.reset();
+    for (const field of form.querySelectorAll<HTMLInputElement>("input,textarea,select")) field.value = "";
   };
 
   return (
     <PageShell
-      eyebrow="Contact"
-      title="Talk to a real human."
-      subtitle="Pre-sales questions, custom orders, partnership requests — we read every message."
+      eyebrow={serviceTicket ? game! + " / Personal service" : "Contact"}
+      title={serviceTicket ? params.get("topic") || "Plan your service" : "Talk to a real human."}
+      subtitle={serviceTicket ? "Tell us your goal. Our team will confirm the plan, availability and price before you pay." : "Send your question to ClutchVela support."}
     >
-      <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-        <form onSubmit={onSubmit} className="rounded-2xl border border-border bg-card/60 p-6 sm:p-8">
+      <div data-boost-game={game === "Counter-Strike 2" ? "cs2" : "valorant"} className="grid gap-8 lg:grid-cols-[1fr_360px]">
+        <form onChange={event => writeSession(draftKey,JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))))} onSubmit={onSubmit} className="rounded-2xl border border-border bg-card/60 p-6 sm:p-8">
+          {assistantHandoff && <p className="mb-5 text-sm text-muted-foreground">Your conversation is included below. Review or edit it before sending. Remove any passwords, codes or payment details.</p>}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="name">Your name</Label>
-              <Input id="name" required className="mt-1.5" placeholder="Jett Main" />
+              <Input defaultValue={draft.name} maxLength={100} id="name" name="name" required className="mt-1.5" placeholder="Jett Main" />
             </div>
             <div>
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" required className="mt-1.5" placeholder="you@example.com" />
+              <Input defaultValue={draft.email} maxLength={255} id="email" name="email" type="email" required className="mt-1.5" placeholder="you@example.com" />
             </div>
           </div>
           <div className="mt-4">
             <Label htmlFor="subject">Subject</Label>
-            <Input id="subject" required className="mt-1.5" placeholder="Order question, partnership, etc." />
+            {serviceTicket ? <select id="subject" name="subject" required defaultValue={draft.subject ?? (topics.includes(params.get("topic") || "") ? params.get("topic")! : "")} className="mt-1.5 w-full rounded-md border border-input bg-background p-3"><option value="" disabled>Choose a topic</option>{topics.map(topic=><option key={topic}>{topic}</option>)}</select> : <Input defaultValue={draft.subject} maxLength={200} id="subject" name="subject" required className="mt-1.5" placeholder="What can we help with?" />}
           </div>
           <div className="mt-4">
             <Label htmlFor="msg">Message</Label>
-            <Textarea id="msg" required rows={6} className="mt-1.5" placeholder="Tell us what's up." />
+            <Textarea defaultValue={draft.msg} maxLength={2000} id="msg" name="msg" required rows={6} className="mt-1.5" placeholder={serviceTicket ? (params.get("topic") === "Account leveling" ? "Current level, target level, region and preferred deadline…" : "Current rank, region, goals and preferred session times…") : "Tell us what you need."} />
           </div>
           <Button type="submit" variant="hero" size="lg" className="mt-5 w-full" disabled={sending}>
-            {sending ? "Sending…" : "Send message"}
+            {sending ? "Sending…" : serviceTicket ? "Request a personal quote" : "Send message"}
           </Button>
+          {confirmation && <p role="status" className="mt-4 text-sm">{confirmation}</p>}
         </form>
 
-        <aside className="space-y-3">
+        <aside className="space-y-4">
+          {serviceTicket && <div className="rounded-2xl border border-border bg-card/60 p-6">
+            <h2 className="text-xl font-bold">Prefer Discord?</h2>
+            <p className="mt-3 text-sm text-muted-foreground">Meet your support team and arrange your service in a private ticket.</p>
+            <ol className="my-5 space-y-3 text-sm"><li>1. Join ClutchVela and verify in <strong>#verify</strong>.</li><li>2. Open <strong>#ticket-for-order</strong>.</li><li>3. Share your goal. Staff will help you choose the next step.</li></ol>
+            <a className="inline-flex w-full justify-center rounded-lg bg-[#5865f2] px-4 py-3 font-semibold text-white transition hover:brightness-110" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer">Continue in Discord ↗</a>
+          </div>}
           {[
-            { icon: MessageCircle, title: "Discord", body: "Fastest channel — 24/7 mods.", value: "discord.gg/N4J4NG8EW" },
+            { icon: MessageCircle, title: "Discord", body: "Fastest channel — 24/7 mods.", value: "Join Discord", href:"https://discord.gg/N4J4NG8EW" },
             { icon: Mail,           title: "Email",   body: "Replies within a few hours.", value: "ClutchVela Support", href: "mailto:ekbservicehelp@gmail.com" },
             { icon: Clock,          title: "Hours",   body: "Live chat 24 / 7 / 365.",      value: "Always on" },
           ].map((c) => {
@@ -90,4 +122,4 @@ const Contact = () => {
   );
 };
 
-export default Contact;
+export default function Contact() { return <ContactForm key={location.search} />; }

@@ -9,7 +9,8 @@ const games = {
  ['Premier boosting','Plan a climb toward your target CS Rating.','Current CS Rating and target rating'],
  ['Competitive boosting','Choose a map and the Competitive rank you want to reach.','Map, current rank, and target rank'],
  ['Online coaching','Review your decisions, utility usage, and mechanics with a coach.','Current rank and coaching focus'],
- ['FACEIT coaching','Work on map control, trading, and communication for FACEIT matches.','FACEIT level and coaching focus']]}
+ ['FACEIT coaching','Work on map control, trading, and communication for FACEIT matches.','FACEIT level and coaching focus'],
+ ['Account leveling','Discuss your CS2 profile level with the team.','Current profile level and target level']]}
 };
 const reviews = [
  ["immortal-300","Nerf_Viego","8 February 2025","Ordered solo boost to Immortal III, 300rr. Boosters were very good. Very fast and cheap boost! Recommended","Discord feedback screenshot"],
@@ -157,7 +158,12 @@ video.onerror=()=>{video.hidden=true;motion.hidden=true};motion.onclick=()=>vide
 $$('[data-game]').forEach(b=>b.onclick=()=>selectGame(b.dataset.game));selectGame('val');
 const dialog=$('dialog');
 function show(html){$('#dialogBody').innerHTML=html;if(!dialog.open)dialog.showModal()}
-$('.close').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+$('.close').onclick=()=>dialog.close();
+dialog.addEventListener('click',event=>{
+ if(event.target!==dialog)return;
+ const bounds=dialog.getBoundingClientRect();
+ if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)dialog.close();
+});
 const discordNote=config.discordInvite?'Open the server and choose #ticket-for-order.':'The public invite is coming soon. Existing members can use #ticket-for-order in the server.';
 function discord(){if(config.discordInvite){window.open(config.discordInvite,'_blank','noopener');return}show('<small>Community</small><h3>Discord server invite</h3><p>'+discordNote+'</p>')}
 $('.discordAction').innerHTML=discordGlyph+'<span>Join server</span>'; $('.discordAction').onclick=discord;
@@ -166,8 +172,11 @@ $$('[data-service]').forEach(b=>b.onclick=()=>{const [key,index]=b.dataset.servi
  const catalogServices={'val-0':['valorant','rank'],'cs-0':['cs2','rank'],'cs-1':['cs2','map']};
  const selection=catalogServices[b.dataset.service];
  if(selection){location.assign('/configure?'+new URLSearchParams({game:selection[0],service:selection[1]}));return}
- show('<small>'+g.title+'</small><h3>'+title+'</h3><p>'+desc+'</p><form id="request"><label for="goal">'+prompt+'</label><textarea rows="3" maxlength="700" id="goal" required></textarea><button class="btn red">Prepare Discord request</button></form>');
- $('#request').onsubmit=e=>{e.preventDefault();const brief=g.title+' — '+title+'\n'+$('#goal').value.trim();show('<small>Order ticket</small><h3>Your request</h3><p>'+discordNote+'</p><textarea id="brief" aria-label="Order request" rows="4" readonly></textarea><button class="btn red" id="copy">Copy request</button> <span role="status" id="copied"></span>');$('#brief').value=brief;$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(brief);$('#copied').textContent='Copied.'}catch{$('#brief').select();$('#copied').textContent='Text selected. Copy it to your ticket.'}};if(config.discordInvite){const link=document.createElement('a');link.className='btn ghost';link.href=config.discordInvite;link.textContent='Open Discord';$('#dialogBody').append(link)}}});
+ selectGame(key);
+ location.assign('/request?'+new URLSearchParams({game:g.title,topic:title}));
+});
+const requestedService=new URLSearchParams(location.search).get('request');
+if (requestedService) [...document.querySelectorAll('#catalog [data-service]')].find(button=>button.dataset.service===requestedService)?.click();
 const orbitGroups=[
  ['bene',[1600,374],'omar',[1600,458],'silver-nov',[1600,756],'equilibre-mar',[1600,842],'gold-aug'],
  ['quinn','azuroo',[1600,886],'seiki','nedz']
@@ -191,22 +200,77 @@ document.querySelectorAll('.orbit').forEach((ring,index)=>{
   ring.append(icon);
  });
 });
-$('.menu').onclick=()=>$('.menu').setAttribute('aria-expanded',String($('.navlinks').classList.toggle('open')));
+function closeMobileNav(){setServiceMenu(false);$('.navlinks').classList.remove('open');$('.menu').setAttribute('aria-expanded','false')}
+$('.menu').onclick=()=>{
+ if($('.navlinks').classList.contains('open')){closeMobileNav();return}
+ $('.navlinks').classList.add('open');$('.menu').setAttribute('aria-expanded','true');
+};
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&$('.navlinks').classList.contains('open')){closeMobileNav();$('.menu').focus()}
+});
+document.addEventListener('click',event=>{
+ if(!event.target.closest('.menu,.navlinks')&&$('.navlinks').classList.contains('open'))closeMobileNav();
+});
 $$('.navlinks a').forEach(a=>a.onclick=()=>{$('.navlinks').classList.remove('open');$('.menu').setAttribute('aria-expanded','false')});
 function toggleChat(open){$('.chat').hidden=!open;$('.launcher').setAttribute('aria-expanded',String(open));if(open)$('.chat input').focus();else $('.launcher').focus()}
 $('.launcher').onclick=()=>toggleChat($('.chat').hidden);$('.chatHead button').onclick=()=>toggleChat(false);
-function reply(q){if(/pay|crypto|mastercard|apple|visa/i.test(q))return faq[0][1];if(/price|cost|order|buy|quote/i.test(q))return faq[1][1];if(/time|long|fast|schedule/i.test(q))return faq[3][1];if(/discord|join|invite/i.test(q))return discordNote;if(/review|feedback/i.test(q))return faq[4][1];if(/coach|faceit/i.test(q))return faq[2][1];if(/valoran|level|cs2|premier|competitive|rank|boost/i.test(q))return 'Valorant offers rank boosting, account leveling, and online coaching. CS2 offers Premier and Competitive boosting, online coaching, and FACEIT coaching. Select a service to prepare your request.';return 'I can answer questions about services, payment methods, Discord, and order requests. For an individual quote or order update, speak to the team in your Discord ticket.'}
+function reply(q){if(/valoran|valorant/i.test(q))return 'Choose Valorant in the calculator for rank, placement or win boosting. For coaching and account leveling, open a personal service request. Our team confirms your plan before payment.';if(/cs2|counter.?strike|cese/i.test(q))return 'CS2 offers Premier rating boosts, Competitive per-map ranks, Wingman and wins. Choose your service in the calculator. Online coaching and FACEIT coaching use a personal request.';if(/pay|crypto|mastercard|apple|visa/i.test(q))return faq[0][1];if(/price|cost|order|buy|quote/i.test(q))return faq[1][1];if(/time|long|fast|schedule/i.test(q))return faq[3][1];if(/discord|join|invite/i.test(q))return discordNote;if(/review|feedback/i.test(q))return faq[4][1];if(/coach|faceit/i.test(q))return faq[2][1];if(/valoran|level|cs2|premier|competitive|rank|boost/i.test(q))return 'Valorant offers rank boosting, account leveling, and online coaching. CS2 offers Premier and Competitive boosting, online coaching, and FACEIT coaching. Select a service to prepare your request.';return 'I can answer questions about services, payment methods, Discord, and order requests. For an individual quote or order update, speak to the team in your Discord ticket.'}
+const chatHistory=[];
+let guideContext={language:'en'};
+try{const saved=JSON.parse(sessionStorage.getItem('cv-guide-context')||'null');if(saved&&['en','lt'].includes(saved.language))guideContext=saved}catch{}
+function handoffChat(){
+ try{
+  const transcript=chatHistory.slice(-12).map(item=>(item.role==='user'?'Customer: ':'Guide: ')+item.text).join('\n\n');
+  sessionStorage.setItem('cv-assistant-handoff',transcript.slice(-1800));
+ }catch{}
+ location.assign('/contact?chat=open&source=assistant');
+}
+function renderGuideActions(answer,actions){
+ if(!actions?.length)return;
+ const row=document.createElement('div');row.className='guideActions';
+ actions.forEach(action=>{
+  const control=document.createElement(action.href?'a':'button');control.textContent=action.label;
+  if(action.href){const target=new URL(action.href,location.origin);if(target.origin!==location.origin)return;control.href=target.href}
+  else {control.type='button';control.onclick=()=>action.handoff?handoffChat():askGuide(action.question)}
+  row.append(control);
+ });answer.append(row);
+}
+function askGuide(question){if($('.chat form button').disabled)return;$('.chat input').value=question;$('.chat form').requestSubmit()}
+$('.humanSupport').onclick=event=>{event.preventDefault();handoffChat()};
+
+try {
+ const saved=JSON.parse(sessionStorage.getItem('cv-guide-history')||'[]');
+ if(Array.isArray(saved))saved.slice(-20).forEach(item=>{
+  if(!['user','answer'].includes(item.role)||typeof item.text!=='string')return;
+  const message=document.createElement('p');message.className=item.role;message.textContent=item.text.slice(0,2000);$('.log').append(message);chatHistory.push({role:item.role,text:message.textContent});
+ });
+}catch{}
+$$('[data-ask]').forEach(button=>button.onclick=()=>{
+ if($('.chat form button').disabled)return;
+ $('.chat input').value=button.dataset.ask;$('.chat form').requestSubmit();
+});
+$('.chat').addEventListener('keydown',event=>{if(event.key==='Escape')toggleChat(false)});
 $('.chat form').onsubmit=async event=>{
   event.preventDefault();
   const input=$('.chat input'), button=$('.chat form button'), question=input.value.trim();
   if (!question || button.disabled) return;
   const log=$('.log'), user=document.createElement('p'), answer=document.createElement('p');
   user.className='user'; user.textContent=question;
-  answer.className='answer'; answer.textContent='…';
+  answer.className='answer thinking'; answer.textContent='Thinking…';
   log.append(user,answer);input.value='';button.disabled=true;log.scrollTop=log.scrollHeight;
-  try {answer.textContent=await window.askClutchVela?.(question) || reply(question);}
-  catch {answer.textContent=reply(question);}
-  finally {button.disabled=false;log.scrollTop=log.scrollHeight;}
+  let response,answerText;
+  try {
+   response=await Promise.race([window.askClutchVela?.(question,guideContext,chatHistory),new Promise(resolve=>setTimeout(()=>resolve(null),15000))]);
+   answerText=response?.text || (guideContext.language==='lt'?'Galiu padėti pasirinkti paslaugą, atkurti slaptažodį ar rasti užsakymą. Dėl individualios pagalbos kreipkis į komandą.':reply(question));
+  }catch{answerText=guideContext.language==='lt'?'Nepavyko gauti atsakymo. Gali kreiptis į mūsų komandą.':reply(question)}
+  finally {
+   answer.textContent=answerText;answer.classList.remove('thinking');button.disabled=false;
+   if(response?.context)guideContext=response.context;
+   renderGuideActions(answer,response?.actions||[{label:guideContext.language==='lt'?'Kalbėti su komanda':'Talk to a person',handoff:true}]);
+   if(!response?.private)chatHistory.push({role:'user',text:question},{role:'answer',text:answerText});
+   try{sessionStorage.setItem('cv-guide-history',JSON.stringify(chatHistory.slice(-20)));sessionStorage.setItem('cv-guide-context',JSON.stringify(guideContext))}catch{}
+   log.scrollTop=log.scrollHeight;input.focus();
+  }
 };
 
 const archiveGroups = [
@@ -308,23 +372,7 @@ updateHeader();
 window.addEventListener('scroll',updateHeader,{passive:true});
 window.addEventListener('pageshow',updateHeader);
 
-const snowfall=document.createElement('div');
-snowfall.className='snowField';
-snowfall.setAttribute('aria-hidden','true');
-const count=Math.min(170,Math.max(52,Math.round(innerWidth/10)));
-for(let i=0;i<count;i++){
- const flake=document.createElement('i');
- const seconds=38+Math.random()*48;
- flake.style.setProperty('--x',Math.random()*100+'%');
- flake.style.setProperty('--size',(1+Math.random()*1.5)+'px');
- flake.style.setProperty('--sway',(Math.random()-.5)*38+'px');
- flake.style.setProperty('--duration',seconds+'s');
- flake.style.setProperty('--delay',-Math.random()*seconds+'s');
- flake.style.setProperty('--alpha',.15+Math.random()*.23);
- flake.style.setProperty('--tint',Math.random()<.16?'var(--accent-light)':'#bdc9ce');
- snowfall.append(flake);
-}
-document.body.prepend(snowfall);
+
 const feedbackAuthors=new Map(reviews.map(([id,name])=>[name,id]));
 $('.communityStack').innerHTML=[...feedbackAuthors.values()].map(avatar).join('');
 $('#feedbackTotal').textContent=reviews.length;
@@ -342,22 +390,6 @@ if(config.discordInvite)fetch('https://discord.com/api/v10/invites/'+encodeURICo
    $('#presenceLabel').textContent='online';
   }
  }).catch(()=>{});
-if (['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
- const slots=$$('[data-booster-slot]').map(link=>{
-  const label=document.createElement('span');
-  label.className=link.className;
-  link.replaceWith(label);
-  return label;
- });
- let count=5+Math.floor(Math.random()*16);
- function displayBoosters(){
-  slots.forEach(slot=>slot.textContent=count+' boosters online');
- }
- displayBoosters();
- setInterval(()=>{
-  count=5+(count-5+1+Math.floor(Math.random()*15))%16;
-  displayBoosters();
- },45000);
-}
+
 $$('[data-discord-icon]').forEach(icon=>icon.innerHTML=discordGlyph);
 $('.footerMethods').append($('.methodTiles').cloneNode(true));

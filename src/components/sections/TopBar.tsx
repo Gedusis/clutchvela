@@ -22,7 +22,7 @@ export const TopBar = () => {
         <div className="flex items-center justify-center gap-2">
           <Users className="h-4 w-4 text-success" strokeWidth={2.2} />
           <span>
-            <strong className="text-success font-bold">{online}</strong>
+            <strong className="text-success font-bold">{online ?? "—"}</strong>
             <span className="ml-1">{t("topbar.boostersOnlineSuffix")}</span>
           </span>
         </div>

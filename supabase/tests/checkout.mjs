@@ -123,6 +123,19 @@ await db.query("select release_order($1)", [id]);
 await db.query("select claim_order($1)", [id]);
 await db.query("select complete_order_with_payout($1)", [id]);
 await db.query("select complete_order_with_payout($1)", [id]);
+await db.query("select touch_booster_presence()");
+const presence = await db.query("select online_booster_count() as count");
+if (presence.rows[0].count !== 1) throw Error("Verified booster missing from presence");
+await db.query("update booster_presence set seen_at=now()-interval '6 minutes'");
+const expiredPresence = await db.query("select online_booster_count() as count");
+if (expiredPresence.rows[0].count !== 0) throw Error("Expired booster still online");
+await db.query("select set_config('request.jwt.claim.sub',$1,false)", [who]);
+// Supabase grants table access to authenticated clients; order RLS filters rows.
+await db.exec("grant select on orders to authenticated; grant usage on schema auth to authenticated; set role authenticated");
+const dashboard = await db.query("select status,progress_pct from orders where id=$1 and user_id=auth.uid()", [id]);
+if (dashboard.rows[0]?.status !== "completed" || dashboard.rows[0]?.progress_pct !== 100)
+  throw Error("Completed order missing from customer's dashboard");
+await db.exec("reset role");
 const { rows: payouts } = await db.query(
   "select net_amount from booster_earnings where order_id=$1",
   [id],

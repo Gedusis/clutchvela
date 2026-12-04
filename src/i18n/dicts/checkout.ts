@@ -17,7 +17,7 @@ export const checkout: LangMap = {
         premierPlacements: "Premier Placements",
         winBoost: "Win Boost",
         wingman: "Wingman",
-        mapRank: "Map Rank",
+        mapRank: "Competitive",
         faceit: "Faceit",
         coaching: "Coaching",
       },

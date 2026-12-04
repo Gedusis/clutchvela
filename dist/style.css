@@ -80,13 +80,7 @@ body::before {
 }
 body { background-color:#080a0d; }
 .field { background-image:none; }
-.snowField{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
-.snowField i{position:absolute;top:-4px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:var(--tint);opacity:var(--alpha);animation:flake-fall var(--duration) linear var(--delay) infinite}
-@keyframes flake-fall{
-  0%{transform:translate(0,0)}
-  52%{transform:translate(var(--sway),52vh)}
-  100%{transform:translate(0,calc(100vh + 8px))}
-}
+
 body>header{position:fixed;inset:0 0 auto;background:transparent;border-color:transparent;transition:background-color .32s,border-color .32s,box-shadow .32s;color:#fff}
 body>header::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,#090b10a1,transparent);transition:opacity .32s}
 body>header.isScrolled{background:rgb(12 14 19 / 85%);backdrop-filter:blur(14px);border-color:#ffffff18;box-shadow:0 4px 18px #0002}
@@ -95,7 +89,6 @@ body>header .navlinks a{color:#f2f2f5;text-shadow:0 1px 5px #0009}
 body>header .navlinks a:hover{color:var(--accent)}
 .heroInner{padding-top:68px}
 @media(prefers-reduced-motion:reduce){
-  .snowField i{animation-play-state:paused}
   body>header,body>header::before{transition:none}
 }
 .orbitAvatar {
@@ -248,3 +241,70 @@ body[data-theme="cs"] :is(.gameCard,.three article,.rvCard){background:linear-gr
 @media(max-width:540px){.siteFooter .footerBase{align-items:flex-start;flex-direction:column;gap:12px;padding-bottom:24px}}
 .accountLink{font-size:14px;font-weight:650;white-space:nowrap}.humanSupport{display:block;color:var(--accent-light);padding:8px 14px;font-size:13px}.accountLink:hover{color:var(--accent)}
 @media(max-width:540px){body>header nav{gap:12px}body>header .navdiscord{display:none}}
+
+dialog {
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  background: linear-gradient(150deg, rgb(var(--accent-rgb) / .055), transparent 45%), #17181d;
+  border-color: #41424b;
+  box-shadow: 0 24px 80px #0009;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+dialog:not(:has(.dcWide)) { padding: clamp(24px, 5vw, 36px); border-radius: 20px; }
+dialog::backdrop { background: rgb(5 6 9 / .76); backdrop-filter: blur(5px); }
+dialog .close { top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; color: #cacbd3; }
+dialog .close:hover { background: #ffffff10; color: white; }
+#dialogBody > small { color: var(--accent-light); font: 650 11px/1.5 "Segoe UI", sans-serif; letter-spacing: .14em; }
+#dialogBody > h3 { margin: 10px 0 8px; font-size: clamp(24px, 4vw, 30px); line-height: 1.2; letter-spacing: -.035em; }
+#dialogBody > p, #request label { font-size: 15px; line-height: 1.55; color: #cdced6; }
+#dialogBody > p { margin: 0 0 20px; }
+#dialogBody textarea:not(.dcComposer) { box-sizing: border-box; margin: 9px 0 18px; padding: 14px 16px; border: 1px solid #454650; border-radius: 11px; background: #101115; color: #f4f4f6; font: 400 16px/1.55 "Segoe UI", system-ui, sans-serif; resize: vertical; }
+#dialogBody textarea:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }
+.ticketActions { display: flex; flex-wrap: wrap; gap: 10px; }
+#copied { display: block; min-height: 1.4em; margin-top: 9px; color: var(--accent-light); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: ticketEnter .2s ease-out; }
+  dialog .btn, dialog .close { transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+  @keyframes ticketEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+}
+.ticketPath{border-top:1px solid #383941;padding-top:16px;margin-top:18px}.ticketPath h4{margin:0;font-size:17px}.ticketPath p,.ticketPath ol{color:#cdced6;font-size:15px;line-height:1.55;margin:9px 0 14px}.ticketPath ol{padding-left:22px}.ticketPath li+li{margin-top:5px}
+
+.chat {
+  padding:0; width:min(390px,calc(100vw - 32px)); right:20px;
+  max-height:calc(100dvh - 110px); overflow:hidden;
+  background:#111318; border:1px solid #30333c; border-radius:20px;
+  box-shadow:0 24px 80px #0009; color-scheme:dark;
+}
+.chatHead {padding:18px 20px 12px}
+.chatHead b {font-size:15px;letter-spacing:-.3px}
+.chatHead small {display:block;color:#9196a3;font-size:11px;margin-top:3px}
+.chatHead button {color:#b4b8c2;border-radius:8px;width:32px;height:32px}
+.chatHead button:hover {background:#ffffff0b;color:white}
+.chat .humanSupport {display:block;margin:0 20px 14px;font-size:12px;color:var(--accent)}
+.chatShortcuts {display:flex;flex-wrap:wrap;gap:6px;padding:0 20px 14px;border-bottom:1px solid #ffffff0a}
+.chatShortcuts button,.chatShortcuts a {border:1px solid #323640;background:#1a1d24;border-radius:20px;padding:6px 11px;font-size:11px;color:#cdd0d8;transition:border-color .2s,background .2s}
+.chatShortcuts button:hover,.chatShortcuts a:hover {border-color:var(--accent);background:#252831}
+.chat .log {max-height:min(350px,42dvh);padding:14px 18px;scrollbar-width:thin;scrollbar-color:#454953 transparent;overscroll-behavior:contain}
+.chat .log p {max-width:92%;margin:0 0 12px;background:#1c2028;color:#d0d4de;padding:12px 14px;border-radius:14px 14px 14px 4px;font-size:13px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap}
+.chat .log .user {margin-left:auto;background:#29252a;color:#fff;border:1px solid #ffffff0c;border-radius:14px 14px 4px 14px}
+.chat .log .thinking {color:#969ba8}
+.chat form {padding:12px;border-top:1px solid #ffffff0a;background:#15171d}
+.chat input {border:1px solid #343844;border-radius:10px;padding:12px;font-size:13px;outline:none}
+.chat input:focus {border-color:var(--accent)}
+.chat form button {border-radius:10px;padding:12px;font-weight:650;font-size:12px;color:#fff;cursor:pointer}
+.chat form button:disabled {opacity:.5;cursor:wait}
+.chat .log::-webkit-scrollbar {width:5px}
+.chat .log::-webkit-scrollbar-thumb {background:#454953;border-radius:10px}
+@media(max-height:500px){.chat .log{max-height:24dvh}.chatShortcuts{display:none}}
+.chat .chatHead {align-items:center;gap:12px}
+.chat .chatHead>div {min-width:0;flex:1}
+.chat .chatHead b {display:block;line-height:1.35}
+.chat .chatHead small {display:block;font:400 11px/1.5 "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;color:#9196a3;margin:4px 0 0}
+.chat .chatHead button {flex:0 0 32px}
+.chat .chatShortcuts button {appearance:none;font-family:inherit;cursor:pointer}
+.dcCanvas .dcBody,.dcCanvas .dcBody p {font-family:"Segoe UI",Arial,sans-serif;line-height:1.5}.dcCanvas .dcBody p {max-width:none}
+
+.chat .guideActions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.chat .guideActions :is(a,button){white-space:normal;text-align:left;background:#272c36;border:1px solid #444b5a;color:#f1f3f8;border-radius:9px;padding:8px 11px;font:600 12px/1.4 "Segoe UI",sans-serif;text-decoration:none;cursor:pointer}
+.chat .guideActions :is(a,button):hover{border-color:var(--accent);background:#333946}
+.chat .log .answer{white-space:pre-line}

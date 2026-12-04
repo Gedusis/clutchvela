@@ -29,24 +29,24 @@ const vImmortal2 = "/ranks/valorant/immortal-2.png";
 const vImmortal3 = "/ranks/valorant/immortal-3.png";
 const vRadiant = "/ranks/valorant/radiant.png";
 // Real CS2 matchmaking rank icons (Silver I → Global Elite)
-const cs1 = "/ranks/cs2-real/1.png";
-const cs2 = "/ranks/cs2-real/2.png";
-const cs3 = "/ranks/cs2-real/3.png";
-const cs4 = "/ranks/cs2-real/4.png";
-const cs5 = "/ranks/cs2-real/5.png";
-const cs6 = "/ranks/cs2-real/6.png";
-const cs7 = "/ranks/cs2-real/7.png";
-const cs8 = "/ranks/cs2-real/8.png";
-const cs9 = "/ranks/cs2-real/9.png";
-const cs10 = "/ranks/cs2-real/10.png";
-const cs11 = "/ranks/cs2-real/11.png";
-const cs12 = "/ranks/cs2-real/12.png";
-const cs13 = "/ranks/cs2-real/13.png";
-const cs14 = "/ranks/cs2-real/14.png";
-const cs15 = "/ranks/cs2-real/15.png";
-const cs16 = "/ranks/cs2-real/16.png";
-const cs17 = "/ranks/cs2-real/17.png";
-const cs18 = "/ranks/cs2-real/18.png";
+const cs1 = "/ranks/cs2-real/1.svg";
+const cs2 = "/ranks/cs2-real/2.svg";
+const cs3 = "/ranks/cs2-real/3.svg";
+const cs4 = "/ranks/cs2-real/4.svg";
+const cs5 = "/ranks/cs2-real/5.svg";
+const cs6 = "/ranks/cs2-real/6.svg";
+const cs7 = "/ranks/cs2-real/7.svg";
+const cs8 = "/ranks/cs2-real/8.svg";
+const cs9 = "/ranks/cs2-real/9.svg";
+const cs10 = "/ranks/cs2-real/10.svg";
+const cs11 = "/ranks/cs2-real/11.svg";
+const cs12 = "/ranks/cs2-real/12.svg";
+const cs13 = "/ranks/cs2-real/13.svg";
+const cs14 = "/ranks/cs2-real/14.svg";
+const cs15 = "/ranks/cs2-real/15.svg";
+const cs16 = "/ranks/cs2-real/16.svg";
+const cs17 = "/ranks/cs2-real/17.svg";
+const cs18 = "/ranks/cs2-real/18.svg";
 
 export type Region = "EU" | "NA";
 export type BoostMode = "solo" | "duo";
@@ -237,6 +237,11 @@ export const CS2_MAPS: { id: string; name: string }[] = [
   { id: "anubis",   name: "Anubis" },
   { id: "vertigo",  name: "Vertigo" },
   { id: "overpass", name: "Overpass" },
+  { id: "train", name: "Train" },
+  { id: "cache", name: "Cache" },
+  { id: "cobblestone", name: "Cobblestone" },
+  { id: "office", name: "Office" },
+  { id: "italy", name: "Italy" },
 ];
 export const MAP_RANKS: Rank[] = buildCsRanks("mr");
 // Map ranking is faster to climb than Wingman → ~80% of Wingman pricing per step.
@@ -462,5 +467,6 @@ export function calcBoostPrice(input: CalcInput): {
 
   return { base, total, breakdown };
 }
+
 
 

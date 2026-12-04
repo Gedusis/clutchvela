@@ -175,7 +175,7 @@ const AdminSupport = () => {
                     <div className="text-sm">
                       <div className="font-bold">{active.subject ?? "Support"}</div>
                       {active.ticket_type === "contact" && (
-                        <div className="text-xs text-muted-foreground">{active.guest_name} · {active.guest_email}</div>
+                        <div className="text-xs text-muted-foreground">{active.guest_name} · <a className="underline" href={"mailto:" + encodeURIComponent(active.guest_email ?? "") + "?subject=" + encodeURIComponent("ClutchVela ticket: " + active.subject)}>Reply by email</a></div>
                       )}
                       {active.ticket_type === "support" && customerProfile && (
                         <div className="text-xs text-muted-foreground">Customer: {customerSurname(customerProfile.display_name, customerProfile.email)}</div>

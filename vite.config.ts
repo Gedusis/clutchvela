@@ -1,11 +1,18 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import { createHash } from "node:crypto";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  define: {
+    __STOREFRONT_VERSION__: JSON.stringify(createHash("sha256")
+      .update(readFileSync(path.resolve(__dirname, "dist/app.js")))
+      .update(readFileSync(path.resolve(__dirname, "dist/style.css")))
+      .digest("hex").slice(0, 12)),
+  },
   server: {
     host: "127.0.0.1",
     port: 8175,

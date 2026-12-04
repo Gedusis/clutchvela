@@ -89,7 +89,7 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/membership" element={<Membership />} />
             <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
+            <Route path="/contact" element={<Contact />} /><Route path="/request" element={<Contact />} />
             <Route path="/protection" element={<Protection />} />
             <Route path="/refund-policy" element={<Refund />} />
             <Route path="/disclaimer" element={<Disclaimer />} />

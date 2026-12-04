@@ -1,3 +1,4 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -72,9 +73,10 @@ function CS2RankPicker({
             className="flex w-full items-center justify-between rounded-xl border border-border bg-background/40 px-4 py-3 text-left transition-all hover:border-accent/60"
           >
             <span
-              className="text-sm font-bold text-foreground"
+              className="flex items-center gap-3 text-sm font-bold text-foreground"
               style={{ opacity: currentBrightness, textShadow: `0 0 ${8 * currentBrightness}px hsl(var(--accent) / ${0.3 * currentBrightness})` }}
             >
+              {current.image && <img src={current.image} alt="" className="h-8 w-20 shrink-0 object-contain" />}
               {current.name}{current.tier && ` ${current.tier}`}
             </span>
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -97,12 +99,13 @@ function CS2RankPicker({
                   disabled && "cursor-not-allowed opacity-25 hover:bg-transparent",
                 )}
               >
-                <span
+                <span className="flex items-center gap-3"
                   style={{
                     opacity: brightness,
                     textShadow: active ? undefined : `0 0 ${6 * brightness}px hsl(var(--accent) / ${0.25 * brightness})`,
                   }}
                 >
+                  {r.image && <img src={r.image} alt="" loading="lazy" className="h-7 w-16 shrink-0 object-contain" />}
                   {r.name}{r.tier && ` ${r.tier}`}
                 </span>
                 {active && <span className="text-[10px] font-bold uppercase tracking-wider text-accent">{translate("calculator.selected")}</span>}
@@ -131,13 +134,14 @@ function RankPicker({
   return (
     <div>
       <Label className="mb-3 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</Label>
-      <div className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto rounded-xl border border-border bg-background/40 p-2 sm:grid-cols-4 lg:grid-cols-3">
+      <div className="rank-grid grid max-h-80 grid-cols-3 gap-2 overflow-y-auto rounded-xl border border-border bg-background/40 p-2 sm:grid-cols-4 lg:grid-cols-3">
         {ranks.map((r, i) => {
           const disabled = i <= disabledBefore;
           const active = i === value;
           return (
             <button
               key={r.id}
+              aria-pressed={active}
               type="button"
               onClick={() => !disabled && onChange(i)}
               disabled={disabled}
@@ -181,8 +185,14 @@ export const PriceCalculator = () => {
   const { t } = useLocale();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const numberParam = (key: string, fallback: number, min: number, max: number) => {
+    const raw = params.get(key);
+    const value = raw === null ? NaN : Number(raw);
+    return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
+  };
   const initialGame = (params.get("game") as GameId) === "cs2" ? "cs2" : "valorant";
   const initialServiceParam = params.get("service") as ServiceType | null;
+  const [coachingTopic, setCoachingTopic] = useState("");
   const [game, setGame] = useState<GameId>(initialGame);
   const [service, setService] = useState<ServiceType>(
     initialServiceParam && ["rank", "placement", "wingman", "map", "wins"].includes(initialServiceParam)
@@ -191,29 +201,29 @@ export const PriceCalculator = () => {
   );
   const ranks = getRanks(game, service);
 
-  const [from, setFrom] = useState(0);
-  const [to, setTo] = useState(3);
-  const [region, setRegion] = useState<Region>("EU");
-  const [mode, setMode] = useState<BoostMode>("solo");
-  const [selectedAddOns, setAddOns] = useState<string[]>([]);
+  const [from, setFrom] = useState(() => numberParam("from", 0, 0, ranks.length - 1));
+  const [to, setTo] = useState(() => numberParam("to", 3, 0, ranks.length - 1));
+  const [region, setRegion] = useState<Region>(params.get("region") === "NA" ? "NA" : "EU");
+  const [mode, setMode] = useState<BoostMode>(params.get("mode") === "duo" ? "duo" : "solo");
+  const [selectedAddOns, setAddOns] = useState<string[]>(() => (params.get("addons") || "").split(",").filter(Boolean));
   const availableAddOns = getAddOns(game);
   const addOns = selectedAddOns.filter(id => availableAddOns.some(option => option.id === id));
-  const [priority, setPriority] = useState(false);
-  const [wins, setWins] = useState<number>(5);
-  const [mapId, setMapId] = useState<string>(CS2_MAPS[0].id);
+  const [priority, setPriority] = useState(params.get("priority") === "1");
+  const [wins, setWins] = useState<number>(() => numberParam("wins", 5, 1, 100));
+  const [mapId, setMapId] = useState<string>(CS2_MAPS.find(map => map.id === params.get("map"))?.id ?? CS2_MAPS[0].id);
 
   // Win-boost inputs: current rank/RR (Valorant) or current Premier rating (CS2).
-  const [winValRank, setWinValRank] = useState<number>(9); // Gold I default
-  const [winValRR, setWinValRR]     = useState<number>(50);
-  const [winCsRating, setWinCsRating] = useState<number>(8000);
+  const [winValRank, setWinValRank] = useState<number>(() => numberParam("winRank", 9, 0, 24)); // Gold I default
+  const [winValRR, setWinValRR]     = useState<number>(() => numberParam("winRR", 50, 0, 100));
+  const [winCsRating, setWinCsRating] = useState<number>(() => numberParam("winRating", 8000, 100, 40000));
 
   // CS2 Premier rank uses numeric ratings (Eldorado-style) instead of fixed steps.
-  const [csFromRating, setCsFromRating] = useState<number>(5000);
-  const [csToRating, setCsToRating] = useState<number>(15000);
+  const [csFromRating, setCsFromRating] = useState<number>(() => numberParam("fromRating", 5000, 100, 40000));
+  const [csToRating, setCsToRating] = useState<number>(() => numberParam("toRating", 15000, 100, 40000));
   // Raw text drafts so users can freely clear/edit the Premier inputs.
-  const [csFromText, setCsFromText] = useState<string>("5000");
-  const [csToText, setCsToText] = useState<string>("15000");
-  const [winCsText, setWinCsText] = useState<string>("8000");
+  const [csFromText, setCsFromText] = useState<string>(String(csFromRating));
+  const [csToText, setCsToText] = useState<string>(String(csToRating));
+  const [winCsText, setWinCsText] = useState<string>(String(winCsRating));
   const usePremierNumeric = game === "cs2" && service === "rank";
 
   // Honour `?game=` + `?service=` deep links from the Footer/Games section.
@@ -236,8 +246,8 @@ export const PriceCalculator = () => {
 
   const handleServiceChange = (s: ServiceType) => {
     // Coming-soon services route to a dedicated page instead of mutating state.
-    if (s === "coaching") { window.location.assign("/#community"); return; }
-    if (s === "faceit") { window.location.assign("/#community"); return; }
+    if (s === "coaching") { navigate("/request?" + new URLSearchParams({game: game === "cs2" ? "Counter-Strike 2" : "Valorant",topic:"Online coaching"})); return; }
+    if (s === "faceit") { navigate("/request?" + new URLSearchParams({game:"Counter-Strike 2",topic:"FACEIT coaching"})); return; }
     setService(s);
     setFrom(0);
     setTo(2);
@@ -334,6 +344,23 @@ export const PriceCalculator = () => {
 
   return (
     <section id="calculator" data-boost-game={game} className="container py-20 scroll-mt-20">
+      <Dialog open={Boolean(coachingTopic)} onOpenChange={open => { if (!open) setCoachingTopic(""); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{game === "cs2" ? "CS2" : "Valorant"} · {coachingTopic}</DialogTitle>
+            <DialogDescription>Tell our team your current rank and what you want to work on.</DialogDescription>
+          </DialogHeader>
+          <section className="space-y-3">
+            <h3 className="font-semibold">Continue in Discord</h3>
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground"><li>Join the server and verify in <strong>#verify</strong>.</li><li>Open <strong>#ticket-for-order</strong> and select Create ticket.</li><li>Describe your coaching goal. Support will reply in your ticket.</li></ol>
+            <a className="inline-block rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener">Join Discord ↗</a>
+          </section>
+          <section className="space-y-2 border-t border-border pt-4">
+            <p className="text-sm text-muted-foreground">Prefer email? Send your question through the website.</p>
+            <a className="font-semibold text-accent hover:underline" href={"/contact?" + new URLSearchParams({game: game === "cs2" ? "Counter-Strike 2" : "Valorant",topic:coachingTopic})}>Create ClutchVela ticket →</a>
+          </section>
+        </DialogContent>
+      </Dialog>
       <div className="mb-10 text-center">
         <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-glow">
           <Zap className="h-3.5 w-3.5" /> {t("calculator.badge")}
@@ -345,7 +372,7 @@ export const PriceCalculator = () => {
         <div className="mt-4 flex justify-center"><BoostersOnline /></div>
       </div>
 
-      <div className="grid gap-6 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur lg:grid-cols-[1fr_360px] lg:p-8">
+      <div className="boost-panel grid gap-8 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur lg:grid-cols-[1fr_360px] lg:p-8">
         {/* LEFT: configuration */}
         <div className="space-y-6">
           {/* Game switch */}
@@ -737,7 +764,7 @@ export const PriceCalculator = () => {
 
         {/* RIGHT: summary */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
+          <div className="boost-summary overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
             <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.orderSummary")}</div>
 
             {service === "placement" ? (
@@ -847,3 +874,4 @@ export const PriceCalculator = () => {
     </section>
   );
 };
+

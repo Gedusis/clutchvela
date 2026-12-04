@@ -13,7 +13,7 @@ const logo = "/clutchvela.svg";
 
 const signUpSchema = z.object({
   email: z.string().trim().email("Invalid email").max(255),
-  password: z.string().min(8, "Min 8 characters").max(72),
+  password: z.string().min(8, "At least 8 characters required").max(72).regex(/[A-Z]/, "Include at least 1 uppercase letter"),
   displayName: z.string().trim().min(2, "Min 2 characters").max(50),
 });
 const signInSchema = z.object({
@@ -109,6 +109,22 @@ const Auth = () => {
     toast({ title: "Check your email", description: "If an account exists, a reset link was sent." });
   };
 
+  if (params.get("mode") === "recovery") return (
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-16">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8">
+        <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground">← Sign in</Link>
+        <h1 className="mb-3 mt-6 text-2xl font-bold">Reset your password</h1>
+        <p className="mb-6 text-sm text-muted-foreground">Enter your account email. If an account exists, we will send a reset link. Check your spam folder too.</p>
+        <form onSubmit={event => {event.preventDefault();void handleForgotPassword();}}>
+          <Label htmlFor="recovery-email">Email</Label>
+          <Input id="recovery-email" className="mb-5 mt-2" type="email" autoComplete="email" required value={email} onChange={event=>setEmail(event.target.value)} />
+          <Button className="w-full" disabled={forgotBusy} type="submit">{forgotBusy ? "Sending…" : "Send reset link"}</Button>
+        </form>
+        <Link to="/contact?topic=Account+recovery" className="mt-5 block text-sm text-accent">Forgot your email? Contact support →</Link>
+      </div>
+    </main>
+  );
+
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4">
       <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} aria-hidden />
@@ -149,7 +165,8 @@ const Auth = () => {
           </div>
           <div>
             <Label htmlFor="password">Password</Label>
-            <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === "signup" ? "Min 8 characters" : "Your password"} maxLength={72} required />
+            <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} aria-describedby={mode === "signup" ? "password-requirements" : undefined} minLength={mode === "signup" ? 8 : undefined} pattern={mode === "signup" ? "(?=.*[A-Z]).{8,}" : undefined} title={mode === "signup" ? "At least 8 characters and 1 uppercase letter." : undefined} placeholder={mode === "signup" ? "Create a password" : "Your password"} maxLength={72} required />
+            {mode === "signup" && <p id="password-requirements" className="mt-2 text-xs text-muted-foreground">At least 8 characters and 1 uppercase letter.</p>}
             {mode === "signin" && (
               <button
                 type="button"

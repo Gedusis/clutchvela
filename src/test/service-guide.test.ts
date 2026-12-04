@@ -1,0 +1,36 @@
+import { describe, it, expect, vi } from "vitest";
+const api=vi.hoisted(()=>({getUser:vi.fn(),from:vi.fn()}));
+vi.mock("@/integrations/supabase/client",()=>({supabase:{auth:{getUser:api.getUser},from:api.from}}));
+import {guideReply} from "@/lib/serviceGuide";
+describe("Assistant flows",()=>{
+ it("provides separate password and email recovery",async()=>{
+  const pwd=await guideReply("Pamiršau slaptažodį",{language:"en"});
+  expect(pwd?.context.language).toBe("lt");expect(pwd?.actions[0].href).toBe("/auth?mode=recovery");
+  const email=await guideReply("Forgot my email",{language:"en"});expect(email?.actions[0].handoff).toBe(true);
+ });
+ it("keeps ranks across follow-up questions",async()=>{
+  const first=await guideReply("Valorant",{language:"en"});
+  const from=await guideReply("Gold 1",first!.context);
+  const to=await guideReply("Diamond 1",from!.context);
+  expect(to?.actions[0].href).toContain("from=9&to=15");
+ });
+ it("keeps coaching when the game is selected next",async()=>{
+  const first=await guideReply("coaching",{language:"en"});
+  const game=await guideReply("CS2",first!.context);
+  expect(game?.actions[0].href).toContain("/request?");
+  expect(game?.actions[0].href).toContain("Online+coaching");
+ });
+ it("does not fetch orders before sign-in",async()=>{
+  api.getUser.mockResolvedValue({data:{user:null},error:null});
+  const result=await guideReply("Where is my order?",{language:"en"});
+  expect(result?.actions[0].href).toBe("/auth");expect(api.from).not.toHaveBeenCalled();
+ });
+ it("limits order lookup to the signed-in user",async()=>{
+  api.getUser.mockResolvedValue({data:{user:{id:"customer"}},error:null});
+  const query={select:vi.fn().mockReturnThis(),eq:vi.fn().mockReturnThis(),order:vi.fn().mockReturnThis(),limit:vi.fn().mockResolvedValue({data:[{id:"order123",game:"cs2",status:"in_progress",progress_pct:40}],error:null})};
+  api.from.mockReturnValue(query);
+  const result=await guideReply("my order status",{language:"en"});
+  expect(query.eq).toHaveBeenCalledWith("user_id","customer");
+  expect(result?.text).toContain("40%");expect(result?.private).toBe(true);
+ });
+});

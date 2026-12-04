@@ -1,3 +1,4 @@
+import { touchPresence } from "@/lib/boosterPresence";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,6 +38,14 @@ const Boosters = () => {
     setLoading(false);
   };
 
+  useEffect(() => {
+    if (!verified || !user) return;
+    const touch = () => { if (!document.hidden) void Promise.resolve(touchPresence()).catch(() => {}); };
+    touch();
+    const timer = window.setInterval(touch,60000);
+    document.addEventListener("visibilitychange",touch);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange",touch); };
+  },[verified,user]);
   useEffect(() => { load(); }, [user]);
 
   const claim = async (id: string) => {

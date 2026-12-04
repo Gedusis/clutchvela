@@ -36,6 +36,10 @@ const ResetPassword = () => {
       toast({ title: t("resetPassword.toastTooShortTitle"), description: t("resetPassword.toastTooShortDesc"), variant: "destructive" });
       return;
     }
+    if (!/[A-Z]/.test(password)) {
+      toast({ title: "Include at least 1 uppercase letter", variant: "destructive" });
+      return;
+    }
     if (password !== confirm) {
       toast({ title: t("resetPassword.toastMismatchTitle"), variant: "destructive" });
       return;
@@ -76,7 +80,8 @@ const ResetPassword = () => {
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div>
             <Label htmlFor="pwd">{t("resetPassword.newPasswordLabel")}</Label>
-            <PasswordInput id="pwd" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("resetPassword.newPasswordPlaceholder")} maxLength={72} required disabled={!ready} />
+            <PasswordInput autoComplete="new-password" minLength={8} pattern="(?=.*[A-Z]).{8,}" title="At least 8 characters and 1 uppercase letter." aria-describedby="password-requirements" id="pwd" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("resetPassword.newPasswordPlaceholder")} maxLength={72} required disabled={!ready} />
+            <p id="password-requirements" className="mt-2 text-xs text-muted-foreground">At least 8 characters and 1 uppercase letter.</p>
           </div>
           <div>
             <Label htmlFor="confirm">{t("resetPassword.confirmLabel")}</Label>

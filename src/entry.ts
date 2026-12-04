@@ -1,6 +1,8 @@
+import { mountStarfield } from "./lib/starfield";
 import home from "../dist/index.html?raw";
 
 if (location.pathname !== "/") {
+  mountStarfield();
   void import("./main");
 } else if (location.hash === "#calculator" || location.hash === "#bundles" || new URLSearchParams(location.search).has("game")) {
   location.replace("/configure" + location.search + location.hash);
@@ -10,18 +12,34 @@ if (location.pathname !== "/") {
   const page = new DOMParser().parseFromString(home, "text/html");
   document.title = page.title;
   const stylesheet = page.querySelector<HTMLLinkElement>('link[rel="stylesheet"]')!;
+  const assetVersion = import.meta.env.DEV ? String(Date.now()) : __STOREFRONT_VERSION__;
+  const versionedUrl = (source: string) => {
+    const url = new URL(source, location.href);
+    url.searchParams.set("v", assetVersion);
+    return url.href;
+  };
+  stylesheet.href = versionedUrl(stylesheet.href);
   document.head.append(stylesheet);
   document.body.replaceChildren(...page.body.children);
+  mountStarfield();
   const script = document.createElement("script");
-  script.src = page.querySelector<HTMLScriptElement>("script[src]")!.src;
+  script.src = versionedUrl(page.querySelector<HTMLScriptElement>("script[src]")!.src);
   script.onload = () => {
     const target = document.getElementById(location.hash.slice(1));
     if (target) target.scrollIntoView();
   };
-  Object.assign(window,{async askClutchVela(question: string) {
+  Object.assign(window,{async askClutchVela(question: string, context: import("./lib/serviceGuide").GuideContext, history: {role:string;text:string}[] = []) {
+    const {guideReply} = await import("./lib/serviceGuide");
+    const guided = await guideReply(question, context);
+    if (guided) return guided;
     const {supabase} = await import("./integrations/supabase/client");
-    const {data,error} = await supabase.functions.invoke("service-assistant",{body:{question}});
-    return error ? null : data?.answer;
+    const {data,error} = await supabase.functions.invoke("service-assistant",{body:{question,history:history.slice(-8),language:context.language,game:context.game}});
+    return error || !data?.answer ? null : {text:data.answer,actions:[{label:context.language === "lt" ? "Kalbėti su komanda" : "Talk to a person",handoff:true}],context};
   }});
+  void import("./lib/boosterPresence").then(({watchPresence}) => watchPresence(count => {
+    document.querySelectorAll("[data-booster-slot]").forEach(node => {
+      node.textContent = count === null ? "Booster availability" : count + " boosters online";
+    });
+  }));
   document.body.append(script);
 }

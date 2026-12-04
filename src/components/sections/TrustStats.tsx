@@ -68,7 +68,7 @@ export const TrustStats = () => {
           <div key={s.label} className="rounded-2xl border border-border bg-card p-5 text-center">
             <s.icon className="mx-auto mb-2 h-6 w-6 text-accent" />
             <div className="text-3xl font-extrabold tracking-tight text-foreground">
-              <Counter value={s.value} suffix={s.suffix} />
+              {s.icon === Users ? s.value ?? "—" : <Counter value={s.value!} suffix={s.suffix} />}
             </div>
             <div className="mt-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{s.label}</div>
           </div>

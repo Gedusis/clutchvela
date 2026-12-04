@@ -39,7 +39,7 @@ export const Hero = () => {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
           </span>
-          {online} {t("hero.online")}
+          {online ?? "—"} {t("hero.online")}
         </div>
         <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
           {t("hero.titleLead")} <span className="bg-gradient-to-r from-accent to-primary-glow bg-clip-text text-transparent">{t("hero.titleHighlight")}</span><br />
