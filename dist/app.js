@@ -47,7 +47,7 @@ const faq=[
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const avatar=id=>'<img alt="" src="assets/avatar-'+id+'.png">';
 document.querySelector(".proofCount").textContent=reviews.length+" Discord reviews";
-const people=reviews.slice(0,4).map(r=>avatar(r[0])).join('');
+const people=['immortal-300','blixy-diamond','quinn','clark-gold'].map(avatar).join('');
 $$('.avatars').forEach(el=>el.innerHTML=people);
 const discordGlyph='<svg width="17" height="14" viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M5 2 9 1l.6 1.4a15 15 0 0 1 4.8 0L15 1l4 1c2.7 3.6 4 7.7 4 11.6a16 16 0 0 1-5.8 3l-1.3-2 2-1.1-.5-.4a14.5 14.5 0 0 1-10.8 0l-.5.4 2 1.1-1.3 2a16 16 0 0 1-5.8-3C1 9.7 2.3 5.6 5 2Z"/><g fill="#12131a"><ellipse cx="8.5" cy="9.3" rx="1.5" ry="1.9"/><ellipse cx="15.5" cy="9.3" rx="1.5" ry="1.9"/></g></svg>';
 function reviewCard([id,name,date,quote]){
