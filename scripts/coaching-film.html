@@ -19,13 +19,76 @@ function box(x,y,w,h,fill="#121923",stroke="#28313f",r=16){
  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}
 }
-function orb(x,y,r=20,a=1){
- ctx.save();ctx.globalAlpha=a;const g=ctx.createRadialGradient(x-r*.3,y-r*.35,0,x,y,r);g.addColorStop(0,"#ffd8db");g.addColorStop(.3,"#ff7b82");g.addColorStop(1,"#e9354c");ctx.fillStyle=g;ctx.shadowColor="#ff575e60";ctx.shadowBlur=25;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+
+const cyan="#25d8e6";
+const clamp=value=>Math.max(0,Math.min(1,value));
+const smooth=value=>{const p=clamp(value);return p*p*(3-2*p)};
+function reveal(time,delay,paint){
+ const progress=smooth((time-delay)/.65);
+ if(!progress)return;
+ ctx.save();ctx.globalAlpha*=progress;ctx.translate(0,(1-progress)*18);paint();ctx.restore();
 }
-function cross(x,y,alpha=1){
- ctx.save();ctx.strokeStyle="#f1f3f5";ctx.globalAlpha=alpha;ctx.lineWidth=2;
- for(const [x1,y1,x2,y2]of[[x-15,y,x-5,y],[x+5,y,x+15,y],[x,y-15,x,y-5],[x,y+5,x,y+15]]){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function orb(x,y,r=20,a=1){
+ ctx.save();ctx.globalAlpha*=a;
+ const gradient=ctx.createRadialGradient(x-r*.32,y-r*.38,0,x,y,r);
+ gradient.addColorStop(0,"#b7fcff");gradient.addColorStop(.28,"#54edf3");gradient.addColorStop(.75,"#16becf");gradient.addColorStop(1,"#078b9f");
+ ctx.fillStyle=gradient;ctx.shadowColor="#20d9ed30";ctx.shadowBlur=15;
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function cross(x,y,alpha=1,shot=0){
+ ctx.save();ctx.translate(x,y);ctx.globalAlpha*=alpha;
+ const gap=3+shot*2,length=6;
+ ctx.lineCap="round";
+ const lines=[[-gap-length,0,-gap,0],[gap,0,gap+length,0],[0,-gap-length,0,-gap],[0,gap,0,gap+length]];
+ for(const [color,width]of[["#07101b",3.4],["#f0fcff",1.3]]){
+  ctx.strokeStyle=color;ctx.lineWidth=width;
+  for(const [x1,y1,x2,y2]of lines){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+ }
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,0,1.2,0,Math.PI*2);ctx.fill();
+ if(shot>0){
+  ctx.strokeStyle="#c7fcff";ctx.lineWidth=1.6;ctx.globalAlpha*=shot;
+  for(const [a,b]of[[-1,-1],[-1,1],[1,-1],[1,1]]){ctx.beginPath();ctx.moveTo(a*5,b*5);ctx.lineTo(a*10,b*10);ctx.stroke()}
+ }
  ctx.restore();
+}
+function hitEffect(x,y,time){
+ if(time<0||time>.38)return;
+ const progress=time/.38;
+ ctx.save();ctx.globalAlpha*=1-progress;ctx.strokeStyle=cyan;ctx.lineWidth=1.3;
+ ctx.beginPath();ctx.arc(x,y,12+progress*26,0,Math.PI*2);ctx.stroke();
+ for(let i=0;i<6;i++){
+  const angle=i*Math.PI/3,dist=14+progress*31;
+  ctx.fillStyle="#acfaff";ctx.beginPath();ctx.arc(x+Math.cos(angle)*dist,y+Math.sin(angle)*dist,1.7*(1-progress),0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+function precision(time,points,radius=18){
+ const duration=1.9,turn=Math.floor(time/duration),phase=time%duration;
+ const current=turn%points.length,previous=(turn+points.length-1)%points.length;
+ const target=points[current],origin=points[previous];
+ const progress=smooth(phase/.95);
+ points.forEach(([x,y],index)=>{
+  let alpha=1,size=radius;
+  if(index===current&&phase>=1.15){const gone=clamp((phase-1.15)/.12);alpha=1-gone;size=radius*(1-gone*.65)}
+  // The preceding target respawns after the cursor has left it.
+  if(index===previous){alpha=smooth((phase-.4)/.4);size=radius*(.75+alpha*.25)}
+  if(alpha>0)orb(x,y,size,alpha);
+ });
+ const x=origin[0]+(target[0]-origin[0])*progress,y=origin[1]+(target[1]-origin[1])*progress;
+ hitEffect(target[0],target[1],phase-1.15);
+ const shot=phase>=1.15?1-clamp((phase-1.15)/.17):0;
+ cross(x,y,1,shot);
+ return {cursor:[x,y],target,phase,shot};
+}
+function practiceWall(x,y,w,h){
+ box(x,y,w,h,"#333c44","#4b5660",14);
+ ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,14);ctx.clip();
+ const gradient=ctx.createLinearGradient(0,y,0,y+h);gradient.addColorStop(0,"#3e4851");gradient.addColorStop(.75,"#303a43");gradient.addColorStop(1,"#26313a");
+ ctx.fillStyle=gradient;ctx.fillRect(x,y,w,h);
+ ctx.strokeStyle="#b6c8d20a";ctx.lineWidth=1;
+ for(let a=x+36;a<x+w;a+=54){ctx.beginPath();ctx.moveTo(a,y);ctx.lineTo(a,y+h);ctx.stroke()}
+ for(let b=y+40;b<y+h;b+=46){ctx.beginPath();ctx.moveTo(x,b);ctx.lineTo(x+w,b);ctx.stroke()}
+ ctx.fillStyle="#1d2730";ctx.fillRect(x,y+h-22,w,22);ctx.restore();
 }
 function grid(t){
  ctx.strokeStyle="#ffffff07";ctx.lineWidth=1;
@@ -44,52 +107,94 @@ function background(t){
  g.addColorStop(0,"#3d1c2870");g.addColorStop(.55,"#151b2a60");g.addColorStop(1,"#090d1400");
  ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);grid(t);
 }
+
 function scene0(t){
  text("PRACTICE WITH PURPOSE",80,145,15,accent,700);
  text("More hours.",80,250,70,white,750);
  text("Same mistakes?",80,334,70,white,750);
  text("A better session starts with a clearer goal.",83,397,21,muted);
- box(780,145,395,350,"#101924aa");
- const x=970+Math.sin(t*1.1)*90,y=295+Math.cos(t*1.35)*65;
- orb(x,y,25);cross(x+Math.sin(t*1.8)*55+30,y+22,.75);
+ practiceWall(780,145,395,350);
+ const x=970+Math.sin(t*.85)*95,y=295+Math.sin(t*1.1)*42;
+ orb(x,y,25);cross(x,y);
  text("FOCUS  /  CONTROL  /  CONSISTENCY",978,545,12,muted,600,"center");
 }
 function scene1(t){
  text("Find your focus.",80,155,64,white,750);
  const titles=["Precision","Tracking","Movement"];
- const descriptions=["Settle before the shot.","Follow. React. Stay smooth.","Stop. Aim. Commit."];
+ const descriptions=["Settle. Click. Switch.","Match the target. Stay smooth.","Stop before you shoot."];
  for(let i=0;i<3;i++){
-  const x=80+i*378;box(x,215,356,295,"#101721cc");
-  text(titles[i],x+25,260,25,white,650);text(descriptions[i],x+25,467,17,muted);
-  if(i===0){orb(x+110,350,17,.6);orb(x+235,335,19);cross(x+235+Math.sin(t*2)*8,335)}
-  if(i===1){const px=x+178+Math.sin(t)*90;orb(px,350,22);cross(px-8,350)}
-  if(i===2){ctx.strokeStyle="#465365";ctx.beginPath();ctx.moveTo(x+50,360);ctx.lineTo(x+300,360);ctx.stroke();const px=x+178+Math.sin(t*.8)*75;orb(x+178,322,17,.8);cross(px,345)}
+  reveal(t,i*.22,()=>{
+   const x=80+i*378;
+   box(x,215,356,295,"#101721ee");
+   text(titles[i],x+25,260,25,white,650);
+   practiceWall(x+18,284,320,135);
+   text(descriptions[i],x+25,467,17,muted);
+   if(i===0)precision(Math.max(0,t-.4),[[x+100,349],[x+252,344]],16);
+   if(i===1){
+    const px=x+178+Math.sin(t*.85)*95,py=350+Math.sin(t*1.2)*18;
+    orb(px,py,19);cross(px,py);
+   }
+   if(i===2){
+    const phase=t%2.6,moving=phase<1.1;
+    const px=x+178+(1-smooth(phase/1.1))*75;
+    const fired=phase>=1.45,fade=fired?1-clamp((phase-1.45)/.15):1;
+    if(fade>0)orb(x+178,347,17,fade);
+    cross(px,347,1,fired?1-clamp((phase-1.45)/.17):0);
+    hitEffect(x+178,347,phase-1.45);
+    text(moving?"STRAFE":"STOP",x+178,402,10,moving?"#c3d0db":cyan,650,"center");
+   }
+  });
  }
 }
 function scene2(t){
  text("Make practice personal.",80,142,58,white,750);
  text("Your game. Your time. Your focus.",83,186,22,muted);
- box(80,230,610,320,"#101924cc");
- for(let i=0;i<3;i++){const x=175+i*170+Math.sin(t*.9+i)*24,y=350+Math.cos(t+i)*48;orb(x,y,17+i*3,.7+i*.1)}
- const px=365+Math.sin(t*.9+1)*24,py=350+Math.cos(t+1)*48;cross(px,py);
- text("DRILL PREVIEW",104,264,12,muted,600);
+ reveal(t,.15,()=>{
+  practiceWall(80,230,610,320);
+  text("AIM DRILL  /  CONTROLLED SWITCHING",104,264,12,"#c0d0da",600);
+  precision(Math.max(0,t-.7),[[195,378],[380,340],[565,405]],22);
+ });
  const steps=[["Aimlabs","Precision & tracking"],["In-game practice","Movement & first-shot control"],["Session review","One clear focus for next time"]];
  steps.forEach(([title,desc],i)=>{
-  box(725,230+i*109,455,96,"#131b26cc");
-  ctx.fillStyle=accent;ctx.fillRect(748,255+i*109,3,44);
-  text(title,770,269+i*109,23,white,650);text(desc,770,300+i*109,16,muted);
+  reveal(t,.8+i*.55,()=>{
+   box(725,230+i*109,455,96,"#131b26ee");
+   ctx.fillStyle=i===0?cyan:accent;ctx.fillRect(748,255+i*109,3,44);
+   text(title,770,269+i*109,23,white,650);text(desc,770,300+i*109,16,muted);
+  });
  });
 }
 function scene3(t){
- text("Consistency has a process.",80,155,59,white,750);
- const labels=["Baseline","Practise","Review"],desc=["Record your starting point.","Repeat your focused routine.","Compare the same tasks."];
- for(let i=0;i<3;i++){
-  const x=80+i*378;box(x,240,356,260,"#111925cc");
-  text(labels[i],x+24,292,27,white,650);text(desc[i],x+24,461,16,muted);
-  for(let n=0;n<6;n++){const h=22+((n*17+i*11)%48);box(x+30+n*48,409-h,30,h,"#333c4b",null,5)}
-  // These bars illustrate a routine, without presenting client performance metrics.
-  ctx.fillStyle=accent;ctx.globalAlpha=.5+.3*Math.sin(t+i);ctx.fillRect(x+24,325,308,2);ctx.globalAlpha=1;
- }
+ text("One week. A clear routine.",80,155,59,white,750);
+ text("Record it. Repeat it. Review it.",83,199,21,muted);
+ const steps=[
+  ["DAY 1","Record a baseline","Save one task run.","Keep the settings."],
+  ["DAYS 2–6","Train with a focus","Repeat your routine.","Note one correction."],
+  ["DAY 7","Repeat & compare","Use the same task.","Review both recordings."]
+ ];
+ steps.forEach(([day,title,line1,line2],i)=>{
+  reveal(t,i*.45,()=>{
+   const x=80+i*378;
+   box(x,244,356,288,"#111925ee");
+   text(day,x+24,281,12,i===1?cyan:accent,700);
+   text(title,x+24,324,26,white,650);
+   if(i===0){
+    box(x+24,350,68,50,"#1d2b37","#3b4e5e",7);
+    ctx.strokeStyle=cyan;ctx.lineWidth=2;ctx.strokeRect(x+37,363,28,21);
+    ctx.beginPath();ctx.moveTo(x+65,370);ctx.lineTo(x+78,365);ctx.lineTo(x+78,382);ctx.lineTo(x+65,377);ctx.closePath();ctx.stroke();
+    text("SAVE YOUR RUN",x+108,381,12,muted,650);
+   }
+   if(i===1){
+    ["Flicking","Tracking","Movement"].forEach((label,n)=>{
+     const yy=360+n*23;ctx.strokeStyle=cyan;ctx.lineWidth=1.8;
+     ctx.beginPath();ctx.moveTo(x+26,yy-3);ctx.lineTo(x+30,yy+1);ctx.lineTo(x+37,yy-6);ctx.stroke();text(label,x+49,yy+2,13,"#b8c5d3",500);
+    });
+   }
+   if(i===2){
+    for(let n=0;n<2;n++){const xx=x+24+n*145;box(xx,350,132,54,"#1d2b37","#3b4e5e",7);orb(xx+66,373,8);text(n===0?"DAY 1":"DAY 7",xx+66,396,9,muted,650,"center")}
+   }
+   text(line1,x+24,467,17,muted);text(line2,x+24,494,17,muted);
+  });
+ });
 }
 function scene4(t){
  logo(420,191,1.45);

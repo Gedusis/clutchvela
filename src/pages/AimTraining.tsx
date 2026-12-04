@@ -43,14 +43,14 @@ export default function AimTraining() {
       <div data-boost-game={environment === "cs2" ? "cs2" : "valorant"} className="training-showcase">
         <section className="mb-12 grid gap-6 lg:grid-cols-[1.65fr_1fr]" aria-label={copy("filmLabel")}>
           <div>
-            <video className="coaching-film" controls playsInline preload="none" poster="/media/clutchvela-coaching-poster.png" aria-label={copy("filmLabel")}>
-              <source src="/media/clutchvela-coaching.webm" type="video/webm" />
+            <video className="coaching-film" controls playsInline preload="none" poster="/media/clutchvela-coaching-poster.png?v=2" aria-label={copy("filmLabel")}>
+              <source src="/media/clutchvela-coaching.webm?v=2" type="video/webm" />
               <track kind="captions" src="/media/clutchvela-coaching.en.vtt" srcLang="en" label="English" />
-              <a href="/media/clutchvela-coaching.webm" download>{copy("filmDownload")}</a>
+              <a href="/media/clutchvela-coaching.webm?v=2" download>{copy("filmDownload")}</a>
             </video>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>{copy("filmLabel")} · {copy("filmNote")}</span>
-              <a href="/media/clutchvela-coaching.webm" download className="underline underline-offset-4 hover:text-foreground">{copy("filmDownload")}</a>
+              <a href="/media/clutchvela-coaching.webm?v=2" download className="underline underline-offset-4 hover:text-foreground">{copy("filmDownload")}</a>
             </div>
             <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">{copy("filmTranscript")}</summary><p className="mt-3 leading-relaxed">{copy("filmText")}</p></details>
           </div>
