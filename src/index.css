@@ -196,3 +196,31 @@ All colors MUST be HSL.
 .boost-summary { border-color: hsl(var(--accent) / .24); }
 @media(min-width:1024px) { .boost-summary { position: sticky; top: 100px; } }
 @media(prefers-reduced-motion:reduce) { .rank-grid button,.rank-grid button img { transition: none; } }
+
+.siteNav {
+  width:100%;
+  min-height:64px;
+  margin-inline:auto;
+  border:1px solid transparent;
+  border-radius:0;
+  background:hsl(var(--background) / .72);
+  backdrop-filter:blur(16px);
+  transition:width .32s ease,top .32s ease,border-radius .32s ease,background-color .32s ease,border-color .32s ease,box-shadow .32s ease;
+}
+.siteNav.isScrolled {
+  top:12px;
+  width:min(1320px,calc(100% - 32px));
+  border-color:hsl(var(--foreground) / .13);
+  border-radius:18px;
+  background:hsl(var(--background) / .88);
+  box-shadow:0 12px 40px rgb(0 0 0 / .3),inset 0 1px hsl(var(--foreground) / .03);
+  backdrop-filter:blur(20px);
+}
+.siteNav.isScrolled>.container {padding-inline:20px}
+.siteNav.isScrolled nav :is(a,button) {padding-inline:8px}
+.siteNav.isScrolled>div:last-child:not(:first-child) {border-radius:0 0 18px 18px}
+@media(max-width:767px){
+  .siteNav.isScrolled {top:8px;width:calc(100% - 20px);border-radius:14px}
+  .siteNav.isScrolled>.container {padding-inline:12px}
+}
+@media(prefers-reduced-motion:reduce){.siteNav{transition:none}}

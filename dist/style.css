@@ -308,3 +308,30 @@ dialog .close:hover { background: #ffffff10; color: white; }
 .chat .guideActions :is(a,button){white-space:normal;text-align:left;background:#272c36;border:1px solid #444b5a;color:#f1f3f8;border-radius:9px;padding:8px 11px;font:600 12px/1.4 "Segoe UI",sans-serif;text-decoration:none;cursor:pointer}
 .chat .guideActions :is(a,button):hover{border-color:var(--accent);background:#333946}
 .chat .log .answer{white-space:pre-line}
+
+/* Floating navigation uses a stable height to avoid scroll-position jumps. */
+body>header {
+  width:100%;
+  margin-inline:auto;
+  border:1px solid transparent;
+  border-radius:0;
+  transition:width .32s ease,top .32s ease,border-radius .32s ease,background-color .32s ease,border-color .32s ease,box-shadow .32s ease;
+}
+body>header nav {transition:height .32s ease,width .32s ease}
+body>header.isScrolled {
+  top:12px;
+  width:min(1160px,calc(100% - 32px));
+  border:1px solid #ffffff20;
+  border-radius:18px;
+  background:rgb(15 17 23 / 86%);
+  box-shadow:0 12px 40px #0005,inset 0 1px #ffffff08;
+  backdrop-filter:blur(20px);
+}
+body>header.isScrolled::before {border-radius:inherit}
+body>header.isScrolled nav {width:calc(100% - 36px);height:60px}
+@media(max-width:680px){
+  body>header.isScrolled {top:8px;width:calc(100% - 20px);border-radius:14px}
+  body>header.isScrolled nav {height:54px;width:calc(100% - 24px)}
+  body>header.isScrolled .navlinks.open {top:calc(100% + 8px);border:1px solid #ffffff20;border-radius:14px;max-height:calc(100dvh - 90px)}
+}
+@media(prefers-reduced-motion:reduce){body>header,body>header nav{transition:none}}

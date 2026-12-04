@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X, ChevronDown, UserCircle2, LayoutDashboard, LogOut, ShieldCheck, Headset, Hand } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,10 +25,17 @@ const NAV = [
 
 export const Header = () => {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 16);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
   const { user, isAdmin, isBooster, isSupport, signOut } = useAuth();
   const { t } = useLocale();
   return (
-    <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
+    <header className={`siteNav sticky top-0 z-50 ${scrolled ? "isScrolled" : ""}`}>
       <div className="container flex h-16 items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2">
           <img src={logo} alt="ClutchVela logo" className="h-10 w-10" width={40} height={40} />

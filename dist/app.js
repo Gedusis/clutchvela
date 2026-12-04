@@ -367,7 +367,7 @@ $$('[data-discord-join]').forEach(link=>{
 
 
 const siteHeader=document.querySelector('body > header');
-function updateHeader(){siteHeader.classList.toggle('isScrolled',window.scrollY>24)}
+function updateHeader(){siteHeader.classList.toggle('isScrolled',window.scrollY>16)}
 updateHeader();
 window.addEventListener('scroll',updateHeader,{passive:true});
 window.addEventListener('pageshow',updateHeader);
