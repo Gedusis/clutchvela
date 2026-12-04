@@ -20,6 +20,12 @@ The current Cloudflare quick tunnel depends on the home PC and is temporary. Bui
 
 Set the final origin in `VITE_SITE_URL`, server `SITE_URL`, Stripe return origins and Supabase Auth Site URL / redirect allowlist. Verify signup, password recovery and return from Stripe on that exact origin. Keep the staging database and Stripe Sandbox separate from production.
 
+### Browser-only hosting snapshot
+
+Run `npm run build`, then `node scripts/prepare-hosted-preview.mjs <existing-sites-project-id>`. This prepares a new, ignored directory under `.openai/hosted-preview/` containing only browser assets, a hosting manifest with SPA routing, and a SHA-256 inventory. It makes no network requests and does not upload or deploy. It rejects hidden files, unexpected file types, server JWTs and common private-key formats before writing the snapshot. The browser's public Supabase URL/key are expected; server authorization remains in Supabase.
+
+Use the isolated snapshot as the hosting checkout after transfer authorization. Do not run the Sites source synchronization helper against the full application repository: that would transfer backend source and repository history as well. Keep GitHub as the application's primary source repository. A successful snapshot scan is an additional check, not a guarantee against every possible secret format.
+
 ## Customer content
 
 Authentic case studies and matched before/after clips are still content deliverables. The studio supports private uploads, comparison and optional publication consent. Do not treat a consent flag or sample animation as a finished customer story. Collect the customer's permission for each public story, compare the same task/settings and obtain approval of any quote before publishing.
