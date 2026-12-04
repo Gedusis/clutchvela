@@ -336,15 +336,15 @@ body>header.isScrolled nav {width:calc(100% - 36px);height:60px}
 }
 @media(prefers-reduced-motion:reduce){body>header,body>header nav{transition:none}}
 
-body>header.isScrolled {width:min(980px,calc(100% - 32px));border-radius:14px}
-body>header.isScrolled nav {height:54px;width:calc(100% - 30px);gap:18px}
-body>header.isScrolled .brand {font-size:23px}
-body>header.isScrolled .brandmark {width:30px;height:25px}
-body>header.isScrolled .navlinks {gap:18px;font-size:13px}
+body>header.isScrolled {width:min(900px,calc(100% - 32px));border-radius:12px;background:rgb(12 14 19 / 48%);border-color:#ffffff12;box-shadow:0 6px 22px #0002;backdrop-filter:blur(16px)}
+body>header.isScrolled nav {height:48px;width:calc(100% - 28px);gap:14px}
+body>header.isScrolled .brand {font-size:21px}
+body>header.isScrolled .brandmark {width:27px;height:22px}
+body>header.isScrolled .navlinks {gap:14px;font-size:12px}
 body>header.isScrolled .accountLink {font-size:12px}
-body>header.isScrolled .navdiscord {font-size:12px;padding:6px 12px}
+body>header.isScrolled .navdiscord {font-size:11px;padding:5px 10px;border-color:#ffffff24;background:transparent}
 @media(max-width:680px){
   body>header.isScrolled {width:calc(100% - 20px)}
-  body>header.isScrolled nav {height:50px;gap:12px}
+  body>header.isScrolled nav {height:46px;gap:10px}
   body>header.isScrolled .navlinks {font-size:14px}
 }
