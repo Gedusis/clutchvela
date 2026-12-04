@@ -1,3 +1,4 @@
+import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { CoachingSessions } from "@/components/CoachingSessions";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -98,25 +99,46 @@ function StudioForm() {
         ].sort((a, b) => a.created_at.localeCompare(b.created_at)),
       );
     });
-    const channel = supabase
-      .channel("clip-notes-" + activeId)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "coaching_notes",
-          filter: "clip_id=eq." + activeId,
-        },
-        ({ new: row }) => {
+    const refreshNotes = () =>
+      db
+        .from("coaching_notes")
+        .select("*")
+        .eq("clip_id", activeId)
+        .order("created_at")
+        .then(({ data, error }) => {
+          if (!current) return;
+          if (error) {
+            setError(error.message);
+            return;
+          }
           setNotes((existing) =>
-            existing.some((item) => item.id === row.id)
-              ? existing
-              : [...existing, row as Note],
+            [
+              ...new Map(
+                [...(data || []), ...existing].map((row) => [
+                  row.id,
+                  row as Note,
+                ]),
+              ).values(),
+            ].sort((a, b) => a.created_at.localeCompare(b.created_at)),
           );
-        },
-      )
-      .subscribe();
+        });
+    const channel = supabase.channel("clip-notes-" + activeId).on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "coaching_notes",
+        filter: "clip_id=eq." + activeId,
+      },
+      ({ new: row }) => {
+        setNotes((existing) =>
+          existing.some((item) => item.id === row.id)
+            ? existing
+            : [...existing, row as Note],
+        );
+      },
+    );
+    subscribeWithSnapshot(channel, refreshNotes);
     return () => {
       current = false;
       supabase.removeChannel(channel);

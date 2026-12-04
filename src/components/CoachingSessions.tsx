@@ -1,3 +1,4 @@
+import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +10,7 @@ type Session = {
   id: string;
   user_id: string;
   requested_at: string;
+  updated_at: string;
   game: string;
   status: string;
   timezone: string;
@@ -35,40 +37,44 @@ export function CoachingSessions() {
       .order("requested_at", { ascending: false })
       .limit(30);
     if (!staff) query.eq("user_id", user.id);
-    query.then(({ data, error }) => {
-      if (!active) return;
-      if (error) setError(error.message);
-      else
+    const refresh = () =>
+      query.then(({ data, error }) => {
+        if (!active) return;
+        if (error) setError(error.message);
+        else
+          setRows((current) => {
+            const merged = new Map(
+              (data || []).map((row) => [row.id, row as Session]),
+            );
+            for (const row of current) {
+              const fetched = merged.get(row.id);
+              if (!fetched || row.updated_at > fetched.updated_at)
+                merged.set(row.id, row);
+            }
+            return [...merged.values()]
+              .sort((a, b) => b.requested_at.localeCompare(a.requested_at))
+              .slice(0, 30);
+          });
+      });
+    void refresh();
+    const channel = supabase.channel("sessions-" + user.id + "-" + staff).on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "coaching_sessions",
+        ...(!staff ? { filter: "user_id=eq." + user.id } : {}),
+      },
+      ({ new: row }) => {
+        if (!("id" in row)) return;
         setRows((current) =>
-          [
-            ...new Map(
-              [...(data || []), ...current].map((row) => [row.id, row]),
-            ).values(),
-          ]
+          [row as Session, ...current.filter((item) => item.id !== row.id)]
             .sort((a, b) => b.requested_at.localeCompare(a.requested_at))
             .slice(0, 30),
         );
-    });
-    const channel = supabase
-      .channel("sessions-" + user.id + "-" + staff)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "coaching_sessions",
-          ...(!staff ? { filter: "user_id=eq." + user.id } : {}),
-        },
-        ({ new: row }) => {
-          if (!("id" in row)) return;
-          setRows((current) =>
-            [row as Session, ...current.filter((item) => item.id !== row.id)]
-              .sort((a, b) => b.requested_at.localeCompare(a.requested_at))
-              .slice(0, 30),
-          );
-        },
-      )
-      .subscribe();
+      },
+    );
+    subscribeWithSnapshot(channel, refresh);
     return () => {
       active = false;
       supabase.removeChannel(channel);

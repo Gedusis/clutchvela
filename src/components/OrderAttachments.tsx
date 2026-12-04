@@ -1,3 +1,4 @@
+import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,39 +17,40 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
   useEffect(() => {
     let active = true;
     setRows([]);
-    db.from("order_attachments")
-      .select("id,filename,storage_path")
-      .eq("order_id", orderId)
-      .order("created_at")
-      .then(({ data, error }) => {
-        if (!active) return;
-        if (error) setError(error.message);
-        else
-          setRows((current) => [
-            ...new Map(
-              [...(data || []), ...current].map((row) => [row.id, row]),
-            ).values(),
-          ]);
-      });
-    const channel = supabase
-      .channel("attachments-" + orderId)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "order_attachments",
-          filter: "order_id=eq." + orderId,
-        },
-        ({ new: row }) => {
-          setRows((current) =>
-            current.some((item) => item.id === row.id)
-              ? current
-              : [...current, row as Attachment],
-          );
-        },
-      )
-      .subscribe();
+    const refresh = () =>
+      db
+        .from("order_attachments")
+        .select("id,filename,storage_path")
+        .eq("order_id", orderId)
+        .order("created_at")
+        .then(({ data, error }) => {
+          if (!active) return;
+          if (error) setError(error.message);
+          else
+            setRows((current) => [
+              ...new Map(
+                [...(data || []), ...current].map((row) => [row.id, row]),
+              ).values(),
+            ]);
+        });
+    void refresh();
+    const channel = supabase.channel("attachments-" + orderId).on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "order_attachments",
+        filter: "order_id=eq." + orderId,
+      },
+      ({ new: row }) => {
+        setRows((current) =>
+          current.some((item) => item.id === row.id)
+            ? current
+            : [...current, row as Attachment],
+        );
+      },
+    );
+    subscribeWithSnapshot(channel, refresh);
     return () => {
       active = false;
       supabase.removeChannel(channel);

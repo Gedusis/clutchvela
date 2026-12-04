@@ -1,3 +1,4 @@
+import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { OrderAttachments } from "@/components/OrderAttachments";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -44,6 +45,10 @@ const OrderDetail = () => {
   useEffect(() => {
     if (!id || !user) return;
     let active = true;
+    setOrder(null);
+    setMessages([]);
+    setDraft("");
+    setLoading(true);
     setCreds(null);
     setShowPwd(false);
     const load = async () => {
@@ -57,8 +62,8 @@ const OrderDetail = () => {
         navigate("/dashboard");
         return;
       }
-      setOrder(o as OrderRow);
-      setMessages((m ?? []) as Msg[]);
+      setOrder(previous => previous?.id===o.id && previous.updated_at>o.updated_at ? previous : o as OrderRow);
+      setMessages(previous=>[...new Map([...(m??[]),...previous].map(row=>[row.id,row as Msg])).values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)));
       setLoading(false);
     };
     load();
@@ -72,7 +77,8 @@ const OrderDetail = () => {
       .on("postgres_changes", {event:"UPDATE",schema:"public",table:"orders",filter:`id=eq.${id}`}, ({new:row}) => {
         if (active) setOrder(row as OrderRow);
       })
-      .subscribe(status => { if (status === "SUBSCRIBED") void load(); });
+      ;
+    subscribeWithSnapshot(ch,load);
     return () => { active=false; supabase.removeChannel(ch); };
   }, [id, user, navigate, toast, t]);
 

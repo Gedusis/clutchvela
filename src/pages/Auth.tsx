@@ -1,3 +1,4 @@
+import { translate } from "@/i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
@@ -141,6 +142,7 @@ const Auth = () => {
           </div>
         </div>
 
+        {import.meta.env.VITE_APP_ENV === "staging" && <p className="mb-3 text-xs font-semibold text-accent">{translate("experience.staging")}</p>}
         <h1 className="text-2xl font-bold">{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {mode === "signin" ? "Sign in to track your boost." : "Track orders, chat with boosters, climb fast."}

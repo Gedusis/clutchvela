@@ -1,3 +1,4 @@
+import { checkoutOrigin } from "../_shared/checkoutOrigin.ts";
 // Creates a recurring Stripe Checkout Session (subscription mode) for a membership tier.
 // Billing interval: every 30 days. Activation/renewal handled by stripe-webhook.
 // Request body: { tier: 1 | 2 | 3 }
@@ -43,7 +44,7 @@ Deno.serve(async (req) => {
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" });
     const admin = createClient(url, service);
-    const origin = new URL(Deno.env.get("SITE_URL")!).origin;
+    const origin = checkoutOrigin(req.headers.get("origin"), Deno.env.get("SITE_URL"), Deno.env.get("CHECKOUT_ALLOWED_ORIGINS"));
 
     // Reuse or create a Stripe customer so renewals stay attached to this user.
     const { data: profile } = await admin

@@ -1,3 +1,4 @@
+import { translate } from "@/i18n/LocaleContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { readSelection, selectionPrice } from "../../supabase/functions/_shared/selection";
@@ -214,6 +215,7 @@ const Checkout = () => {
 
             <div className="space-y-6 rounded-2xl border border-border bg-card/60 p-6">
               <h1 className="text-2xl font-bold">Place your order</h1>
+              {import.meta.env.VITE_APP_ENV === "staging" && <p role="status" className="rounded-lg border border-accent/30 bg-accent/5 p-3 text-sm">{translate("experience.testCheckout")}</p>}
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>

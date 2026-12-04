@@ -1,3 +1,4 @@
+import { checkoutOrigin } from "../_shared/checkoutOrigin.ts";
 import Stripe from "npm:stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { readSelection, selectionPrice } from "../_shared/selection.ts";
@@ -118,7 +119,7 @@ Deno.serve(async (req) => {
         { error: "Price changed. Refresh checkout and review the total." },
         409,
       );
-    const origin = new URL(Deno.env.get("SITE_URL")!).origin;
+    const origin = checkoutOrigin(req.headers.get("origin"), Deno.env.get("SITE_URL"), Deno.env.get("CHECKOUT_ALLOWED_ORIGINS"));
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",

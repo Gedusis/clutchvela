@@ -2,6 +2,8 @@ import type { LangMap } from "./types";
 export const experience: LangMap = {
   en: {
     experience: {
+      staging: "Test environment",
+      testCheckout: "Test checkout · Use test cards only. No real money is charged.",
       loadError: "Could not load this section. Please try again later.",
       privacyTrainingTitle: "Training and uploaded content",
       privacyTrainingBody:
@@ -61,6 +63,8 @@ export const experience: LangMap = {
   },
   fr: {
     experience: {
+      staging: "Environnement de test",
+      testCheckout: "Paiement de test · Utilisez uniquement des cartes de test. Aucun argent réel ne sera débité.",
       loadError: "Impossible de charger cette section. Réessayez plus tard.",
       privacyTrainingTitle: "Entraînement et contenus envoyés",
       privacyTrainingBody:
@@ -120,6 +124,8 @@ export const experience: LangMap = {
   },
   de: {
     experience: {
+      staging: "Testumgebung",
+      testCheckout: "Testzahlung · Nur Testkarten verwenden. Es wird kein echtes Geld abgebucht.",
       loadError:
         "Dieser Bereich konnte nicht geladen werden. Versuche es später erneut.",
       privacyTrainingTitle: "Training und hochgeladene Inhalte",
@@ -180,6 +186,8 @@ export const experience: LangMap = {
   },
   es: {
     experience: {
+      staging: "Entorno de pruebas",
+      testCheckout: "Pago de prueba · Usa solo tarjetas de prueba. No se cobra dinero real.",
       loadError: "No se pudo cargar esta sección. Inténtalo más tarde.",
       privacyTrainingTitle: "Entrenamiento y contenido subido",
       privacyTrainingBody:
