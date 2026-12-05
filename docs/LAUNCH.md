@@ -32,6 +32,14 @@ Run `npm run build`, then `node scripts/prepare-hosted-preview.mjs <existing-sit
 
 Use the isolated snapshot as the hosting checkout after transfer authorization. Do not run the Sites source synchronization helper against the full application repository: that would transfer backend source and repository history as well. Keep GitHub as the application's primary source repository. A successful snapshot scan is an additional check, not a guarantee against every possible secret format.
 
+## Backend access acceptance
+
+The December 5 staging access run exercised 20 checks using disposable customers, a verified booster, an unverified booster, an administrator and an unsigned client. It covered order/profile/ticket isolation, financial and role tampering, private credential RPCs, solo/duo boundaries, server-only checkout/email functions, sender-role spoofing, attachment upload/signing, and revoking a released booster's access. Database payment state was simulated for QA orders; Stripe was never called and no email was sent. Test identities, records and files were removed. Signed-file acceptance checks test permission to issue a new URL; an already issued URL remains usable until its expiry.
+
+The run reproduced an authorization flaw: an assigned booster could directly insert a timeline row with a fabricated `completed` status and `admin` actor label. Migration `20261205000100_timeline_integrity.sql` removes client write privileges and the legacy insert policy from `order_status_events`. Clients retain RLS-filtered reads; the existing authorized order procedures remain responsible for history writes. The migration is applied to `clutchvela-staging`. All 20 checks passed after the fix, and the local migration suite verifies both read-only client privileges and legitimate booster status updates.
+
+Run `npm run test:access` with `CLUTCHVELA_QA_PUBLISHABLE_KEY` and `CLUTCHVELA_QA_SERVICE_KEY` supplied in the process environment. The script only targets the explicit staging project, writes an ignored report to `.openai/qa/backend-access.json` and cleans its fixtures in `finally`. Never use production keys or commit the service key. Existing `npm run test:db` runs locally without hosted credentials.
+
 ## Customer content
 
 Authentic case studies and matched before/after clips are still content deliverables. The studio supports private uploads, comparison and optional publication consent. Do not treat a consent flag or sample animation as a finished customer story. Collect the customer's permission for each public story, compare the same task/settings and obtain approval of any quote before publishing.

@@ -16,6 +16,10 @@ for (const f of fs.readdirSync("supabase/migrations").sort()) {
   }
 }
 console.log("All migrations applied");
+for (const role of ['anon','authenticated']) {
+  const {rows:[privileges]} = await db.query("select has_table_privilege($1,'public.order_status_events','INSERT') as insert,has_table_privilege($1,'public.order_status_events','UPDATE') as update,has_table_privilege($1,'public.order_status_events','DELETE') as delete",[role]);
+  if (Object.values(privileges).some(Boolean)) throw Error(role+' can modify the audit timeline directly');
+}
 const who = crypto.randomUUID(),
   id = crypto.randomUUID(),
   session = "cs_fake";
@@ -288,4 +292,15 @@ await db.query('select finish_notification_email($1,$2,$3)',[mailJobs.rows[0].no
 if((await db.query('select * from claim_notification_emails(20)')).rows.length)throw Error('Sent email queued again');
 await db.exec('reset role');
 console.log('Email queue is server-only, requires verified recipients, leases jobs once and does not resend completed jobs: pass.');
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[booster]);
+await db.exec('set role authenticated');
+try {
+  await db.query("insert into order_status_events(order_id,status,actor_id,actor_role,note) values($1,'completed',$2,'admin','Forged event')",[updateOrder.id,booster]);
+  throw Error('Booster forged a staff timeline event');
+} catch (error) { if(error.code!=='42501') throw error; }
+await db.query("select record_order_status($1,'in_progress','Authorized after timeline lockdown')",[updateOrder.id]);
+const legitimateEvent=await db.query("select id from order_status_events where order_id=$1 and note='Authorized after timeline lockdown'",[updateOrder.id]);
+if(legitimateEvent.rows.length!==1)throw Error('Authorized status procedure lost timeline write access');
+await db.exec('reset role');
+console.log('Timeline is client-read-only; authorized status procedures still append history: pass.');
 await db.close();

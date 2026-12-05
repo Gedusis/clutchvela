@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:db": "node supabase/tests/checkout.mjs"
+    "test:db": "node supabase/tests/checkout.mjs",
+    "test:access": "node scripts/check-backend-access.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
