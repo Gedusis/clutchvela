@@ -54,12 +54,6 @@ export const training: LangMap = {
       "sourceAim": "Aimlabs fundamentals guide",
       "sourceCS": "Aim Botz by uLLeticaL",
       "sourceVal": "Riot practice guide",
-      "filmTitle": "Find your focus.",
-      "filmLabel": "ClutchVela coaching overview",
-      "filmNote": "Synthetic English narration & captions · 35 seconds",
-      "filmTranscript": "Read the film transcript",
-      "filmDownload": "Download the video",
-      "filmText": "You practise every day. But what are you actually improving? Better aim starts with understanding what needs work. A focused routine. Drills that fit your game. And feedback you can put into practice. Train with a plan. Review your progress. Build consistency. ClutchVela. Find your focus.",
       "tryDrill": "Try the drill",
       "sessionLength": "30-second session",
       "start": "Start",
@@ -100,7 +94,6 @@ export const training: LangMap = {
       "inputDevice": "Input device",
       "pointer": "Mouse / pointer",
       "touch": "Touch",
-      "portraitDownload": "Download vertical video",
       "signInUpload": "Sign in to upload a clip"
     }
   },
@@ -157,12 +150,6 @@ export const training: LangMap = {
       "sourceAim": "Guide des fondamentaux Aimlabs",
       "sourceCS": "Aim Botz par uLLeticaL",
       "sourceVal": "Guide d’entraînement Riot",
-      "filmTitle": "Trouvez votre objectif.",
-      "filmLabel": "Présentation du coaching ClutchVela",
-      "filmNote": "Voix anglaise synthétique et sous-titres · 35 secondes",
-      "filmTranscript": "Lire la transcription anglaise",
-      "filmDownload": "Télécharger la vidéo",
-      "filmText": "You practise every day. But what are you actually improving? Better aim starts with understanding what needs work. A focused routine. Drills that fit your game. And feedback you can put into practice. Train with a plan. Review your progress. Build consistency. ClutchVela. Find your focus.",
       "tryDrill": "Essayer l’exercice",
       "sessionLength": "Séance de 30 secondes",
       "start": "Démarrer",
@@ -203,7 +190,6 @@ export const training: LangMap = {
       "inputDevice": "Périphérique",
       "pointer": "Souris / pointeur",
       "touch": "Tactile",
-      "portraitDownload": "Télécharger la vidéo verticale",
       "signInUpload": "Connectez-vous pour ajouter un extrait"
     }
   },
@@ -260,12 +246,6 @@ export const training: LangMap = {
       "sourceAim": "Aimlabs-Grundlagen",
       "sourceCS": "Aim Botz von uLLeticaL",
       "sourceVal": "Riot-Trainingsguide",
-      "filmTitle": "Finde deinen Fokus.",
-      "filmLabel": "ClutchVela-Coaching im Überblick",
-      "filmNote": "Synthetische englische Stimme und Untertitel · 35 Sekunden",
-      "filmTranscript": "Englisches Transkript lesen",
-      "filmDownload": "Video herunterladen",
-      "filmText": "You practise every day. But what are you actually improving? Better aim starts with understanding what needs work. A focused routine. Drills that fit your game. And feedback you can put into practice. Train with a plan. Review your progress. Build consistency. ClutchVela. Find your focus.",
       "tryDrill": "Übung ausprobieren",
       "sessionLength": "30-Sekunden-Session",
       "start": "Starten",
@@ -306,7 +286,6 @@ export const training: LangMap = {
       "inputDevice": "Eingabegerät",
       "pointer": "Maus / Zeiger",
       "touch": "Touch",
-      "portraitDownload": "Hochformat-Video herunterladen",
       "signInUpload": "Zum Hochladen anmelden"
     }
   },
@@ -363,12 +342,6 @@ export const training: LangMap = {
       "sourceAim": "Fundamentos de Aimlabs",
       "sourceCS": "Aim Botz de uLLeticaL",
       "sourceVal": "Guía de práctica de Riot",
-      "filmTitle": "Encuentra tu enfoque.",
-      "filmLabel": "Presentación del coaching de ClutchVela",
-      "filmNote": "Voz inglesa sintética y subtítulos · 35 segundos",
-      "filmTranscript": "Leer la transcripción en inglés",
-      "filmDownload": "Descargar el vídeo",
-      "filmText": "You practise every day. But what are you actually improving? Better aim starts with understanding what needs work. A focused routine. Drills that fit your game. And feedback you can put into practice. Train with a plan. Review your progress. Build consistency. ClutchVela. Find your focus.",
       "tryDrill": "Probar ejercicio",
       "sessionLength": "Sesión de 30 segundos",
       "start": "Empezar",
@@ -409,7 +382,6 @@ export const training: LangMap = {
       "inputDevice": "Dispositivo",
       "pointer": "Ratón / puntero",
       "touch": "Táctil",
-      "portraitDownload": "Descargar vídeo vertical",
       "signInUpload": "Inicia sesión para subir un clip"
     }
   }
