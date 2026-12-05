@@ -37,4 +37,4 @@
 
 This is 25 ready first versions, 3 partial items (14, 21, 29), and 2 customer-content deliverables (19, 20).
 
-The frontend now has a permanent owner-private staging deployment that runs independently of the home PC. Still separate from this list: custom SMTP, approved public links/audience, production Stripe configuration/acceptance and final operational/legal review. See [launch setup](LAUNCH.md).
+The frontend now has a permanent private staging deployment that runs independently of the home PC, with access for the owner and invited viewers. Still separate from this list: custom SMTP, approved public links/audience, production Stripe configuration/acceptance and final operational/legal review. See [launch setup](LAUNCH.md).

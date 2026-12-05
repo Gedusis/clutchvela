@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ export const ReferralPanel = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { t } = useLocale();
+  const linkId = useId();
   const [stats, setStats] = useState<Stats | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -109,15 +110,15 @@ export const ReferralPanel = () => {
           <div className="text-xs uppercase tracking-wide text-muted-foreground">{t("referral.yourCode")}</div>
           <div className="mt-1 flex items-center gap-2">
             <div className="text-xl font-extrabold tracking-wider">{stats.code}</div>
-            <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => copy(stats.code)}><Copy className="h-3.5 w-3.5" /></Button>
+            <Button size="icon" variant="outline" aria-label={t("referral.copyBtn") + ": " + t("referral.yourCode")} className="h-7 w-7" onClick={() => copy(stats.code)}><Copy className="h-3.5 w-3.5" /></Button>
           </div>
         </div>
       </div>
 
       <div className="mt-5">
-        <label className="text-xs uppercase tracking-wide text-muted-foreground">{t("referral.yourLink")}</label>
+        <label htmlFor={linkId} className="text-xs uppercase tracking-wide text-muted-foreground">{t("referral.yourLink")}</label>
         <div className="mt-1 flex gap-2">
-          <Input readOnly value={link} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
+          <Input id={linkId} readOnly value={link} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
           <Button variant="hero" onClick={() => copy(link)} className="gap-2"><Copy className="h-4 w-4" /> {t("referral.copyBtn")}</Button>
         </div>
       </div>

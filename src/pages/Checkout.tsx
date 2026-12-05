@@ -2,6 +2,8 @@ import { translate } from "@/i18n/LocaleContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { readSelection, selectionPrice } from "../../supabase/functions/_shared/selection";
+import { rememberCheckoutSelection } from "@/lib/checkoutReturn";
+import { readSessionValue, writeSessionValue } from "@/lib/supportState";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -170,16 +172,17 @@ const Checkout = () => {
       const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(payload))));
       const hash = Array.from(digest).join("-");
       if (attempt.current.hash !== hash) {
-        const previous = sessionStorage.getItem("cv-checkout-hash") === hash && sessionStorage.getItem("cv-checkout-id");
+        const previous = readSessionValue("cv-checkout-hash") === hash && readSessionValue("cv-checkout-id");
         attempt.current = {hash,id:previous || crypto.randomUUID()};
-        sessionStorage.setItem("cv-checkout-id",attempt.current.id);
-        sessionStorage.setItem("cv-checkout-hash",hash);
+        writeSessionValue("cv-checkout-id",attempt.current.id);
+        writeSessionValue("cv-checkout-hash",hash);
       }
+      rememberCheckoutSelection(attempt.current.id, params.toString());
       const {data,error} = await supabase.functions.invoke("stripe-checkout",{body:{...payload,requestId:attempt.current.id}});
       if (error || !data?.url) {
         const detail = await error?.context?.json?.().catch(() => null);
         if (error?.context?.status === 409) {
-          sessionStorage.removeItem("cv-checkout-id"); attempt.current = {hash:"",id:""};
+          writeSessionValue("cv-checkout-id", ""); attempt.current = {hash:"",id:""};
         }
         throw new Error(detail?.error || "Could not start payment. Please try again.");
       }

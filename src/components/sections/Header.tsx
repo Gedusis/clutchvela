@@ -81,8 +81,8 @@ export const Header = () => {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
-                  <UserCircle2 className="h-4 w-4" /> {user.email?.split("@")[0]}
+                <Button variant="outline" size="sm" aria-label={t("nav.dashboard")} className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
+                  <UserCircle2 className="h-4 w-4" /><span className="max-w-36 truncate">{user.email?.split("@")[0] || t("nav.dashboard")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">

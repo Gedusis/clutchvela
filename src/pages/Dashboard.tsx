@@ -1,15 +1,13 @@
 import { SupportTickets } from "@/components/SupportTickets";
 import { NotificationInbox } from "@/components/NotificationInbox";
-import { toast } from "sonner";
 import { SavedQuotes } from "@/components/SavedQuotes";
-import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus, ShieldCheck, Package } from "lucide-react";
-import { STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
+import { STATUS_STYLES } from "@/lib/orderHelpers";
 import { formatEUR } from "@/data/pricing";
 import { cn } from "@/lib/utils";
 import { MembershipPanel } from "@/components/MembershipPanel";
@@ -17,34 +15,11 @@ import { AdminCodeRedeem } from "@/components/AdminCodeRedeem";
 import { ReferralPanel } from "@/components/ReferralPanel";
 import { useLocale } from "@/i18n/LocaleContext";
 
-const Dashboard = () => {
+const DashboardSession = () => {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const { t } = useLocale();
-  const [orders, setOrders] = useState<OrderRow[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!user) return;
-    let active=true;
-    setOrders([]);
-    supabase
-      .from("orders")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => {
-        if(!active)return;
-        setOrders(previous=>{const merged=new Map((data??[]).map(row=>[row.id,row as OrderRow]));for(const row of previous){const fetched=merged.get(row.id);if(!fetched||row.updated_at>fetched.updated_at)merged.set(row.id,row)}return [...merged.values()].sort((a,b)=>b.created_at.localeCompare(a.created_at))});
-        setLoading(false);
-      });
-    const channel=supabase.channel("dashboard-"+user.id).on("postgres_changes",{event:"UPDATE",schema:"public",table:"orders",filter:"user_id=eq."+user.id},({new:row})=>{
-      if(!active)return;
-      setOrders(previous=>previous.some(item=>item.id===row.id)?previous.map(item=>item.id===row.id?row as OrderRow:item):[row as OrderRow,...previous]);
-      toast.message(t("experience.newUpdate"),{description:row.order_number+" · "+(STATUS_STYLES[row.status]?.label||row.status)});
-    }).subscribe();
-    return()=>{active=false;supabase.removeChannel(channel)};
-  }, [user,t]);
+  const { orders, loading, error, refresh } = useCustomerOrders(user?.id);
 
   return (
     <div className="min-h-screen bg-background">
@@ -83,7 +58,13 @@ const Dashboard = () => {
         )}
 
         {loading ? (
-          <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
+          <div role="status" aria-label={t("common.loading")} className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
+        ) : error ? (
+          <div role="alert" className="rounded-2xl border border-border bg-card/60 p-8 text-center">
+            <h2 className="text-lg font-bold">{t("orderFlow.ordersError")}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{t("orderFlow.ordersErrorHint")}</p>
+            <Button type="button" variant="outline" className="mt-5" onClick={refresh}>{t("orderFlow.checkAgain")}</Button>
+          </div>
         ) : orders.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card/40 p-14 text-center">
             <Package className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
@@ -115,7 +96,7 @@ const Dashboard = () => {
                   </div>
                   <div className="flex items-center gap-4">
                     <span className={cn("rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider", style.className)}>
-                      {style.label}
+                      {t("orderFlow.status." + o.status)}
                     </span>
                     <div className="text-xl font-extrabold text-success">{formatEUR(Number(o.total_price))}</div>
                   </div>
@@ -132,4 +113,4 @@ const Dashboard = () => {
   );
 };
 
-export default Dashboard;
+export default function Dashboard() { const { user } = useAuth(); return <DashboardSession key={user?.id || "guest"} />; }

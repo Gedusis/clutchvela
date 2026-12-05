@@ -50,6 +50,8 @@ Authentication UI tests cover expired/missing recovery sessions, guest-session r
 
 `scripts/check-stripe-sandbox.mjs` requires staging Supabase credentials plus `CLUTCHVELA_QA_STRIPE_KEY` and `CLUTCHVELA_QA_WEBHOOK_SECRET` in process environment. It rejects live keys, creates disposable identities, pays with a Stripe test card and removes its QA records. A restricted claimable Sandbox key does not permit test clocks, so it tests a renewal using a real test billing-cycle reset instead. This does not constitute a real-time month-long renewal test or live payment acceptance.
 
+`scripts/check-checkout-return-interface.mjs` uses mocked API responses at 390px and 1440px to check pending payment confirmation, lookup retry, confirmed receipts, retrying guest-email linking, cancellation selection restoration and dashboard recovery. It also checks layout and accessibility. It sends no payment, email or database mutation. Logic tests additionally cover bounded confirmation polling, stale responses, account changes and realtime reconnects. A payment return page only confirms database-authorized paid orders; an error or cancellation URL is not proof of settlement. Cancellation restores validated product options from the order or the tab's per-order cache, excluding contact details and credentials.
+
 ## Coaching film
 
 Both 35-second versions contain synthetic English male narration and captions. They are illustrative coaching animations. To reproduce them on Windows, run `scripts/generate-coaching-voice.ps1`, then `node scripts/render-coaching.cjs <playwright-package-path>` and the same command with `--portrait`. The local Windows TTS voice can differ between machines; a professionally recorded replacement remains an editorial option.
