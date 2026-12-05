@@ -27,6 +27,15 @@ const NAV = [
 export const Header = () => {
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [open]);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 16);
@@ -46,7 +55,7 @@ export const Header = () => {
     finally { setLeaving(false); }
   };
   return (
-    <header onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }} className={`siteNav sticky top-0 z-50 ${scrolled ? "isScrolled" : ""}`}>
+    <header ref={header} onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }} className={`siteNav sticky top-0 z-50 ${scrolled ? "isScrolled" : ""}`}>
       <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>
       <div className="container flex h-16 items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2">
@@ -122,7 +131,7 @@ export const Header = () => {
 
       {open && (
         <div className="border-t border-border/40 bg-card lg:hidden">
-          <nav id="mobile-navigation" className="container max-h-[75dvh] flex flex-col overflow-auto py-3">
+          <nav id="mobile-navigation" className="mobile-navigation container flex flex-col overflow-auto overscroll-contain py-3">
             <Link to="/aim-training" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("training.eyebrow")}</Link>
             <Link to="/coaching-studio" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("training.studio")}</Link>
             {NAV.map((n) => (

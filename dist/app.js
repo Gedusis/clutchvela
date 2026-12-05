@@ -147,7 +147,7 @@ const video=$('video'), motion=$('.motion');
 video.loop=true;
 video.preload='none';
 let clipTimer, heroVisible=true, userPaused=false, clipReady=false;
-const allowAutoplay=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||'');
+const allowAutoplay=()=>!matchMedia('(max-width: 767px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||'');
 function playHero(manual=false){
  if(!manual&&(!heroVisible||document.hidden||userPaused||!allowAutoplay()))return;
  const clip=config.clips[document.body.dataset.theme];if(!clip)return;
@@ -392,3 +392,11 @@ $('.joinFaces').innerHTML=[...feedbackAuthors.values()].slice(0,5).map(avatar).j
 
 $$('[data-discord-icon]').forEach(icon=>icon.innerHTML=discordGlyph);
 $('.footerMethods').append($('.methodTiles').cloneNode(true));
+
+// Preserve each logo's SVG crop, but fetch below-fold artwork only as it approaches.
+const deferredLogos=$$('image[data-src]');
+const loadLogo=image=>{image.setAttribute('href',image.dataset.src);delete image.dataset.src};
+if('IntersectionObserver' in window){
+ const logoObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){loadLogo(entry.target);logoObserver.unobserve(entry.target)}}),{rootMargin:'200px'});
+ deferredLogos.forEach(image=>logoObserver.observe(image));
+}else deferredLogos.forEach(loadLogo);

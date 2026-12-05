@@ -1,5 +1,9 @@
 import { mountStarfield } from "./lib/starfield";
+import { mountVisualViewport } from "./lib/visualViewport";
 import home from "../dist/index.html?raw";
+
+const unmountViewport = mountVisualViewport();
+if (import.meta.hot) import.meta.hot.dispose(unmountViewport);
 
 if (location.pathname !== "/") {
   mountStarfield();

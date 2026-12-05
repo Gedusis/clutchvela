@@ -241,3 +241,9 @@ All colors MUST be HSL.
   .siteNav.isScrolled {width:calc(100% - 20px)}
   .siteNav.isScrolled>.container:first-child {padding-inline:12px}
 }
+
+.support-panel {
+  bottom:calc(20px + var(--cv-viewport-inset,0px));
+  max-height:calc(var(--cv-viewport-height,100dvh) - 40px);
+}
+.mobile-navigation {max-height:min(75dvh,calc(var(--cv-viewport-height,100dvh) - 88px))}

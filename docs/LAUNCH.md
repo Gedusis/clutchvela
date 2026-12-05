@@ -46,6 +46,16 @@ Registered users can edit their own display name and change their password at `/
 
 `scripts/check-account-settings.mjs` uses disposable staging accounts to check actual profile persistence, incorrect-password rejection, changing a password after a simulated connection failure, old/new credential sign-in, session identity and local logout. It checks layout and accessibility at 390px/1440px plus the guest confirmation dialog. It sends no email or payment, then removes the identities. Reference: [Supabase password authentication](https://supabase.com/docs/guides/auth/passwords).
 
+## Mobile viewport and loading audit
+
+Both the landing guide and signed-in support panel follow the visual viewport, keeping their composer above keyboards that leave the layout viewport unchanged. Compact screens hide the guide shortcuts and retain a scrollable message area. Pinch zoom is left to the browser. Mobile navigation is height-bounded; Escape restores its trigger focus and an outside pointer closes it. API reference: [MDN VisualViewport](https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport).
+
+The hero reserves space for the avatar stack and review count before script hydration. On screens up to 767px, video loads only after an explicit play action; desktop autoplay still respects reduced motion and data-saving preferences. Payment SVG artwork is fetched near the viewport while preserving the original crops.
+
+`scripts/check-mobile-viewport.mjs` verifies 360px/390px menus, guide and support composers with simulated 320px/420px visual viewports (including a panned viewport), draft retention, small-height layout, accessibility, deferred logos and video loading preferences. Support API responses are fixtures; no customer records, email or payment is created. Reports and screenshots are ignored under `.openai/qa/`. This is Chrome emulation, not acceptance on a physical iPhone keyboard.
+
+`scripts/measure-page-performance.mjs` compares a local production preview using three cold contexts per route at 390×844, CPU 4× slowdown, cache disabled, 200 KiB/s download and 150ms latency. Over the initial five-second observation, homepage CLS changed from **0.358 to 0** in all three runs. Median LCP was **916ms before / 920ms after**; CS2 configure remained CLS 0 with median LCP **2196ms / 2244ms**. Transfer totals over that fixed observation were essentially unchanged (~1.04 MB homepage); do not claim a measured speed or byte-saving percentage. Mobile automatic video requests and initial payment-logo requests were absent after the change. These local lab samples are not field Core Web Vitals or a Lighthouse score.
+
 ## Customer content
 
 Authentic case studies and matched before/after clips are still content deliverables. The studio supports private uploads, comparison and optional publication consent. Do not treat a consent flag or sample animation as a finished customer story. Collect the customer's permission for each public story, compare the same task/settings and obtain approval of any quote before publishing.

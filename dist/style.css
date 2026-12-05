@@ -109,7 +109,7 @@ body>header .navlinks a:hover{color:var(--accent)}
 .heroMedia{position:absolute;inset:0;pointer-events:none;mask-image:linear-gradient(to bottom,#000 0%,#000 57%,rgba(0,0,0,.92) 68%,rgba(0,0,0,.50) 83%,transparent 100%)}
 .heroRail{border-top-color:#ffffff20}
 .heroProof{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:22px}
-.heroProof .feedback{margin:0}.proofCount{display:block;color:#aab0bd;font:500 11px/1.5 "Segoe UI",sans-serif;text-transform:none;letter-spacing:0}
+.heroProof .feedback{margin:0;flex-shrink:0}.heroProof .avatars{flex:0 0 108px;min-height:30px}.proofCount{display:block;min-height:16.5px;color:#aab0bd;font:500 11px/1.5 "Segoe UI",sans-serif;text-transform:none;letter-spacing:0}
 .proofDiscord,.footerCommunity{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
 .proofDiscord i{width:7px;height:7px;border-radius:50%;background:#969cfe;box-shadow:0 0 8px #737ae74d}
 .siteFooter{background:linear-gradient(180deg,#0b0d12b8,#090a0ee8);border-top:1px solid #ffffff14}
@@ -273,10 +273,16 @@ dialog .close:hover { background: #ffffff10; color: white; }
 
 .chat {
   padding:0; width:min(390px,calc(100vw - 32px)); right:20px;
-  max-height:calc(100dvh - 110px); overflow:hidden;
+  bottom:calc(84px + var(--cv-viewport-inset,0px));
+  max-height:calc(var(--cv-viewport-height,100dvh) - 110px); overflow:hidden;
   background:#111318; border:1px solid #30333c; border-radius:20px;
   box-shadow:0 24px 80px #0009; color-scheme:dark;
 }
+.chat:not([hidden]){display:flex;flex-direction:column}
+.chat :is(.chatHead,.humanSupport,.chatShortcuts,form){flex-shrink:0}
+.chat .log{flex:1;min-height:0}
+html[data-viewport-compact="true"] .chat{bottom:calc(12px + var(--cv-viewport-inset,0px));max-height:calc(var(--cv-viewport-height,100dvh) - 24px)}
+html[data-viewport-compact="true"] .chatShortcuts{display:none}
 .chatHead {padding:18px 20px 12px}
 .chatHead b {font-size:15px;letter-spacing:-.3px}
 .chatHead small {display:block;color:#9196a3;font-size:11px;margin-top:3px}
@@ -293,7 +299,7 @@ dialog .close:hover { background: #ffffff10; color: white; }
 .chat form {padding:12px;border-top:1px solid #ffffff0a;background:#15171d}
 .chat input {border:1px solid #343844;border-radius:10px;padding:12px;font-size:13px;outline:none}
 .chat input:focus {border-color:var(--accent)}
-.chat form button {border-radius:10px;padding:12px;font-weight:650;font-size:12px;color:#fff;cursor:pointer}
+.chat form button {border-radius:10px;padding:12px;font-weight:650;font-size:12px;color:#110e11;cursor:pointer}
 .chat form button:disabled {opacity:.5;cursor:wait}
 .chat .log::-webkit-scrollbar {width:5px}
 .chat .log::-webkit-scrollbar-thumb {background:#454953;border-radius:10px}

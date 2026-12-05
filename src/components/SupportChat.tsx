@@ -171,8 +171,8 @@ const SupportChatSession = forwardRef<HTMLDivElement, object>((_, ref) => {
       )}
 
       {open && (
-        <div ref={ref} role="dialog" aria-label={t("support.title")} onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();closeChat();}}} className="fixed bottom-5 right-5 z-50 flex h-[480px] max-h-[calc(100dvh-2.5rem)] w-[340px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
-          <header className="flex items-center justify-between border-b border-border bg-gradient-to-r from-primary/10 to-accent/10 px-4 py-3">
+        <div ref={ref} role="dialog" aria-label={t("support.title")} onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();closeChat();}}} className="support-panel fixed right-5 z-50 flex h-[480px] w-[340px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+          <header className="flex shrink-0 items-center justify-between border-b border-border bg-gradient-to-r from-primary/10 to-accent/10 px-4 py-3">
             <div className="flex items-center gap-2">
               <Headset className="h-4 w-4 text-accent" />
               <div>
@@ -232,7 +232,7 @@ const SupportChatSession = forwardRef<HTMLDivElement, object>((_, ref) => {
                 })}
               </div>
               {unread && <Button type="button" variant="outline" size="sm" className="mx-auto mb-2" onClick={()=>{followLatest.current=true;scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:"smooth"});setUnread(false);}}>{t("supportFlow.newReply")}</Button>}
-              <form onSubmit={send} aria-busy={busy} className="flex gap-2 border-t border-border p-2">
+              <form onSubmit={send} aria-busy={busy} className="flex shrink-0 gap-2 border-t border-border p-2">
                 <Input ref={inputRef} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={t("supportFlow.messageLabel")} placeholder={t("support.placeholder")} maxLength={2000} className="h-9 min-w-0" disabled={loading} />
                 <Button type="submit" aria-label={t("supportFlow.send")} size="sm" variant="hero" disabled={busy || loading || loadError || !draft.trim()}>
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
