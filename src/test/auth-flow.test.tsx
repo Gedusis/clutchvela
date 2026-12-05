@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const api = vi.hoisted(() => ({ getSession:vi.fn(), onAuthStateChange:vi.fn(), updateUser:vi.fn(), signUp:vi.fn(), signInWithPassword:vi.fn(), resetPasswordForEmail:vi.fn(), toast:vi.fn() }));
+const api = vi.hoisted(() => ({ getSession:vi.fn(), onAuthStateChange:vi.fn(), updateUser:vi.fn(), signUp:vi.fn(), signInWithPassword:vi.fn(), resetPasswordForEmail:vi.fn(), toast:vi.fn(), signedUser:null as {id:string;is_anonymous:boolean}|null }));
 vi.mock("@/integrations/supabase/client", () => ({supabase:{auth:api}}));
 vi.mock("@/hooks/use-toast", () => ({useToast:()=>({toast:api.toast})}));
-vi.mock("@/hooks/useAuth", () => ({useAuth:()=>({user:null,loading:false})}));
+vi.mock("@/hooks/useAuth", () => ({useAuth:()=>({user:api.signedUser,loading:false})}));
 import { LocaleProvider } from "@/i18n/LocaleContext";
 import ResetPassword from "@/pages/ResetPassword";
 import Auth from "@/pages/Auth";
@@ -12,6 +12,7 @@ import Auth from "@/pages/Auth";
 const mount = (view: React.ReactNode, route = "/reset-password") => render(<LocaleProvider><MemoryRouter initialEntries={[route]}>{view}</MemoryRouter></LocaleProvider>);
 beforeEach(() => {
   vi.resetAllMocks(); localStorage.clear();
+  api.signedUser=null;
   api.onAuthStateChange.mockReturnValue({data:{subscription:{unsubscribe:vi.fn()}}});
   api.getSession.mockResolvedValue({data:{session:null},error:null});
 });
@@ -55,6 +56,15 @@ describe("Password recovery states", () => {
 });
 
 describe("Account form feedback", () => {
+  it("keeps recovery available to a signed-in user who forgot the current password", async () => {
+    api.signedUser={id:"alice",is_anonymous:false};api.resetPasswordForEmail.mockResolvedValue({error:null});
+    mount(<Auth />, "/auth?mode=recovery");
+    expect(screen.getByRole("heading",{name:"Reset your password"})).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Email"),{target:{value:"player@example.com"}});
+    fireEvent.click(screen.getByRole("button",{name:"Send reset link"}));
+    await waitFor(()=>expect(api.resetPasswordForEmail).toHaveBeenCalledWith("player@example.com",{redirectTo:window.location.origin+"/reset-password"}));
+    expect(screen.getByRole("heading",{name:"Reset your password"})).toBeInTheDocument();
+  });
   it("releases the reset email button after a network rejection", async () => {
     api.resetPasswordForEmail.mockRejectedValue(Error("Offline"));
     mount(<Auth />, "/auth?mode=recovery");

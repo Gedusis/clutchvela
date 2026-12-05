@@ -33,6 +33,7 @@ const Auth = () => {
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const { t } = useLocale();
   const { user, loading } = useAuth();
+  const recovering = params.get("mode") === "recovery";
   const navigate = useNavigate();
   const from = useLocation().state?.from;
   const destination = from?.pathname?.startsWith("/") && !from.pathname.startsWith("//")
@@ -47,8 +48,8 @@ const Auth = () => {
   }, [refCode]);
 
   useEffect(() => {
-    if (!loading && user && !user.is_anonymous) navigate(destination, { replace: true });
-  }, [user, loading, navigate, destination]);
+    if (!recovering && !loading && user && !user.is_anonymous) navigate(destination, { replace: true });
+  }, [recovering, user, loading, navigate, destination]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
