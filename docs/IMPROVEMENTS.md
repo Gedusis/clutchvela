@@ -32,7 +32,7 @@
 | 26 | Account support tickets | Ready |
 | 27 | Human support handoff and status | Ready |
 | 28 | Loading and video improvements | Ready: lazy routes/charts, delayed and paused hero video, coaching films reduced about 28–29% |
-| 29 | Full mobile/accessibility audit | Partial: 40 public-route viewport checks plus signed-in customer/admin checks and menu keyboard test; broader assistive-technology/device testing remains |
+| 29 | Full mobile/accessibility audit | Partial: 52 public-route viewport checks plus signed-in customer/admin checks, auth interactions and keyboard tests; broader assistive-technology/device testing remains |
 | 30 | Registration/payment/fulfilment acceptance | Ready in staging/Sandbox; real signup confirmed previously, guest fulfilment and member/subscription payment paths exercised |
 
 This is 25 ready first versions, 3 partial items (14, 21, 29), and 2 customer-content deliverables (19, 20).

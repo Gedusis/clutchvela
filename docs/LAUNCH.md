@@ -42,7 +42,9 @@ Coaches can edit their own specialties, bio and achievement evidence in the boos
 
 `npm test`, `npm run test:db`, `npx tsc --noEmit -p tsconfig.app.json` and `npm run build` cover local logic and compilation.
 
-`scripts/check-interface.mjs` uses Playwright and axe to check ten public routes at 360, 390, 768 and 1440 pixels. `scripts/check-customer-interface.mjs` checks booking, rescheduling, cancellation, notification read state and the practice calendar with temporary staging accounts. Browser tooling is external to the application dependencies; set `CLUTCHVELA_BROWSER_TOOLS` for the public-route audit when necessary. Reports are ignored under `.openai/qa/`.
+`scripts/check-interface.mjs` uses Playwright and axe to check thirteen public route states at 360, 390, 768 and 1440 pixels (52 checks), including signup, email recovery and an invalid reset link. `scripts/check-customer-interface.mjs` checks booking, rescheduling, cancellation, notification read state and the practice calendar with temporary staging accounts. Browser tooling is external to the application dependencies; set `CLUTCHVELA_BROWSER_TOOLS` for the public-route audit when necessary. Reports are ignored under `.openai/qa/`.
+
+Authentication UI tests cover expired/missing recovery sessions, guest-session rejection, verification timeout, failed network requests and persistent signup-confirmation feedback. Mocked browser interactions at 390px and 1440px also cover keyboard password visibility and recovery retry without sending email. These checks do not replace delivery acceptance once custom SMTP is configured.
 
 `scripts/check-stripe-sandbox.mjs` requires staging Supabase credentials plus `CLUTCHVELA_QA_STRIPE_KEY` and `CLUTCHVELA_QA_WEBHOOK_SECRET` in process environment. It rejects live keys, creates disposable identities, pays with a Stripe test card and removes its QA records. A restricted claimable Sandbox key does not permit test clocks, so it tests a renewal using a real test billing-cycle reset instead. This does not constitute a real-time month-long renewal test or live payment acceptance.
 
