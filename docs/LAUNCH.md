@@ -16,9 +16,9 @@ Provider references: [Resend sending API](https://resend.com/docs/api-reference/
 
 ## Permanent preview / production
 
-The private staging frontend is deployed at [clutchvela.gedas-vait-8373.chatgpt.site](https://clutchvela.gedas-vait-8373.chatgpt.site). It runs independently of the home PC. Sites access is restricted to the owner's ChatGPT account; the application still uses its existing Supabase account login inside that boundary. This is a private test deployment connected to `clutchvela-staging` and Stripe Sandbox, not a public customer launch.
+The private staging frontend is deployed at [clutchvela.com](https://clutchvela.com), with [the platform address](https://clutchvela.gedas-vait-8373.chatgpt.site) retained. DNS and HTTPS are active for the root domain. It runs independently of the home PC. Sites access is restricted to the owner and explicitly invited viewers; the application still uses its existing Supabase account login inside that boundary. This is a private test deployment connected to `clutchvela-staging` and Stripe Sandbox, not a public customer launch.
 
-The previous Cloudflare quick tunnel depends on the home PC and is temporary. Its Auth/checkout origin remains allowed alongside local development. The permanent Site origin is now the canonical staging Auth and checkout origin. Custom SMTP is still unconfigured.
+The previous Cloudflare quick tunnel depends on the home PC and is temporary. Its Auth/checkout origin remains allowed alongside local development and the platform address. `https://clutchvela.com` is the canonical staging Auth and checkout origin. Custom SMTP is still unconfigured. `www` is not configured yet; do not assume the root-domain setup also provisions that hostname.
 
 Hosted acceptance passed: unsigned visitors receive 401; direct SPA routes and canonical sitemap work; actual account login and page rendering work at 390px and 1440px without horizontal overflow or uncaught browser errors. A generated recovery link retains the permanent origin. Unpaid Stripe Sandbox sessions return to the hosted/local origins, while an untrusted request origin falls back to the canonical Site origin. The temporary QA identity, pending orders and open sessions were cleaned up. This check sent no email and made no payment.
 
