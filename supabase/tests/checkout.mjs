@@ -303,4 +303,19 @@ const legitimateEvent=await db.query("select id from order_status_events where o
 if(legitimateEvent.rows.length!==1)throw Error('Authorized status procedure lost timeline write access');
 await db.exec('reset role');
 console.log('Timeline is client-read-only; authorized status procedures still append history: pass.');
+const proofBucket=(await db.query("select * from storage.buckets where id='rank-proofs'")).rows[0];
+if(proofBucket.public || Number(proofBucket.file_size_limit)!==5242880 || proofBucket.allowed_mime_types.join(',')!=='image/png,image/jpeg') throw Error('Rank-proof bucket constraints missing');
+const retired=(await db.query("select expires_at<=now() as expired from admin_invite_codes where code='EKB-OWNER-2026'")).rows[0];
+if(!retired?.expired)throw Error('Historical bootstrap invite still active');
+// Match the provider's Storage table privilege; hosted tests separately exercise its RLS.
+await db.exec('grant select on storage.objects to authenticated');
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[who]);
+await db.exec('set role authenticated');
+try { await db.query("select redeem_admin_code('EKB-OWNER-2026')");throw Error('Historical bootstrap invite granted staff'); } catch(error) {if(!/expired/i.test(error.message))throw error;}
+for(const patch of ["'approved',null,null,null","'pending',null,'Forged review',null"]){
+ try { await db.query("insert into booster_applications(user_id,display_name,peak_rank,pitch,status,reviewer_id,reviewer_note,reviewed_at) values($1,'QA','Immortal','QA evidence policy',"+patch+")",[who]);throw Error('Forged application accepted'); }catch(error){if(error.code!=='42501')throw error;}
+}
+await db.query("insert into booster_applications(user_id,display_name,peak_rank,pitch) values($1,'QA','Immortal','QA normal pending application')",[who]);
+await db.exec('reset role');
+console.log('Rank-proof bucket constraints, pending-only applications and retired bootstrap invite: pass.');
 await db.close();

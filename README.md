@@ -72,7 +72,7 @@ The database suite runs the migration chain against an isolated in-memory Postgr
 5. Exercise email confirmation and password recovery, a guest purchase and email link, a signed-in purchase with discounts, order chat, staff assignment, subscription renewal and cancellation. Check both the Stripe event and the resulting database records.
 6. Coordinate the production frontend, migrations and function deployment. The new checkout accepts service selections and creates the order server-side. The legacy frontend inserts orders directly. Finish or expire any old open Stripe sessions and reconcile historical payments before switching versions. Publish release with the final domain and matching Auth redirects.
 
-The configured support mailbox is still ekbservicehelp@gmail.com. Replace it with a confirmed ClutchVela address when available. The homepage Discord invite also has an expiry date.
+Support links use the website ticket form and Discord. A confirmed ClutchVela sender address and custom SMTP are still required for email delivery. The Discord invite also has an expiry date.
 
 Before public release, complete the separate staging purchase and email recovery checks above, confirm real payment methods and availability displays, provide approved public social links, and review all public service guarantees against the actual operating process.
 

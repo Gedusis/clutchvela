@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Mail, MessageCircle, Clock, CheckCircle2, Copy } from "lucide-react";
+import { MessageCircle, Clock, CheckCircle2, Copy } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -125,7 +125,6 @@ const ContactForm = ({ search, owner, signedIn }: {search:string;owner:string;si
           </div>}
           {[
             { icon: MessageCircle, title: "Discord", body: "Fastest channel — 24/7 mods.", value: "Join Discord", href:"https://discord.gg/N4J4NG8EW" },
-            { icon: Mail,           title: "Email",   body: "Replies within a few hours.", value: "ClutchVela Support", href: "mailto:ekbservicehelp@gmail.com" },
             { icon: Clock,          title: "Hours",   body: "Live chat 24 / 7 / 365.",      value: "Always on" },
           ].map((c) => {
             const Icon = c.icon;

@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale } from "@/i18n/LocaleContext";
+import { InvalidRankProof, OversizedRankProof, submitBoosterApplication } from "@/lib/boosterApplication";
 
 const getPerks = (t: (path: string) => string) => [
   { icon: Wallet, title: t("becomeBooster.perk1Title"), body: t("becomeBooster.perk1Body") },
@@ -34,9 +35,13 @@ const BecomeBooster = () => {
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [existing, setExisting] = useState<{ status: string; reviewer_note: string | null } | null>(null);
   const [loadingExisting, setLoadingExisting] = useState(true);
+  const [loadError,setLoadError] = useState(false),[retry,setRetry] = useState(0);
 
   useEffect(() => {
-    if (!user) { setLoadingExisting(false); return; }
+    let active=true;
+    setExisting(null);setLoadError(false);
+    if (!user || user.is_anonymous) { setLoadingExisting(false); return; }
+    setLoadingExisting(true);
     supabase
       .from("booster_applications")
       .select("status, reviewer_note")
@@ -44,15 +49,20 @@ const BecomeBooster = () => {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle()
-      .then(({ data }) => {
+      .then(({ data,error }) => {
+        if (!active) return;
         setExisting(data ?? null);
+        setLoadError(Boolean(error));
         setLoadingExisting(false);
+      },()=>{
+        if (active) { setLoadError(true);setLoadingExisting(false); }
       });
-  }, [user]);
+    return ()=>{active=false;};
+  }, [user,retry]);
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!user) {
+    if (!user || user.is_anonymous) {
       toast.error(t("becomeBooster.toastSignInFirst"));
       return;
     }
@@ -71,33 +81,20 @@ const BecomeBooster = () => {
     }
     setSending(true);
     try {
-      let proof_url: string | null = null;
-      if (proofFile) {
-        if (proofFile.size > 5 * 1024 * 1024) throw new Error(t("becomeBooster.toastProofTooBig"));
-        const ext = proofFile.name.split(".").pop() || "png";
-        const path = `${user.id}/${Date.now()}.${ext}`;
-        const { error: upErr } = await supabase.storage.from("rank-proofs").upload(path, proofFile, { upsert: false });
-        if (upErr) throw upErr;
-        proof_url = path; // store path; admins read via signed URL.
-      }
-
-      const { error } = await supabase.from("booster_applications").insert({
-        user_id: user.id,
+      await submitBoosterApplication(supabase,user.id,{
         display_name,
         peak_rank,
         main_games: games_main,
         languages: langs,
         pitch: `[${region}] ${discord ? "Discord: " + discord + " · " : ""}${pitch}`,
-        proof_url,
-      });
-      if (error) throw error;
+      },proofFile);
 
       toast.success(t("becomeBooster.toastSubmitted"));
       setExisting({ status: "pending", reviewer_note: null });
       (e.target as HTMLFormElement).reset();
       setProofFile(null);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : t("becomeBooster.toastSubmitFailed");
+      const msg = err instanceof InvalidRankProof ? t("fileFlow.rankType") : err instanceof OversizedRankProof ? t("becomeBooster.toastProofTooBig") : t("becomeBooster.toastSubmitFailed");
       toast.error(msg);
     } finally {
       setSending(false);
@@ -126,7 +123,7 @@ const BecomeBooster = () => {
       </div>
 
       <div className="mt-12 grid gap-8 lg:grid-cols-[1fr_360px]">
-        {!user ? (
+        {!user || user.is_anonymous ? (
           <div className="rounded-2xl border border-border bg-card/60 p-6 sm:p-8">
             <h2 className="text-xl font-bold">{t("becomeBooster.signInToApply")}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t("becomeBooster.signInToApplyBody")}</p>
@@ -136,6 +133,8 @@ const BecomeBooster = () => {
           <div className="rounded-2xl border border-border bg-card/60 p-8 text-center text-sm text-muted-foreground">
             <Loader2 className="mx-auto h-5 w-5 animate-spin text-accent" />
           </div>
+        ) : loadError ? (
+          <div role="alert" className="rounded-2xl border border-border bg-card/60 p-6"><p>{t("experience.loadError")}</p><Button type="button" variant="outline" className="mt-4" onClick={()=>setRetry(value=>value+1)}>{t("fileFlow.retry")}</Button></div>
         ) : existing ? (
           <div className="rounded-2xl border border-border bg-card/60 p-6 sm:p-8">
             <h2 className="text-xl font-bold">{t("becomeBooster.applicationStatus")}</h2>

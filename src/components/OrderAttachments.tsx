@@ -14,6 +14,7 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const file = useRef<HTMLInputElement>(null);
+  const [loadError,setLoadError] = useState(false),[retry,setRetry] = useState(0);
   useEffect(() => {
     let active = true;
     setRows([]);
@@ -25,14 +26,14 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
         .order("created_at")
         .then(({ data, error }) => {
           if (!active) return;
-          if (error) setError(error.message);
-          else
+          setLoadError(Boolean(error));
+          if (!error)
             setRows((current) => [
               ...new Map(
                 [...(data || []), ...current].map((row) => [row.id, row]),
               ).values(),
             ]);
-        });
+        },() => { if (active) setLoadError(true); });
     void refresh();
     const channel = supabase.channel("attachments-" + orderId).on(
       "postgres_changes",
@@ -55,7 +56,7 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [orderId]);
+  }, [orderId,retry]);
   async function upload() {
     const media = file.current?.files?.[0];
     if (!media || !user || busy) return;
@@ -112,16 +113,16 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
   async function open(path: string) {
     const tab = window.open("about:blank", "_blank");
     if (tab) tab.opener = null;
-    const { data, error } = await supabase.storage
-      .from("order-attachments")
-      .createSignedUrl(path, 60);
-    if (error) {
+    setError("");
+    try {
+      const { data, error } = await supabase.storage.from("order-attachments").createSignedUrl(path, 60);
+      if (error || !data?.signedUrl) throw error || Error("Missing signed URL");
+      if (tab) tab.location.replace(data.signedUrl);
+      else window.location.assign(data.signedUrl);
+    } catch {
       tab?.close();
-      setError(error.message);
-      return;
+      setError(t("fileFlow.openFailed"));
     }
-    if (tab) tab.location.replace(data.signedUrl);
-    else window.location.assign(data.signedUrl);
   }
   return (
     <div className="mt-5 border-t border-border pt-5">
@@ -140,6 +141,7 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
           {t("experience.attachFile")}
         </Button>
       </div>
+      {loadError && <div role="alert" className="mt-3 text-xs text-destructive"><p>{t("fileFlow.loadFailed")}</p><Button type="button" variant="outline" size="sm" className="mt-2" onClick={()=>setRetry(value=>value+1)}>{t("fileFlow.retry")}</Button></div>}
       {error && (
         <p role="alert" className="mt-3 text-xs text-destructive">
           {error}

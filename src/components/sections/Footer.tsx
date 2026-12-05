@@ -56,7 +56,7 @@ export const Footer = () => {
     { Icon: Instagram,   to: "/coming-soon/instagram", labelKey: "footer.instagram" },
     { Icon: Music2,      to: "/coming-soon/tiktok", labelKey: "footer.tiktok" },
     { Icon: DiscordIcon, href: "https://discord.gg/N4J4NG8EW", labelKey: "footer.discord" },
-    { Icon: Mail,        href: "https://mail.google.com/mail/?view=cm&fs=1&to=ekbservicehelp@gmail.com", labelKey: "footer.gmail" },
+    { Icon: Mail,        to: "/contact", labelKey: "footer.contact" },
     { Icon: Twitter,     to: "/coming-soon/twitter",  labelKey: "footer.twitterSoon" },
     { Icon: Youtube,     to: "/coming-soon/youtube",  labelKey: "footer.youtubeSoon" },
   ];

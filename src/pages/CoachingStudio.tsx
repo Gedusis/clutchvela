@@ -393,23 +393,25 @@ function StudioForm() {
                       disabled={busy}
                       onChange={async (event) => {
                         const value = event.target.checked;
+                        const clipId = active.id;
                         setBusy(true);
-                        const result = await db
+                        setError("");
+                        try {
+                          const result = await db
                           .from("coaching_clips")
                           .update({ publication_consent: value })
-                          .eq("id", active.id);
-                        if (result.error) setError(result.error.message);
-                        else {
-                          setActive({ ...active, publication_consent: value });
+                          .eq("id", clipId).select("id,publication_consent").single();
+                          if (result.error) throw result.error;
+                          setActive(current=>current?.id===clipId ? { ...current, publication_consent: result.data.publication_consent } : current);
                           setClips((current) =>
                             current.map((clip) =>
-                              clip.id === active.id
-                                ? { ...clip, publication_consent: value }
+                              clip.id === clipId
+                                ? { ...clip, publication_consent: result.data.publication_consent }
                                 : clip,
                             ),
                           );
-                        }
-                        setBusy(false);
+                        } catch { setError(t("finish.saveError")); }
+                        finally { setBusy(false); }
                       }}
                     />
                     {t("experience.publicationConsent")}
