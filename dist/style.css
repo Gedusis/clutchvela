@@ -226,6 +226,8 @@ body[data-theme="cs"] :is(.gameCard,.three article,.rvCard){background:linear-gr
 .footerCommunity [data-discord-icon]{color:#8189ff;display:flex}
 .footerPresence{display:inline-flex;align-items:center;gap:4px;color:#75d99b}
 .footerPresence i{width:5px;height:5px;background:#5ed68b;border-radius:50%}
+.presencePill[data-status="loading"],.presencePill[data-status="retrying"],.footerPresence[data-status="loading"],.footerPresence[data-status="retrying"], [data-booster-slot][data-status="loading"],[data-booster-slot][data-status="idle"]{color:#b8bac5}
+.presencePill[data-status="loading"] i,.presencePill[data-status="retrying"] i,.footerPresence[data-status="loading"] i,.footerPresence[data-status="retrying"] i{background:#777b86;box-shadow:none}
 .footerSocials{display:flex;gap:6px;margin-top:16px}
 .footerSocials :is(button,a){display:grid;place-items:center;width:34px;height:34px;padding:8px;background:#17191e;color:#b9bdc8;border:1px solid #32343d;border-radius:8px}
 .footerSocials button:disabled{opacity:.8;cursor:default}

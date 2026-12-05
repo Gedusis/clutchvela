@@ -1,5 +1,5 @@
 'use strict';
-const config = { discordInvite: 'https://discord.gg/N4J4NG8EW', clips: { val: 'assets/valorant.mp4', cs: 'assets/cs2.mp4' } };
+const config = { discordInvite: document.body.dataset.discordInvite || '', clips: { val: 'assets/valorant.mp4', cs: 'assets/cs2.mp4' } };
 const games = {
  val: {title:'Valorant', art:'valorant.jpg', services:[
  ['Rank boosting','Set your current rank and the division you want to reach.','Current rank and target rank'],
@@ -389,19 +389,6 @@ const feedbackAuthors=new Map(reviews.map(([id,name])=>[name,id]));
 $('.communityStack').innerHTML=[...feedbackAuthors.values()].map(avatar).join('');
 $('#feedbackTotal').textContent=reviews.length;
 $('.joinFaces').innerHTML=[...feedbackAuthors.values()].slice(0,5).map(avatar).join('');
-if(config.discordInvite)fetch('https://discord.com/api/v10/invites/'+encodeURIComponent(new URL(config.discordInvite).pathname.slice(1))+'?with_counts=true',{credentials:'omit',referrerPolicy:'no-referrer'})
- .then(response=>response.ok?response.json():null)
- .then(invite=>{
-  if(Number.isInteger(invite?.approximate_member_count)){
-   $$('[data-member-total]').forEach(node=>node.textContent=invite.approximate_member_count.toLocaleString('en-US'));
-   $$('[data-member-caption]').forEach(node=>node.textContent='members');
-  }
-  if(Number.isInteger(invite?.approximate_presence_count)){
-
-   $$('[data-presence-total]').forEach(node=>node.textContent=invite.approximate_presence_count.toLocaleString('en-US'));
-   $('#presenceLabel').textContent='online';
-  }
- }).catch(()=>{});
 
 $$('[data-discord-icon]').forEach(icon=>icon.innerHTML=discordGlyph);
 $('.footerMethods').append($('.methodTiles').cloneNode(true));

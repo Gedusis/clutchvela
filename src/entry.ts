@@ -21,6 +21,11 @@ if (location.pathname !== "/") {
   stylesheet.href = versionedUrl(stylesheet.href);
   document.head.append(stylesheet);
   document.body.replaceChildren(...page.body.children);
+  const discordInvite = page.body.dataset.discordInvite;
+  if (discordInvite) {
+    document.body.dataset.discordInvite = discordInvite;
+    void import("./lib/communityStats").then(({mountDiscordStats}) => mountDiscordStats(document, discordInvite));
+  }
   mountStarfield();
   const script = document.createElement("script");
   script.src = versionedUrl(page.querySelector<HTMLScriptElement>("script[src]")!.src);
@@ -38,7 +43,9 @@ if (location.pathname !== "/") {
   }});
   void import("./lib/boosterPresence").then(({watchPresence}) => watchPresence(count => {
     document.querySelectorAll("[data-booster-slot]").forEach(node => {
-      node.textContent = count === null ? "Booster availability" : count + " boosters online";
+      node.textContent = count === null ? "Checking booster status…" : count + " boosters online";
+      (node as HTMLElement).dataset.status = count === null ? "loading" : count > 0 ? "ready" : "idle";
+      (node as HTMLElement).title = count === null ? "Booster status is temporarily unavailable. Retrying automatically." : "Verified boosters active on the website in the last 5 minutes";
     });
   }));
   document.body.append(script);
