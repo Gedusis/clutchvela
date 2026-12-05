@@ -29,6 +29,7 @@ const DashboardSession = () => {
             <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.subtitle")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline"><Link to="/account">{t("accountSettings.title")}</Link></Button>
             <Button asChild variant="outline"><Link to="/coaching-studio">{t("training.studio")}</Link></Button>
             {isAdmin && (
               <Button variant="outline" asChild className="gap-2">

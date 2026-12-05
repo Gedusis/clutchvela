@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 import { Menu, X, ChevronDown, UserCircle2, LayoutDashboard, LogOut, ShieldCheck, Headset, Hand } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -35,6 +36,15 @@ export const Header = () => {
   }, []);
   const { user, isAdmin, isBooster, isSupport, signOut } = useAuth();
   const { t } = useLocale();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [leaving, setLeaving] = useState(false);
+  const exit = async () => {
+    if (user?.is_anonymous) { setOpen(false); navigate("/account#session"); return; }
+    if (leaving) return; setLeaving(true);
+    try { await signOut(); } catch { toast({ title: t("accountSettings.exitFailed"), variant: "destructive" }); }
+    finally { setLeaving(false); }
+  };
   return (
     <header onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }} className={`siteNav sticky top-0 z-50 ${scrolled ? "isScrolled" : ""}`}>
       <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>
@@ -81,17 +91,18 @@ export const Header = () => {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" aria-label={t("nav.dashboard")} className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
+                <Button variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
                   <UserCircle2 className="h-4 w-4" /><span className="max-w-36 truncate">{user.email?.split("@")[0] || t("nav.dashboard")}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem asChild><Link to="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" /> {t("nav.dashboard")}</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link to="/account"><UserCircle2 className="mr-2 h-4 w-4" /> {t("accountSettings.title")}</Link></DropdownMenuItem>
                 {(isBooster || isAdmin) && <DropdownMenuItem asChild><Link to="/boosters"><Hand className="mr-2 h-4 w-4" /> {t("nav.boosterPortal")}</Link></DropdownMenuItem>}
                 {isAdmin && <DropdownMenuItem asChild><Link to="/admin"><ShieldCheck className="mr-2 h-4 w-4" /> {t("nav.admin")}</Link></DropdownMenuItem>}
                 {(isAdmin || isSupport) && <DropdownMenuItem asChild><Link to="/admin/support"><Headset className="mr-2 h-4 w-4" /> {t("nav.supportInbox")}</Link></DropdownMenuItem>}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={signOut}><LogOut className="mr-2 h-4 w-4" /> {t("nav.signOut")}</DropdownMenuItem>
+                <DropdownMenuItem disabled={leaving} onClick={() => void exit()}><LogOut className="mr-2 h-4 w-4" /> {t("nav.signOut")}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
@@ -125,10 +136,11 @@ export const Header = () => {
             {user ? (
               <>
                 <Link to="/dashboard" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.dashboard")}</Link>
+                <Link to="/account" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("accountSettings.title")}</Link>
                 {(isBooster || isAdmin) && <Link to="/boosters" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.boosterPortal")}</Link>}
                 {isAdmin && <Link to="/admin" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.admin")}</Link>}
                 {(isAdmin || isSupport) && <Link to="/admin/support" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.supportInbox")}</Link>}
-                <button onClick={() => { signOut(); setOpen(false); }} className="rounded-lg px-3 py-3 text-left text-sm font-medium text-muted-foreground hover:bg-secondary">{t("nav.signOut")}</button>
+                <button disabled={leaving} onClick={() => { void exit(); setOpen(false); }} className="rounded-lg px-3 py-3 text-left text-sm font-medium text-muted-foreground hover:bg-secondary">{t("nav.signOut")}</button>
               </>
             ) : (
               <Button asChild variant="outline" size="sm" className="mt-2 gap-2 border-accent/40 text-accent">

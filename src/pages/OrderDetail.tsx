@@ -196,6 +196,7 @@ const OrderDetailSession = () => {
               onStatusChanged={(s) => setOrder({ ...order, status: s as OrderRow["status"] })}
             />
             <Button asChild variant="outline"><Link to={"/configure?"+(order.checkout_selection||new URLSearchParams({game:order.game,service:"rank"}).toString())}>{t("experience.repeatOrder")}</Link></Button>
+            {user?.is_anonymous && order.user_id === user.id && ["paid","in_progress","completed"].includes(order.status) && <Button asChild variant="outline"><Link to={"/checkout/success/"+order.id}>{t("orderFlow.saveEmail")}</Link></Button>}
             {canReview && (
               <ReviewForm orderId={order.id} boosterId={order.booster_id} customerName={user?.email?.split("@")[0] ?? null} />
             )}

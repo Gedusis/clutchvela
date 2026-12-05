@@ -40,6 +40,12 @@ The run reproduced an authorization flaw: an assigned booster could directly ins
 
 Run `npm run test:access` with `CLUTCHVELA_QA_PUBLISHABLE_KEY` and `CLUTCHVELA_QA_SERVICE_KEY` supplied in the process environment. The script only targets the explicit staging project, writes an ignored report to `.openai/qa/backend-access.json` and cleans its fixtures in `finally`. Never use production keys or commit the service key. Existing `npm run test:db` runs locally without hosted credentials.
 
+## Account settings
+
+Registered users can edit their own display name and change their password at `/account`, available from the dashboard and signed-in menus. The form verifies the current password with a separate nonpersistent Supabase Auth session, checks the returned identity, and closes that verification session before updating the signed-in user. It also forwards `current_password` to Auth. This is form-level reauthentication; it does not change the provider's global current-password policy. Passwords are never saved as browser drafts. Password recovery and email delivery retain their existing provider requirements. Guest sessions have no profile/password mutation form; a paid order links to its email-saving receipt, and guest logout requires confirmation. Logout affects this browser's session and still clears it if remote revocation is unavailable.
+
+`scripts/check-account-settings.mjs` uses disposable staging accounts to check actual profile persistence, incorrect-password rejection, changing a password after a simulated connection failure, old/new credential sign-in, session identity and local logout. It checks layout and accessibility at 390px/1440px plus the guest confirmation dialog. It sends no email or payment, then removes the identities. Reference: [Supabase password authentication](https://supabase.com/docs/guides/auth/passwords).
+
 ## Customer content
 
 Authentic case studies and matched before/after clips are still content deliverables. The studio supports private uploads, comparison and optional publication consent. Do not treat a consent flag or sample animation as a finished customer story. Collect the customer's permission for each public story, compare the same task/settings and obtain approval of any quote before publishing.

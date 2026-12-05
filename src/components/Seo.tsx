@@ -56,6 +56,7 @@ const ROUTE_META: Record<string, Meta> = {
     description: "Apply to boost for ClutchVela. Submit your peak rank proof, get verified and claim paid orders.",
   },
   "/auth": { title: "Sign in — ClutchVela", description: "Sign in or create your ClutchVela account to track boosts and rewards.", noindex: true },
+  "/account": { title: "Account Settings | ClutchVela", description: "Manage your ClutchVela profile, password and current session.", noindex: true },
 };
 
 const PREFIX_META: [string, Meta][] = [

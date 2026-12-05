@@ -9,6 +9,7 @@ import { LocaleProvider, useLocale } from "@/i18n/LocaleContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 const Index = lazy(() => import("./pages/Index.tsx"));
 const Auth = lazy(() => import("./pages/Auth.tsx"));
+const Account = lazy(() => import("./pages/Account.tsx"));
 const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
 const Checkout = lazy(() => import("./pages/Checkout.tsx"));
 const OrderDetail = lazy(() => import("./pages/OrderDetail.tsx"));
@@ -126,6 +127,7 @@ const App = () => (
                   <Route path="/" element={<ReturnHome />} />
                   <Route path="/configure" element={<ConfigureRoute />} />
                   <Route path="/auth" element={<Auth />} />
+                  <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
                   <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/membership" element={<Membership />} />
                   <Route path="/about" element={<About />} />

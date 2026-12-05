@@ -49,7 +49,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   },[]);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) {
+      // Local logout clears this browser before attempting remote revocation.
+      // A network error must not be reported as a failed local logout once cleared.
+      const { data } = await supabase.auth.getSession();
+      if (data.session) throw error;
+    }
     setRoles([]);
   };
 
