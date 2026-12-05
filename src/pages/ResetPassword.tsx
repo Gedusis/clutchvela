@@ -14,30 +14,40 @@ const ResetPassword = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { t } = useLocale();
-  const [ready, setReady] = useState(false);
+  const [status, setStatus] = useState<"checking" | "ready" | "expired" | "unavailable">("checking");
+  const ready = status === "ready";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   // Supabase fires PASSWORD_RECOVERY once the recovery token in the URL hash
   // is parsed. We wait for that before allowing a new password to be set.
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") setReady(true);
+    let active = true;
+    const timer = setTimeout(() => { if (active) setStatus(current => current === "checking" ? "unavailable" : current); }, 10000);
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if ((event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") && session && !session.user.is_anonymous) setStatus("ready");
+      if (event === "SIGNED_OUT") setStatus("expired");
     });
     // If the user lands here already signed-in via the magic link, allow it too.
-    supabase.auth.getSession().then(({ data }) => { if (data.session) setReady(true); });
-    return () => { sub.subscription.unsubscribe(); };
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      setStatus(current => current === "ready" ? current : error ? "unavailable" : data.session && !data.session.user.is_anonymous ? "ready" : "expired");
+    }).catch(() => { if (active) setStatus(current => current === "ready" ? current : "unavailable"); });
+    return () => { active = false; clearTimeout(timer); sub.subscription.unsubscribe(); };
   }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!ready || busy) return;
     if (password.length < 8) {
       toast({ title: t("resetPassword.toastTooShortTitle"), description: t("resetPassword.toastTooShortDesc"), variant: "destructive" });
       return;
     }
     if (!/[A-Z]/.test(password)) {
-      toast({ title: "Include at least 1 uppercase letter", variant: "destructive" });
+      toast({ title: t("authFlow.uppercase"), variant: "destructive" });
       return;
     }
     if (password !== confirm) {
@@ -45,18 +55,23 @@ const ResetPassword = () => {
       return;
     }
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    setBusy(false);
-    if (error) {
-      toast({ title: t("resetPassword.toastFailTitle"), description: error.message, variant: "destructive" });
-      return;
+    setSubmitError("");
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      toast({ title: t("resetPassword.toastSuccessTitle"), description: t("resetPassword.toastSuccessDesc") });
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : t("auth.toastSomethingWrong");
+      setSubmitError(message);
+      toast({ title: t("resetPassword.toastFailTitle"), description: message, variant: "destructive" });
+    } finally {
+      setBusy(false);
     }
-    toast({ title: t("resetPassword.toastSuccessTitle"), description: t("resetPassword.toastSuccessDesc") });
-    setTimeout(() => navigate("/dashboard", { replace: true }), 800);
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-24">
       <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} aria-hidden />
       <Link to="/" className="absolute left-6 top-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> {t("resetPassword.backHome")}
@@ -73,25 +88,26 @@ const ResetPassword = () => {
           <KeyRound className="h-4 w-4" />
           <span className="text-xs font-bold uppercase tracking-wider">{t("resetPassword.badgeLabel")}</span>
         </div>
-        <h1 className="mt-2 text-2xl font-bold">{t("resetPassword.title")}</h1>
+        <h1 className="mt-2 text-2xl font-bold">{t(status === "expired" ? "authFlow.expiredTitle" : status === "unavailable" ? "authFlow.unavailableTitle" : "resetPassword.title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {ready ? t("resetPassword.subtitleReady") : t("resetPassword.subtitleVerifying")}
+          {t(ready ? "resetPassword.subtitleReady" : status === "expired" ? "authFlow.expiredBody" : status === "unavailable" ? "authFlow.unavailableBody" : "resetPassword.subtitleVerifying")}
         </p>
-        <form onSubmit={submit} className="mt-6 space-y-4">
+        {(status === "expired" || status === "unavailable") ? <Button asChild variant="hero" className="mt-6 w-full"><Link to="/auth?mode=recovery">{t("authFlow.newLink")}</Link></Button> : <form onSubmit={submit} className="mt-6 space-y-4" aria-busy={busy}>
           <div>
             <Label htmlFor="pwd">{t("resetPassword.newPasswordLabel")}</Label>
-            <PasswordInput autoComplete="new-password" minLength={8} pattern="(?=.*[A-Z]).{8,}" title="At least 8 characters and 1 uppercase letter." aria-describedby="password-requirements" id="pwd" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("resetPassword.newPasswordPlaceholder")} maxLength={72} required disabled={!ready} />
-            <p id="password-requirements" className="mt-2 text-xs text-muted-foreground">At least 8 characters and 1 uppercase letter.</p>
+            <PasswordInput autoComplete="new-password" minLength={8} pattern="(?=.*[A-Z]).{8,}" title={t("authFlow.rules")} aria-describedby="password-requirements" id="pwd" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("resetPassword.newPasswordPlaceholder")} maxLength={72} required disabled={!ready || busy} />
+            <p id="password-requirements" className="mt-2 text-xs text-muted-foreground">{t("authFlow.rules")}</p>
           </div>
           <div>
             <Label htmlFor="confirm">{t("resetPassword.confirmLabel")}</Label>
-            <PasswordInput id="confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={t("resetPassword.confirmPlaceholder")} maxLength={72} required disabled={!ready} />
+            <PasswordInput id="confirm" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={t("resetPassword.confirmPlaceholder")} maxLength={72} required disabled={!ready || busy} />
           </div>
+          {submitError && <p role="alert" className="text-sm text-destructive">{submitError}</p>}
           <Button type="submit" variant="hero" size="lg" className="w-full" disabled={busy || !ready}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {t("resetPassword.submit")}
           </Button>
-        </form>
+        </form>}
       </div>
     </div>
   );

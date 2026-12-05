@@ -1,4 +1,4 @@
-import { translate } from "@/i18n/LocaleContext";
+import { useLocale } from "@/i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, MailCheck } from "lucide-react";
 const logo = "/clutchvela.svg";
 
 const signUpSchema = z.object({
@@ -30,6 +30,8 @@ const Auth = () => {
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
   const [forgotBusy, setForgotBusy] = useState(false);
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  const { t } = useLocale();
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const from = useLocation().state?.from;
@@ -70,7 +72,8 @@ const Auth = () => {
           },
         });
         if (error) throw error;
-        toast({ title: "Welcome to ClutchVela!", description: data.session ? "Account created." : "Check your email to confirm your account." });
+        if (!data.session) { setConfirmationEmail(parsed.data.email); setPassword(""); }
+        toast({ title: t("auth.toastWelcomeTitle"), description: data.session ? t("auth.toastWelcomeDesc") : t("authFlow.confirmTitle") });
       } else {
         const parsed = signInSchema.safeParse({ email, password });
         if (!parsed.success) {
@@ -82,55 +85,58 @@ const Auth = () => {
           password: parsed.data.password,
         });
         if (error) throw error;
-        toast({ title: "Welcome back", description: "Logged in successfully." });
+        toast({ title: t("auth.toastWelcomeBackTitle"), description: t("auth.toastWelcomeBackDesc") });
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Something went wrong";
-      toast({ title: "Authentication error", description: msg, variant: "destructive" });
+      const msg = err instanceof Error ? err.message : t("auth.toastSomethingWrong");
+      toast({ title: t("auth.toastAuthErrorTitle"), description: msg, variant: "destructive" });
     } finally {
       setBusy(false);
     }
   };
 
   const handleForgotPassword = async () => {
+    if (forgotBusy) return;
     const trimmed = email.trim();
-    if (!trimmed) {
-      toast({ title: "Enter your email", description: "Type your account email above first.", variant: "destructive" });
+    if (!signInSchema.shape.email.safeParse(trimmed).success) {
+      toast({ title: t("auth.toastEnterEmailTitle"), description: t(trimmed ? "auth.invalidEmail" : "auth.toastEnterEmailDesc"), variant: "destructive" });
       return;
     }
     setForgotBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    setForgotBusy(false);
-    if (error) {
-      toast({ title: "Could not send reset email", description: error.message, variant: "destructive" });
-      return;
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      toast({ title: t("auth.toastCheckEmailTitle"), description: t("auth.toastCheckEmailDesc") });
+    } catch (error) {
+      toast({ title: t("auth.toastResetFailTitle"), description: error instanceof Error ? error.message : t("auth.toastSomethingWrong"), variant: "destructive" });
+    } finally {
+      setForgotBusy(false);
     }
-    toast({ title: "Check your email", description: "If an account exists, a reset link was sent." });
   };
 
   if (params.get("mode") === "recovery") return (
     <main id="main-content" className="flex min-h-screen items-center justify-center bg-background px-4 py-16">
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8">
-        <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground">← Sign in</Link>
-        <h1 className="mb-3 mt-6 text-2xl font-bold">Reset your password</h1>
-        <p className="mb-6 text-sm text-muted-foreground">Enter your account email. If an account exists, we will send a reset link. Check your spam folder too.</p>
-        <form onSubmit={event => {event.preventDefault();void handleForgotPassword();}}>
-          <Label htmlFor="recovery-email">Email</Label>
+        <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground">← {t("auth.signIn")}</Link>
+        <h1 className="mb-3 mt-6 text-2xl font-bold">{t("authFlow.recoveryTitle")}</h1>
+        <p className="mb-6 text-sm text-muted-foreground">{t("authFlow.recoveryBody")}</p>
+        <form onSubmit={event => {event.preventDefault();void handleForgotPassword();}} aria-busy={forgotBusy}>
+          <Label htmlFor="recovery-email">{t("auth.emailLabel")}</Label>
           <Input id="recovery-email" className="mb-5 mt-2" type="email" autoComplete="email" required value={email} onChange={event=>setEmail(event.target.value)} />
-          <Button className="w-full" disabled={forgotBusy} type="submit">{forgotBusy ? "Sending…" : "Send reset link"}</Button>
+          <Button className="w-full" disabled={forgotBusy} type="submit">{t(forgotBusy ? "auth.sending" : "authFlow.sendLink")}</Button>
         </form>
-        <Link to="/contact?topic=Account+recovery" className="mt-5 block text-sm text-accent">Forgot your email? Contact support →</Link>
+        <Link to="/contact?topic=Account+recovery" className="mt-5 block text-sm text-accent">{t("authFlow.support")}</Link>
       </div>
     </main>
   );
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-24">
       <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} aria-hidden />
       <Link to="/" className="absolute left-6 top-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> Back home
+        <ArrowLeft className="h-4 w-4" /> {t("auth.backHome")}
       </Link>
 
       <div className="w-full max-w-md rounded-2xl border border-border bg-card/80 p-8 backdrop-blur-xl shadow-[var(--shadow-card)]">
@@ -142,33 +148,40 @@ const Auth = () => {
           </div>
         </div>
 
-        {import.meta.env.VITE_APP_ENV === "staging" && <p className="mb-3 text-xs font-semibold text-accent">{translate("experience.staging")}</p>}
-        <h1 className="text-2xl font-bold">{mode === "signin" ? "Welcome back" : "Create your account"}</h1>
+        {import.meta.env.VITE_APP_ENV === "staging" && <p className="mb-3 text-xs font-semibold text-accent">{t("experience.staging")}</p>}
+        {confirmationEmail ? <div role="status" className="space-y-5">
+          <MailCheck className="h-10 w-10 text-accent" aria-hidden />
+          <h1 className="text-2xl font-bold">{t("authFlow.confirmTitle")}</h1>
+          <p className="break-words text-sm leading-relaxed text-muted-foreground">{t("authFlow.confirmBody", {email:confirmationEmail})}</p>
+          <Button className="w-full" onClick={() => {setConfirmationEmail(null);setMode("signin");}}>{t("auth.signIn")}</Button>
+          <Button variant="outline" className="w-full" onClick={() => {setConfirmationEmail(null);setMode("signup");}}>{t("authFlow.changeEmail")}</Button>
+        </div> : <>
+        <h1 className="text-2xl font-bold">{t(mode === "signin" ? "auth.welcomeBackTitle" : "auth.createAccountTitle")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {mode === "signin" ? "Sign in to track your boost." : "Track orders, chat with boosters, climb fast."}
+          {t(mode === "signin" ? "auth.signInSubtitle" : "auth.signUpSubtitle")}
         </p>
 
         {mode === "signup" && refCode && (
           <div className="mt-4 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-sm">
-            🎁 Referral code <span className="font-mono font-bold text-accent">{refCode}</span> applied — your friend earns 5% credit on your first orders.
+            {t("auth.referralApplied", {value:refCode})}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4" aria-busy={busy}>
           {mode === "signup" && (
             <div>
-              <Label htmlFor="displayName">Display name</Label>
+              <Label htmlFor="displayName">{t("auth.displayNameLabel")}</Label>
               <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="ClutchPlayer" maxLength={50} required />
             </div>
           )}
           <div>
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" maxLength={255} required />
+            <Label htmlFor="email">{t("auth.emailLabel")}</Label>
+            <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" maxLength={255} required />
           </div>
           <div>
-            <Label htmlFor="password">Password</Label>
-            <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} aria-describedby={mode === "signup" ? "password-requirements" : undefined} minLength={mode === "signup" ? 8 : undefined} pattern={mode === "signup" ? "(?=.*[A-Z]).{8,}" : undefined} title={mode === "signup" ? "At least 8 characters and 1 uppercase letter." : undefined} placeholder={mode === "signup" ? "Create a password" : "Your password"} maxLength={72} required />
-            {mode === "signup" && <p id="password-requirements" className="mt-2 text-xs text-muted-foreground">At least 8 characters and 1 uppercase letter.</p>}
+            <Label htmlFor="password">{t("auth.passwordLabel")}</Label>
+            <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} aria-describedby={mode === "signup" ? "password-requirements" : undefined} minLength={mode === "signup" ? 8 : undefined} pattern={mode === "signup" ? "(?=.*[A-Z]).{8,}" : undefined} title={mode === "signup" ? t("authFlow.rules") : undefined} placeholder={t(mode === "signup" ? "auth.passwordPlaceholderSignup" : "auth.passwordPlaceholderSignin")} maxLength={72} required />
+            {mode === "signup" && <p id="password-requirements" className="mt-2 text-xs text-muted-foreground">{t("authFlow.rules")}</p>}
             {mode === "signin" && (
               <button
                 type="button"
@@ -176,23 +189,24 @@ const Auth = () => {
                 disabled={forgotBusy}
                 className="mt-2 text-xs font-semibold text-accent hover:underline disabled:opacity-50"
               >
-                {forgotBusy ? "Sending…" : "Forgot password?"}
+                {t(forgotBusy ? "auth.sending" : "auth.forgotPassword")}
               </button>
             )}
           </div>
           <Button type="submit" variant="hero" size="lg" className="w-full" disabled={busy}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            {mode === "signin" ? "Sign in" : "Create account"}
+            {t(mode === "signin" ? "auth.signIn" : "auth.createAccount")}
           </Button>
         </form>
 
         <div className="mt-6 text-center text-sm text-muted-foreground">
           {mode === "signin" ? (
-            <>Don't have an account? <button onClick={() => setMode("signup")} className="font-semibold text-accent hover:underline">Sign up</button></>
+            <>{t("auth.noAccount")} <button onClick={() => setMode("signup")} className="font-semibold text-accent hover:underline">{t("auth.signUp")}</button></>
           ) : (
-            <>Already have an account? <button onClick={() => setMode("signin")} className="font-semibold text-accent hover:underline">Sign in</button></>
+            <>{t("auth.haveAccount")} <button onClick={() => setMode("signin")} className="font-semibold text-accent hover:underline">{t("auth.signIn")}</button></>
           )}
         </div>
+        </>}
       </div>
     </div>
   );

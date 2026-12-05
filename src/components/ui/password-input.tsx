@@ -2,6 +2,7 @@ import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import { useLocale } from "@/i18n/LocaleContext";
 
 /** Password input with a click-to-toggle eye icon. */
 export const PasswordInput = React.forwardRef<
@@ -9,6 +10,7 @@ export const PasswordInput = React.forwardRef<
   Omit<React.ComponentProps<"input">, "type">
 >(({ className, ...props }, ref) => {
   const [show, setShow] = React.useState(false);
+  const { t } = useLocale();
   return (
     <div className="relative">
       <Input
@@ -20,8 +22,9 @@ export const PasswordInput = React.forwardRef<
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
-        tabIndex={-1}
-        aria-label={show ? "Hide password" : "Show password"}
+        disabled={props.disabled}
+        aria-pressed={show}
+        aria-label={t(show ? "authFlow.hidePassword" : "authFlow.showPassword")}
         className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
       >
         {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
