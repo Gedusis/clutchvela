@@ -1,7 +1,7 @@
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { OrderAttachments } from "@/components/OrderAttachments";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/sections/Header";
@@ -17,6 +17,8 @@ import { OrderTimeline } from "@/components/OrderTimeline";
 import { ReviewForm } from "@/components/ReviewForm";
 import { OrderProgress } from "@/components/OrderProgress";
 import { useLocale } from "@/i18n/LocaleContext";
+import { dashboardReturnPath } from "@/lib/orderFilters";
+import { readSessionValue, writeSessionValue } from "@/lib/supportState";
 
 type Msg = Tables<"order_messages">;
 
@@ -31,13 +33,19 @@ const OrderDetailSession = () => {
   const { id } = useParams();
   const { user, isAdmin, isBooster } = useAuth();
   const navigate = useNavigate();
+  const where = useLocation();
+  const dashboardPath = dashboardReturnPath(where.state?.dashboardSearch);
   const { toast } = useToast();
   const { t } = useLocale();
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
-  const [draft, setDraft] = useState("");
+  const draftKey = "cv-order-draft:" + JSON.stringify([user?.id, id]);
+  const [draft, setDraft] = useState(() => readSessionValue(draftKey).slice(0, 2000));
+  const [draftSaved, setDraftSaved] = useState(false);
+  useEffect(() => { setDraftSaved(writeSessionValue(draftKey, draft)); }, [draftKey, draft]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const [creds, setCreds] = useState<{ username: string | null; password: string | null } | null>(null);
   const [showPwd, setShowPwd] = useState(false);
   const [credsLoading, setCredsLoading] = useState(false);
@@ -50,7 +58,6 @@ const OrderDetailSession = () => {
     let active = true;
     setOrder(null);
     setMessages([]);
-    setDraft("");
     setLoading(true);
     setCreds(null);
     setShowPwd(false);
@@ -92,6 +99,7 @@ const OrderDetailSession = () => {
     e.preventDefault();
     if (sendLock.current || !draft.trim() || !order || !user) return;
     sendLock.current=true;
+    setSendError("");
     setSending(true);
     const body = draft.trim().slice(0,2000);
     const role = isAdmin ? "admin" : isBooster && order.booster_id === user.id ? "booster" : "customer";
@@ -103,7 +111,7 @@ const OrderDetailSession = () => {
     });
     if (error) throw error;
     setDraft(current=>current.trim()===body?"":current);
-    } catch(error) {toast({title:t("orderDetail.couldNotSend"),description:error instanceof Error?error.message:t("common.somethingWentWrong"),variant:"destructive"});}
+    } catch(error) {setSendError(error instanceof Error ? error.message : t("common.somethingWentWrong"));}
     finally {setSending(false);sendLock.current=false;}
   };
 
@@ -132,7 +140,7 @@ const OrderDetailSession = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <main id="main-content" className="container py-10">
-        <Link to="/dashboard" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+        <Link to={dashboardPath} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> {t("orderDetail.backToDashboard")}
         </Link>
 
@@ -152,7 +160,7 @@ const OrderDetailSession = () => {
                   return (
                     <div key={m.id} className={cn("flex flex-col gap-1 max-w-[80%]", mine ? "ml-auto items-end" : "items-start")}>
                       <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{roleLabel(m.sender_role, t)}</div>
-                      <div className={cn("rounded-2xl px-4 py-2 text-sm", mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
+                      <div className={cn("whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm", mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
                         {m.message}
                       </div>
                     </div>
@@ -166,6 +174,8 @@ const OrderDetailSession = () => {
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
             </form>
+            {sendError && <p role="alert" className="mt-3 text-sm text-destructive"><span className="font-semibold">{t("orderDetail.couldNotSend")}</span>{" · "}{sendError}</p>}
+            {draft && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">{draftSaved && <span>{t("supportFlow.draft")}</span>}<Button type="button" variant="ghost" size="sm" onClick={()=>{setDraft("");setSendError("");}}>{t("orderTools.clearDraft")}</Button></div>}
           </div>
 
           {/* Order summary */}
