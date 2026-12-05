@@ -64,7 +64,7 @@ export const OrderProgress = ({ orderId, progressPct, etaAt, status, canEdit, on
         <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("orderDetail.progressLabel")}</div>
         <div className="text-sm font-bold">{pct}%</div>
       </div>
-      <Progress value={pct} className="h-2" />
+      <Progress value={pct} aria-label={t("orderDetail.progressLabel")} className="h-2" />
       <div className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
         <CalendarClock className="h-3.5 w-3.5" /> {etaLabel}
       </div>

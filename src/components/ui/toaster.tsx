@@ -1,8 +1,10 @@
 import { useToast } from "@/hooks/use-toast";
+import { useLocale } from "@/i18n/LocaleContext";
 import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast";
 
 export function Toaster() {
   const { toasts } = useToast();
+  const { t } = useLocale();
 
   return (
     <ToastProvider>
@@ -14,11 +16,11 @@ export function Toaster() {
               {description && <ToastDescription>{description}</ToastDescription>}
             </div>
             {action}
-            <ToastClose />
+            <ToastClose aria-label={t("common.close")} />
           </Toast>
         );
       })}
-      <ToastViewport />
+      <ToastViewport role="region" aria-label={t("finish.notifications")} />
     </ToastProvider>
   );
 }

@@ -1,6 +1,6 @@
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { OrderAttachments } from "@/components/OrderAttachments";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -27,7 +27,7 @@ const roleLabel = (role: string, t: (path: string) => string): string => {
   return role;
 };
 
-const OrderDetail = () => {
+const OrderDetailSession = () => {
   const { id } = useParams();
   const { user, isAdmin, isBooster } = useAuth();
   const navigate = useNavigate();
@@ -41,6 +41,9 @@ const OrderDetail = () => {
   const [creds, setCreds] = useState<{ username: string | null; password: string | null } | null>(null);
   const [showPwd, setShowPwd] = useState(false);
   const [credsLoading, setCredsLoading] = useState(false);
+  const sendLock = useRef(false);
+  const [loadError,setLoadError] = useState(false);
+  const [retry,setRetry] = useState(0);
 
   useEffect(() => {
     if (!id || !user) return;
@@ -52,11 +55,13 @@ const OrderDetail = () => {
     setCreds(null);
     setShowPwd(false);
     const load = async () => {
-      const [{ data: o }, { data: m }] = await Promise.all([
+      try { const [{ data: o,error:orderError }, { data: m,error:messageError }] = await Promise.all([
         supabase.from("orders").select("*").eq("id", id).maybeSingle(),
         supabase.from("order_messages").select("*").eq("order_id", id).order("created_at"),
       ]);
       if (!active) return;
+      if(orderError || messageError) throw orderError || messageError;
+      setLoadError(false);
       if (!o) {
         toast({ title: t("orderDetail.orderNotFound"), variant: "destructive" });
         navigate("/dashboard");
@@ -65,6 +70,7 @@ const OrderDetail = () => {
       setOrder(previous => previous?.id===o.id && previous.updated_at>o.updated_at ? previous : o as OrderRow);
       setMessages(previous=>[...new Map([...(m??[]),...previous].map(row=>[row.id,row as Msg])).values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)));
       setLoading(false);
+      } catch {if(active){setLoadError(true);setLoading(false);}}
     };
     load();
 
@@ -80,28 +86,29 @@ const OrderDetail = () => {
       ;
     subscribeWithSnapshot(ch,load);
     return () => { active=false; supabase.removeChannel(ch); };
-  }, [id, user, navigate, toast, t]);
+  }, [id, user, navigate, toast, t,retry]);
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.trim() || !order || !user) return;
+    if (sendLock.current || !draft.trim() || !order || !user) return;
+    sendLock.current=true;
     setSending(true);
+    const body = draft.trim().slice(0,2000);
     const role = isAdmin ? "admin" : isBooster && order.booster_id === user.id ? "booster" : "customer";
-    const { error } = await supabase.from("order_messages").insert({
+    try { const { error } = await supabase.from("order_messages").insert({
       order_id: order.id,
       sender_id: user.id,
       sender_role: role,
-      message: draft.trim().slice(0, 2000),
+      message: body,
     });
-    setSending(false);
-    if (error) {
-      toast({ title: t("orderDetail.couldNotSend"), description: error.message, variant: "destructive" });
-      return;
-    }
-    setDraft("");
+    if (error) throw error;
+    setDraft(current=>current.trim()===body?"":current);
+    } catch(error) {toast({title:t("orderDetail.couldNotSend"),description:error instanceof Error?error.message:t("common.somethingWentWrong"),variant:"destructive"});}
+    finally {setSending(false);sendLock.current=false;}
   };
 
-  if (loading) return <div className="flex min-h-screen items-center justify-center bg-background"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>;
+  if (loading) return <div role="status" aria-label={t("common.loading")} className="flex min-h-screen items-center justify-center bg-background"><Loader2 aria-hidden className="h-6 w-6 animate-spin text-accent" /></div>;
+  if(loadError && !order) return <div className="min-h-screen bg-background"><Header/><main id="main-content" className="container py-16"><p role="alert" className="mb-5 text-muted-foreground">{t("experience.loadError")}</p><Button onClick={()=>setRetry(current=>current+1)}>{t("common.tryAgain")}</Button><Button asChild variant="outline" className="ml-3"><Link to="/dashboard">{t("orderDetail.backToDashboard")}</Link></Button></main></div>;
   if (!order) return null;
 
   const style = STATUS_STYLES[order.status] ?? STATUS_STYLES.pending;
@@ -113,10 +120,12 @@ const OrderDetail = () => {
   const loadCreds = async () => {
     if (creds || credsLoading) return;
     setCredsLoading(true);
-    const { data } = await supabase.rpc("get_order_credentials", { _order_id: order.id });
+    try {const { data,error } = await supabase.rpc("get_order_credentials", { _order_id: order.id });
+    if(error) throw error;
     const row = Array.isArray(data) ? data[0] : null;
     setCreds({ username: row?.account_username ?? null, password: row?.account_password ?? null });
-    setCredsLoading(false);
+    }catch(error){toast({title:t("common.error"),description:error instanceof Error?error.message:t("experience.loadError"),variant:"destructive"});}
+    finally{setCredsLoading(false);}
   };
 
   return (
@@ -134,7 +143,7 @@ const OrderDetail = () => {
               <MessageCircle className="h-5 w-5 text-accent" />
               <h2 className="font-bold">{t("orderDetail.orderChat")}</h2>
             </div>
-            <div className="flex h-[420px] flex-col gap-3 overflow-y-auto pr-2">
+            <div tabIndex={0} role="log" aria-label={t("orderDetail.orderChat")} aria-live="polite" className="flex h-[420px] flex-col gap-3 overflow-y-auto pr-2">
               {messages.length === 0 ? (
                 <div className="m-auto text-sm text-muted-foreground">{t("orderDetail.noMessages")}</div>
               ) : (
@@ -151,9 +160,9 @@ const OrderDetail = () => {
                 })
               )}
             </div>
-            <form onSubmit={sendMessage} className="mt-4 flex gap-2">
-              <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("orderDetail.messagePlaceholder")} maxLength={2000} />
-              <Button type="submit" variant="hero" disabled={sending || !draft.trim()}>
+            <form onSubmit={sendMessage} aria-busy={sending} className="mt-4 flex gap-2">
+              <Input value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={t("orderDetail.orderChat")} placeholder={t("orderDetail.messagePlaceholder")} maxLength={2000} className="min-w-0" />
+              <Button type="submit" aria-label={t("common.send")} variant="hero" disabled={sending || !draft.trim()}>
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
             </form>
@@ -200,7 +209,7 @@ const OrderDetail = () => {
 
               <div className="mt-4 border-t border-border pt-4">
                 <div className="flex items-end justify-between">
-                  <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("core.total")}</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("common.total")}</div>
                   <div className="text-2xl font-extrabold text-success">{formatEUR(Number(order.total_price))}</div>
                 </div>
               </div>
@@ -235,7 +244,7 @@ const OrderDetail = () => {
                           {creds.password ? (showPwd ? creds.password : "•".repeat(Math.min(12, creds.password.length))) : <span className="text-muted-foreground">{t("orderDetail.notProvided")}</span>}
                         </span>
                         {creds.password && (
-                          <button type="button" onClick={() => setShowPwd((s) => !s)} className="text-muted-foreground hover:text-foreground">
+                          <button type="button" aria-label={t(showPwd ? "authFlow.hidePassword" : "authFlow.showPassword")} aria-pressed={showPwd} onClick={() => setShowPwd((s) => !s)} className="text-muted-foreground hover:text-foreground">
                             {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
                         )}
@@ -253,4 +262,4 @@ const OrderDetail = () => {
   );
 };
 
-export default OrderDetail;
+export default function OrderDetail() {const {id}=useParams();const {user}=useAuth();return <OrderDetailSession key={(user?.id||"guest")+":"+id}/>;}

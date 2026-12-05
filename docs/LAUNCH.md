@@ -46,6 +46,8 @@ Coaches can edit their own specialties, bio and achievement evidence in the boos
 
 Authentication UI tests cover expired/missing recovery sessions, guest-session rejection, verification timeout, failed network requests and persistent signup-confirmation feedback. Mocked browser interactions at 390px and 1440px also cover keyboard password visibility and recovery retry without sending email. These checks do not replace delivery acceptance once custom SMTP is configured.
 
+`scripts/check-support-interface.mjs` uses explicit staging credentials and disposable customer/staff identities. It checks draft restoration, account isolation, durable contact receipts, keyboard chat controls, a lost HTTP response followed by a duplicate-safe message retry, realtime staff replies, and ticket close/reopen. It also checks recovery from an unavailable order API and sends a message on a temporary pending order. No Stripe charge is created or settled. QA messages, tickets, pending orders and identities are cleaned up. Opening the support widget now only reads; its first outgoing message creates the ticket. Browser-tab drafts are scoped by account, and a receipt shows the status at submission rather than claiming to be a live status.
+
 `scripts/check-stripe-sandbox.mjs` requires staging Supabase credentials plus `CLUTCHVELA_QA_STRIPE_KEY` and `CLUTCHVELA_QA_WEBHOOK_SECRET` in process environment. It rejects live keys, creates disposable identities, pays with a Stripe test card and removes its QA records. A restricted claimable Sandbox key does not permit test clocks, so it tests a renewal using a real test billing-cycle reset instead. This does not constitute a real-time month-long renewal test or live payment acceptance.
 
 ## Coaching film

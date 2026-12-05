@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale } from "@/i18n/LocaleContext";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
+import { mergeMessages, readSessionValue, writeSessionValue } from "@/lib/supportState";
 type Thread = {
   id: string;
   subject: string | null;
@@ -17,7 +19,7 @@ type Message = {
   sender_role: string;
   created_at: string;
 };
-export function SupportTickets() {
+function SupportTicketsSession() {
   const { user } = useAuth();
   const { t } = useLocale();
   const [threads, setThreads] = useState<Thread[]>([]),
@@ -26,21 +28,27 @@ export function SupportTickets() {
     [draft, setDraft] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const activeRef = useRef<string | undefined>(undefined);
+  activeRef.current = active?.id;
+  const sendLock = useRef(false);
+  const draftKey = "cv-ticket-draft:" + user?.id + ":" + active?.id;
   useEffect(() => {
     if (!user) return;
     let mounted = true;
-    supabase
+    const refresh = async () => { try {const {data,error} = await supabase
       .from("support_threads")
       .select("id,subject,status,created_at")
       .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
+      .order("created_at", { ascending: false });
         if (!mounted) return;
         if (error) setError(error.message);
-        else setThreads(data || []);
-      });
+        else {setError("");setThreads(current=>mergeMessages(current,data || []).reverse());}
+      }catch{if(mounted)setError(t("experience.loadError"));}
+      };
+    void refresh();
     const channel = supabase
       .channel("my-tickets-" + user.id)
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"support_threads",filter:"user_id=eq."+user.id},({new:row})=>{if(mounted)setThreads(current=>mergeMessages([row as Thread],current).reverse());})
       .on(
         "postgres_changes",
         {
@@ -60,27 +68,28 @@ export function SupportTickets() {
           );
         },
       )
-      .subscribe();
+      ;
+    subscribeWithSnapshot(channel,refresh);
     return () => {
       mounted = false;
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [user,t]);
   const activeId = active?.id;
   useEffect(() => {
     setMessages([]);
-    setDraft("");
+    setDraft(readSessionValue(draftKey).slice(0,2000));
+    setError("");
     if (!activeId) return;
     let mounted = true;
-    supabase
+    const refresh = async () => { try {const {data,error} = await supabase
       .from("support_messages")
       .select("id,message,sender_role,created_at")
       .eq("thread_id", activeId)
-      .order("created_at")
-      .then(({ data, error }) => {
+      .order("created_at");
         if (!mounted) return;
         if (error) setError(error.message);
-        else
+        else {setError("");
           setMessages((current) => {
             const all = new Map(
               [...(data || []), ...current].map((row) => [row.id, row]),
@@ -88,8 +97,10 @@ export function SupportTickets() {
             return [...all.values()].sort((a, b) =>
               a.created_at.localeCompare(b.created_at),
             );
-          });
-      });
+          });}
+      }catch{if(mounted)setError(t("experience.loadError"));}
+      };
+    void refresh();
     const channel = supabase
       .channel("ticket-panel-" + activeId)
       .on(
@@ -107,36 +118,39 @@ export function SupportTickets() {
               : [...current, row as Message],
           ),
       )
-      .subscribe();
+      ;
+    subscribeWithSnapshot(channel,refresh);
     return () => {
       mounted = false;
       supabase.removeChannel(channel);
     };
-  }, [activeId]);
+  }, [activeId,draftKey,t]);
   async function send(event: React.FormEvent) {
     event.preventDefault();
-    if (!user || !active || busy || active.status === "closed" || !draft.trim())
+    if (!user || !active || sendLock.current || active.status === "closed" || !draft.trim())
       return;
     setBusy(true);
-    const { data, error } = await supabase
+    sendLock.current=true;
+    setError("");
+    const threadId=active.id, body=draft.trim();
+    try { const { data, error } = await supabase
       .from("support_messages")
       .insert({
         thread_id: active.id,
         sender_id: user.id,
         sender_role: "customer",
-        message: draft.trim(),
+        message: body,
       })
       .select("id,message,sender_role,created_at")
       .single();
-    setBusy(false);
-    if (error) {
-      setError(error.message);
-      return;
-    }
-    setDraft("");
+    if (error) throw error;
+    if(activeRef.current !== threadId) return;
+    setDraft(current=>{if(current.trim()===body){writeSessionValue(draftKey,"");return "";}return current;});
     setMessages((current) =>
       current.some((row) => row.id === data.id) ? current : [...current, data],
     );
+    } catch (error) {if(activeRef.current===threadId)setError(error instanceof Error ? error.message : t("common.somethingWentWrong"));}
+    finally {setBusy(false);sendLock.current=false;}
   }
   return (
     <section id="support-tickets" className="my-8 rounded-2xl border border-border bg-card/60 p-5">
@@ -167,7 +181,7 @@ export function SupportTickets() {
         </nav>
         {active ? (
           <div>
-            <div className="max-h-80 space-y-3 overflow-auto">
+            <div tabIndex={0} role="log" aria-label={t("support.title")} className="max-h-80 space-y-3 overflow-auto">
               {messages.map((message) => (
                 <div
                   key={message.id}
@@ -188,7 +202,7 @@ export function SupportTickets() {
             <form onSubmit={send} className="mt-4">
               <Textarea
                 value={draft}
-                onChange={(event) => setDraft(event.target.value)}
+                onChange={(event) => {setDraft(event.target.value);writeSessionValue(draftKey,event.target.value);}}
                 required
                 maxLength={2000}
                 disabled={active.status === "closed"}
@@ -214,3 +228,4 @@ export function SupportTickets() {
     </section>
   );
 }
+export function SupportTickets() { const {user}=useAuth(); return <SupportTicketsSession key={user?.id||"guest"}/>; }
