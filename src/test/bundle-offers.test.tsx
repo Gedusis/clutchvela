@@ -6,12 +6,16 @@ import {bundleSelection} from '@/lib/bundleSelection';
 import {readSelection,selectionPrice} from '../../supabase/functions/_shared/selection';
 import {Bundles} from '@/components/sections/Bundles';
 import {LocaleProvider} from '@/i18n/LocaleContext';
+import {calculatorReturnPath,cachedCalculatorPath,rememberCheckoutSelection} from '@/lib/checkoutReturn';
 afterEach(cleanup);
 it('provides exactly three offers per game/mode and keeps existing Valorant prices',()=>{
  expect(BUNDLES.filter(bundle=>bundle.game==='valorant').map(bundle=>bundle.bundlePrice)).toEqual([20,30,43]);expect(BUNDLES.filter(bundle=>bundle.game==='cs2'&&bundle.service==='rank')).toHaveLength(3);expect(BUNDLES.filter(bundle=>bundle.service==='map')).toHaveLength(3);expect(new Set(BUNDLES.map(bundle=>bundle.id)).size).toBe(9);
 });
 it.each(BUNDLES)('uses the same validated fixed price for $id',bundle=>{
  const selection=readSelection(bundleSelection(bundle,CS2_MAPS[0].id).toString());expect(selection.bundle?.id).toBe(bundle.id);const price=selectionPrice(selection,false);expect(price.total).toBe(bundle.bundlePrice);expect(price.breakdown.reduce((sum,line)=>sum+line.amount,0)).toBe(price.total);if(bundle.game==='cs2')expect(bundle.bundlePrice).toBe(Math.round(bundle.originalPrice*.85*100)/100);
+});
+it.each(BUNDLES)('restores $id to its fixed-price page rather than a regular calculator quote',bundle=>{
+ const params=bundleSelection(bundle,CS2_MAPS[0].id);params.set('account_password','must-not-cache');const expected='/bundles/'+bundle.id+(bundle.service==='map'?'?map='+CS2_MAPS[0].id:'');expect(calculatorReturnPath(params.toString())).toBe(expected);const id='22345678-1234-4234-8234-123456789abc';rememberCheckoutSelection(id,params.toString());expect(cachedCalculatorPath(id)).toBe(expected);expect(sessionStorage.getItem('cv-checkout-return:'+id)).not.toContain('must-not-cache');
 });
 it.each(BUNDLES)('rejects altered discounted parameters for $id',bundle=>{
  const params=bundleSelection(bundle);for(const [field,value] of [['region','NA'],['mode','duo'],['priority','1'],['addons','stream'],['game',bundle.game==='cs2'?'valorant':'cs2']]){const changed=new URLSearchParams(params);changed.set(field,value);expect(()=>readSelection(changed.toString())).toThrow();}

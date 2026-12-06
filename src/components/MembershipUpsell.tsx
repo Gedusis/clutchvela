@@ -1,17 +1,18 @@
 import { Link } from "react-router-dom";
 import { Crown, Sparkles, Coins, Zap } from "lucide-react";
-import { MEMBERSHIP_TIERS } from "@/lib/membership";
-import { formatEUR } from "@/data/pricing";
+import { MEMBERSHIP_TIERS,applyMembershipDiscounts } from "@/lib/membership";
+import { formatEUR,MIN_BOOST_PRICE } from "@/data/pricing";
 import { useLocale } from "@/i18n/LocaleContext";
 
 /**
  * Compact upsell card shown on checkout when the user is NOT a member.
  * Visible but not intrusive — sits above the order summary.
  */
-export const MembershipUpsell = ({ subtotal }: { subtotal: number }) => {
+export const MembershipUpsell = ({ subtotal,flatFee=0 }: { subtotal: number;flatFee?:number }) => {
   const { t } = useLocale();
-  const featured = MEMBERSHIP_TIERS[1]; // Tier 2 — most popular
-  const wouldSave = +(subtotal * (featured.discountPercent / 100)).toFixed(2);
+  const featured = MEMBERSHIP_TIERS[0]; // Match the advertised entry price and its actual benefits.
+  const estimate=applyMembershipDiscounts({subtotal,flatFee,isMember:true,membershipTier:featured.tier});
+  const wouldSave = estimate.total>=MIN_BOOST_PRICE?estimate.memberDiscount:0;
   return (
     <Link
       to="/membership"
@@ -31,7 +32,7 @@ export const MembershipUpsell = ({ subtotal }: { subtotal: number }) => {
             </div>
           )}
           <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
-            <Highlight icon={Sparkles} label={t("membershipUpsell.h1")} />
+            <Highlight icon={Sparkles} label={t("membershipUpsell.h1",{percent:featured.discountPercent})} />
             <Highlight icon={Coins} label={t("membershipUpsell.h2")} />
             <Highlight icon={Zap} label={t("membershipUpsell.h3")} />
           </div>

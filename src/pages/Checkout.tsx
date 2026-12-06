@@ -1,14 +1,16 @@
 import { translate } from "@/i18n/LocaleContext";
 import { StatePanel } from '@/components/StatePanel';
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { readSelection, selectionPrice } from "../../supabase/functions/_shared/selection";
-import { rememberCheckoutSelection } from "@/lib/checkoutReturn";
+import { rememberCheckoutSelection,calculatorReturnPath } from "@/lib/checkoutReturn";
 import { readSessionValue, writeSessionValue } from "@/lib/supportState";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useMembership } from "@/hooks/useMembership";
+import {useCheckoutFriendCode} from '@/hooks/useCheckoutFriendCode';
+import {forgetCheckoutDetails,restoreCheckoutDetails,saveCheckoutDetails,rememberCheckoutDetailsAttempt,remembersCheckoutDetails,setCheckoutDetailsPreference} from '@/lib/checkoutDetails';
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,13 +47,13 @@ const schema = z.object({
   country: z.string().trim().min(2).max(64),
 });
 
-const Checkout = () => {
+const Checkout = ({owner}:{owner:string}) => {
   const [params] = useSearchParams();
   const attempt = useRef({ hash: "", id: "" });
   const selection = useMemo(() => { try { return readSelection(params.toString()); } catch { return null; } }, [params]);
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
-  const { isMember, membershipTier, creditBalance, priorityRemaining, refresh: refreshMembership } = useMembership();
+  const { isMember, membershipTier, creditBalance, priorityRemaining, loading:benefitsLoading,error:benefitsError,refresh: refreshMembership } = useMembership();
 
   // ---- Order params from URL ----
   const game = (params.get("game") as GameId) || "valorant";
@@ -73,9 +75,7 @@ const Checkout = () => {
 
   // ---- Membership-aware checkout state ----
   const [usePriorityCredit, setUsePriorityCredit] = useState(false);
-  const [friendCode, setFriendCode] = useState("");
-  const [friendCodeStatus, setFriendCodeStatus] = useState<{ valid: boolean; pct: number } | null>(null);
-  const [checkingCode, setCheckingCode] = useState(false);
+  const {code:friendCode,setCode:setFriendCode,status:friendCodeStatus,checking:checkingCode,error:codeError,apply:verifyFriendCode}=useCheckoutFriendCode();
   const [creditsToSpend, setCreditsToSpend] = useState(0);
 
   const priority = priorityFromUrl; // user requested priority on calculator
@@ -97,18 +97,23 @@ const Checkout = () => {
   });
 
   // ---- Form fields ----
-  const [contactEmail, setContactEmail] = useState("");
-  const [discord, setDiscord] = useState("");
+  const location=useLocation();
+  const [initialDetails]=useState(()=>restoreCheckoutDetails(owner,location.state?.restoreGuestCheckout===true));
+  const [rememberDetails,setRememberDetails]=useState(()=>remembersCheckoutDetails(owner));
+  const [contactEmail, setContactEmail] = useState(initialDetails?.email??user?.email??'');
+  const [discord, setDiscord] = useState(initialDetails?.discord??'');
   const [accountUsername, setAccountUsername] = useState("");
   const [accountPassword, setAccountPassword] = useState("");
   const [notes, setNotes] = useState("");
-  const [country, setCountry] = useState("Lithuania");
+  const [country, setCountry] = useState(initialDetails?.country||"Lithuania");
   const [busy, setBusy] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
-    if (user?.email && !contactEmail) setContactEmail(user.email);
-  }, [user, contactEmail]);
+    setCheckoutDetailsPreference(owner,rememberDetails);
+    if(rememberDetails)saveCheckoutDetails(owner,{email:contactEmail,discord,country});
+    else forgetCheckoutDetails(owner);
+  }, [owner,contactEmail,discord,country,rememberDetails]);
 
   // Cap credit slider whenever totals change
   useEffect(() => {
@@ -116,30 +121,9 @@ const Checkout = () => {
     if (creditsToSpend > max) setCreditsToSpend(max);
   }, [result.total, creditBalance, creditsToSpend]);
 
-  const verifyFriendCode = async () => {
-    const code = friendCode.trim().toUpperCase();
-    if (!code) { setFriendCodeStatus(null); return; }
-    setCheckingCode(true);
-    const { data, error } = await supabase.rpc("lookup_friend_code", { _code: code });
-    setCheckingCode(false);
-    const row = Array.isArray(data) ? data[0] : null;
-    if (error || !row) {
-      setFriendCodeStatus({ valid: false, pct: 0 });
-      toast({ title: "Code not found", variant: "destructive" });
-      return;
-    }
-    if (!row.valid) {
-      setFriendCodeStatus({ valid: false, pct: 0 });
-      toast({ title: "Code already used", variant: "destructive" });
-      return;
-    }
-    setFriendCodeStatus({ valid: true, pct: row.discount_percent });
-    toast({ title: `Code applied — ${row.discount_percent}% off` });
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selection || busy) return;
+    if (!selection || busy || checkingCode || benefitsLoading || benefitsError) return;
     const parsed = schema.safeParse({
       contact_email: contactEmail,
       discord_handle: discord || undefined,
@@ -179,6 +163,7 @@ const Checkout = () => {
         writeSessionValue("cv-checkout-hash",hash);
       }
       rememberCheckoutSelection(attempt.current.id, params.toString());
+      rememberCheckoutDetailsAttempt(attempt.current.id,owner);
       const {data,error} = await supabase.functions.invoke("stripe-checkout",{body:{...payload,requestId:attempt.current.id}});
       if (error || !data?.url) {
         const detail = await error?.context?.json?.().catch(() => null);
@@ -203,24 +188,25 @@ const Checkout = () => {
   }
 
   const maxCredits = maxCreditsAvailable(result.total, creditBalance);
+  const editPath=calculatorReturnPath(params.toString());
 
   return (
     <div data-boost-game={game} className="min-h-screen bg-background">
       <Header />
       <main id="main-content" className="container py-10">
-        <Link to={`/configure?${params.toString()}#calculator`} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" /> Back to calculator
+        <Link to={editPath} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" /> {translate(selection.bundle?'checkoutContinuity.backBundle':'checkoutCancel.backToCalculator')}
         </Link>
 
         <section aria-labelledby="checkout-review-title" className="mb-6 rounded-2xl border border-accent/30 bg-card/70 p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="checkout-review-title" className="text-xl font-bold">{translate('polish.review')}</h2><p className="mt-1 text-sm text-muted-foreground">{translate('polish.reviewHint')}</p></div><Button asChild variant="outline" size="sm"><Link to={`/configure?${params.toString()}#calculator`}>{translate('polish.edit')}</Link></Button></div>
+          <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="checkout-review-title" className="text-xl font-bold">{translate('polish.review')}</h2><p className="mt-1 text-sm text-muted-foreground">{translate('polish.reviewHint')}</p></div><Button asChild variant="outline" size="sm"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button></div>
           <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3"><div><dt className="text-muted-foreground">{game==='cs2'?'Counter-Strike 2':'Valorant'}</dt><dd className="mt-1 font-semibold">{translate('experience.service'+service)} · {region} · {mode}</dd></div><div><dt className="text-muted-foreground">{selection.from}</dt><dd className="mt-1 font-semibold">→ {selection.to}</dd></div><div><dt className="text-muted-foreground">{translate('polish.addons')}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{addOns.map(id=>translate(ADDONS.find(addon=>addon.id===id)!.labelKey)).join(' · ')||translate('polish.none')}{priority?' · '+translate('calculator.priorityOrder'):''}</dd></div></dl>
           <div className="mt-4 border-t border-border pt-4 text-right text-xl font-bold text-accent">{formatEUR(breakdown.total)}</div>
         </section>
         <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* LEFT: details + payment */}
           <form onSubmit={handleSubmit} className="min-w-0 space-y-6">
-            {!isMember && <MembershipUpsell subtotal={result.total} />}
+            {benefitsLoading?<p role="status" className="rounded-2xl border border-border bg-card/60 p-5 text-sm text-muted-foreground">{translate('checkoutContinuity.benefitsLoading')}</p>:benefitsError?<div role="alert" className="rounded-2xl border border-destructive/40 bg-card/60 p-5"><p className="text-sm">{translate('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refreshMembership()}>{translate('common.tryAgain')}</Button></div>:!isMember&&<MembershipUpsell subtotal={result.total} flatFee={priorityIsCharged?PRIORITY_FEE:0}/>}
 
             <div className="space-y-6 rounded-2xl border border-border bg-card/60 p-6">
               <h1 className="text-2xl font-bold">Place your order</h1>
@@ -228,7 +214,7 @@ const Checkout = () => {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  {(!user || user.is_anonymous) && <p className="mb-3 text-sm text-muted-foreground">Guest orders are accessible in this browser. <Link className="text-accent underline underline-offset-4" to="/auth" state={{from:{pathname:location.pathname,search:location.search}}}>Sign in</Link> for access across devices.</p>}
+                  {(!user || user.is_anonymous) && <p className="mb-3 text-sm text-muted-foreground">Guest orders are accessible in this browser. <Link className="text-accent underline underline-offset-4" to="/auth" state={{from:{pathname:location.pathname,search:location.search,restoreGuestCheckout:rememberDetails}}}>Sign in</Link> for access across devices.</p>}
                   <Label htmlFor="email">Contact email *</Label>
                   <Input id="email" type="email" autoComplete="email" inputMode="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} required maxLength={255} />
                 </div>
@@ -237,6 +223,8 @@ const Checkout = () => {
                   <Input id="discord" value={discord} onChange={(e) => setDiscord(e.target.value)} placeholder="your.username" maxLength={50} />
                 </div>
               </div>
+
+              <label className="flex items-start gap-3 rounded-xl border border-border bg-background/40 p-3 text-sm text-muted-foreground"><input type="checkbox" checked={rememberDetails} onChange={event=>setRememberDetails(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-accent"/><span><span className="block font-semibold text-foreground">{translate('checkoutContinuity.remember')}</span>{translate('checkoutContinuity.rememberHint')}</span></label>
 
               {mode === "solo" && (
                 <div className="space-y-3 rounded-xl border border-border bg-background/40 p-4">
@@ -259,7 +247,7 @@ const Checkout = () => {
 
               <div>
                 <Label htmlFor="notes">Notes for your booster</Label>
-                <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Preferred agents, play style, schedule…" maxLength={1000} rows={3} />
+                <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={translate(game==='cs2'?'checkoutContinuity.notesCs2':'checkoutContinuity.notesValorant')} maxLength={1000} rows={3} />
               </div>
             </div>
 
@@ -325,23 +313,26 @@ const Checkout = () => {
                 <Input
                   aria-label={translate("finish.friendCodeLabel")}
                   value={friendCode}
-                  onChange={(e) => { setFriendCode(e.target.value.toUpperCase()); setFriendCodeStatus(null); }}
+                  onChange={(e) => setFriendCode(e.target.value)}
+                  aria-describedby={codeError?'friend-code-error':undefined}
+                  aria-invalid={Boolean(codeError)}
                   placeholder="CV-XXXXXX"
                   maxLength={20}
                   className="font-mono uppercase"
                 />
-                <Button type="button" variant="outline" onClick={verifyFriendCode} disabled={checkingCode || !friendCode.trim()}>
-                  {checkingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply"}
+                <Button type="button" variant="outline" onClick={()=>void verifyFriendCode()} disabled={checkingCode || !friendCode.trim()}>
+                  {checkingCode ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden/>{translate('checkoutContinuity.checking')}</> : translate('checkoutContinuity.apply')}
                 </Button>
               </div>
               {friendCodeStatus?.valid && (
-                <p className="mt-2 text-xs font-bold text-success">✓ {friendCodeStatus.pct}% off applied</p>
+                <p role="status" className="mt-2 text-sm font-bold text-success">{translate('checkoutContinuity.applied',undefined,{pct:friendCodeStatus.pct})}</p>
               )}
+              {codeError&&<p id="friend-code-error" role="alert" className="mt-2 text-sm text-destructive">{translate('checkoutContinuity.'+codeError)}</p>}
             </div>
 
             {/* Eldorado-style payment layout */}
             <div className="space-y-5 rounded-2xl border border-border bg-card/60 p-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-bold">{translate("finish.paymentTitle")}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">{translate("finish.paymentIntro")}</p>
@@ -425,10 +416,11 @@ const Checkout = () => {
                 </span>
               </label>
 
-              <Button type="submit" variant="hero" size="lg" className="w-full gap-2" disabled={busy || !acceptedTerms || breakdown.total < MIN_BOOST_PRICE}>
+              <Button type="submit" variant="hero" size="lg" className="w-full gap-2" disabled={busy || checkingCode || benefitsLoading || benefitsError || !acceptedTerms || breakdown.total < MIN_BOOST_PRICE}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Pay with Stripe — {formatEUR(breakdown.total)}
               </Button>
+              <p className="text-center text-sm text-muted-foreground">{translate('checkoutContinuity.billingCurrency',undefined,{amount:new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(breakdown.total)})}</p>
               {breakdown.total < MIN_BOOST_PRICE && (
                 <p className="text-center text-[11px] font-semibold text-coral">
                   Minimum purchase is {formatEUR(MIN_BOOST_PRICE)}.
@@ -442,11 +434,11 @@ const Checkout = () => {
                 </span>
               </div>
 
-              <div className="flex items-center justify-center gap-3 pt-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs uppercase tracking-wider text-muted-foreground">
                 <span className="rounded bg-background/60 px-2 py-1">VISA</span>
                 <span className="rounded bg-background/60 px-2 py-1">Mastercard</span>
                 <span className="rounded bg-background/60 px-2 py-1">Amex</span>
-                <span className="rounded bg-background/60 px-2 py-1"> Pay</span>
+                <span className="rounded bg-background/60 px-2 py-1">Apple Pay</span>
                 <span className="rounded bg-background/60 px-2 py-1">G Pay</span>
               </div>
               {import.meta.env.VITE_APP_ENV === "staging" && <p className="text-center text-sm text-muted-foreground">{translate("finish.testCardHint")}</p>}
@@ -557,4 +549,4 @@ const COUNTRIES = [
   "Saudi Arabia","South Africa","New Zealand","Other",
 ];
 
-export default Checkout;
+export default function CheckoutRoute(){const {user}=useAuth();const owner=user&&!user.is_anonymous?user.id:'guest';return <Checkout key={owner} owner={owner}/>;}

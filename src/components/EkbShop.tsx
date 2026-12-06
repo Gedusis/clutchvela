@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback,useRef } from "react";
 import { Coins, Gift, Loader2, Lock, Send, Clock, PackageCheck, Truck, XCircle, Shuffle, Hand, MessagesSquare, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useMembership } from "@/hooks/useMembership";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import {boundedRead} from '@/lib/boundedRead';
+import {useLocale} from '@/i18n/LocaleContext';
 
 type FieldKey = "discord" | "email" | "steam" | "riot";
 type RewardKind = "random" | "choice" | "options" | "code";
@@ -97,34 +99,42 @@ const STATUS_META: Record<RedemptionStatus, { label: string; tone: string; icon:
   rejected: { label: "Rejected", tone: "bg-destructive/15 text-destructive border-destructive/30", icon: XCircle },
 };
 
-export const EkbShop = () => {
+const EkbShopSession = () => {
   const { user } = useAuth();
-  const { tokenBalance, refresh } = useMembership();
+  const { tokenBalance, refresh,loading:balanceLoading,error:balanceError } = useMembership();
+  const {t}=useLocale();
   const { toast } = useToast();
   const [open, setOpen] = useState<Reward | null>(null);
   const [info, setInfo] = useState<Partial<Record<FieldKey, string>>>({});
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<Redemption[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError,setHistoryError]=useState(false);
+  const historyVersion=useRef(0),historyRequest=useRef<AbortController|null>(null),submitLock=useRef(false);
 
   const loadHistory = useCallback(async () => {
+    const version=++historyVersion.current;historyRequest.current?.abort();const controller=new AbortController();historyRequest.current=controller;
     if (!user) { setHistory([]); return; }
-    setHistoryLoading(true);
-    const { data } = await supabase
+    setHistoryLoading(true);setHistoryError(false);
+    try{
+    const { data,error } = await boundedRead(signal=>supabase
       .from("token_redemptions")
       .select("id, reward_id, reward_label, tokens_spent, status, delivery_info, admin_note, created_at, updated_at")
       .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false }).limit(50).abortSignal(signal),controller.signal);
+    if(version!==historyVersion.current)return;
+    if(error)throw error;
     setHistory((data ?? []) as unknown as Redemption[]);
-    setHistoryLoading(false);
+    }catch{if(version===historyVersion.current)setHistoryError(true);}
+    finally{if(version===historyVersion.current)setHistoryLoading(false);}
   }, [user]);
 
-  useEffect(() => { loadHistory(); }, [loadHistory]);
+  useEffect(() => { void loadHistory();return()=>{historyVersion.current++;historyRequest.current?.abort();}; }, [loadHistory]);
 
   const reachedMinimum = tokenBalance >= MIN_TOKENS_TO_REDEEM;
 
   const submit = async () => {
-    if (!user || !open) return;
+    if (!user || !open || submitLock.current || balanceLoading || balanceError) return;
     for (const f of open.fields) {
       if (!info[f] || info[f]!.trim().length < 3) {
         toast({ title: `Please fill in: ${FIELD_LABEL[f]}`, variant: "destructive" });
@@ -135,14 +145,14 @@ export const EkbShop = () => {
       toast({ title: "Not enough ClutchVela Tokens", variant: "destructive" });
       return;
     }
-    setBusy(true);
+    submitLock.current=true;setBusy(true);
+    try{
     const { error } = await supabase.rpc("redeem_tokens", {
       _reward_id: open.id,
       _reward_label: open.label,
       _tokens: open.cost,
       _delivery_info: { ...info, game: open.game, tier: String(open.cost), kind: open.kind },
     });
-    setBusy(false);
     if (error) {
       toast({ title: "Redemption failed", description: error.message, variant: "destructive" });
       return;
@@ -156,10 +166,12 @@ export const EkbShop = () => {
     setOpen(null);
     setInfo({});
     await Promise.all([refresh(), loadHistory()]);
+    }catch(error){toast({title:t('experience.loadError'),description:error instanceof Error?error.message:t('common.tryAgain'),variant:'destructive'});}
+    finally{submitLock.current=false;setBusy(false);}
   };
 
   const RewardCard = ({ r }: { r: Reward }) => {
-    const can = reachedMinimum && tokenBalance >= r.cost;
+    const can = !balanceLoading&&!balanceError&&reachedMinimum && tokenBalance >= r.cost;
     const shortBy = Math.max(0, r.cost - tokenBalance);
     const kind = KIND_META[r.kind];
     const KindIcon = kind.icon;
@@ -191,7 +203,7 @@ export const EkbShop = () => {
         <p className="text-[10px] leading-relaxed text-muted-foreground">{kind.hint}</p>
 
         <div className="mt-auto space-y-2 pt-1">
-          {!can && (
+          {!can&&!balanceLoading&&!balanceError && (
             <div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                 <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
@@ -253,11 +265,13 @@ export const EkbShop = () => {
             <div className="flex items-center justify-end gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               <Coins className="h-3.5 w-3.5" /> Token balance
             </div>
-            <div className="mt-1 text-3xl font-extrabold text-accent">{tokenBalance.toFixed(0)}</div>
+            <div className="mt-1 text-3xl font-extrabold text-accent">{balanceLoading||balanceError?'—':tokenBalance.toFixed(0)}</div>
             <div className="text-[10px] text-muted-foreground">ClutchVela Tokens</div>
           </div>
         </div>
 
+        {balanceLoading&&<p role="status" className="mt-5 text-sm text-muted-foreground">{t('common.loading')}</p>}
+        {balanceError&&<div role="alert" className="mt-5 rounded-xl border border-border p-4"><p className="text-sm">{t('experience.loadError')}</p><Button type="button" className="mt-3" variant="outline" onClick={()=>void refresh()}>{t('common.tryAgain')}</Button></div>}
         {section("CS2 Rewards", "cs2")}
         {section("Valorant Rewards", "valorant")}
 
@@ -280,7 +294,7 @@ export const EkbShop = () => {
           <div className="mt-6 rounded-2xl border border-accent/40 bg-card/80 p-5">
             <div className="flex items-center justify-between">
               <div className="font-bold">Redeem: {open.label}</div>
-              <button onClick={() => setOpen(null)} className="text-xs text-muted-foreground hover:text-foreground">Cancel</button>
+              <button disabled={busy} onClick={() => setOpen(null)} className="text-sm text-muted-foreground hover:text-foreground disabled:opacity-50">{t('common.cancel')}</button>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{KIND_META[open.kind].hint}</p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -289,8 +303,10 @@ export const EkbShop = () => {
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {open.fields.map((f) => (
                 <div key={f}>
-                  <Label className="text-xs">{FIELD_LABEL[f]} *</Label>
+                  <Label htmlFor={'reward-'+open.id+'-'+f} className="text-sm">{FIELD_LABEL[f]} *</Label>
                   <Input
+                    id={'reward-'+open.id+'-'+f}
+                    disabled={busy}
                     value={info[f] ?? ""}
                     onChange={(e) => setInfo((prev) => ({ ...prev, [f]: e.target.value }))}
                     placeholder={FIELD_LABEL[f]}
@@ -300,7 +316,7 @@ export const EkbShop = () => {
               ))}
             </div>
             <div className="mt-4 flex items-center justify-end gap-2">
-              <Button variant="hero" onClick={submit} disabled={busy}>
+              <Button variant="hero" onClick={submit} disabled={busy||balanceLoading||balanceError}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 Confirm — {open.cost.toLocaleString()} ClutchVela
               </Button>
@@ -314,7 +330,7 @@ export const EkbShop = () => {
             <div className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Your reward requests</div>
             {historyLoading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
           </div>
-          {history.length === 0 ? (
+          {historyError?<div role="alert"><p className="text-sm">{t('experience.loadError')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void loadHistory()}>{t('common.tryAgain')}</Button></div>:historyLoading?<p role="status" className="text-sm text-muted-foreground">{t('common.loading')}</p>:history.length === 0 ? (
             <p className="text-xs text-muted-foreground">No reward requests yet.</p>
           ) : (
             <ul className="space-y-3">
@@ -363,3 +379,4 @@ export const EkbShop = () => {
     </section>
   );
 };
+export const EkbShop=()=>{const {user}=useAuth();return <EkbShopSession key={user?.id||'guest'}/>;};

@@ -71,23 +71,25 @@ const LocaleContext = createContext<LocaleContextValue | undefined>(undefined);
 
 const LANG_KEY = "ekb.language";
 const CUR_KEY = "ekb.currency";
+function readPreference(key:string){try{return localStorage.getItem(key);}catch{return null;}}
+function savePreference(key:string,value:string){try{localStorage.setItem(key,value);}catch{/* Preferences must not prevent browsing when storage is disabled. */}}
 
 export const LocaleProvider = ({ children }: { children: ReactNode }) => {
   const [language, setLanguageState] = useState<LanguageCode>(() => {
-    const saved = typeof window !== "undefined" ? localStorage.getItem(LANG_KEY) : null;
-    return (saved as LanguageCode) ?? DEFAULT_LANGUAGE;
+    const saved = readPreference(LANG_KEY);
+    return LANGUAGES.find(language=>language.code===saved)?.code??DEFAULT_LANGUAGE;
   });
   const [currency, setCurrencyState] = useState<CurrencyCode>(() => {
-    const saved = typeof window !== "undefined" ? localStorage.getItem(CUR_KEY) : null;
-    return (saved as CurrencyCode) ?? DEFAULT_CURRENCY;
+    const saved = readPreference(CUR_KEY);
+    return CURRENCIES.find(currency=>currency.code===saved)?.code??DEFAULT_CURRENCY;
   });
 
   // Keep singleton in sync synchronously so non-React helpers (formatPrice/formatEUR)
   // see the new value during the SAME render that the key-based remount uses.
   activeLanguage = language;
   activeCurrency = currency;
-  useEffect(() => { localStorage.setItem(LANG_KEY, language); }, [language]);
-  useEffect(() => { localStorage.setItem(CUR_KEY, currency); }, [currency]);
+  useEffect(() => { savePreference(LANG_KEY, language); }, [language]);
+  useEffect(() => { savePreference(CUR_KEY, currency); }, [currency]);
   // Keep the document language in sync for screen readers and SEO.
   useEffect(() => { document.documentElement.lang = language; }, [language]);
 
@@ -95,7 +97,7 @@ export const LocaleProvider = ({ children }: { children: ReactNode }) => {
     activeLanguage = l;
     setLanguageState(l);
     // Auto-suggest currency on first language switch (only if user hasn't set one yet).
-    if (!localStorage.getItem(CUR_KEY)) {
+    if (!readPreference(CUR_KEY)) {
       activeCurrency = LANG_TO_CURRENCY[l];
       setCurrencyState(LANG_TO_CURRENCY[l]);
     }

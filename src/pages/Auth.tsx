@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Loader2, MailCheck } from "lucide-react";
 const logo = "/clutchvela.svg";
+const savedReferral=()=>{try{return localStorage.getItem('ekb_ref')||'';}catch{return '';}};
 
 const signUpSchema = z.object({
   email: z.string().trim().email("Invalid email").max(255),
@@ -48,8 +49,8 @@ const Auth = () => {
   }, [refCode]);
 
   useEffect(() => {
-    if (!recovering && !loading && user && !user.is_anonymous) navigate(destination, { replace: true });
-  }, [recovering, user, loading, navigate, destination]);
+    if (!recovering && !loading && user && !user.is_anonymous) navigate(destination, { replace: true,state:{restoreGuestCheckout:from?.restoreGuestCheckout===true&&from?.pathname==='/checkout'} });
+  }, [recovering, user, loading, navigate, destination,from?.restoreGuestCheckout,from?.pathname]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,7 +69,7 @@ const Auth = () => {
             emailRedirectTo: window.location.origin + destination,
             data: {
               display_name: parsed.data.displayName,
-              ref: refCode || (typeof localStorage !== "undefined" ? localStorage.getItem("ekb_ref") || "" : ""),
+              ref: refCode || savedReferral(),
             },
           },
         });
@@ -86,7 +87,7 @@ const Auth = () => {
           password: parsed.data.password,
         });
         if (error) throw error;
-        toast({ title: t("auth.toastWelcomeBackTitle"), description: t("auth.toastWelcomeBackDesc") });
+        // The signed-in destination confirms success without covering the next form.
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : t("auth.toastSomethingWrong");

@@ -9,12 +9,13 @@ import { useState } from "react";
 import { useLocale } from "@/i18n/LocaleContext";
 
 export const MembershipPanel = () => {
-  const { isMember, membershipTier, creditBalance, priorityRemaining, codes, ledger, renewsAt, loading } = useMembership();
+  const { isMember, membershipTier, creditBalance, priorityRemaining, codes, ledger, renewsAt, loading,error,refresh } = useMembership();
   const { toast } = useToast();
   const { t } = useLocale();
   const [copied, setCopied] = useState<string | null>(null);
 
   if (loading) return null;
+  if(error)return <div role="alert" className="rounded-2xl border border-border bg-card/60 p-5"><p className="text-sm">{t('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refresh()}>{t('common.tryAgain')}</Button></div>;
 
   if (!isMember) {
     return (

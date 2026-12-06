@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { CheckCircle2, Clock3, ArrowRight, Loader2 } from "lucide-react";
 import { formatEUR } from "@/data/pricing";
 import { readSessionValue, writeSessionValue } from "@/lib/supportState";
+import {clearConfirmedCheckoutDetails} from '@/lib/checkoutDetails';
 
 function CheckoutSuccessSession() {
   const { id } = useParams();
@@ -20,6 +21,7 @@ function CheckoutSuccessSession() {
   const confirmed = Boolean(order && ["paid", "in_progress", "completed"].includes(order.status));
 
   useEffect(() => {
+    if(confirmed&&id)clearConfirmedCheckoutDetails(id);
     if (confirmed && readSessionValue("cv-checkout-id") === id) {
       writeSessionValue("cv-checkout-id", "");
       writeSessionValue("cv-checkout-hash", "");
