@@ -10,10 +10,20 @@ export async function guideReply(question: string, previous: GuideContext): Prom
   const language = /\b(pamirsau|slaptazod|past|uzsakym|noriu|kiek|kur|pagalb|mokejim|apmokej|lietuviskai|zaidim|taip|nuo|iki)/.test(q) ? "lt"
     : /\b(forgot|password|email|order|payment|help|want|how|english)\b/.test(q) ? "en" : previous.language;
   const context = {...previous, language};
+  if (/valoran/.test(q) && context.game !== "valorant") Object.assign(context,{game:"valorant",boostService:"rank",from:undefined,to:undefined,fromRating:undefined,toRating:undefined});
+  if (/cs2|counter.?strike|cese/.test(q) && context.game !== "cs2") Object.assign(context,{game:"cs2",boostService:"rank",from:undefined,to:undefined,fromRating:undefined,toRating:undefined});
   const lt = language === "lt";
   const text = (en: string, lithuanian: string) => lt ? lithuanian : en;
   const support: GuideAction = { label: text("Talk to a person", "Kalbėti su komanda"), handoff: true };
-  const make = (message: string, actions: GuideAction[] = [support], privateData = false): GuideReply => ({text:message,actions,context,private:privateData});
+  const make = (message: string, actions: GuideAction[] = [support], privateData = false): GuideReply => ({text:message,actions:actions.map(action=>{
+    if(!action.href||!context.game)return action;
+    const url=new URL(action.href,'https://clutchvela.com');
+    if(['/aim-training','/configure'].includes(url.pathname)){
+      url.searchParams.set('game',context.game);
+      if(url.pathname==='/configure'&&!url.searchParams.has('service'))url.searchParams.set('service',context.game==='cs2'?context.boostService||'rank':'rank');
+      return {...action,href:url.pathname+url.search+url.hash};
+    }return action;
+  }),context,private:privateData});
   if (/practice history|training history|practice calendar|treniruociu istor|treniruo.*kalendor/.test(q)) return make(text("Your completed drill sessions and practice calendar are saved on this browser. Compare the same drill and input device.","Baigtos treniruotės ir kalendorius išsaugomi šioje naršyklėje. Lygink tą patį pratimą ir įvesties įrenginį."),[{label:text("My practice history","Treniruočių istorija"),href:"/aim-training#training-history"},support]);
   if (/routine builder|build.*routine|personal routine|sudary.*rutin|asmenin.*rutin/.test(q)) return make(text("Choose your game, available practice time and focus. Build a plan, then send it to the team for coaching advice.","Pasirink žaidimą, treniruotės trukmę ir tikslą. Sudaryk planą ir galėsi jį nusiųsti komandai."),[{label:text("Build my routine","Sudaryti rutiną"),href:"/aim-training#routine-builder"},support]);
   if (/saved quote|saved estimate|issaugot.*pasiulym|issaugot.*kain/.test(q)) return make(text("Your saved quotes are kept on this browser. Restore a selection in the calculator; checkout recalculates its current price.","Pasiūlymai saugomi šioje naršyklėje. Atkurk pasirinkimus skaičiuoklėje; prieš apmokėjimą kaina perskaičiuojama."),[{label:text("Saved quotes","Išsaugoti pasiūlymai"),href:"/configure#saved-quotes"},support]);
@@ -59,11 +69,11 @@ export async function guideReply(question: string, previous: GuideContext): Prom
     if(!context.game) return make(text("Which game would you like help with?","Kuriam žaidimui reikia pagalbos?"),[{label:"Valorant",question:"Valorant"},{label:"CS2",question:"CS2"}]);
   }
   if (context.service === "FACEIT coaching" && context.game === "valorant") return make(text("FACEIT coaching is available for CS2. Choose CS2 to continue.","FACEIT coaching skirtas CS2. Pasirink CS2, kad galėtum tęsti."),[{label:"CS2",question:"CS2"},support]);
-  if (context.service && context.game && /coach|trener|aim|faceit|leveling|lygi|valoran|cs2|counter|cese/.test(q)) return make(text(
+  if (context.service && context.game && /coach|trener|aim|faceit|leveling|lygi|valoran|cs2|counter|cese|continue|tesk/.test(q)) return make(text(
     "Tell the team your goal, current rank or level, region and preferred times. Staff will confirm the plan and price before payment.",
     "Aprašyk tikslą, dabartinį ranką arba lygį, regioną ir tinkamą laiką. Komanda patvirtins planą ir kainą prieš mokėjimą."),
     [{label:text("Plan my service","Pateikti užklausą"),href:"/request?"+new URLSearchParams({game:context.game==="cs2"?"Counter-Strike 2":"Valorant",topic:context.service})},support]);
-  if (/boost|rank|premier|competitive|wingman|valor|cs2|counter|nuo|iki|\d/.test(q)) {
+  if (/boost|rank|premier|competitive|wingman|valor|cs2|counter|nuo|iki|calculator|quote|price|kaina|continue|tesk|\d/.test(q)) {
     if(!context.game) return make(text("Choose your game to build a quote.","Pasirink žaidimą kainai apskaičiuoti."),[{label:"Valorant",question:"Valorant"},{label:"CS2",question:"CS2"}]);
     const options = new URLSearchParams({game:context.game,service:context.boostService || "rank"});
     if(context.game==="valorant") {

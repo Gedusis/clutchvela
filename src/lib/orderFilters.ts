@@ -23,3 +23,10 @@ export function dashboardReturnPath(search: unknown) {
   if (filters.status !== "all") clean.set("status", filters.status);
   return "/dashboard" + (clean.size ? "?" + clean : "");
 }
+
+export function savedOrderFilters(owner: string): URLSearchParams {
+  try {const raw=localStorage.getItem('cv-order-filters:'+owner)||'';if(raw.length>200)return new URLSearchParams();const filters=readOrderFilters(new URLSearchParams(raw));const params=new URLSearchParams();if(filters.game!=='all')params.set('game',filters.game);if(filters.status!=='all')params.set('status',filters.status);return params;}catch{return new URLSearchParams();}
+}
+export function saveOrderFilters(owner: string, params: URLSearchParams) {
+  try {const filters=readOrderFilters(params),clean=new URLSearchParams();if(filters.game!=='all')clean.set('game',filters.game);if(filters.status!=='all')clean.set('status',filters.status);if(clean.size)localStorage.setItem('cv-order-filters:'+owner,clean.toString());else localStorage.removeItem('cv-order-filters:'+owner);}catch{/* Preferences are optional. */}
+}

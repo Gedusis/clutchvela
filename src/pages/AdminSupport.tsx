@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/sections/Header";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { senderDisplayName, ROLE_BADGE, customerSurname } from "@/lib/displayNames";
 import { mergeMessages } from "@/lib/supportState";
 import { useLocale } from "@/i18n/LocaleContext";
+import { loadInboxReads, saveInboxReads, isUnread, prioritizeInbox, type ReadReceipts } from "@/lib/supportInbox";
 
 interface Thread {
   id: string;
@@ -21,6 +22,7 @@ interface Thread {
   guest_name: string | null;
   guest_email: string | null;
   assigned_to: string | null;
+  support_messages?: {sender_role:string;created_at:string}[];
 }
 interface Message { id: string; message: string; sender_id: string | null; sender_role: string; created_at: string; }
 
@@ -28,6 +30,12 @@ const AdminSupport = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { t } = useLocale();
+  const unreadLabel=t("inboxTools.unread");
+  const [reads,setReads]=useState<ReadReceipts>(()=>loadInboxReads(user?.id||'guest'));
+  const [onlyUnread,setOnlyUnread]=useState(false);
+  useEffect(()=>{setReads(loadInboxReads(user?.id||'guest'));},[user?.id]);
+  const owner=user?.id;
+  const markRead=useCallback((id:string,time:string)=>{setReads(current=>{if(Date.parse(current[id]||'1970-01-01')>=Date.parse(time))return current;const next={...current,[id]:time};if(owner)saveInboxReads(owner,next);return next;});},[owner]);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [active, setActive] = useState<Thread | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -49,7 +57,9 @@ const AdminSupport = () => {
     setThreadError(false);
     try {const { data,error } = await supabase
       .from("support_threads")
-      .select("id, user_id, subject, last_message_at, status, ticket_type, guest_name, guest_email, assigned_to")
+      .select("id, user_id, subject, last_message_at, status, ticket_type, guest_name, guest_email, assigned_to, support_messages(sender_role,created_at)")
+      .order("created_at",{referencedTable:"support_messages",ascending:false})
+      .limit(1,{referencedTable:"support_messages"})
       .order("last_message_at", { ascending: false });
     if(error)throw error;
     setThreads((data ?? []) as Thread[]);
@@ -77,14 +87,16 @@ const AdminSupport = () => {
     return () => { supabase.removeChannel(ch); };
   }, []);
 
-  const visibleThreads = threads.filter((t) => t.ticket_type === tab);
+  const sortedThreads = prioritizeInbox(threads,reads);
+  const visibleThreads = sortedThreads.filter((t) => t.ticket_type === tab&&(!onlyUnread||isUnread(t,reads)));
 
   useEffect(() => {
-    setActive(current => threads.find(thread => thread.ticket_type === tab && thread.id === current?.id) || threads.find(thread => thread.ticket_type === tab) || null);
-  }, [tab, threads]);
+    setActive(current => threads.find(thread => thread.ticket_type === tab && thread.id === current?.id) || prioritizeInbox(threads,loadInboxReads(user?.id||'guest')).find(thread => thread.ticket_type === tab) || null);
+  }, [tab, threads,user?.id]);
 
   useEffect(() => {
     let mounted = true;
+    let historyLoaded=false;
     selectedId.current = active?.id || null;
     setMessages([]);
     setMessageError(false);setMessageLoading(Boolean(active));
@@ -100,16 +112,18 @@ const AdminSupport = () => {
     supabase.from("support_messages").select("id, message, sender_id, sender_role, created_at").eq("thread_id", active.id).order("created_at").then(({ data,error }) => {
       if(!mounted)return;
       setMessageLoading(false);setMessageError(Boolean(error));
-      if(!error)setMessages(current => mergeMessages((data ?? []) as Message[],current));
+      if(!error){historyLoaded=true;setMessages(current => mergeMessages((data ?? []) as Message[],current));const newest=data?.[data.length-1]?.created_at;if(newest&&document.visibilityState==='visible')markRead(active.id,newest);}
     },()=>{if(mounted){setMessageLoading(false);setMessageError(true);}});
     const ch = supabase
       .channel(`admin-support-${active.id}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages", filter: `thread_id=eq.${active.id}` }, (p) => {
-        if(mounted)setMessages(prev => mergeMessages(prev,[p.new as Message]));
+        if(mounted){setMessages(prev => mergeMessages(prev,[p.new as Message]));if(historyLoaded&&document.visibilityState==='visible')markRead(active.id,(p.new as Message).created_at);}
       })
       .subscribe();
     return () => { mounted=false; supabase.removeChannel(ch); };
-  }, [active,messageRetry]);
+  }, [active,messageRetry,markRead]);
+
+  useEffect(()=>{const onVisible=()=>{const newest=messages[messages.length-1]?.created_at;if(document.visibilityState==='visible'&&active&&newest&&!messageError&&!messageLoading)markRead(active.id,newest);};document.addEventListener('visibilitychange',onVisible);return()=>document.removeEventListener('visibilitychange',onVisible);},[active,messages,messageError,messageLoading,markRead]);
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight }); }, [messages]);
 
@@ -175,15 +189,18 @@ const AdminSupport = () => {
           </button>
         </div>
 
+        <div className="mb-4 flex flex-wrap items-center gap-3"><Button type="button" variant={onlyUnread?"default":"outline"} aria-pressed={onlyUnread} onClick={()=>setOnlyUnread(value=>!value)}>{t("inboxTools.only")} ({threads.filter(thread=>thread.ticket_type===tab&&isUnread(thread,reads)).length})</Button><p className="text-xs text-muted-foreground">{t("inboxTools.local")}</p></div>
+
         {loading ? (
           <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
         ) : (
           <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
             <aside className="rounded-2xl border border-border bg-card/60 p-2">
-              {!threadError&&visibleThreads.length === 0 && <div className="p-4 text-sm text-muted-foreground">No {tab === "contact" ? "contact messages" : "support chats"} yet.</div>}
+              {!threadError&&visibleThreads.length === 0 && <div className="p-4 text-sm text-muted-foreground">{onlyUnread?t("inboxTools.none"):"No "+(tab === "contact" ? "contact messages" : "support chats")+" yet."}</div>}
               {visibleThreads.map((t) => (
                 <button key={t.id} onClick={() => setActive(t)} className={cn("block w-full rounded-xl px-3 py-2 text-left text-sm transition-colors", active?.id === t.id ? "bg-accent/15 text-foreground" : "hover:bg-secondary")}>
                   <div className="font-bold truncate">{t.subject ?? "Support"}</div>
+                  {isUnread(t,reads)&&<span className="mt-1 inline-block rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">{unreadLabel}</span>}
                   <div className="truncate text-[11px] text-muted-foreground">
                     {t.ticket_type === "contact" ? (t.guest_email ?? "Guest") : ""}
                     {t.status === "closed" && " · closed"}

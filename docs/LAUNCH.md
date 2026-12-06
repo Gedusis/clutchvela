@@ -68,6 +68,14 @@ The hero reserves space for the avatar stack and review count before script hydr
 
 `scripts/measure-page-performance.mjs` compares a local production preview using three cold contexts per route at 390×844, CPU 4× slowdown, cache disabled, 200 KiB/s download and 150ms latency. Over the initial five-second observation, homepage CLS changed from **0.358 to 0** in all three runs. Median LCP was **916ms before / 920ms after**; CS2 configure remained CLS 0 with median LCP **2196ms / 2244ms**. Transfer totals over that fixed observation were essentially unchanged (~1.04 MB homepage); do not claim a measured speed or byte-saving percentage. Mobile automatic video requests and initial payment-logo requests were absent after the change. These local lab samples are not field Core Web Vitals or a Lighthouse score.
 
+## Inbox priority and contextual navigation
+
+The staff inbox sorts open unread customer updates before other open tickets, with closed tickets last. Only the latest sender/timestamp is embedded in the inbox query; message access still follows existing RLS. Read markers are account-separated, capped at 1,000 entries and browser-local, so they do not sync between devices. Hidden tabs and failed history reads do not mark a conversation read. An unread-only toggle and count are available per inbox tab.
+
+Customer order game/status preferences are validated and saved separately per account in this browser. Explicit URL filters take precedence; unrelated query parameters survive restoration/clearing. Search text is not stored. Assistant tool links and human handoff retain the selected game/service; the handoff transcript remains a draft until the customer submits it.
+
+Validation: 118 unit/component tests; TypeScript/build; 21 hosted staging access checks including the nested latest-message query; 390/1440px inbox and assistant handoff browser checks without accessibility or overflow findings. QA identities and database fixtures were removed. No payment or production-backend change is part of this batch.
+
 ## Public team and review recovery
 
 Team and verified-review pages distinguish loading, failed requests and genuinely empty results. Both offer an explicit retry and retry after an online event while in the error state. Requests are aborted after twelve seconds and on unmount or filter changes; stale responses cannot replace the current result. The public review game/service selections are validated and stored in URL parameters, preserving unrelated parameters and restoring the selection after reload or returning to the route. No customer data or access policy is changed by this frontend update.

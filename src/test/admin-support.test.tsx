@@ -6,13 +6,13 @@ vi.mock('@/components/sections/Header',()=>({Header:()=>null}));
 vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:{id:'staff'}})}));
 vi.mock('@/hooks/use-toast',()=>({useToast:()=>({toast:api.toast})}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{
- from:(table:string)=>({select(){return this;},eq(_key:string,id:string){return {order:()=>api.messages(id),maybeSingle:()=>api.profile(id)};},order:()=>Promise.resolve({data:threads}),insert:api.send}),
+ from:(table:string)=>({select(){return this;},eq(_key:string,id:string){return {order:()=>api.messages(id),maybeSingle:()=>api.profile(id)};},order(_key:string,options?:{referencedTable?:string}){return options?.referencedTable?this:Promise.resolve({data:threads});},limit(){return this;},insert:api.send}),
  channel:(name:string)=>({on(_kind:unknown,_filter:unknown,listener:(payload:unknown)=>void){api.listeners.set(name,listener);return this;},subscribe(){return this;}}),removeChannel:vi.fn(),
 }}));
 import AdminSupport from '@/pages/AdminSupport';
 import {LocaleProvider} from '@/i18n/LocaleContext';
 const message=(id:string,text:string)=>({id,message:text,sender_id:'A',sender_role:'customer',created_at:'2026-12-01T12:00:00Z'});
-beforeEach(()=>{vi.clearAllMocks();api.listeners.clear();api.messages.mockResolvedValue({data:[]});api.profile.mockResolvedValue({data:null});api.send.mockResolvedValue({error:null});Element.prototype.scrollTo=vi.fn();});
+beforeEach(()=>{vi.clearAllMocks();localStorage.clear();api.listeners.clear();api.messages.mockResolvedValue({data:[]});api.profile.mockResolvedValue({data:null});api.send.mockResolvedValue({error:null});Element.prototype.scrollTo=vi.fn();});
 afterEach(cleanup);
 async function mount(){render(<LocaleProvider><AdminSupport/></LocaleProvider>);await screen.findByRole('textbox',{name:'Reply to selected ticket'});}
 const reply=()=>screen.getByRole('textbox',{name:'Reply to selected ticket'});
@@ -50,4 +50,7 @@ it('distinguishes a failed message lookup from an empty ticket and retries',asyn
  api.messages.mockRejectedValueOnce(Error('Offline'));await mount();await screen.findByRole('alert');expect(screen.queryByText('No messages yet.')).not.toBeInTheDocument();
  fireEvent.change(reply(),{target:{value:'Retained reply'}});api.messages.mockResolvedValue({data:[message('recovered','Recovered history')]});fireEvent.click(screen.getByRole('button',{name:'Try again'}));
  await screen.findByText('Recovered history');expect(reply()).toHaveValue('Retained reply');
+});
+it('does not mark incomplete history as read when a realtime message arrives after a failed lookup',async()=>{
+ const visible=vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');api.messages.mockRejectedValueOnce(Error('Offline'));await mount();await screen.findByRole('alert');act(()=>api.listeners.get('admin-support-A')!({new:message('live','Visible new message')}));expect(localStorage.getItem('cv-inbox-read:staff')).toBeNull();visible.mockRestore();
 });

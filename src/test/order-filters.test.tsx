@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { OrderRow } from "@/lib/orderHelpers";
-import { filterOrders, readOrderFilters, dashboardReturnPath } from "@/lib/orderFilters";
+import { filterOrders, readOrderFilters, dashboardReturnPath, saveOrderFilters, savedOrderFilters } from "@/lib/orderFilters";
 import { CustomerOrderList } from "@/components/CustomerOrderList";
 import { LocaleProvider } from "@/i18n/LocaleContext";
 const orders = [
@@ -11,8 +11,9 @@ const orders = [
  { id: "c", order_number: "CV-102", game: "cs2", status: "completed", from_rank: "Premier 5000", to_rank: "Premier 8000", region: "EU", mode: "duo", total_price: 30 },
 ] as OrderRow[];
 afterEach(cleanup);
+beforeEach(()=>localStorage.clear());
 function Location() { const where = useLocation(); return <span data-testid="location">{where.search}</span>; }
-function mount(search = "") { return render(<LocaleProvider><MemoryRouter initialEntries={["/dashboard" + search]}><CustomerOrderList orders={orders} /><Location /></MemoryRouter></LocaleProvider>); }
+function mount(search = "",owner?:string) { return render(<LocaleProvider><MemoryRouter initialEntries={["/dashboard" + search]}><CustomerOrderList orders={orders} owner={owner} /><Location /></MemoryRouter></LocaleProvider>); }
 it("combines the game, status and case-insensitive multiword search", () => {
  expect(filterOrders(orders, readOrderFilters(new URLSearchParams("game=cs2&status=paid&q=MIRAGE+silver")))).toEqual([orders[0]]);
  expect(filterOrders(orders, readOrderFilters(new URLSearchParams("q=cv-101")))).toEqual([orders[1]]);
@@ -32,4 +33,16 @@ it("updates the URL and count as filters change, including the literal search al
  mount(); fireEvent.change(screen.getByLabelText("Game", {exact:true}), {target:{value:"cs2"}}); expect(screen.getByRole("status")).toHaveTextContent("Showing 2 of 3 orders");
  fireEvent.change(screen.getByLabelText("Order status"), {target:{value:"paid"}}); expect(screen.getAllByRole("link")).toHaveLength(1);
  fireEvent.change(screen.getByLabelText("Search orders"), {target:{value:"all"}}); expect(screen.getByLabelText("Search orders")).toHaveValue("all"); expect(screen.getByTestId("location")).toHaveTextContent("q=all");
+});
+it('restores account preferences while preserving unrelated URL parameters',async()=>{
+ saveOrderFilters('alice',new URLSearchParams('game=cs2&status=paid&q=private-search'));mount('?tab=orders','alice');
+ await waitFor(()=>expect(screen.getByLabelText('Game',{exact:true})).toHaveValue('cs2'));expect(screen.getByLabelText('Order status')).toHaveValue('paid');expect(screen.getByTestId('location')).toHaveTextContent('tab=orders');expect(savedOrderFilters('alice').has('q')).toBe(false);
+ fireEvent.click(screen.getByRole('button',{name:'Clear filters'}));expect(savedOrderFilters('alice').size).toBe(0);
+});
+it('gives explicit URL filters precedence and keeps accounts separate',()=>{
+ saveOrderFilters('alice',new URLSearchParams('game=cs2'));const first=mount('?game=valorant','alice');expect(screen.getByLabelText('Game',{exact:true})).toHaveValue('valorant');first.unmount();mount('','bob');expect(screen.getByLabelText('Game',{exact:true})).toHaveValue('all');
+});
+it('ignores malformed preferences and works when browser storage is blocked',()=>{
+ localStorage.setItem('cv-order-filters:alice','game=admin&status=unknown&redirect=evil');expect(savedOrderFilters('alice').size).toBe(0);
+ const deny=vi.spyOn(Storage.prototype,'setItem').mockImplementation(()=>{throw Error('Blocked');});expect(()=>saveOrderFilters('alice',new URLSearchParams('game=cs2'))).not.toThrow();deny.mockRestore();
 });

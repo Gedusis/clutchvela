@@ -31,6 +31,14 @@ describe("Assistant flows",()=>{
   const result=await guideReply("Where is my order?",{language:"en"});
   expect(result?.actions[0].href).toBe("/auth");expect(api.from).not.toHaveBeenCalled();
  });
+ it('keeps the selected game and boost service in tool shortcuts',async()=>{
+  expect((await guideReply('saved quotes',{language:'en',game:'cs2',boostService:'map'}))?.actions[0].href).toBe('/configure?game=cs2&service=map#saved-quotes');
+  expect((await guideReply('CS2 personal routine',{language:'en',game:'valorant'}))?.actions[0].href).toBe('/aim-training?game=cs2#routine-builder');
+  expect((await guideReply('continue',{language:'en',game:'cs2',boostService:'wingman'}))?.actions[0].href).toContain('service=wingman');
+ });
+ it('continues a chosen coaching request without switching back to rank boosting',async()=>{
+  expect((await guideReply('continue',{language:'en',game:'cs2',service:'FACEIT coaching'}))?.actions[0].href).toContain('topic=FACEIT+coaching');
+ });
  it("limits order lookup to the signed-in user",async()=>{
   api.getUser.mockResolvedValue({data:{user:{id:"customer"}},error:null});
   const query={select:vi.fn().mockReturnThis(),eq:vi.fn().mockReturnThis(),order:vi.fn().mockReturnThis(),limit:vi.fn().mockResolvedValue({data:[{id:"order123",game:"cs2",status:"in_progress",progress_pct:40}],error:null})};

@@ -235,7 +235,12 @@ function handoffChat(){
   const transcript=chatHistory.slice(-12).map(item=>(item.role==='user'?'Customer: ':'Guide: ')+item.text).join('\n\n');
   sessionStorage.setItem('cv-assistant-handoff',transcript.slice(-1800));
  }catch{}
- location.assign('/contact?chat=open&source=assistant');
+ const next=new URLSearchParams({source:'assistant'});
+ if(['valorant','cs2'].includes(guideContext.game)){
+  next.set('game',guideContext.game==='cs2'?'Counter-Strike 2':'Valorant');
+  next.set('topic',['Online coaching','Account leveling','FACEIT coaching'].includes(guideContext.service)&&!(guideContext.game==='valorant'&&guideContext.service==='FACEIT coaching')?guideContext.service:'Order question');
+  location.assign('/request?'+next);
+ }else{next.set('chat','open');location.assign('/contact?'+next);}
 }
 function renderGuideActions(answer,actions){
  if(!actions?.length)return;

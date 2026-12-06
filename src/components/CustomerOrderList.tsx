@@ -1,16 +1,25 @@
 import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { Search, ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/i18n/LocaleContext";
 import { STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
-import { filterOrders, orderStatuses, readOrderFilters } from "@/lib/orderFilters";
+import { filterOrders, orderStatuses, readOrderFilters, savedOrderFilters, saveOrderFilters } from "@/lib/orderFilters";
 import { formatEUR } from "@/data/pricing";
 import { cn } from "@/lib/utils";
 
-export function CustomerOrderList({ orders }: { orders: OrderRow[] }) {
+export function CustomerOrderList({ orders, owner }: { orders: OrderRow[]; owner?: string }) {
   const { t } = useLocale();
   const [params, setParams] = useSearchParams();
+  const [restored,setRestored]=useState(false);
+  useEffect(()=>{
+    if(owner&&!['q','game','status'].some(field=>params.has(field))){const saved=savedOrderFilters(owner);if(saved.size)setParams(previous=>{const next=new URLSearchParams(previous);saved.forEach((value,key)=>next.set(key,value));return next;},{replace:true});}
+    setRestored(true);
+    // Account changes remount this list; URL filters take precedence over preferences.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[owner]);
+  useEffect(()=>{if(owner&&restored)saveOrderFilters(owner,params);},[owner,restored,params]);
   const filters = readOrderFilters(params);
   const visible = filterOrders(orders, filters);
   const active = Boolean(filters.query || filters.game !== "all" || filters.status !== "all");

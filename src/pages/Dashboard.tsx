@@ -72,7 +72,7 @@ const DashboardSession = () => {
             <Button variant="hero" className="mt-5" onClick={() => navigate("/#calculator")}>{t("dashboard.startOrder")}</Button>
           </div>
         ) : (
-          <CustomerOrderList orders={orders} />
+          <CustomerOrderList key={user?.id} orders={orders} owner={user?.id} />
         )}
         <NotificationInbox />
         <SavedQuotes />
