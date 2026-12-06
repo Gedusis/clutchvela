@@ -38,6 +38,11 @@
 .bundle-card:hover .bundle-target img {transform:translateY(-4px) scale(1.06)}
 .bundle-from span,.bundle-target span {font-size:11px;font-weight:600;letter-spacing:.01em;color:#adb4c1}
 .bundle-target span {color:#eef0f4}
+.bundle-rating{display:grid;place-items:center;min-width:76px;height:58px;padding:8px 10px;border:1px solid var(--rank-color);border-radius:8px;background:color-mix(in srgb,var(--rank-color) 12%,#11141a);color:var(--rank-color);font:800 23px/1.1 "Segoe UI",sans-serif;box-shadow:0 6px 24px #0005;font-variant-numeric:tabular-nums}
+.bundle-card[data-game=cs2] .bundle-from img{width:clamp(44px,6vw,80px);height:44px}
+.bundle-card[data-game=cs2] .bundle-target img{width:clamp(64px,8vw,104px);height:50px}
+.bundle-card[data-game=cs2] .bundle-from span,.bundle-card[data-game=cs2] .bundle-target span{max-width:125px;text-align:center;white-space:normal}
+@media(min-width:768px) and (max-width:1023px){.bundle-rating{min-width:56px;padding:6px;font-size:17px}}
 .bundle-path {display:flex;align-items:center;gap:5px;color:#7a818f}
 .bundle-path i {display:block;width:10px;height:1px;background:currentColor;opacity:.5}
 .bundle-content {display:flex;flex:1;flex-direction:column;padding:23px}

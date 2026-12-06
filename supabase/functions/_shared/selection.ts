@@ -87,9 +87,8 @@ export function readSelection(query: string) {
     params.has("bundle") &&
     (!bundle ||
       bundle.game !== game ||
-      service !== "rank" ||
-      bundle.fromRankId !== ranks[input.fromIndex ?? -1]?.id ||
-      bundle.toRankId !== ranks[input.toIndex ?? -1]?.id ||
+      service !== (bundle.service||'rank') ||
+      (game==='cs2'&&service==='rank'?(input.fromRating!==bundle.fromRating||input.toRating!==bundle.toRating):(bundle.fromRankId !== ranks[input.fromIndex ?? -1]?.id || bundle.toRankId !== ranks[input.toIndex ?? -1]?.id)) ||
       region !== "EU" ||
       mode !== "solo" ||
       addOns.length ||
@@ -109,6 +108,7 @@ export function selectionPrice(
         ...price,
         base: selection.bundle.bundlePrice,
         total: selection.bundle.bundlePrice,
+        breakdown:[{label:'Bundle price',amount:selection.bundle.bundlePrice}],
       }
     : price;
 }

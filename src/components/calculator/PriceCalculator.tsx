@@ -183,7 +183,7 @@ function RankPicker({
   );
 }
 
-export const PriceCalculator = () => {
+export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:GameId,service:ServiceType,mapId:string)=>void}) => {
   const { t } = useLocale();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -213,6 +213,7 @@ export const PriceCalculator = () => {
   const [priority, setPriority] = useState(params.get("priority") === "1");
   const [wins, setWins] = useState<number>(() => numberParam("wins", 5, 1, 100));
   const [mapId, setMapId] = useState<string>(CS2_MAPS.find(map => map.id === params.get("map"))?.id ?? CS2_MAPS[0].id);
+  useEffect(()=>{onSelectionChange?.(game,service,mapId);},[game,service,mapId,onSelectionChange]);
 
   // Win-boost inputs: current rank/RR (Valorant) or current Premier rating (CS2).
   const [winValRank, setWinValRank] = useState<number>(() => numberParam("winRank", 9, 0, 24)); // Gold I default

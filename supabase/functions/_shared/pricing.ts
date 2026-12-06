@@ -367,6 +367,9 @@ export interface Bundle {
   originalPrice: number;
   bundlePrice: number;
   badge?: string;
+  service?: 'rank'|'map';
+  fromRating?: number;
+  toRating?: number;
 }
 // Bundles auto-derive their original price from the new step prices, then
 // apply a ~17% bundle discount. Update step prices above and these stay correct.
@@ -382,6 +385,8 @@ export const BUNDLES: Bundle[] = [
   { id: "iron-silver",   game: "valorant", title: "Iron 1 → Silver 1",     fromRankId: "iron-1",   toRankId: "silver-1",   originalPrice: Math.max(ironSilverOrig, 20),  bundlePrice: 20, badge: "Starter" },
   { id: "silver-plat",   game: "valorant", title: "Silver 1 → Platinum 1", fromRankId: "silver-1", toRankId: "platinum-1", originalPrice: Math.max(silverPlatOrig, 30),  bundlePrice: 30, badge: "Most popular" },
   { id: "gold-diamond",  game: "valorant", title: "Gold 1 → Diamond 1",    fromRankId: "gold-1",   toRankId: "diamond-1",  originalPrice: Math.max(goldDiamondOrig, 43), bundlePrice: 43, badge: "Best value" },
+  ...([[5000,10000],[10000,15000],[15000,20000]] as const).map(([from,to],index):Bundle=>{const originalPrice=round2(calcCs2PremierBase(from,to));return {id:`cs2-premier-${from}-${to}`,game:'cs2',service:'rank',title:`${from.toLocaleString('en-US')} → ${to.toLocaleString('en-US')} Premier`,fromRankId:`cs-${from}`,toRankId:`cs-${to}`,fromRating:from,toRating:to,originalPrice,bundlePrice:round2(originalPrice*.85),badge:['Starter','Balanced','Advanced'][index]};}),
+  ...([[0,6],[6,10],[10,14]] as const).map(([from,to],index):Bundle=>{const originalPrice=round2(getStepPrices('cs2','map').slice(from,to).reduce((sum,price)=>sum+price,0));const ranks=getRanks('cs2','map');return {id:`cs2-competitive-${from+1}-${to+1}`,game:'cs2',service:'map',title:`${ranks[from].name} → ${ranks[to].name}`,fromRankId:ranks[from].id,toRankId:ranks[to].id,originalPrice,bundlePrice:round2(originalPrice*.85),badge:['Starter','Balanced','Advanced'][index]};}),
 ];
 
 /* ----------------------------- CALCULATION ----------------------------- */
