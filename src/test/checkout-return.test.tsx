@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ fetch: vi.fn(), updateUser: vi.fn(), user: { id: "alice", is_anonymous: true } }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
-  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: api.fetch }) }) }), auth: { updateUser: api.updateUser },
+  from: () => ({ select: () => ({ eq: () => ({ abortSignal: (signal:AbortSignal) => ({maybeSingle:()=>api.fetch(signal)}) }) }) }), auth: { updateUser: api.updateUser },
 } }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: api.user }) }));
 vi.mock("@/components/sections/Header", () => ({ Header: () => <header /> }));
@@ -54,10 +54,18 @@ it("bounds automatic checks and allows a later manual retry", async () => {
   expect(api.fetch).toHaveBeenCalledTimes(30); expect(view.result.current.polling).toBe(false);
   await act(async () => view.result.current.refresh()); expect(api.fetch).toHaveBeenCalledTimes(31);
 });
+it('releases a stalled payment check, cancels it and ignores its eventual response',async()=>{
+ vi.useFakeTimers();let finish!:(value:unknown)=>void,signal:AbortSignal|undefined;api.fetch.mockImplementationOnce((value:AbortSignal)=>{signal=value;return new Promise(resolve=>{finish=resolve;});});const view=renderHook(()=>useCheckoutOrder(id));await act(()=>vi.advanceTimersByTimeAsync(12001));expect(view.result.current.loading).toBe(false);expect(view.result.current.error).toBe(true);expect(signal?.aborted).toBe(true);await act(async()=>finish({data:order('paid'),error:null}));expect(view.result.current.order).toBeNull();
+ api.fetch.mockResolvedValue({data:order('paid'),error:null});await act(async()=>view.result.current.refresh());expect(view.result.current.order?.status).toBe('paid');
+});
+it('rechecks only the order read when connectivity returns after a failure',async()=>{
+ api.fetch.mockRejectedValueOnce(Error('Offline')).mockResolvedValue({data:order('paid'),error:null});const view=renderHook(()=>useCheckoutOrder(id));await waitFor(()=>expect(view.result.current.error).toBe(true));act(()=>window.dispatchEvent(new Event('online')));await waitFor(()=>expect(view.result.current.order?.status).toBe('paid'));expect(api.updateUser).not.toHaveBeenCalled();
+});
 it("ignores a late response from a different order", async () => {
   let finish: (value: unknown) => void = () => {};
   api.fetch.mockReturnValueOnce(new Promise(resolve => { finish = resolve; })).mockResolvedValue({ data: null, error: null });
   const view = renderHook(({ value }) => useCheckoutOrder(value), { initialProps: { value: id } });
+  await waitFor(()=>expect(api.fetch).toHaveBeenCalledTimes(1));
   view.rerender({ value: secondId }); await waitFor(() => expect(view.result.current.loading).toBe(false));
   await act(async () => finish({ data: order("paid"), error: null })); expect(view.result.current.order).toBeNull();
 });

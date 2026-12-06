@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { OrderRow } from "@/lib/orderHelpers";
 import { isOrderId } from "@/lib/checkoutReturn";
+import {boundedRead} from '@/lib/boundedRead';
 
 /** A return URL is never proof of payment: only the authorized database row is. */
 export function useCheckoutOrder(id: string | null | undefined, pollPending = true) {
@@ -14,12 +15,13 @@ export function useCheckoutOrder(id: string | null | undefined, pollPending = tr
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     let attempts = 0;
+    const request=new AbortController();
     setOrder(null); setError(false); setPolling(false);
     if (!isOrderId(id)) { setLoading(false); return; }
     setLoading(true);
     async function refresh() {
       try {
-        const { data, error: failure } = await supabase.from("orders").select("*").eq("id", id!).maybeSingle();
+        const { data, error: failure } = await boundedRead(signal=>supabase.from("orders").select("*").eq("id", id!).abortSignal(signal).maybeSingle(),request.signal);
         if (failure) throw failure;
         if (!active) return;
         setOrder(data as OrderRow | null); setError(false); setLoading(false);
@@ -31,7 +33,8 @@ export function useCheckoutOrder(id: string | null | undefined, pollPending = tr
       }
     }
     void refresh();
-    return () => { active = false; clearTimeout(timer); };
+    return () => { active = false; clearTimeout(timer);request.abort(); };
   }, [id, pollPending, retry]);
+  useEffect(()=>{if(!error)return;const reconnect=()=>setRetry(value=>value+1);window.addEventListener('online',reconnect);return()=>window.removeEventListener('online',reconnect);},[error]);
   return { order, loading, error, polling, refresh: () => setRetry(value => value + 1) };
 }

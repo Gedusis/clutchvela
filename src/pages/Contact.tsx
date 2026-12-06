@@ -27,7 +27,7 @@ const ContactForm = ({ search, owner, signedIn }: {search:string;owner:string;si
     try {
       const stored = readContactDraft(draftKey);
       const incoming = assistantHandoff ? readSession("cv-assistant-handoff") : params.get("source") === "training-plan" ? readSession("cv-training-request") : "";
-      return incoming ? {...stored,subject:params.get("topic") || "Assistant support request",msg:incoming} : stored;
+      return incoming&&stored.msg===undefined ? {...stored,subject:params.get("topic") || "Assistant support request",msg:incoming} : stored;
     } catch { return {}; }
   });
   const [sending, setSending] = useState(false);

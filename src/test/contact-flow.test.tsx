@@ -8,7 +8,7 @@ vi.mock("@/components/sections/PageShell",()=>({PageShell:({children,title}:{chi
 vi.mock("sonner",()=>({toast:{success:vi.fn(),error:vi.fn()}}));
 import {LocaleProvider} from "@/i18n/LocaleContext";
 import Contact from "@/pages/Contact";
-const mount=()=>render(<LocaleProvider><MemoryRouter initialEntries={['/request?game=Valorant&topic=Online+coaching']}><Contact/></MemoryRouter></LocaleProvider>);
+const mount=(extra='')=>render(<LocaleProvider><MemoryRouter initialEntries={['/request?game=Valorant&topic=Online+coaching'+extra]}><Contact/></MemoryRouter></LocaleProvider>);
 beforeEach(()=>{vi.clearAllMocks();sessionStorage.clear();localStorage.clear();api.user={id:"alice",is_anonymous:false};});
 afterEach(cleanup);
 function fill(){fireEvent.change(screen.getByLabelText("Your name"),{target:{value:"Alice"}});fireEvent.change(screen.getByLabelText("Email"),{target:{value:"alice@example.com"}});fireEvent.change(screen.getByLabelText("Message"),{target:{value:"Improve my first shot control"}});}
@@ -16,6 +16,9 @@ it("keeps the draft after reload and separates it from another account",()=>{
  const first=mount();fill();first.unmount();
  api.user={id:"bob",is_anonymous:false};const second=mount();expect(screen.getByLabelText("Message")).toHaveValue("");second.unmount();
  api.user={id:"alice",is_anonymous:false};mount();expect(screen.getByLabelText("Message")).toHaveValue("Improve my first shot control");
+});
+it('does not replace an edited or deliberately emptied assistant draft after reload',()=>{
+ sessionStorage.setItem('cv-assistant-handoff','Original assistant conversation');const first=mount('&source=assistant');expect(screen.getByLabelText('Message')).toHaveValue('Original assistant conversation');fireEvent.change(screen.getByLabelText('Message'),{target:{value:'My edited request'}});first.unmount();const second=mount('&source=assistant');expect(screen.getByLabelText('Message')).toHaveValue('My edited request');fireEvent.change(screen.getByLabelText('Message'),{target:{value:''}});second.unmount();mount('&source=assistant');expect(screen.getByLabelText('Message')).toHaveValue('');
 });
 it("shows a persistent ticket receipt and links signed-in requests to the account",async()=>{
  const id=crypto.randomUUID();api.rpc.mockResolvedValue({data:id,error:null});

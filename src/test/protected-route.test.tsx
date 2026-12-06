@@ -1,0 +1,13 @@
+import {cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {MemoryRouter,Route,Routes} from 'react-router-dom';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+const auth=vi.hoisted(()=>({user:{id:'qa'} as {id:string}|null,loading:false,isAdmin:false,isBooster:false,isSupport:false,isOwner:false,rolesError:false,retryRoles:vi.fn()}));
+vi.mock('@/hooks/useAuth',()=>({useAuth:()=>auth}));
+import {ProtectedRoute} from '@/components/ProtectedRoute';
+import {LocaleProvider} from '@/i18n/LocaleContext';
+beforeEach(()=>{localStorage.clear();Object.assign(auth,{user:{id:'qa'},loading:false,isAdmin:false,isBooster:false,isSupport:false,isOwner:false,rolesError:false});vi.clearAllMocks();});afterEach(cleanup);
+const mount=(booster=false)=>render(<LocaleProvider><MemoryRouter initialEntries={['/staff']}><Routes><Route path="/staff" element={<ProtectedRoute requireAdmin={!booster} requireBooster={booster}><p>Authorized page</p></ProtectedRoute>}/><Route path="/dashboard" element={<p>Customer dashboard</p>}/></Routes></MemoryRouter></LocaleProvider>);
+it('offers a retry instead of denying access when role loading failed',()=>{auth.rolesError=true;mount();expect(screen.getByRole('alert')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Try again'}));expect(auth.retryRoles).toHaveBeenCalledOnce();expect(screen.queryByText('Authorized page')).not.toBeInTheDocument();});
+it('still denies a customer after a successful role lookup',()=>{mount();expect(screen.getByText('Customer dashboard')).toBeInTheDocument();});
+it('allows an owner to use the booster route without inventing a booster role',()=>{auth.isOwner=true;mount(true);expect(screen.getByText('Authorized page')).toBeInTheDocument();});
+it('keeps an authenticated customer page mounted while optional roles are retried',()=>{auth.loading=true;render(<LocaleProvider><MemoryRouter><ProtectedRoute><p>Customer page stays available</p></ProtectedRoute></MemoryRouter></LocaleProvider>);expect(screen.getByText('Customer page stays available')).toBeInTheDocument();});
