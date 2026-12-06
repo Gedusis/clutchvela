@@ -355,6 +355,11 @@ function renderDiscord(canvas,initial='verify'){
  const nav=archiveGroups.map(([group,rooms])=>'<div class="dcGroup">'+group+'</div>'+rooms.map(([icon,name])=>'<button data-to="'+name+'"><span>#</span> '+icon+' '+name+'</button>').join('')).join('');
  canvas.innerHTML='<div class="dcServerName">ClutchVela</div><div class="dcTop"><button class="dcNavToggle" aria-label="Toggle channels">☰</button><b></b><button class="dcRosterToggle" aria-label="Toggle members">Members</button></div><div class="dcChannels" aria-label="Server channels">'+nav+'</div><div class="dcChatColumn"><div class="dcMessages" role="region" tabindex="0"></div><textarea class="dcComposer" rows="1" disabled aria-label="Read-only channel">You do not have permission to send messages in this channel.</textarea></div><aside class="dcMembers" aria-label="Server members" tabindex="0">'+rosterStart+'<img loading="lazy" src="assets/discord-roster.png" alt="Server member list" width="258" height="7552"></aside>';
  const feed=canvas.querySelector('.dcMessages'),positions={};
+ const baseId=canvas.id||'discord-preview';canvas.id=baseId;
+ const navToggle=canvas.querySelector('.dcNavToggle'),rosterToggle=canvas.querySelector('.dcRosterToggle');
+ canvas.querySelector('.dcChannels').id=baseId+'-channels';canvas.querySelector('.dcMembers').id=baseId+'-members';
+ navToggle.setAttribute('aria-controls',baseId+'-channels');rosterToggle.setAttribute('aria-controls',baseId+'-members');
+ function syncPanels(){const members=canvas.classList.contains('showMembers'),channels=canvas.classList.contains('showChannels');navToggle.setAttribute('aria-expanded',String(channels));rosterToggle.setAttribute('aria-expanded',String(members));navToggle.setAttribute('aria-label',channels?'Close channels':'Toggle channels');rosterToggle.setAttribute('aria-label',members?'Close members':'Toggle members');rosterToggle.textContent=members?'Back to chat':'Members';}
  function choose(key){
   if(canvas.dataset.room)positions[canvas.dataset.room]=feed.scrollTop;
   canvas.dataset.room=key;const [icon]=archiveGroups.flatMap(([,rooms])=>rooms).find(([,name])=>name===key);
@@ -363,12 +368,13 @@ function renderDiscord(canvas,initial='verify'){
   canvas.querySelectorAll('.dcChannels button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.to===key)));
   feed.setAttribute('aria-label','#'+key);const intro=key==='verify'?'<header class="dcWelcome"><h3>Welcome to<br>ClutchVela</h3><p>This is the beginning of this server.</p></header>':'<header class="dcIntro"><span aria-hidden="true">#</span><h3>Welcome to # '+label+'!</h3><p>This is the start of the # '+label+' channel.</p></header>';
   feed.innerHTML='<div class="dcThread">'+intro+serverContent[key]+'</div>';
-  feed.scrollTop=positions[key]||0;canvas.classList.remove('showChannels');
+  feed.scrollTop=positions[key]||0;canvas.classList.remove('showChannels','showMembers');syncPanels();
  }
  canvas.onclick=e=>{const link=e.target.closest('[data-to]');if(link){choose(link.dataset.to);return}
- if(e.target.closest('.dcNavToggle')){canvas.classList.remove('showMembers');canvas.classList.toggle('showChannels')}
- if(e.target.closest('.dcRosterToggle')){canvas.classList.remove('showChannels');canvas.classList.toggle('showMembers')}
+ if(e.target.closest('.dcNavToggle')){canvas.classList.remove('showMembers');canvas.classList.toggle('showChannels');syncPanels();}
+ if(e.target.closest('.dcRosterToggle')){canvas.classList.remove('showChannels');canvas.classList.toggle('showMembers');syncPanels();}
  };choose(initial);
+ document.addEventListener('keydown',event=>{if(event.key!=='Escape'||!canvas.isConnected||canvas.clientWidth>560)return;const target=event.target;if(target!==document.body&&!canvas.contains(target)&&!(dialog.contains(canvas)&&dialog.contains(target)))return;const toggle=canvas.classList.contains('showMembers')?rosterToggle:canvas.classList.contains('showChannels')?navToggle:null;if(!toggle)return;event.preventDefault();event.stopPropagation();canvas.classList.remove('showChannels','showMembers');syncPanels();toggle.focus();});
 }
 const inlineDiscord=$('.dcCanvas');renderDiscord(inlineDiscord);
 $('.dcExpand').onclick=()=>{
