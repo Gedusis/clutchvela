@@ -92,7 +92,7 @@ Coaches can edit their own specialties, bio and achievement evidence in the boos
 
 ## Validation commands
 
-`npm test`, `npm run test:db`, `npx tsc --noEmit -p tsconfig.app.json` and `npm run build` cover local logic and compilation.
+`npm test`, `npm run test:db`, `npm run typecheck` and `npm run build` cover local logic and compilation. The typecheck script checks both application and Vite configs; the root references-only tsconfig does not check application files by itself.
 
 `scripts/check-interface.mjs` uses Playwright and axe to check thirteen public route states at 360, 390, 768 and 1440 pixels (52 checks), including signup, email recovery and an invalid reset link. `scripts/check-customer-interface.mjs` checks booking, rescheduling, cancellation, notification read state and the practice calendar with temporary staging accounts. Browser tooling is external to the application dependencies; set `CLUTCHVELA_BROWSER_TOOLS` for the public-route audit when necessary. Reports are ignored under `.openai/qa/`.
 

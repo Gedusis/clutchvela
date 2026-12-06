@@ -57,7 +57,7 @@ export function useMembership() {
         .from("profiles")
         .select("is_member, membership_tier, member_since, member_renews_at, credit_balance, priority_boosts_remaining, token_balance")
         .eq("user_id", uid)
-        .maybeSingle().abortSignal(signal),
+        .abortSignal(signal).maybeSingle(),
       supabase
         .from("friend_codes")
         .select("id, code, discount_percent, redeemed_at")

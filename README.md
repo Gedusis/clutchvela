@@ -54,6 +54,7 @@ Use Node.js 22.12+ (or a current Node 24 release) and npm. Copy .env.example to 
 The development server uses port 8175. The landing page is authored in dist, the account and marketplace pages are in src, and the production build output is release. Configure static hosting to serve index.html for application routes.
 
     npm test
+    npm run typecheck
     npm run test:db
     npm run build
 

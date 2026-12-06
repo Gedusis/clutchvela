@@ -14,6 +14,7 @@
 ## Verification
 
 - 198 unit/component tests across 37 files passed; TypeScript and production build passed.
+- `npm run typecheck` now explicitly checks the application and Vite TypeScript configs. A root-only `tsc --noEmit` check was ineffective because the root contains only project references. The explicit check also corrected the Supabase abort/single-row method order.
 - Public routes: 52 viewport/accessibility checks passed (360, 390, 768 and 1440 widths).
 - Checkout continuity: 30 states passed in Chromium and WebKit, covering restore, opt-out, explicit sign-in handoff, late code responses, failed benefits and blocked browser storage.
 - Membership/rewards: 24 states passed in Chromium and WebKit, including dialog focus, failed cancellation, reward labels and history retry.
