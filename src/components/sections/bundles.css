@@ -4,12 +4,13 @@
   position:relative;
   overflow:hidden;
   border:1px solid hsl(var(--border) / .8);
-  border-radius:20px;
-  background:hsl(var(--card) / .92);
+  border-radius:22px;
+  background:linear-gradient(155deg,hsl(var(--card)),hsl(var(--background) / .97));
   color:hsl(var(--foreground));
   box-shadow:0 12px 40px rgb(0 0 0 / .12);
-  transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease;
+  transition:transform .4s cubic-bezier(.2,.8,.2,1),border-color .4s ease,box-shadow .4s ease;
 }
+.bundle-card::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 1px 0 #ffffff0c}
 .bundle-card:hover,.bundle-card:focus-visible {
   transform:translateY(-5px);
   border-color:color-mix(in srgb,var(--rank-color) 65%,transparent);
@@ -18,11 +19,16 @@
 .bundle-card:focus-visible {outline:2px solid hsl(var(--ring));outline-offset:4px}
 .bundle-art {
   position:relative;
-  padding:20px 22px 18px;
+  padding:22px 22px 18px;
   overflow:hidden;
   border-bottom:1px solid hsl(var(--border) / .6);
-  background:radial-gradient(ellipse at 75% 70%,color-mix(in srgb,var(--rank-color) 16%,transparent),transparent 65%),linear-gradient(145deg,#16191f,#101216);
+  background:radial-gradient(ellipse at 78% 80%,color-mix(in srgb,var(--rank-color) 23%,transparent),transparent 65%),linear-gradient(145deg,#151b24,#0c1016);
 }
+.bundle-art::before{content:"";position:absolute;width:190px;height:190px;right:-20px;top:30px;border:1px solid color-mix(in srgb,var(--rank-color) 18%,transparent);border-radius:50%;box-shadow:0 0 0 25px color-mix(in srgb,var(--rank-color) 3%,transparent),0 0 0 50px color-mix(in srgb,var(--rank-color) 2%,transparent);opacity:.65;transition:transform .6s ease,opacity .6s ease}
+.bundle-art::after{content:"";position:absolute;inset:-70% -30%;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#ffffff0d 49%,transparent 56%);transform:translateX(-70%);opacity:0}
+.bundle-card:is(:hover,:focus-visible) .bundle-art::after{animation:bundle-light-pass 1s ease-out both}
+.bundle-card:is(:hover,:focus-visible) .bundle-art::before{transform:scale(1.12);opacity:1}
+@keyframes bundle-light-pass{0%{transform:translateX(-70%);opacity:0}20%{opacity:1}100%{transform:translateX(70%);opacity:0}}
 .bundle-art-grid {
   position:absolute;inset:0;pointer-events:none;opacity:.28;
   background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);
@@ -31,22 +37,28 @@
 }
 .bundle-card-meta {position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#b6bcc7}
 .bundle-badge {border:1px solid #ffffff1a;border-radius:20px;padding:4px 9px;background:#ffffff09;color:#e3e5eb;letter-spacing:.04em}
-.bundle-rank-journey {position:relative;display:flex;align-items:center;justify-content:center;gap:15px;min-height:165px}
+.bundle-rank-journey {position:relative;display:flex;align-items:center;justify-content:center;gap:12px;min-height:180px}
 .bundle-from,.bundle-target {display:flex;flex-direction:column;align-items:center;gap:8px;min-width:76px}
 .bundle-from img {width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 8px 10px #0007)}
 .bundle-target img {width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 0 19px color-mix(in srgb,var(--rank-color) 32%,transparent));transition:transform .35s ease}
-.bundle-card:hover .bundle-target img {transform:translateY(-4px) scale(1.06)}
+.bundle-card:is(:hover,:focus-visible) .bundle-target img {transform:translateY(-4px) scale(1.06)}
+.bundle-target .premier-rating{transition:transform .4s ease,filter .4s ease}
+.bundle-card:is(:hover,:focus-visible) .bundle-target .premier-rating{transform:translateY(-3px);filter:drop-shadow(0 5px 16px color-mix(in srgb,var(--rank-color) 32%,transparent))}
 .bundle-from span,.bundle-target span {font-size:11px;font-weight:600;letter-spacing:.01em;color:#adb4c1}
 .bundle-target span {color:#eef0f4}
-.bundle-rating{display:grid;place-items:center;min-width:76px;height:58px;padding:8px 10px;border:1px solid var(--rank-color);border-radius:8px;background:color-mix(in srgb,var(--rank-color) 12%,#11141a);color:var(--rank-color);font:800 23px/1.1 "Segoe UI",sans-serif;box-shadow:0 6px 24px #0005;font-variant-numeric:tabular-nums}
 .bundle-card[data-game=cs2] .bundle-from img{width:clamp(44px,6vw,80px);height:44px}
 .bundle-card[data-game=cs2] .bundle-target img{width:clamp(64px,8vw,104px);height:50px}
 .bundle-card[data-game=cs2] .bundle-from span,.bundle-card[data-game=cs2] .bundle-target span{max-width:125px;text-align:center;white-space:normal}
-@media(min-width:768px) and (max-width:1023px){.bundle-rating{min-width:56px;padding:6px;font-size:17px}}
+.bundle-from .premier-rating{width:102px;height:46px}
+.bundle-from .premier-rating-value{font-size:24px}
+.bundle-card:has(.premier-rating) .bundle-path i{display:none}
+@media(min-width:768px) and (max-width:1023px){.bundle-card .premier-rating{width:82px;height:41px;padding-left:17px;padding-right:8px}.bundle-card .premier-rating-value{font-size:20px}.bundle-card:has(.premier-rating) .bundle-rank-journey{gap:4px}.bundle-card:has(.premier-rating) .bundle-path svg{width:13px}}
+@media(max-width:359px){.bundle-card .premier-rating{width:94px}.bundle-rank-journey{gap:7px}.bundle-path i{display:none}}
 .bundle-path {display:flex;align-items:center;gap:5px;color:#7a818f}
 .bundle-path i {display:block;width:10px;height:1px;background:currentColor;opacity:.5}
 .bundle-content {display:flex;flex:1;flex-direction:column;padding:23px}
-.bundle-content h3 {font-size:20px;line-height:1.35;font-weight:750;letter-spacing:-.03em}
+.bundle-content h3 {font-size:20px;line-height:1.35;font-weight:750;letter-spacing:-.03em;transition:color .3s ease}
+.bundle-card:is(:hover,:focus-visible) h3{color:color-mix(in srgb,var(--rank-color) 35%,#fff)}
 .bundle-price-row {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:17px 0 20px}
 .bundle-prices {display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
 .bundle-prices strong {font-size:32px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:hsl(var(--foreground))}
@@ -55,9 +67,9 @@
 .bundle-content ul {display:grid;gap:10px;padding:17px 0 20px;border-top:1px solid hsl(var(--border) / .7);margin-top:auto}
 .bundle-content li {display:flex;align-items:center;gap:9px;font-size:12px;color:hsl(var(--muted-foreground));line-height:1.5}
 .bundle-content li svg {flex-shrink:0;color:hsl(var(--accent));opacity:.8}
-.bundle-cta {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border-radius:10px;font-size:13px;font-weight:700;background:hsl(var(--primary));color:hsl(var(--primary-foreground));transition:background .2s ease}
+.bundle-cta {display:flex;align-items:center;justify-content:center;gap:12px;padding:13px 15px;border-radius:10px;font-size:14px;font-weight:700;background:hsl(var(--primary));color:hsl(var(--primary-foreground));transition:background .3s ease,box-shadow .3s ease}
 .bundle-cta svg {transition:transform .25s ease}
-.bundle-card:hover .bundle-cta {background:hsl(var(--primary-glow))}
+.bundle-card:is(:hover,:focus-visible) .bundle-cta {background:hsl(var(--primary-glow));box-shadow:0 4px 20px hsl(var(--primary) / .2)}
 .bundle-card:hover .bundle-cta svg {transform:translateX(3px)}
 @media (min-width:768px) and (max-width:1023px) {
   .bundle-art {padding:16px 14px}
@@ -72,6 +84,7 @@
   .bundle-price-row {align-items:flex-start;flex-direction:column;gap:12px}
 }
 @media (prefers-reduced-motion:reduce) {
-  .bundle-card,.bundle-target img,.bundle-cta,.bundle-cta svg {transition:none}
-  .bundle-card:hover,.bundle-card:hover .bundle-target img,.bundle-card:hover .bundle-cta svg {transform:none}
+  .bundle-card,.bundle-target img,.bundle-cta,.bundle-cta svg,.bundle-target .premier-rating,.bundle-art::before,.bundle-content h3 {transition:none}
+  .bundle-card:is(:hover,:focus-visible) .bundle-art::after {animation:none}
+  .bundle-card:is(:hover,:focus-visible),.bundle-card:is(:hover,:focus-visible) .bundle-target img,.bundle-card:is(:hover,:focus-visible) .bundle-target .premier-rating,.bundle-card:is(:hover,:focus-visible) .bundle-art::before {transform:none}
 }

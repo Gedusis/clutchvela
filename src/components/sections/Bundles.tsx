@@ -4,6 +4,7 @@ import { Sparkles, ArrowRight, Check } from "lucide-react";
 import { Link,useNavigate } from "react-router-dom";
 import { useLocale } from "@/i18n/LocaleContext";
 import "./bundles.css";
+import {PremierRating,premierRatingColor} from './PremierRating';
 
 export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{game?:GameId;service?:ServiceType;mapId?:string}) => {
   const { t } = useLocale();
@@ -28,7 +29,8 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
           const to = ranks.find(rank => rank.id === bundle.toRankId);
           const savings = bundle.originalPrice - bundle.bundlePrice;
           const percentage = Math.round(savings / bundle.originalPrice * 100);
-          const style = { "--rank-color": to?.color || "#939aa8" } as CSSProperties;
+          const premier=game==='cs2'&&mode==='rank';
+          const style = { "--rank-color": premier?premierRatingColor(bundle.toRating!):to?.color || "#939aa8" } as CSSProperties;
           return (
             <Link key={bundle.id} to={`/bundles/${bundle.id}`+(mode==='map'?'?map='+encodeURIComponent(mapId):'')} data-game={game} className="bundle-card group" style={style}>
               <div className="bundle-art" aria-hidden="true">
@@ -40,14 +42,14 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
                 <div className="bundle-rank-journey">
                   <div className="bundle-from">
                     {from?.image && <img src={from.image} alt="" width={72} height={72} loading="lazy" />}
-                    {!from?.image&&<b className="bundle-rating">{from?.tier}</b>}
-                    <span>{from?.name} {from?.tier}</span>
+                    {premier&&<PremierRating rating={bundle.fromRating!}/>}
+                    <span>{premier?'CS Rating':from?.name} {!premier&&from?.tier}</span>
                   </div>
                   <span className="bundle-path"><i /><ArrowRight size={19} /><i /></span>
                   <div className="bundle-target">
                     {to?.image && <img src={to.image} alt="" width={104} height={104} loading="lazy" />}
-                    {!to?.image&&<b className="bundle-rating">{to?.tier}</b>}
-                    <span>{to?.name} {to?.tier}</span>
+                    {premier&&<PremierRating rating={bundle.toRating!}/>}
+                    <span>{premier?'CS Rating':to?.name} {!premier&&to?.tier}</span>
                   </div>
                 </div>
               </div>
@@ -66,7 +68,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
                     <li key={feature}><Check size={15} aria-hidden="true" /><span>{feature}</span></li>
                   ))}
                 </ul>
-                <span className="bundle-cta">{t("bundles.cta")}<ArrowRight size={17} aria-hidden="true" /></span>
+                <span className="bundle-cta">{t("bundles.cta")}</span>
               </div>
             </Link>
           );

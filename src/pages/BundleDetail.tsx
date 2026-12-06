@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Check, Crown, ShieldCheck, Zap } from "lucide-re
 import { BUNDLES, getRanks,CS2_MAPS } from "@/data/pricing";
 import {bundleSelection} from '@/lib/bundleSelection';
 import { useLocale } from "@/i18n/LocaleContext";
+import {PremierRating} from '@/components/sections/PremierRating';
 
 const BundleDetail = () => {
   const { id } = useParams();
@@ -64,7 +65,7 @@ const BundleDetail = () => {
             <div className="mt-4 flex flex-wrap items-center gap-4 sm:gap-6">
               <div className="flex items-center gap-3 rounded-2xl border border-border bg-background/40 px-4 py-3">
                 {from?.image && <img src={from.image} alt="" className="h-12 w-12 object-contain" width={48} height={48} />}
-                {premier&&<b className="rounded-lg border border-accent/30 bg-accent/10 p-3 font-mono text-lg">{bundle.fromRating?.toLocaleString()}</b>}
+                {premier&&<PremierRating rating={bundle.fromRating!}/>}
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t("bundleDetail.from")}</div>
                   <div className="text-base font-bold">{from?.name} {from?.tier}</div>
@@ -73,7 +74,7 @@ const BundleDetail = () => {
               <ArrowRight className="h-5 w-5 text-muted-foreground" />
               <div className="flex items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3">
                 {to?.image && <img src={to.image} alt="" className="h-12 w-12 object-contain" width={48} height={48} />}
-                {premier&&<b className="rounded-lg border border-accent/30 bg-accent/10 p-3 font-mono text-lg">{bundle.toRating?.toLocaleString()}</b>}
+                {premier&&<PremierRating rating={bundle.toRating!}/>}
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-accent">{t("bundleDetail.to")}</div>
                   <div className="text-base font-bold">{to?.name} {to?.tier}</div>
