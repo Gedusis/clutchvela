@@ -69,3 +69,31 @@ Nuotraukų sąrašas naudingas kaip peržiūros pradžia, bet nėra teisinio ati
 - Formų klaidų fokusas, serverio tikrinamos mokėjimo būsenos, paskyrų atskyrimas ir reduced-motion jau turi įgyvendinimų bei testų; jų nereikia kurti iš naujo.
 
 Siūloma darbų seka: patikimumo / consent inventorizacija; tada kvito dizainas; admin KPI ir darbų eilės pertvarkymas; galiausiai pasirinktos mikroanimacijos su mobilių įrenginių ir klaviatūros patikra. Šis dokumentas yra darbų kryptis, ne jau atliktas svetainės perdarymas ar teisinė išvada.
+
+## Papildomos nuotraukos: domenas, laiškai, SEO ir saugumas
+
+Naudotojas papildomai pateikė „3 things to do after buying your domain“ ir „Secure your vibe-coded site“ ekrano nuotraukas. Šių dviejų įrašų URL nepateikti; pilni video neperžiūrėti.
+
+### Domenas ir paleidimas
+
+- `app.clutchvela.com` yra galima architektūra, ne privalomas žingsnis po domeno pirkimo. Kol landing ir paskyros dalis priklauso tam pačiam projektui, paliekame esamus `/configure`, `/dashboard` ir kitus maršrutus. Atskiras subdomenas turėtų būti sąmoningas sprendimas, apimantis DNS, TLS, Auth redirect, Stripe return ir sesijų tarp originų klausimus.
+- Siuntimui tiktų, pavyzdžiui, `notify.clutchvela.com`. Tai pasiūlymas, ne jau sukurtas adresas. Reikia tikro siuntimo tiekėjo paskyros, patvirtinto domeno bei tiekėjo nurodytų DNS įrašų. Domeno įsigijimas savaime nesukuria SMTP ar support pašto dėžutės. Pranešimų worker ir Supabase Auth SMTP konfigūruojami atskirai; dabartinė būsena aprašyta LAUNCH.md. [Resend domains](https://resend.com/docs/dashboard/domains/introduction).
+- Search Console ir sitemap taikome viešiems puslapiams, kai pasirinktas viešas paleidimas. Dabartinė 23 versija yra privataus Sites deployment peržiūra; nekeičiame auditorijos ir neprašome jos indeksuoti vien dėl Reels patarimo. Užsakymų, admin ir klientų paskyrų turinys lieka privatus. Sitemap pateikimas negarantuoja indeksavimo ar pozicijų. [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap), [Google indexing report](https://support.google.com/webmasters/answer/7440203?hl=en).
+
+### Saugumo patarimus verčiame į patikrinamus reikalavimus
+
+| Grupė | Ką tikrinti mūsų projekte |
+| --- | --- |
+| Raktai, env ir atviri failai | Serverio `service_role`, Stripe ir siuntimo paslaptys nepatenka į browser bundle, Git ar hosting snapshot. `VITE_` kintamieji nelaikomi slaptų raktų saugykla. Supabase publishable / anon raktas skirtas klientui; jo saugumas remiasi RLS ir teisėmis, o ne paslėpimu. |
+| Prisijungimas ir admin teisės | UI route guard nėra pakankama apsauga. JWT, rolės ir duomenų bazės taisyklės turi veikti ir tiesioginiuose API / RPC prašymuose. |
+| Tik savi duomenys | Atskirai testuoti svetimus užsakymus, žinutes, coaching klipus, failus, signed URLs ir staff privilegijas; vien `.eq(user_id)` naršyklėje nepakanka. |
+| Formos ir XSS | Serverio validacija, saugus turinio atvaizdavimas, failų tipo / dydžio / nuosavybės tikrinimas; neprilyginti visų simbolių ištrynimo saugumui. |
+| Rate limiting | Atskiri limitai auth, viešam kontaktui, chat, upload ir mokėjimo session kūrimui. Idempotency apsaugo nuo kai kurių pasikartojimų, bet nėra rate limiting pakaitalas. |
+| CORS ir headers | Origin taisyklės nėra autentifikacija. Vertinti CSP, frame apsaugą, referrer politiką ir kitus headers pagal mūsų embed / hosting poreikius, ne aklai uždrausti viską. |
+| Slaptažodžiai | Paskyros slaptažodžių saugojimą palikti Auth paslaugai; nekurti savos hashing schemos. Žaidimo paskyros credentials, kuriuos turi gauti priskirtas booster, yra kita kategorija: jiems reikia šifravimo ir griežtos prieigos, ne negrįžtamo hash. |
+| Build, priklausomybės ir Git | Production build, tikri dependency audit rezultatai, secret scan ir pašalinti nepanaudoti testiniai / debug artefaktai. Nerašyti paslapčių į logus. |
+| Galutinis įvertinimas | Automatiniai testai ir pavienis checklist nėra pilnas saugumo auditas ar garantija. Pakartoti svarbiausius neigiamus testus galutinėje produkcijos konfigūracijoje. |
+
+Pirminiai paaiškinimai: [Supabase keys](https://supabase.com/docs/guides/getting-started/api-keys), [Supabase data security](https://supabase.com/docs/guides/database/secure-data), [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+
+Esamo projekto įrodymai (ne naujas auditas šiame žingsnyje): CONTINUITY-2026-12-06.md fiksuoja sėkmingą DB taisyklių regresiją ir nulį dependency audit pažeidžiamumų to patikrinimo metu; LAUNCH.md aprašo paskyrų / privačių failų patikras, hosting snapshot filtravimą ir likusią laiškų konfigūraciją. Naujausios šios pastabos nekeičia DNS, laiškų nustatymų, Google indeksavimo ar paskelbtos svetainės.
