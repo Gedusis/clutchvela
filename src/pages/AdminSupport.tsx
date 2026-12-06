@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {Textarea} from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { Headset, Loader2, Send, ShieldCheck, Hand, CheckCircle2, Trash2, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -261,8 +262,9 @@ const AdminSupport = () => {
                       );
                     })}
                   </div>
-                  <form onSubmit={send} className="flex gap-2 border-t border-border p-3">
-                    <Input aria-label="Reply to selected ticket" value={draft} onChange={(e) => {drafts.current[active.id]=e.target.value;setDraft(e.target.value);}} placeholder="Reply…" maxLength={2000} />
+                  <div className="border-t border-border px-3 pt-3"><label htmlFor="reply-template" className="mb-2 block text-xs text-muted-foreground">{t('workflow.templates')}</label><select id="reply-template" value="" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" onChange={event=>{const key=event.target.value;if(!['payment','coaching','status'].includes(key))return;const text=t('workflow.'+key+'Template'),next=[draft,text].filter(Boolean).join('\n\n');if(next.length>2000){toast({title:t('common.error'),description:t('workflow.limit'),variant:'destructive'});return;}drafts.current[active.id]=next;setDraft(next);}}><option value="">{t('workflow.choose')}</option><option value="payment">{t('polish.payments')}</option><option value="coaching">{t('workflow.coaching')}</option><option value="status">{t('workflow.status')}</option></select></div>
+                  <form onSubmit={send} className="flex gap-2 p-3">
+                    <Textarea aria-label="Reply to selected ticket" rows={2} className="min-h-16 max-h-40" value={draft} onChange={(e) => {drafts.current[active.id]=e.target.value;setDraft(e.target.value);}} placeholder="Reply…" maxLength={2000} />
                     <Button type="submit" aria-label="Send reply" variant="hero" disabled={!draft.trim() || sending===active.id}><Send className="h-4 w-4" /></Button>
                   </form>
                 </>

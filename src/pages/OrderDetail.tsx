@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { OrderTimeline } from "@/components/OrderTimeline";
 import { ReviewForm } from "@/components/ReviewForm";
 import { OrderProgress } from "@/components/OrderProgress";
+import {OrderNextStep} from '@/components/OrderWorkflow';
 import { useLocale } from "@/i18n/LocaleContext";
 import { dashboardReturnPath } from "@/lib/orderFilters";
 import { readSessionValue, writeSessionValue } from "@/lib/supportState";
@@ -144,9 +145,10 @@ const OrderDetailSession = () => {
           <ArrowLeft className="h-4 w-4" /> {t("orderDetail.backToDashboard")}
         </Link>
 
+        {order.user_id===user?.id&&<OrderNextStep order={order} canReview={canReview}/>}
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
           {/* Chat */}
-          <div className="rounded-2xl border border-border bg-card/60 p-5">
+          <div id="order-chat" className="scroll-mt-24 rounded-2xl border border-border bg-card/60 p-5">
             <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
               <MessageCircle className="h-5 w-5 text-accent" />
               <h2 className="font-bold">{t("orderDetail.orderChat")}</h2>
@@ -198,7 +200,7 @@ const OrderDetailSession = () => {
             <Button asChild variant="outline"><Link to={"/configure?"+(order.checkout_selection||new URLSearchParams({game:order.game,service:"rank"}).toString())}>{t("experience.repeatOrder")}</Link></Button>
             {user?.is_anonymous && order.user_id === user.id && ["paid","in_progress","completed"].includes(order.status) && <Button asChild variant="outline"><Link to={"/checkout/success/"+order.id}>{t("orderFlow.saveEmail")}</Link></Button>}
             {canReview && (
-              <ReviewForm orderId={order.id} boosterId={order.booster_id} customerName={user?.email?.split("@")[0] ?? null} />
+              <div id="order-review" className="scroll-mt-24"><ReviewForm orderId={order.id} boosterId={order.booster_id} customerName={user?.email?.split("@")[0] ?? null} /></div>
             )}
             <div className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between">

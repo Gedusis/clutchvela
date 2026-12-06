@@ -398,10 +398,5 @@ $('.joinFaces').innerHTML=[...feedbackAuthors.values()].slice(0,5).map(avatar).j
 $$('[data-discord-icon]').forEach(icon=>icon.innerHTML=discordGlyph);
 $('.footerMethods').append($('.methodTiles').cloneNode(true));
 
-// Preserve each logo's SVG crop, but fetch below-fold artwork only as it approaches.
-const deferredLogos=$$('image[data-src]');
-const loadLogo=image=>{image.setAttribute('href',image.dataset.src);delete image.dataset.src};
-if('IntersectionObserver' in window){
- const logoObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){loadLogo(entry.target);logoObserver.unobserve(entry.target)}}),{rootMargin:'200px'});
- deferredLogos.forEach(image=>logoObserver.observe(image));
-}else deferredLogos.forEach(loadLogo);
+// HTML images use native lazy loading; logo visibility no longer depends on SVG intersection callbacks.
+$$('.paymentLogo img').forEach(image=>{const fallback=()=>{const mark=image.parentElement;if(!mark)return;mark.classList.add('logoFallback');mark.textContent=mark.getAttribute('aria-label')||'';};image.addEventListener('error',fallback,{once:true});if(image.complete&&image.naturalWidth===0)fallback();});

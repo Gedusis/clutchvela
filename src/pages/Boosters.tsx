@@ -1,5 +1,5 @@
 import { touchPresence } from "@/lib/boosterPresence";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -12,6 +12,9 @@ import { cn } from "@/lib/utils";
 import { BoosterEarnings } from "@/components/BoosterEarnings";
 import { CoachProfileEditor } from "@/components/CoachProfileEditor";
 import { useLocale } from "@/i18n/LocaleContext";
+import {workflowQueue} from '@/lib/orderWorkflow';
+import {StatePanel} from '@/components/StatePanel';
+import {boundedRead} from '@/lib/boundedRead';
 
 /** Booster portal: queue of unclaimed orders + booster's active orders. */
 type QueueOrder = Pick<OrderRow,"id"|"order_number"|"game"|"region"|"mode"|"from_rank"|"to_rank"|"total_price"|"priority">;
@@ -22,21 +25,29 @@ const Boosters = () => {
   const [queue, setQueue] = useState<QueueOrder[]>([]);
   const [mine, setMine] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError,setLoadError]=useState(false);
+  const [claimError,setClaimError]=useState('');
+  const claimLock=useRef(false);
   const [claiming, setClaiming] = useState<string | null>(null);
   const [verified, setVerified] = useState<boolean | null>(null);
+  const [mineView,setMineView]=useState<'active'|'overdue'|'completed'>('active');
+  const myOrders=mineView==='completed'?mine.filter(order=>order.status==='completed'):workflowQueue(mine,mineView);
+  const prioritizedQueue=[...queue].sort((a,b)=>Number(b.priority)-Number(a.priority));
 
   const load = async () => {
     if (!user) return;
     setLoading(true);
-    const [{ data: q }, { data: m }, { data: prof }] = await Promise.all([
-      (supabase.rpc as (name:"available_boosts")=>PromiseLike<{data:QueueOrder[] | null}>)("available_boosts"),
-      supabase.from("orders").select("*").eq("booster_id", user.id).order("created_at", { ascending: false }),
-      supabase.from("booster_profiles").select("is_verified").eq("user_id", user.id).maybeSingle(),
+    setLoadError(false);
+    try {const [{ data: q,error:qe }, { data: m,error:me }, { data: prof,error:pe }] = await Promise.all([
+      boundedRead(()=> (supabase.rpc as (name:"available_boosts")=>PromiseLike<{data:QueueOrder[] | null;error:{message:string}|null}>)("available_boosts")),
+      boundedRead(signal=>supabase.from("orders").select("*").eq("booster_id", user.id).order("created_at", { ascending: false }).abortSignal(signal)),
+      boundedRead(signal=>supabase.from("booster_profiles").select("is_verified").eq("user_id", user.id).abortSignal(signal).maybeSingle()),
     ]);
+    if(qe||me||pe)throw Error('Unavailable');
     setQueue((q ?? []) as QueueOrder[]);
     setMine((m ?? []) as OrderRow[]);
     setVerified(prof?.is_verified ?? false);
-    setLoading(false);
+    }catch{setLoadError(true);}finally{setLoading(false);}
   };
 
   useEffect(() => {
@@ -50,15 +61,14 @@ const Boosters = () => {
   useEffect(() => { load(); }, [user]);
 
   const claim = async (id: string) => {
+    if(claimLock.current)return;claimLock.current=true;
+    setClaimError('');
     setClaiming(id);
-    const { error } = await supabase.rpc("claim_order", { _order_id: id });
-    setClaiming(null);
-    if (error) {
-      toast({ title: t("boostersPage.claimErrorTitle"), description: error.message, variant: "destructive" });
-      return;
-    }
+    try {const { error } = await supabase.rpc("claim_order", { _order_id: id });
+    if(error)throw new Error(error.message);
     toast({ title: t("boostersPage.claimedTitle"), description: t("boostersPage.claimedDesc") });
-    load();
+    await load();
+    }catch(error){setClaimError(error instanceof Error?error.message:t('experience.loadError'));}finally{claimLock.current=false;setClaiming(null);}
   };
 
   return (
@@ -87,9 +97,10 @@ const Boosters = () => {
           )}
         </div>
 
+        {claimError&&<StatePanel error title={t('boostersPage.claimErrorTitle')} body={claimError}/>}
         {loading ? (
           <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
-        ) : (
+        ) : loadError ? <StatePanel error body={t('experience.loadError')}><Button onClick={()=>void load()}>{t('common.tryAgain')}</Button></StatePanel> : (
           <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
             {/* Queue */}
             <section>
@@ -102,7 +113,7 @@ const Boosters = () => {
                 </div>
               ) : (
                 <div className="grid gap-3">
-                  {queue.map((o) => (
+                  {prioritizedQueue.map((o) => (
                     <div key={o.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5">
                       <div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -119,7 +130,7 @@ const Boosters = () => {
                       </div>
                       <div className="flex items-center gap-3">
                         <div className="text-lg font-extrabold text-success">{formatPrice(Number(o.total_price))}</div>
-                        <Button variant="hero" size="sm" disabled={claiming === o.id || verified === false} onClick={() => claim(o.id)}>
+                        <Button variant="hero" size="sm" disabled={claiming !== null || verified !== true} onClick={() => claim(o.id)}>
                           {claiming === o.id ? <Loader2 className="h-4 w-4 animate-spin" /> : t("boostersPage.claim")}
                         </Button>
                       </div>
@@ -132,15 +143,16 @@ const Boosters = () => {
             {/* My active */}
             <aside>
               <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                <Hourglass className="h-4 w-4" /> {t("boostersPage.myActiveHeading", { count: mine.length })}
+                <Hourglass className="h-4 w-4" /> {t("boostersPage.myActiveHeading", { count: workflowQueue(mine,'active').length })}
               </h2>
-              {mine.length === 0 ? (
+              <div role="group" aria-label={t('workflow.title')} className="mb-3 flex flex-wrap gap-2">{(['active','overdue','completed'] as const).map(key=><Button size="sm" variant={mineView===key?'default':'outline'} aria-pressed={mineView===key} key={key} onClick={()=>setMineView(key)}>{t('workflow.'+key)}</Button>)}</div>
+              {myOrders.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
                   {t("boostersPage.myActiveEmpty")}
                 </div>
               ) : (
                 <div className="grid gap-2">
-                  {mine.map((o) => {
+                  {myOrders.map((o) => {
                     const s = STATUS_STYLES[o.status] ?? STATUS_STYLES.pending;
                     const Icon = o.status === "completed" ? CheckCircle2 : Hourglass;
                     return (

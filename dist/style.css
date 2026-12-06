@@ -206,7 +206,12 @@ body[data-theme="cs"] :is(.gameCard,.three article,.rvCard){background:linear-gr
 .methodTiles .whiteTile .paymentLogo{width:34px;height:16px}
 .methodTiles .whiteTile .paypal,.footerBase .footerPay .paypal{width:15px;height:18px}
 .footerBase .footerPay::before{width:33px;height:19px}
-.paymentLogo{display:block;width:52px;max-width:84%;height:22px;overflow:hidden}
+.paymentLogo{position:relative;display:block;width:52px;max-width:84%;height:22px;overflow:hidden}
+.paymentLogo img{position:absolute;display:block;max-width:none;inset:0;width:100%;height:100%;object-fit:fill}
+.paymentLogo.paypal img{width:210.527%;height:179.105%;left:-55.556%;top:-39.801%}
+.paymentLogo.google img{width:106.008%;height:197.369%;left:-3.004%;top:-48.685%}
+.paymentLogo.stripe img{width:150%;height:150%;left:-25%;top:-25%}
+.paymentLogo.logoFallback{display:grid;place-items:center;min-width:30px;font:700 8px/1 Arial,sans-serif;overflow:visible}
 .paymentLogo.paypal,.paymentLogo.google{filter:brightness(1.09)}
 .paymentLogo.paypal{width:20px;height:24px}
 .paymentLogo.bitcoin,.paymentLogo.stripe{width:23px;height:23px}

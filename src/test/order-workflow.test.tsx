@@ -1,0 +1,13 @@
+import {cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
+import {afterEach,expect,it} from 'vitest';
+import {workflowQueue,nextStep,isOverdue} from '@/lib/orderWorkflow';
+import {OrderWorkflow,OrderNextStep} from '@/components/OrderWorkflow';
+import type {OrderRow} from '@/lib/orderHelpers';
+import {LocaleProvider} from '@/i18n/LocaleContext';
+const base={id:'a',order_number:'CV-A',status:'paid',booster_id:null,eta_at:null,created_at:'2026-01-01T00:00:00Z',priority:false,game:'cs2',region:'EU',mode:'solo',from_rank:'Silver I',to_rank:'Gold Nova I'} as OrderRow;
+afterEach(cleanup);
+it('excludes unpaid and completed orders from the waiting queue and puts priority first',()=>{const rows=[base,{...base,id:'priority',priority:true,created_at:'2026-12-01T00:00:00Z'},{...base,id:'unpaid',status:'pending'},{...base,id:'done',status:'completed'}] as OrderRow[];expect(workflowQueue(rows,'waiting').map(row=>row.id)).toEqual(['priority','a']);expect(rows[0].id).toBe('a');});
+it('marks only assigned active orders past their actual estimate as overdue',()=>{const late={...base,booster_id:'coach',eta_at:'2026-01-01T01:00:00Z'},now=Date.parse('2026-01-02T00:00:00Z');expect(isOverdue(late,now)).toBe(true);expect(isOverdue({...late,status:'completed'},now)).toBe(false);expect(isOverdue({...late,eta_at:'bad'},now)).toBe(false);expect(nextStep({...base,status:'pending'},now)).toBe('payment');expect(nextStep(late,now)).toBe('overdue');});
+it('switches admin queue groups without mixing completed orders into active work',()=>{render(<LocaleProvider><MemoryRouter><OrderWorkflow orders={[base,{...base,id:'done',status:'completed'},{...base,id:'active',order_number:'CV-ACTIVE',booster_id:'coach',status:'in_progress'}] as OrderRow[]}/></MemoryRouter></LocaleProvider>);expect(screen.getByRole('link')).toHaveTextContent('CV-A');fireEvent.click(screen.getByRole('button',{name:'In progress (1)'}));expect(screen.getByRole('link')).toHaveTextContent('CV-ACTIVE');});
+it('offers a read-only payment status action rather than another payment',()=>{render(<LocaleProvider><MemoryRouter><OrderNextStep order={{...base,status:'pending'} as OrderRow} canReview={false}/></MemoryRouter></LocaleProvider>);expect(screen.getByRole('link',{name:'Check payment status'})).toHaveAttribute('href','/checkout/success/a');});

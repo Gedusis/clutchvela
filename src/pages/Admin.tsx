@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/sections/Header";
 import {OperationalStatus} from '@/components/OperationalStatus';
+import {OrderWorkflow} from '@/components/OrderWorkflow';
 import { Button } from "@/components/ui/button";
 import { Loader2, ShieldCheck, BadgeCheck, Hand, Users, Package, TrendingUp, Clock, Gift, Trash2, Archive } from "lucide-react";
 import { CheckCircle2, XCircle, FileImage, UserMinus } from "lucide-react";
@@ -16,6 +17,9 @@ import { OwnerPanel } from "@/components/OwnerPanel";
 import { CoachProfileEditor } from "@/components/CoachProfileEditor";
 import { CoachingSessions } from "@/components/CoachingSessions";
 import { useAuth } from "@/hooks/useAuth";
+import {useLocale} from '@/i18n/LocaleContext';
+import {StatePanel} from '@/components/StatePanel';
+import {boundedRead} from '@/lib/boundedRead';
 
 const STATUSES = ["pending", "paid", "in_progress", "completed", "cancelled", "refunded"] as const;
 
@@ -57,6 +61,7 @@ interface RedemptionRow {
 }
 
 const Admin = () => {
+  const {t}=useLocale();
   const { toast } = useToast();
   const { isOwner } = useAuth();
   const [orders, setOrders] = useState<OrderRow[]>([]);
@@ -66,15 +71,18 @@ const Admin = () => {
   const [showClosed, setShowClosed] = useState(false);
   const [proofUrls, setProofUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [loadError,setLoadError]=useState(false);
 
   const load = async () => {
     setLoading(true);
-    const [{ data: o }, { data: b }, { data: a }, { data: r }] = await Promise.all([
-      supabase.from("orders").select("*").order("created_at", { ascending: false }),
-      supabase.from("booster_profiles").select("id, user_id, display_name, is_verified, is_active, peak_rank, main_games, created_at").order("created_at", { ascending: false }),
-      supabase.from("booster_applications").select("id, user_id, display_name, peak_rank, main_games, languages, pitch, proof_url, status, created_at").order("created_at", { ascending: false }),
-      supabase.from("token_redemptions").select("id, user_id, reward_label, tokens_spent, status, delivery_info, admin_note, created_at").order("created_at", { ascending: false }),
+    setLoadError(false);
+    try {const [{ data: o,error:oe }, { data: b,error:be }, { data: a,error:ae }, { data: r,error:re }] = await Promise.all([
+      boundedRead(signal=>supabase.from("orders").select("*").order("created_at", { ascending: false }).abortSignal(signal)),
+      boundedRead(signal=>supabase.from("booster_profiles").select("id, user_id, display_name, is_verified, is_active, peak_rank, main_games, created_at").order("created_at", { ascending: false }).abortSignal(signal)),
+      boundedRead(signal=>supabase.from("booster_applications").select("id, user_id, display_name, peak_rank, main_games, languages, pitch, proof_url, status, created_at").order("created_at", { ascending: false }).abortSignal(signal)),
+      boundedRead(signal=>supabase.from("token_redemptions").select("id, user_id, reward_label, tokens_spent, status, delivery_info, admin_note, created_at").order("created_at", { ascending: false }).abortSignal(signal)),
     ]);
+    if(oe||be||ae||re)throw Error('Unavailable');
     setOrders((o ?? []) as OrderRow[]);
     setBoosters((b ?? []) as BoosterRow[]);
     setApplications((a ?? []) as ApplicationRow[]);
@@ -84,11 +92,11 @@ const Admin = () => {
     const apps = (a ?? []) as ApplicationRow[];
     const urls: Record<string, string> = {};
     await Promise.all(apps.filter((x) => x.proof_url).map(async (x) => {
-      const { data: signed } = await supabase.storage.from("rank-proofs").createSignedUrl(x.proof_url!, 600);
+      const { data: signed } = await boundedRead(()=>supabase.storage.from("rank-proofs").createSignedUrl(x.proof_url!, 600));
       if (signed?.signedUrl) urls[x.id] = signed.signedUrl;
     }));
     setProofUrls(urls);
-    setLoading(false);
+    }catch{setLoadError(true);}finally{setLoading(false);}
   };
   useEffect(() => { load(); }, []);
 
@@ -195,6 +203,8 @@ const Admin = () => {
 
         {isOwner && <OwnerPanel />}
         <OperationalStatus/>
+        {loadError&&<StatePanel error body={t('experience.loadError')}><Button onClick={()=>void load()}>{t('common.tryAgain')}</Button></StatePanel>}
+        {!loading&&!loadError&&<OrderWorkflow orders={orders}/>}
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <StatCard icon={Package} label="Total orders" value={orders.length} />
@@ -425,7 +435,7 @@ const Admin = () => {
                       <td className="p-3 text-right font-bold text-success">{formatEUR(Number(o.total_price))}</td>
                       <td className="p-3">
                         <Select value={o.status} onValueChange={(v) => updateStatus(o.id, v as typeof STATUSES[number])}>
-                          <SelectTrigger className={cn("h-8 w-36 border", style.className)}><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t('orderTools.status')+' · '+o.order_number} className={cn("h-8 w-36 border", style.className)}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {STATUSES.map((s) => <SelectItem key={s} value={s}>{STATUS_STYLES[s].label}</SelectItem>)}
                           </SelectContent>
