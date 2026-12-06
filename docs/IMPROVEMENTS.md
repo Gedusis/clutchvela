@@ -27,11 +27,11 @@
 | 21 | Trainer specializations and verified achievements | System ready; actual team profiles/evidence still need to be supplied and reviewed |
 | 22 | How-ordering-works animation | Ready; three-step animated explanation |
 | 23 | Review filters by game/service | Ready for verified completed-order database reviews |
-| 24 | Narrated landscape and portrait film | Ready; synthetic English male voice, illustrative animation |
+| 24 | Coaching video preview | Ready; original Horcus/Aimlabs YouTube videos, visible attribution, click-to-play and muted startup; synthetic film retired |
 | 25 | Guided assistant-to-calculator flow | Ready; structured guide/fallback, unrestricted AI replies require provider configuration |
 | 26 | Account support tickets | Ready |
 | 27 | Human support handoff and status | Ready |
-| 28 | Loading and video improvements | Ready: lazy routes/charts, delayed and paused hero video, coaching films reduced about 28–29% |
+| 28 | Loading and video improvements | Ready: lazy routes/charts, manual mobile hero video, stable hero layout and deferred payment artwork |
 | 29 | Full mobile/accessibility audit | Partial: 52 public-route viewport checks plus signed-in customer/admin checks, auth interactions and keyboard tests; broader assistive-technology/device testing remains |
 | 30 | Registration/payment/fulfilment acceptance | Ready in staging/Sandbox; real signup confirmed previously, guest fulfilment and member/subscription payment paths exercised |
 

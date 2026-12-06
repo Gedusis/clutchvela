@@ -23,7 +23,7 @@ An actual guest purchase through Stripe Sandbox (€21.18) returned to the confi
 
 Public routes include `/aim-training`, `/team` and `/results`. `/coaching-studio` requires a signed-in account to upload or request a session; `/dashboard` contains customer tickets and orders. Public review filters use feedback from completed orders. Customer case studies and matched before/after recordings still require authentic, consented footage.
 
-The 35-second coaching animations are available in landscape and portrait formats under `public/media/`. They include synthetic English male narration and captions. Generate the narration with `scripts/generate-coaching-voice.ps1`, then render with `node scripts/render-coaching.cjs <path-to-playwright-package>` or add `--portrait`. Chrome and Playwright must be available locally. The current files are about 28–29% smaller than the previous silent versions.
+The coaching preview embeds original Horcus and Aimlabs videos with source attribution, click-to-play loading and muted startup. Changing or closing the video stops the current player. The earlier synthetic narrated animations and their downloads are no longer published. Simplified interactive browser drills remain separately labelled as animations.
 
 A mobile Stripe Sandbox subscription purchase, retry reuse and signed-event replay passed. A signed-in CS2 order exercised membership pricing, cashback credits and free priority. A real Sandbox renewal invoice was created by resetting the test billing cycle; the deployed webhook updated the renewal date. Immediate cancellation and replay of the original payment event did not restore membership. Test clocks are unavailable with the restricted claimable Sandbox key, so an elapsed-time clock simulation remains untested.
 
@@ -42,7 +42,7 @@ The frontend uses React 18, React Router 7, Vite 8, Zod 4 and Vitest 5. The depe
 | `supabase/migrations/` | PostgreSQL schema, row-level security and transactional order operations |
 | `src/test/` and `supabase/tests/` | Vitest frontend checks and isolated database integration tests |
 
-**Project status.** The app builds and runs locally. The automated suite covers pricing, translations, payment retries and order fulfilment. Public-route browser checks covered ten routes at four viewport widths; signed-in checks covered booking, rescheduling, cancellation, notifications, training plans and mobile keyboard navigation. Guest and membership Sandbox payments have passed. Custom SMTP/recovery delivery, permanent hosting, authentic customer stories and production payment acceptance still need completion before public launch. Automated accessibility checks do not replace testing with assistive technology or real devices.
+**Project status.** The app builds and runs locally and has a permanent private staging deployment at clutchvela.com. The automated suite covers pricing, translations, payment retries and order fulfilment. Public-route browser checks cover thirteen route states at four viewport widths; signed-in checks cover booking, rescheduling, cancellation, notifications, training plans and mobile keyboard navigation. Guest and membership Sandbox payments have passed. Custom SMTP/recovery delivery, authentic customer stories and production payment acceptance still need completion before public launch. Automated accessibility checks do not replace testing with assistive technology or real devices.
 
 ## Local development
 

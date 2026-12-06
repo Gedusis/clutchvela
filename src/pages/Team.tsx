@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/sections/PageShell";
 import { useLocale } from "@/i18n/LocaleContext";
+import { Button } from "@/components/ui/button";
 type Member = {
   id: string;
   display_name: string;
@@ -18,34 +19,49 @@ type Member = {
 export default function Team() {
   const { t } = useLocale();
   const [members, setMembers] = useState<Member[]>([]),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [loading,setLoading] = useState(true),[retry,setRetry] = useState(0);
   useEffect(() => {
     let mounted = true;
+    const request=new AbortController(),timeout=setTimeout(()=>request.abort(),12000);
+    setLoading(true);setError("");setMembers([]);
     (supabase as SupabaseClient)
       .from("booster_profiles")
       .select("id,display_name,avatar_url,bio,languages,main_games,peak_rank,specialties")
       .eq("is_verified", true)
       .eq("is_active", true)
+      .abortSignal(request.signal)
       .then(({ data, error }) => {
+        clearTimeout(timeout);
         if (!mounted) return;
-        if (error) setError(error.message);
+        setLoading(false);
+        if (error) setError(error.message||"unavailable");
         else setMembers(data || []);
+      },()=>{
+        clearTimeout(timeout);
+        if(mounted){setLoading(false);setError("unavailable");}
       });
     return () => {
       mounted = false;
+      clearTimeout(timeout);request.abort();
     };
-  }, []);
+  }, [retry]);
+  useEffect(()=>{
+    if(!error)return;
+    const reconnect=()=>setRetry(value=>value+1);
+    window.addEventListener("online",reconnect);
+    return ()=>window.removeEventListener("online",reconnect);
+  },[error]);
   return (
     <PageShell
       title={t("experience.teamTitle")}
       subtitle={t("experience.teamIntro")}
     >
       {error && (
-        <p role="alert" className="mb-5 text-sm text-destructive">
-          {t("experience.loadError")}
-        </p>
+        <div role="alert" className="mb-5 rounded-xl border border-border p-5 text-sm"><p>{t("experience.loadError")}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>setRetry(value=>value+1)}>{t("common.tryAgain")}</Button></div>
       )}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {loading&&<p role="status" className="mb-5 text-muted-foreground">{t("common.loading")}</p>}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy={loading}>
         {members.map((member) => (
           <Link
             key={member.id}
@@ -80,7 +96,7 @@ export default function Team() {
           </Link>
         ))}
       </div>
-      {!members.length && !error && (
+      {!loading && !members.length && !error && (
         <p className="text-muted-foreground">{t("experience.noTeam")}</p>
       )}
     </PageShell>

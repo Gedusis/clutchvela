@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { PageShell } from "@/components/sections/PageShell";
 import { useLocale } from "@/i18n/LocaleContext";
 import { supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useSearchParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 type Review = {
   id: string;
   rating: number;
@@ -13,36 +16,43 @@ type Review = {
 };
 export default function CustomerResults() {
   const { t, language } = useLocale();
-  const [game, setGame] = useState(""),
-    [service, setService] = useState(""),
-    [rows, setRows] = useState<Review[]>([]),
+  const [params,setParams]=useSearchParams();
+  const game=["valorant","cs2"].includes(params.get("game")||"")?params.get("game")!:"";
+  const service=["rank","placement","wins","map","wingman"].includes(params.get("service")||"")?params.get("service")!:"";
+  const filter=(key:string,value:string)=>{const next=new URLSearchParams(params);if(value)next.set(key,value);else next.delete(key);setParams(next,{replace:true});};
+  const [rows, setRows] = useState<Review[]>([]),
     [error, setError] = useState(""),
-    [loading, setLoading] = useState(false);
+    [loading, setLoading] = useState(true),[retry,setRetry]=useState(0);
   useEffect(() => {
     let active = true;
+    const request=new AbortController(),timeout=setTimeout(()=>request.abort(),12000);
     setLoading(true);
     setError("");
     setRows([]);
-    const rpc = supabase.rpc.bind(supabase) as (
-      name: string,
-      args: Record<string, string | null>,
-    ) => PromiseLike<{
-      data: Review[] | null;
-      error: { message: string } | null;
-    }>;
-    rpc("published_order_reviews", {
+    (supabase as SupabaseClient).rpc("published_order_reviews", {
       _game: game || null,
       _service: service || null,
-    }).then(({ data, error }) => {
+    }).abortSignal(request.signal).then(({ data, error }) => {
+      clearTimeout(timeout);
       if (!active) return;
       setLoading(false);
-      if (error) setError(error.message);
-      else setRows(data || []);
+      if (error) setError(error.message||"unavailable");
+      else setRows((data || []) as Review[]);
+    },()=>{
+      clearTimeout(timeout);
+      if(active){setLoading(false);setError("unavailable");}
     });
     return () => {
       active = false;
+      clearTimeout(timeout);request.abort();
     };
-  }, [game, service]);
+  }, [game, service,retry]);
+  useEffect(()=>{
+    if(!error)return;
+    const reconnect=()=>setRetry(value=>value+1);
+    window.addEventListener("online",reconnect);
+    return ()=>window.removeEventListener("online",reconnect);
+  },[error]);
   return (
     <PageShell
       title={t("experience.resultsTitle")}
@@ -52,7 +62,7 @@ export default function CustomerResults() {
         <select
           aria-label={t("training.yourGame")}
           value={game}
-          onChange={(event) => setGame(event.target.value)}
+          onChange={(event) => filter("game",event.target.value)}
           className="rounded-xl border border-border bg-card px-4 py-3"
         >
           <option value="">{t("experience.allGames")}</option>
@@ -62,7 +72,7 @@ export default function CustomerResults() {
         <select
           aria-label={t("experience.serviceFilter")}
           value={service}
-          onChange={(event) => setService(event.target.value)}
+          onChange={(event) => filter("service",event.target.value)}
           className="rounded-xl border border-border bg-card px-4 py-3"
         >
           <option value="">{t("experience.allServices")}</option>
@@ -74,12 +84,10 @@ export default function CustomerResults() {
         </select>
       </div>
       {error && (
-        <p role="alert" className="mb-5 text-sm text-destructive">
-          {t("experience.loadError")}
-        </p>
+        <div role="alert" className="mb-5 rounded-xl border border-border p-5 text-sm"><p>{t("experience.loadError")}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>setRetry(value=>value+1)}>{t("common.tryAgain")}</Button></div>
       )}
       {loading ? (
-        <p>{t("common.loading")}</p>
+        <p role="status">{t("common.loading")}</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((row) => (

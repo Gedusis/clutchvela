@@ -68,6 +68,12 @@ The hero reserves space for the avatar stack and review count before script hydr
 
 `scripts/measure-page-performance.mjs` compares a local production preview using three cold contexts per route at 390×844, CPU 4× slowdown, cache disabled, 200 KiB/s download and 150ms latency. Over the initial five-second observation, homepage CLS changed from **0.358 to 0** in all three runs. Median LCP was **916ms before / 920ms after**; CS2 configure remained CLS 0 with median LCP **2196ms / 2244ms**. Transfer totals over that fixed observation were essentially unchanged (~1.04 MB homepage); do not claim a measured speed or byte-saving percentage. Mobile automatic video requests and initial payment-logo requests were absent after the change. These local lab samples are not field Core Web Vitals or a Lighthouse score.
 
+## Public team and review recovery
+
+Team and verified-review pages distinguish loading, failed requests and genuinely empty results. Both offer an explicit retry and retry after an online event while in the error state. Requests are aborted after twelve seconds and on unmount or filter changes; stale responses cannot replace the current result. The public review game/service selections are validated and stored in URL parameters, preserving unrelated parameters and restoring the selection after reload or returning to the route. No customer data or access policy is changed by this frontend update.
+
+`src/test/public-page-recovery.test.tsx` covers loading/empty separation, explicit retry, rejected-request reconnect, URL filter restoration, late responses and stalled-request cancellation. `scripts/check-public-page-recovery.mjs` exercises API-failure/retry and filter restoration at mobile/desktop widths with fixture-only responses and accessibility/layout checks.
+
 ## Customer content
 
 Authentic case studies and matched before/after clips are still content deliverables. The studio supports private uploads, comparison and optional publication consent. Do not treat a consent flag or sample animation as a finished customer story. Collect the customer's permission for each public story, compare the same task/settings and obtain approval of any quote before publishing.
