@@ -1,5 +1,6 @@
 export type InboxThread = {id:string;status:string;last_message_at:string;support_messages?:{sender_role:string;created_at:string}[]};
 export type ReadReceipts = Record<string,string>;
+export function matchesInbox(query:string,fields:(string|null|undefined)[]){const normalize=(text:string)=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();const words=normalize(query.slice(0,100)).trim().split(/\s+/).filter(Boolean);const text=normalize(fields.filter(Boolean).join(' '));return words.every(word=>text.includes(word));}
 export function loadInboxReads(owner:string):ReadReceipts {
  try{const raw=localStorage.getItem('cv-inbox-read:'+owner)||'{}';if(raw.length>150000)return {};const value=JSON.parse(raw);if(!value||typeof value!=='object'||Array.isArray(value))return {};const valid=Object.entries(value).filter((entry):entry is [string,string]=>entry[0].length<=100&&typeof entry[1]==='string'&&Number.isFinite(Date.parse(entry[1])));return Object.fromEntries(valid.slice(-1000));}catch{return {};}
 }

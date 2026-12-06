@@ -21,7 +21,7 @@ export const MembershipUpsell = ({ subtotal }: { subtotal: number }) => {
         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/20 text-accent">
           <Crown className="h-5 w-5" />
         </div>
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <div className="text-sm font-extrabold text-foreground">
             {t("membershipUpsell.title")} {formatEUR(MEMBERSHIP_TIERS[0].monthlyPrice)}{t("membershipUpsell.perMonth")}
           </div>
@@ -30,7 +30,7 @@ export const MembershipUpsell = ({ subtotal }: { subtotal: number }) => {
               {t("membershipUpsell.saveLead")} <span className="font-bold text-success">{formatEUR(wouldSave)}</span> {t("membershipUpsell.saveTrail")}
             </div>
           )}
-          <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
+          <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
             <Highlight icon={Sparkles} label={t("membershipUpsell.h1")} />
             <Highlight icon={Coins} label={t("membershipUpsell.h2")} />
             <Highlight icon={Zap} label={t("membershipUpsell.h3")} />
@@ -46,7 +46,7 @@ export const MembershipUpsell = ({ subtotal }: { subtotal: number }) => {
 
 const Highlight = ({ icon: Icon, label }: { icon: typeof Sparkles; label: string }) => (
   <div className="flex items-center gap-1.5 rounded-lg bg-background/40 px-2 py-1.5 text-muted-foreground">
-    <Icon className="h-3 w-3 text-accent" />
-    <span className="truncate">{label}</span>
+    <Icon aria-hidden className="h-3 w-3 shrink-0 text-accent" />
+    <span>{label}</span>
   </div>
 );

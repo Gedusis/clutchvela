@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/sections/PageShell";
 import { useLocale } from "@/i18n/LocaleContext";
 import { Button } from "@/components/ui/button";
+import {StatePanel} from '@/components/StatePanel';
 type Member = {
   id: string;
   display_name: string;
@@ -58,7 +59,7 @@ export default function Team() {
       subtitle={t("experience.teamIntro")}
     >
       {error && (
-        <div role="alert" className="mb-5 rounded-xl border border-border p-5 text-sm"><p>{t("experience.loadError")}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>setRetry(value=>value+1)}>{t("common.tryAgain")}</Button></div>
+        <StatePanel error body={t('experience.loadError')}><Button type="button" variant="outline" onClick={()=>setRetry(value=>value+1)}>{t("common.tryAgain")}</Button></StatePanel>
       )}
       {loading&&<p role="status" className="mb-5 text-muted-foreground">{t("common.loading")}</p>}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy={loading}>
@@ -97,7 +98,7 @@ export default function Team() {
         ))}
       </div>
       {!loading && !members.length && !error && (
-        <p className="text-muted-foreground">{t("experience.noTeam")}</p>
+        <StatePanel body={t('experience.noTeam')}/>
       )}
     </PageShell>
   );

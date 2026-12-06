@@ -40,6 +40,7 @@ import { SupportChat } from "@/components/SupportChat";
 import { CookieBanner } from "@/components/CookieBanner";
 import { Seo } from "@/components/Seo";
 import { NotificationProvider } from "@/components/NotificationInbox";
+import { RouteBoundary } from '@/components/RouteBoundary';
 
 const queryClient = new QueryClient();
 
@@ -122,7 +123,7 @@ const App = () => (
             <ScrollManager />
             <Seo />
             <LocaleBoundary>
-              <Suspense fallback={<RouteLoading />}>
+              <RouteBoundary><Suspense fallback={<RouteLoading />}>
                 <Routes>
                   <Route path="/" element={<ReturnHome />} />
                   <Route path="/configure" element={<ConfigureRoute />} />
@@ -198,7 +199,7 @@ const App = () => (
                   />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
-              </Suspense>
+              </Suspense></RouteBoundary>
             </LocaleBoundary>
             <SupportChat />
             <CookieBanner />

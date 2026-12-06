@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import {StatePanel} from '@/components/StatePanel';
 type Review = {
   id: string;
   rating: number;
@@ -84,7 +85,7 @@ export default function CustomerResults() {
         </select>
       </div>
       {error && (
-        <div role="alert" className="mb-5 rounded-xl border border-border p-5 text-sm"><p>{t("experience.loadError")}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>setRetry(value=>value+1)}>{t("common.tryAgain")}</Button></div>
+        <StatePanel error body={t('experience.loadError')}><Button type="button" variant="outline" onClick={()=>setRetry(value=>value+1)}>{t("common.tryAgain")}</Button></StatePanel>
       )}
       {loading ? (
         <p role="status">{t("common.loading")}</p>
@@ -117,7 +118,7 @@ export default function CustomerResults() {
         </div>
       )}
       {!loading && !rows.length && !error && (
-        <p className="text-muted-foreground">{t("experience.noReviews")}</p>
+        <StatePanel body={t('experience.noReviews')}/>
       )}
     </PageShell>
   );

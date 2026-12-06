@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/sections/Header";
+import {OperationalStatus} from '@/components/OperationalStatus';
 import { Button } from "@/components/ui/button";
 import { Loader2, ShieldCheck, BadgeCheck, Hand, Users, Package, TrendingUp, Clock, Gift, Trash2, Archive } from "lucide-react";
 import { CheckCircle2, XCircle, FileImage, UserMinus } from "lucide-react";
@@ -193,6 +194,7 @@ const Admin = () => {
         <p className="mt-1 text-sm text-muted-foreground">Monitor boost requests, booster status, and overall system health.</p>
 
         {isOwner && <OwnerPanel />}
+        <OperationalStatus/>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <StatCard icon={Package} label="Total orders" value={orders.length} />
@@ -266,7 +268,7 @@ const Admin = () => {
         <section className="mt-10">
           <div className="mb-3 flex items-center gap-2">
             <Hand className="h-4 w-4 text-accent" />
-            <h2 className="text-lg font-bold">Booster verification</h2>
+            <h2 id="booster-table-title" className="text-lg font-bold">Booster verification</h2>
             {pendingBoosters.length > 0 && (
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
                 {pendingBoosters.length} pending
@@ -278,7 +280,7 @@ const Admin = () => {
               No booster profiles yet.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+            <div tabIndex={0} role="region" aria-labelledby="booster-table-title" className="overflow-x-auto rounded-2xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <table className="w-full text-sm">
                 <thead className="border-b border-border bg-background/40 text-xs uppercase tracking-wider text-muted-foreground">
                   <tr><th className="p-3 text-left">Booster</th><th className="p-3 text-left">Games</th><th className="p-3 text-left">Peak</th><th className="p-3 text-left">Status</th><th className="p-3"></th></tr>
@@ -330,7 +332,7 @@ const Admin = () => {
         <section className="mt-10">
           <div className="mb-3 flex items-center gap-2">
             <Gift className="h-4 w-4 text-accent" />
-            <h2 className="text-lg font-bold">Reward requests</h2>
+            <h2 id="reward-table-title" className="text-lg font-bold">Reward requests</h2>
             {redemptions.filter((r) => r.status === "requested").length > 0 && (
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
                 {redemptions.filter((r) => r.status === "requested").length} new
@@ -342,7 +344,7 @@ const Admin = () => {
               No ClutchVela Token rewards requested yet.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+            <div tabIndex={0} role="region" aria-labelledby="reward-table-title" className="overflow-x-auto rounded-2xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <table className="w-full text-sm">
                 <thead className="border-b border-border bg-background/40 text-xs uppercase tracking-wider text-muted-foreground">
                   <tr><th className="p-3 text-left">Reward</th><th className="p-3 text-left">Delivery details</th><th className="p-3 text-right">Tokens</th><th className="p-3 text-left">Requested</th><th className="p-3 text-left">Status</th></tr>
@@ -397,7 +399,7 @@ const Admin = () => {
         </section>
 
         <div className="mt-10 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">All orders</h2>
+          <h2 id="order-table-title" className="text-lg font-bold">All orders</h2>
           <Button size="sm" variant="ghost" onClick={() => setShowClosed((v) => !v)}>
             {showClosed ? "Hide closed orders" : `Show closed orders (${orders.filter((o) => o.closed_at).length})`}
           </Button>
@@ -406,7 +408,7 @@ const Admin = () => {
         {loading ? (
           <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
         ) : (
-          <div className="mt-3 overflow-x-auto rounded-2xl border border-border bg-card">
+          <div tabIndex={0} role="region" aria-labelledby="order-table-title" className="mt-3 overflow-x-auto rounded-2xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <table className="w-full text-sm">
               <thead className="border-b border-border bg-background/40 text-xs uppercase tracking-wider text-muted-foreground">
                 <tr><th className="p-3 text-left">Order</th><th className="p-3 text-left">Game</th><th className="p-3 text-left">Boost</th><th className="p-3 text-left">Customer</th><th className="p-3 text-right">Total</th><th className="p-3 text-left">Status</th><th className="p-3"></th></tr>

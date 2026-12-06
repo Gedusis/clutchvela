@@ -6,6 +6,9 @@ verify_jwt = false
 [functions.service-assistant]
 verify_jwt = false
 
+[functions.operational-status]
+verify_jwt = false
+
 [functions.notification-email]
 verify_jwt = true
 

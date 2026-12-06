@@ -1,4 +1,5 @@
 import { translate } from "@/i18n/LocaleContext";
+import { StatePanel } from '@/components/StatePanel';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { readSelection, selectionPrice } from "../../supabase/functions/_shared/selection";
@@ -192,7 +193,7 @@ const Checkout = () => {
     } finally { setBusy(false); }
   };
 
-  if (!selection) return <main id="main-content" className="container py-24"><h1>Choose a valid boost to continue</h1><Link to="/configure">Back to services</Link></main>;
+  if (!selection) return <><Header/><main id="main-content" className="container max-w-2xl py-24"><h1 className="mb-6 text-3xl font-bold">{translate('polish.failed')}</h1><StatePanel body={translate('polish.notFoundHint')}><Button asChild><Link to="/configure">{translate('polish.services')}</Link></Button><Button asChild variant="outline"><Link to="/contact">{translate('polish.contact')}</Link></Button></StatePanel></main></>;
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -211,6 +212,11 @@ const Checkout = () => {
           <ArrowLeft className="h-4 w-4" /> Back to calculator
         </Link>
 
+        <section aria-labelledby="checkout-review-title" className="mb-6 rounded-2xl border border-accent/30 bg-card/70 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="checkout-review-title" className="text-xl font-bold">{translate('polish.review')}</h2><p className="mt-1 text-sm text-muted-foreground">{translate('polish.reviewHint')}</p></div><Button asChild variant="outline" size="sm"><Link to={`/configure?${params.toString()}#calculator`}>{translate('polish.edit')}</Link></Button></div>
+          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3"><div><dt className="text-muted-foreground">{game==='cs2'?'Counter-Strike 2':'Valorant'}</dt><dd className="mt-1 font-semibold">{translate('experience.service'+service)} · {region} · {mode}</dd></div><div><dt className="text-muted-foreground">{selection.from}</dt><dd className="mt-1 font-semibold">→ {selection.to}</dd></div><div><dt className="text-muted-foreground">{translate('polish.addons')}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{addOns.map(id=>translate(ADDONS.find(addon=>addon.id===id)!.labelKey)).join(' · ')||translate('polish.none')}{priority?' · '+translate('calculator.priorityOrder'):''}</dd></div></dl>
+          <div className="mt-4 border-t border-border pt-4 text-right text-xl font-bold text-accent">{formatEUR(breakdown.total)}</div>
+        </section>
         <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* LEFT: details + payment */}
           <form onSubmit={handleSubmit} className="min-w-0 space-y-6">
@@ -224,7 +230,7 @@ const Checkout = () => {
                 <div>
                   {(!user || user.is_anonymous) && <p className="mb-3 text-sm text-muted-foreground">Guest orders are accessible in this browser. <Link className="text-accent underline underline-offset-4" to="/auth" state={{from:{pathname:location.pathname,search:location.search}}}>Sign in</Link> for access across devices.</p>}
                   <Label htmlFor="email">Contact email *</Label>
-                  <Input id="email" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} required maxLength={255} />
+                  <Input id="email" type="email" autoComplete="email" inputMode="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} required maxLength={255} />
                 </div>
                 <div>
                   <Label htmlFor="discord">Discord handle</Label>
@@ -419,7 +425,7 @@ const Checkout = () => {
                 </span>
               </label>
 
-              <Button type="submit" variant="hero" size="lg" className="sticky bottom-4 z-20 w-full gap-2 shadow-lg sm:static sm:shadow-none" disabled={busy || !acceptedTerms || breakdown.total < MIN_BOOST_PRICE}>
+              <Button type="submit" variant="hero" size="lg" className="w-full gap-2" disabled={busy || !acceptedTerms || breakdown.total < MIN_BOOST_PRICE}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Pay with Stripe — {formatEUR(breakdown.total)}
               </Button>

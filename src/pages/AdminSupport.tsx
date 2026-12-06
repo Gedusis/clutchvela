@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { senderDisplayName, ROLE_BADGE, customerSurname } from "@/lib/displayNames";
 import { mergeMessages } from "@/lib/supportState";
 import { useLocale } from "@/i18n/LocaleContext";
-import { loadInboxReads, saveInboxReads, isUnread, prioritizeInbox, type ReadReceipts } from "@/lib/supportInbox";
+import { loadInboxReads, saveInboxReads, isUnread, prioritizeInbox, matchesInbox, type ReadReceipts } from "@/lib/supportInbox";
 
 interface Thread {
   id: string;
@@ -37,6 +37,8 @@ const AdminSupport = () => {
   const owner=user?.id;
   const markRead=useCallback((id:string,time:string)=>{setReads(current=>{if(Date.parse(current[id]||'1970-01-01')>=Date.parse(time))return current;const next={...current,[id]:time};if(owner)saveInboxReads(owner,next);return next;});},[owner]);
   const [threads, setThreads] = useState<Thread[]>([]);
+  const [search,setSearch]=useState('');
+  const [people,setPeople]=useState<Record<string,{display_name:string|null;email:string|null}>>({});
   const [active, setActive] = useState<Thread | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
@@ -63,6 +65,8 @@ const AdminSupport = () => {
       .order("last_message_at", { ascending: false });
     if(error)throw error;
     setThreads((data ?? []) as Thread[]);
+    const ids=[...new Set((data??[]).map(row=>row.user_id).filter((id):id is string=>Boolean(id)))];
+    if(ids.length){const profiles=await supabase.from('profiles').select('user_id,display_name,email').in('user_id',ids);if(profiles.error)throw profiles.error;setPeople(Object.fromEntries((profiles.data??[]).map(profile=>[profile.user_id,profile])));}else setPeople({});
     }catch{setThreadError(true);}finally{setLoading(false);}
   };
 
@@ -88,7 +92,7 @@ const AdminSupport = () => {
   }, []);
 
   const sortedThreads = prioritizeInbox(threads,reads);
-  const visibleThreads = sortedThreads.filter((t) => t.ticket_type === tab&&(!onlyUnread||isUnread(t,reads)));
+  const visibleThreads = sortedThreads.filter((t) => t.ticket_type === tab&&(!onlyUnread||isUnread(t,reads))&&matchesInbox(search,[t.id,t.subject,t.guest_email,t.guest_name,t.user_id?people[t.user_id]?.email:null,t.user_id?people[t.user_id]?.display_name:null]));
 
   useEffect(() => {
     setActive(current => threads.find(thread => thread.ticket_type === tab && thread.id === current?.id) || prioritizeInbox(threads,loadInboxReads(user?.id||'guest')).find(thread => thread.ticket_type === tab) || null);
@@ -195,11 +199,15 @@ const AdminSupport = () => {
           <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
         ) : (
           <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-            <aside className="rounded-2xl border border-border bg-card/60 p-2">
-              {!threadError&&visibleThreads.length === 0 && <div className="p-4 text-sm text-muted-foreground">{onlyUnread?t("inboxTools.none"):"No "+(tab === "contact" ? "contact messages" : "support chats")+" yet."}</div>}
+            <aside className="min-w-0 rounded-2xl border border-border bg-card/60 p-2">
+              <label htmlFor="ticket-search" className="mb-2 block px-2 text-sm font-medium">{t("polish.search")}</label><Input id="ticket-search" type="search" value={search} maxLength={100} onChange={event=>setSearch(event.target.value)} placeholder={t("polish.searchHint")} className="mb-3" />
+              {search&&<Button type="button" variant="ghost" size="sm" className="mb-2" onClick={()=>setSearch('')}>{t("orderTools.clear")}</Button>}
+              {search&&visibleThreads.length===0&&!threadError&&<p role="status" className="p-3 text-sm text-muted-foreground">{t("polish.noTickets")}</p>}
+              {!search&&!threadError&&visibleThreads.length === 0 && <div className="p-4 text-sm text-muted-foreground">{onlyUnread?t("inboxTools.none"):"No "+(tab === "contact" ? "contact messages" : "support chats")+" yet."}</div>}
               {visibleThreads.map((t) => (
                 <button key={t.id} onClick={() => setActive(t)} className={cn("block w-full rounded-xl px-3 py-2 text-left text-sm transition-colors", active?.id === t.id ? "bg-accent/15 text-foreground" : "hover:bg-secondary")}>
                   <div className="font-bold truncate">{t.subject ?? "Support"}</div>
+                  <div className="truncate font-mono text-[10px] text-muted-foreground">{t.id}</div>
                   {isUnread(t,reads)&&<span className="mt-1 inline-block rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">{unreadLabel}</span>}
                   <div className="truncate text-[11px] text-muted-foreground">
                     {t.ticket_type === "contact" ? (t.guest_email ?? "Guest") : ""}
@@ -247,7 +255,7 @@ const AdminSupport = () => {
                       });
                       return (
                         <div key={m.id} className={cn("flex flex-col gap-0.5 max-w-[80%]", mine ? "ml-auto items-end" : "items-start")}>
-                          <div className={cn("whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm", mine ? "bg-primary text-primary-foreground" : "bg-secondary")}>{m.message}</div>
+                          <div className={cn("max-w-full whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-3 py-2 text-sm", mine ? "bg-primary text-primary-foreground" : "bg-secondary")}>{m.message}</div>
                           <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{name} · {ROLE_BADGE[m.sender_role] ?? m.sender_role}</div>
                         </div>
                       );

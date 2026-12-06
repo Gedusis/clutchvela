@@ -16,13 +16,14 @@ import { accountSettings } from "./dicts/accountSettings";
 import { fileFlow } from "./dicts/fileFlow";
 import { coachingPreview } from "./dicts/coachingPreview";
 import { inboxTools } from "./dicts/inboxTools";
+import { polish } from "./dicts/polish";
 
 /**
  * The dictionary is split into slices per area of the site so translations stay
  * maintainable. Add new copy to the matching slice in `src/i18n/dicts/` and
  * always provide en/fr/de/es together so every language stays in sync.
  */
-const SLICES: LangMap[] = [core, marketing, pages, account, checkout, training, experience, finish, authFlow, supportFlow, orderFlow, orderTools, accountSettings, fileFlow, coachingPreview,inboxTools];
+const SLICES: LangMap[] = [core, marketing, pages, account, checkout, training, experience, finish, authFlow, supportFlow, orderFlow, orderTools, accountSettings, fileFlow, coachingPreview,inboxTools,polish];
 
 function deepMerge(target: DictNode, source: DictNode): DictNode {
   for (const [k, v] of Object.entries(source)) {

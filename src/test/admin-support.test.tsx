@@ -6,7 +6,7 @@ vi.mock('@/components/sections/Header',()=>({Header:()=>null}));
 vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:{id:'staff'}})}));
 vi.mock('@/hooks/use-toast',()=>({useToast:()=>({toast:api.toast})}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{
- from:(table:string)=>({select(){return this;},eq(_key:string,id:string){return {order:()=>api.messages(id),maybeSingle:()=>api.profile(id)};},order(_key:string,options?:{referencedTable?:string}){return options?.referencedTable?this:Promise.resolve({data:threads});},limit(){return this;},insert:api.send}),
+ from:(table:string)=>({select(){return this;},in:()=>Promise.resolve({data:[{user_id:'A',display_name:'Alice',email:'alice@example.invalid'},{user_id:'B',display_name:'Bob',email:'bob@example.invalid'}]}),eq(_key:string,id:string){return {order:()=>api.messages(id),maybeSingle:()=>api.profile(id)};},order(_key:string,options?:{referencedTable?:string}){return options?.referencedTable?this:Promise.resolve({data:threads});},limit(){return this;},insert:api.send}),
  channel:(name:string)=>({on(_kind:unknown,_filter:unknown,listener:(payload:unknown)=>void){api.listeners.set(name,listener);return this;},subscribe(){return this;}}),removeChannel:vi.fn(),
 }}));
 import AdminSupport from '@/pages/AdminSupport';
@@ -27,6 +27,9 @@ it('ignores a previous ticket snapshot and profile after switching conversations
 it('keeps unsent replies separate for each ticket',async()=>{
  await mount();fireEvent.change(reply(),{target:{value:'Reply A'}});select('B');expect(reply()).toHaveValue('');
  fireEvent.change(reply(),{target:{value:'Reply B'}});select('A');expect(reply()).toHaveValue('Reply A');select('B');expect(reply()).toHaveValue('Reply B');
+});
+it('searches loaded customer email and ticket details without deleting the current draft',async()=>{
+ await mount();fireEvent.change(reply(),{target:{value:'My draft'}});await waitFor(()=>expect(screen.getByLabelText('Search tickets')).toBeInTheDocument());fireEvent.change(screen.getByLabelText('Search tickets'),{target:{value:'ALICE@EXAMPLE'}});await waitFor(()=>expect(screen.queryByRole('button',{name:/^Ticket B/})).not.toBeInTheDocument());expect(screen.getByRole('button',{name:/^Ticket A/})).toBeInTheDocument();fireEvent.change(screen.getByLabelText('Search tickets'),{target:{value:'missing'}});expect(screen.getByRole('status')).toHaveTextContent('No matching tickets');fireEvent.click(screen.getByRole('button',{name:'Clear filters'}));expect(reply()).toHaveValue('My draft');
 });
 it('preserves a realtime message received before the initial snapshot',async()=>{
  let finish!:(value:unknown)=>void;api.messages.mockReturnValueOnce(new Promise(resolve=>{finish=resolve;}));await mount();
