@@ -146,7 +146,9 @@ function Provider({ children }: { children: ReactNode }) {
 }
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  return <Provider key={user?.id || "guest"}>{children}</Provider>;
+  // Guest checkout creates an anonymous identity while its request is in flight.
+  // Keep the routed tree mounted during that transition; registered accounts stay isolated.
+  return <Provider key={user&&!user.is_anonymous?user.id:"guest"}>{children}</Provider>;
 }
 
 export function NotificationInbox() {

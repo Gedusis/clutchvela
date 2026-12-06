@@ -1,0 +1,17 @@
+import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {useState} from 'react';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+const api=vi.hoisted(()=>({user:null as null|{id:string;is_anonymous:boolean}}));
+vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:api.user})}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{from:()=>{const query={select:()=>query,eq:()=>query,order:()=>query,limit:()=>Promise.resolve({data:[],error:null})};return query;},channel:()=>{const channel={on:()=>channel,subscribe:()=>channel};return channel;},removeChannel:vi.fn()}}));
+import {NotificationProvider} from '@/components/NotificationInbox';
+import {LocaleProvider} from '@/i18n/LocaleContext';
+function Draft(){const [value,setValue]=useState('');return <input aria-label="In-flight checkout" value={value} onChange={event=>setValue(event.target.value)}/>;}
+const tree=()=><LocaleProvider><NotificationProvider><Draft/></NotificationProvider></LocaleProvider>;
+beforeEach(()=>{localStorage.clear();api.user=null;});afterEach(cleanup);
+it('preserves an in-flight guest checkout when its anonymous identity is created while isolating registered accounts',async()=>{
+ const view=render(tree());fireEvent.change(screen.getByLabelText('In-flight checkout'),{target:{value:'Guest payment in progress'}});
+ api.user={id:'anonymous',is_anonymous:true};await act(async()=>view.rerender(tree()));expect(screen.getByLabelText('In-flight checkout')).toHaveValue('Guest payment in progress');
+ api.user={id:'alice',is_anonymous:false};await act(async()=>view.rerender(tree()));expect(screen.getByLabelText('In-flight checkout')).toHaveValue('');fireEvent.change(screen.getByLabelText('In-flight checkout'),{target:{value:'Alice only'}});
+ api.user={id:'bob',is_anonymous:false};await act(async()=>view.rerender(tree()));expect(screen.getByLabelText('In-flight checkout')).toHaveValue('');
+});

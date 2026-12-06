@@ -46,6 +46,9 @@ const schema = z.object({
   notes: z.string().trim().max(1000).optional(),
   country: z.string().trim().min(2).max(64),
 });
+const fieldIds={contact_email:'email',discord_handle:'discord',account_username:'accUser',account_password:'accPass',notes:'notes',country:'country'} as const;
+type DetailField=keyof typeof fieldIds;
+function FieldError({field,error}:{field:DetailField;error?:string}){return error?<p id={'checkout-error-'+field} className="mt-2 text-sm text-destructive">{error}</p>:null;}
 
 const Checkout = ({owner}:{owner:string}) => {
   const [params] = useSearchParams();
@@ -108,6 +111,13 @@ const Checkout = ({owner}:{owner:string}) => {
   const [country, setCountry] = useState(initialDetails?.country||"Lithuania");
   const [busy, setBusy] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [fieldErrors,setFieldErrors]=useState<Partial<Record<DetailField,string>>>({});
+  const [paymentError,setPaymentError]=useState(''),[quoteChanged,setQuoteChanged]=useState(false);
+  const formRef=useRef<HTMLFormElement>(null),paymentErrorRef=useRef<HTMLDivElement>(null),invalidFocus=useRef<DetailField|null>(null);
+  const clearFieldError=(field:DetailField)=>setFieldErrors(current=>{if(!current[field])return current;const next={...current};delete next[field];return next;});
+  const errorProps=(field:DetailField)=>({'aria-invalid':Boolean(fieldErrors[field]),'aria-describedby':fieldErrors[field]?'checkout-error-'+field:undefined});
+  useEffect(()=>{const field=invalidFocus.current;if(field){formRef.current?.querySelector<HTMLElement>('#'+fieldIds[field])?.focus();invalidFocus.current=null;}},[fieldErrors]);
+  useEffect(()=>{if(paymentError)paymentErrorRef.current?.focus();},[paymentError,authLoading]);
 
   useEffect(() => {
     setCheckoutDetailsPreference(owner,rememberDetails);
@@ -134,9 +144,11 @@ const Checkout = ({owner}:{owner:string}) => {
     });
     if (!parsed.success) {
       const err = parsed.error.flatten().fieldErrors;
-      toast({ title: "Check your details", description: Object.values(err).flat()[0] || "Invalid input", variant: "destructive" });
+      const errors=Object.fromEntries((Object.keys(fieldIds) as DetailField[]).filter(field=>err[field]?.length).map(field=>[field,translate('checkoutFeedback.'+field)]));
+      invalidFocus.current=Object.keys(errors)[0] as DetailField;setFieldErrors(errors);setPaymentError('');
       return;
     }
+    setFieldErrors({});setPaymentError('');setQuoteChanged(false);
     if (breakdown.total < MIN_BOOST_PRICE) {
       toast({ title: "Minimum order is " + formatEUR(MIN_BOOST_PRICE), description: "Increase your boost range to continue.", variant: "destructive" });
       return;
@@ -168,13 +180,14 @@ const Checkout = ({owner}:{owner:string}) => {
       if (error || !data?.url) {
         const detail = await error?.context?.json?.().catch(() => null);
         if (error?.context?.status === 409) {
+          setQuoteChanged(true);
           writeSessionValue("cv-checkout-id", ""); attempt.current = {hash:"",id:""};
         }
         throw new Error(detail?.error || "Could not start payment. Please try again.");
       }
       window.location.assign(data.url);
     } catch (error) {
-      toast({title:"Checkout unavailable",description:error instanceof Error ? error.message : "Try again.", variant:"destructive"});
+      setPaymentError(error instanceof Error?error.message:translate('checkoutFeedback.paymentFailed'));
     } finally { setBusy(false); }
   };
 
@@ -205,22 +218,25 @@ const Checkout = ({owner}:{owner:string}) => {
         </section>
         <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* LEFT: details + payment */}
-          <form onSubmit={handleSubmit} className="min-w-0 space-y-6">
+          <form ref={formRef} noValidate onSubmit={handleSubmit} className="min-w-0 space-y-6">
             {benefitsLoading?<p role="status" className="rounded-2xl border border-border bg-card/60 p-5 text-sm text-muted-foreground">{translate('checkoutContinuity.benefitsLoading')}</p>:benefitsError?<div role="alert" className="rounded-2xl border border-destructive/40 bg-card/60 p-5"><p className="text-sm">{translate('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refreshMembership()}>{translate('common.tryAgain')}</Button></div>:!isMember&&<MembershipUpsell subtotal={result.total} flatFee={priorityIsCharged?PRIORITY_FEE:0}/>}
 
             <div className="space-y-6 rounded-2xl border border-border bg-card/60 p-6">
               <h1 className="text-2xl font-bold">Place your order</h1>
+              {Object.keys(fieldErrors).length>0&&<p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{translate('checkoutFeedback.checkFields')}</p>}
               {import.meta.env.VITE_APP_ENV === "staging" && <p role="status" className="rounded-lg border border-accent/30 bg-accent/5 p-3 text-sm">{translate("experience.testCheckout")}</p>}
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   {(!user || user.is_anonymous) && <p className="mb-3 text-sm text-muted-foreground">Guest orders are accessible in this browser. <Link className="text-accent underline underline-offset-4" to="/auth" state={{from:{pathname:location.pathname,search:location.search,restoreGuestCheckout:rememberDetails}}}>Sign in</Link> for access across devices.</p>}
                   <Label htmlFor="email">Contact email *</Label>
-                  <Input id="email" type="email" autoComplete="email" inputMode="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} required maxLength={255} />
+                  <Input id="email" {...errorProps('contact_email')} type="email" autoComplete="email" inputMode="email" value={contactEmail} onChange={(e) => {setContactEmail(e.target.value);clearFieldError('contact_email');}} required maxLength={255} />
+                  <FieldError field="contact_email" error={fieldErrors.contact_email}/>
                 </div>
                 <div>
                   <Label htmlFor="discord">Discord handle</Label>
-                  <Input id="discord" value={discord} onChange={(e) => setDiscord(e.target.value)} placeholder="your.username" maxLength={50} />
+                  <Input id="discord" {...errorProps('discord_handle')} value={discord} onChange={(e) => {setDiscord(e.target.value);clearFieldError('discord_handle');}} placeholder="your.username" maxLength={50} />
+                  <FieldError field="discord_handle" error={fieldErrors.discord_handle}/>
                 </div>
               </div>
 
@@ -234,11 +250,13 @@ const Checkout = ({owner}:{owner:string}) => {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <Label htmlFor="accUser">Username</Label>
-                      <Input id="accUser" value={accountUsername} onChange={(e) => setAccountUsername(e.target.value)} maxLength={100} />
+                      <Input id="accUser" {...errorProps('account_username')} value={accountUsername} onChange={(e) => {setAccountUsername(e.target.value);clearFieldError('account_username');}} maxLength={100} />
+                      <FieldError field="account_username" error={fieldErrors.account_username}/>
                     </div>
                     <div>
                       <Label htmlFor="accPass">Password</Label>
-                      <Input id="accPass" type="password" value={accountPassword} onChange={(e) => setAccountPassword(e.target.value)} maxLength={200} />
+                      <Input id="accPass" {...errorProps('account_password')} type="password" value={accountPassword} onChange={(e) => {setAccountPassword(e.target.value);clearFieldError('account_password');}} maxLength={200} />
+                      <FieldError field="account_password" error={fieldErrors.account_password}/>
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">Encrypted at rest. You can also send these later via Discord.</p>
@@ -247,7 +265,8 @@ const Checkout = ({owner}:{owner:string}) => {
 
               <div>
                 <Label htmlFor="notes">Notes for your booster</Label>
-                <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={translate(game==='cs2'?'checkoutContinuity.notesCs2':'checkoutContinuity.notesValorant')} maxLength={1000} rows={3} />
+                <Textarea id="notes" {...errorProps('notes')} value={notes} onChange={(e) => {setNotes(e.target.value);clearFieldError('notes');}} placeholder={translate(game==='cs2'?'checkoutContinuity.notesCs2':'checkoutContinuity.notesValorant')} maxLength={1000} rows={3} />
+                <FieldError field="notes" error={fieldErrors.notes}/>
               </div>
             </div>
 
@@ -388,13 +407,15 @@ const Checkout = ({owner}:{owner:string}) => {
                 <Label htmlFor="country">Country / Territory</Label>
                 <select
                   id="country"
+                  {...errorProps('country')}
                   value={country}
-                  onChange={(e) => setCountry(e.target.value)}
+                  onChange={(e) => {setCountry(e.target.value);clearFieldError('country');}}
                   required
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
+                <FieldError field="country" error={fieldErrors.country}/>
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   {translate("finish.countryHelp")}
                 </p>
@@ -416,6 +437,7 @@ const Checkout = ({owner}:{owner:string}) => {
                 </span>
               </label>
 
+              {paymentError&&<div ref={paymentErrorRef} tabIndex={-1} role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4"><h3 className="font-bold">{translate(quoteChanged?'checkoutFeedback.quoteChanged':'checkoutFeedback.paymentFailed')}</h3><p className="mt-2 text-sm text-muted-foreground">{paymentError}</p><p className="mt-2 text-sm text-muted-foreground">{translate('checkoutFeedback.retryHint')}</p><div className="mt-4 flex flex-wrap gap-2">{quoteChanged&&<Button type="button" variant="outline" size="sm" onClick={()=>window.location.reload()}>{translate('checkoutFeedback.reloadQuote')}</Button>}<Button asChild type="button" variant="outline" size="sm"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button>{user&&<Button type="button" variant="outline" size="sm" disabled={benefitsLoading} onClick={()=>void refreshMembership()}>{translate('checkoutFeedback.recheckBenefits')}</Button>}<Button asChild type="button" variant="outline" size="sm"><Link to="/contact?topic=Checkout+support">{translate('orderFlow.support')}</Link></Button></div></div>}
               <Button type="submit" variant="hero" size="lg" className="w-full gap-2" disabled={busy || checkingCode || benefitsLoading || benefitsError || !acceptedTerms || breakdown.total < MIN_BOOST_PRICE}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 Pay with Stripe — {formatEUR(breakdown.total)}
