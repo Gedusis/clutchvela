@@ -1,0 +1,12 @@
+.cv-receipt{position:relative;isolation:isolate;overflow:hidden;border:1px solid hsl(var(--accent)/.27);border-radius:24px;background:radial-gradient(ellipse at 50% 0,hsl(var(--accent)/.09),transparent 55%),hsl(var(--card)/.96);box-shadow:0 24px 80px #0004,inset 0 1px 0 hsl(var(--foreground)/.05)}
+.cv-receipt-check{position:relative;animation:cv-receipt-in .6s cubic-bezier(.2,.8,.2,1) both}
+.cv-receipt-check:after{content:"";position:absolute;inset:-8px;border:1px solid hsl(var(--success)/.35);border-radius:50%;animation:cv-receipt-ring 1.2s ease-out both;pointer-events:none}
+.cv-receipt-steps li::marker{color:hsl(var(--accent));font-weight:700}
+.cv-admin-heading{background:radial-gradient(ellipse at 0 0,hsl(var(--accent)/.08),transparent 65%),hsl(var(--card)/.7)}
+.cv-admin-stat{box-shadow:inset 0 1px 0 hsl(var(--foreground)/.025);transition:border-color .22s ease,background .22s ease}
+@media(hover:hover){.cv-admin-stat:hover{border-color:hsl(var(--accent)/.4);background:hsl(var(--card))}}
+@keyframes cv-receipt-in{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@keyframes cv-receipt-ring{from{opacity:0;transform:scale(.75)}30%{opacity:1}to{opacity:0;transform:scale(1.6)}}
+@media(prefers-reduced-motion:reduce){.cv-receipt-check,.cv-receipt-check:after{animation:none}.cv-receipt-check:after{display:none}.cv-admin-stat{transition:none}}
+
+.cv-admin-metrics>div:last-child{grid-column:span 2}@media(min-width:1024px){.cv-admin-metrics>div:last-child{grid-column:auto}}

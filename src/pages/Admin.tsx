@@ -1,3 +1,4 @@
+import "@/styles/receipt-admin.css";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -185,7 +186,7 @@ const Admin = () => {
   };
 
   const totalRevenue = orders.filter((o) => ["paid", "in_progress", "completed"].includes(o.status)).reduce((sum, o) => sum + Number(o.total_price), 0);
-  const pendingRequests = orders.filter((o) => ["pending", "paid"].includes(o.status) && !o.booster_id).length;
+  const pendingRequests = orders.filter((o) => o.status === "paid" && !o.booster_id).length;
   const inProgress = orders.filter((o) => o.status === "in_progress").length;
   const verifiedBoosters = boosters.filter((b) => b.is_verified).length;
   const pendingBoosters = boosters.filter((b) => !b.is_verified);
@@ -194,25 +195,29 @@ const Admin = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main id="main-content" className="container py-10">
-        <div className="mb-6 flex items-center gap-2 text-accent">
-          <ShieldCheck className="h-5 w-5" /> <span className="text-xs font-bold uppercase tracking-wider">Admin panel</span>
+      <main id="main-content" className="container cv-admin py-8 sm:py-10">
+        <div className="cv-admin-heading flex flex-wrap items-end justify-between gap-5 rounded-2xl border border-border p-5 sm:p-7">
+          <div><p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-accent"><ShieldCheck className="h-4 w-4" aria-hidden/>{t('adminDesign.panel')}</p>
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{t('adminDesign.title')}</h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{t('adminDesign.description')}</p></div>
+          <Button variant="outline" disabled={loading} onClick={()=>void load()}>{loading ? t('common.loading') : t('adminDesign.refresh')}</Button>
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight">Activity dashboard</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Monitor boost requests, booster status, and overall system health.</p>
-
         {isOwner && <OwnerPanel />}
-        <OperationalStatus/>
         {loadError&&<StatePanel error body={t('experience.loadError')}><Button onClick={()=>void load()}>{t('common.tryAgain')}</Button></StatePanel>}
-        {!loading&&!loadError&&<OrderWorkflow orders={orders}/>}
+        {loading && <div role="status" aria-label={t('common.loading')} className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{Array.from({length:5},(_,i)=><div key={i} className="h-28 rounded-2xl border border-border bg-card/60"><Loader2 className="m-5 h-4 w-4 animate-spin text-muted-foreground" aria-hidden/></div>)}</div>}
+        {!loading&&!loadError&&<>
+          <p className="mb-3 mt-6 text-xs leading-relaxed text-muted-foreground">{t('adminDesign.scope')}</p>
+          <div className="cv-admin-metrics grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <StatCard icon={Package} label={t('adminDesign.orders')} value={orders.length} />
+            <StatCard icon={Clock} label={t('adminDesign.waiting')} value={pendingRequests} accent="text-accent" />
+            <StatCard icon={TrendingUp} label={t('adminDesign.active')} value={inProgress} />
+            <StatCard icon={Users} label={t('adminDesign.verified')} value={`${verifiedBoosters}/${boosters.length}`} />
+            <StatCard icon={ShieldCheck} label={t('adminDesign.paid')} value={formatEUR(totalRevenue)} accent="text-success" />
+          </div>
+          <OrderWorkflow orders={orders}/>
+        </>}
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <StatCard icon={Package} label="Total orders" value={orders.length} />
-          <StatCard icon={Clock} label="Awaiting booster" value={pendingRequests} accent="text-accent" />
-          <StatCard icon={TrendingUp} label="In progress" value={inProgress} accent="text-primary-glow" />
-          <StatCard icon={Users} label="Verified boosters" value={`${verifiedBoosters}/${boosters.length}`} />
-          <StatCard icon={ShieldCheck} label="Revenue" value={formatEUR(totalRevenue)} accent="text-success" />
-        </div>
+        <OperationalStatus/>
 
         {/* Booster applications queue */}
         <section className="mt-10">
@@ -232,7 +237,7 @@ const Admin = () => {
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               {applications.map((a) => (
-                <div key={a.id} className="rounded-2xl border border-border bg-card p-4">
+                <div key={a.id} className="cv-admin-stat rounded-2xl border border-border bg-card/80 p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="font-semibold">{a.display_name}</div>
@@ -473,7 +478,7 @@ const StatCard = ({ icon: Icon, label, value, accent = "text-foreground" }: { ic
       <div className="text-xs uppercase text-muted-foreground">{label}</div>
       <Icon className="h-4 w-4 text-muted-foreground" />
     </div>
-    <div className={cn("mt-1 text-2xl font-bold", accent)}>{value}</div>
+    <div className={cn("mt-4 text-2xl font-bold tracking-tight tabular-nums", accent)}>{value}</div>
   </div>
 );
 

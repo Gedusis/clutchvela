@@ -7,7 +7,7 @@ import { useCheckoutOrder } from "@/hooks/useCheckoutOrder";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Clock3, ArrowRight, Loader2 } from "lucide-react";
-import { formatEUR } from "@/data/pricing";
+import "@/styles/receipt-admin.css";
 import { readSessionValue, writeSessionValue } from "@/lib/supportState";
 import {clearConfirmedCheckoutDetails} from '@/lib/checkoutDetails';
 
@@ -59,17 +59,17 @@ function CheckoutSuccessSession() {
               </div>
             </section>
           ) : order && (
-            <section className="rounded-3xl border border-success/30 bg-gradient-to-br from-success/10 via-card to-card p-6 text-center sm:p-10">
-              <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-success/20 text-success"><CheckCircle2 className="h-9 w-9" /></div>
+            <section className="cv-receipt p-6 text-center sm:p-10">
+              <div className="cv-receipt-check mx-auto mb-6 grid h-16 w-16 place-items-center rounded-full bg-success/15 text-success"><CheckCircle2 className="h-9 w-9" /></div>
               <h1 className="text-3xl font-extrabold tracking-tight">{t("checkoutSuccess.orderConfirmed")}</h1>
               <p className="mt-2 text-muted-foreground">{t("orderFlow.confirmedBody").replace("{value}", order.order_number)}</p>
-              <dl className="mx-auto mt-6 grid max-w-sm gap-3 text-sm">
+              <dl className="mt-7 grid gap-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/60 p-3"><dt className="text-muted-foreground">{t("checkoutSuccess.boost")}</dt><dd className="font-bold">{order.from_rank} → {order.to_rank}</dd></div>
-                <div className="flex items-center justify-between rounded-xl border border-border bg-card/60 p-3"><dt className="text-muted-foreground">{t("checkoutSuccess.totalPaid")}</dt><dd className="font-extrabold text-success">{formatEUR(Number(order.total_price))}</dd></div>
+                <div className="flex items-center justify-between rounded-xl border border-border bg-card/60 p-3"><dt className="text-muted-foreground">{t("checkoutSuccess.totalPaid")}</dt><dd className="text-xl font-extrabold tabular-nums text-foreground">{new Intl.NumberFormat(undefined, {style:"currency", currency:"EUR"}).format(Number(order.total_price))}</dd></div>
               </dl>
               <div className="mt-6 rounded-xl border border-border bg-background/30 p-5 text-left">
                 <h2 className="mb-3 font-semibold">{t("experience.nextSteps")}</h2>
-                <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">{["stepAssigned", "stepChat", "stepTrack"].map(key => <li key={key}>{t("experience." + key)}</li>)}</ol>
+                <ol className="cv-receipt-steps list-decimal space-y-3 pl-5 text-sm leading-relaxed text-muted-foreground">{["stepAssigned", "stepChat", "stepTrack"].map(key => <li key={key}>{t("experience." + key)}</li>)}</ol>
               </div>
               {user?.is_anonymous && <div className="mt-6">
                 <Button type="button" variant="outline" disabled={linkState === "sending" || linkState === "sent"} onClick={() => void saveGuestOrder()}>{t(linkState === "sending" ? "orderFlow.linking" : "orderFlow.saveEmail")}</Button>

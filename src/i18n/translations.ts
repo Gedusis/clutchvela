@@ -27,7 +27,9 @@ import {checkoutFeedback} from './dicts/checkoutFeedback';
  * maintainable. Add new copy to the matching slice in `src/i18n/dicts/` and
  * always provide en/fr/de/es together so every language stays in sync.
  */
-const SLICES: LangMap[] = [core, marketing, pages, account, checkout, training, experience, finish, authFlow, supportFlow, orderFlow, orderTools, accountSettings, fileFlow, coachingPreview,inboxTools,polish,workflow,bundleOffers,checkoutContinuity,checkoutFeedback];
+import {receiptDesign} from "./dicts/receiptDesign";
+
+const SLICES: LangMap[] = [core, marketing, pages, account, checkout, training, experience, finish, authFlow, supportFlow, orderFlow, orderTools, accountSettings, fileFlow, coachingPreview,inboxTools,polish,workflow,bundleOffers,checkoutContinuity,checkoutFeedback,receiptDesign];
 
 function deepMerge(target: DictNode, source: DictNode): DictNode {
   for (const [k, v] of Object.entries(source)) {
