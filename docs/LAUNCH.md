@@ -76,6 +76,8 @@ Team and verified-review pages distinguish loading, failed requests and genuinel
 
 ## Customer content
 
+Support inbox reliability and the latest system regression are documented in [6 December QA](QA-2026-12-06.md). The administrator inbox now separates per-ticket drafts, ignores stale conversation responses, preserves realtime arrivals during history loading, blocks duplicate pending replies and allows failed history/inbox reads to be retried.
+
 Authentic case studies and matched before/after clips are still content deliverables. The studio supports private uploads, comparison and optional publication consent. Do not treat a consent flag or sample animation as a finished customer story. Collect the customer's permission for each public story, compare the same task/settings and obtain approval of any quote before publishing.
 
 Coaches can edit their own specialties, bio and achievement evidence in the booster portal. Admins review evidence in the admin panel. Changing the achievement text or evidence clears approval. Actual coach information still needs to be supplied by the team.

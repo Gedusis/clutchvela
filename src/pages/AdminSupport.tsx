@@ -8,6 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Headset, Loader2, Send, ShieldCheck, Hand, CheckCircle2, Trash2, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { senderDisplayName, ROLE_BADGE, customerSurname } from "@/lib/displayNames";
+import { mergeMessages } from "@/lib/supportState";
+import { useLocale } from "@/i18n/LocaleContext";
 
 interface Thread {
   id: string;
@@ -25,22 +27,33 @@ interface Message { id: string; message: string; sender_id: string | null; sende
 const AdminSupport = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useLocale();
   const [threads, setThreads] = useState<Thread[]>([]);
   const [active, setActive] = useState<Thread | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
+  const drafts = useRef<Record<string,string>>({});
+  const selectedId = useRef<string | null>(null);
+  const sendLocks = useRef(new Set<string>());
+  const [sending, setSending] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [threadError,setThreadError]=useState(false);
+  const [messageError,setMessageError]=useState(false);
+  const [messageLoading,setMessageLoading]=useState(false);
+  const [messageRetry,setMessageRetry]=useState(0);
   const [tab, setTab] = useState<"support" | "contact">("support");
   const [customerProfile, setCustomerProfile] = useState<{ display_name: string | null; email: string | null } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const loadThreads = async () => {
-    const { data } = await supabase
+    setThreadError(false);
+    try {const { data,error } = await supabase
       .from("support_threads")
       .select("id, user_id, subject, last_message_at, status, ticket_type, guest_name, guest_email, assigned_to")
       .order("last_message_at", { ascending: false });
+    if(error)throw error;
     setThreads((data ?? []) as Thread[]);
-    setLoading(false);
+    }catch{setThreadError(true);}finally{setLoading(false);}
   };
 
   useEffect(() => { loadThreads(); }, []);
@@ -67,41 +80,53 @@ const AdminSupport = () => {
   const visibleThreads = threads.filter((t) => t.ticket_type === tab);
 
   useEffect(() => {
-    if (active && active.ticket_type !== tab) setActive(null);
-    if (!active && visibleThreads[0]) setActive(visibleThreads[0]);
+    setActive(current => threads.find(thread => thread.ticket_type === tab && thread.id === current?.id) || threads.find(thread => thread.ticket_type === tab) || null);
   }, [tab, threads]);
 
   useEffect(() => {
-    if (!active) return;
+    let mounted = true;
+    selectedId.current = active?.id || null;
+    setMessages([]);
+    setMessageError(false);setMessageLoading(Boolean(active));
     setCustomerProfile(null);
+    setDraft(active ? drafts.current[active.id] || "" : "");
+    if (!active) return;
     if (active.user_id) {
       supabase.from("profiles").select("display_name, email").eq("user_id", active.user_id).maybeSingle()
-        .then(({ data }) => setCustomerProfile((data ?? null) as { display_name: string | null; email: string | null } | null));
+        .then(({ data }) => {if(mounted)setCustomerProfile((data ?? null) as { display_name: string | null; email: string | null } | null);},()=>{});
     } else if (active.guest_name || active.guest_email) {
       setCustomerProfile({ display_name: active.guest_name, email: active.guest_email });
     }
-    supabase.from("support_messages").select("id, message, sender_id, sender_role, created_at").eq("thread_id", active.id).order("created_at").then(({ data }) => {
-      setMessages((data ?? []) as Message[]);
-    });
+    supabase.from("support_messages").select("id, message, sender_id, sender_role, created_at").eq("thread_id", active.id).order("created_at").then(({ data,error }) => {
+      if(!mounted)return;
+      setMessageLoading(false);setMessageError(Boolean(error));
+      if(!error)setMessages(current => mergeMessages((data ?? []) as Message[],current));
+    },()=>{if(mounted){setMessageLoading(false);setMessageError(true);}});
     const ch = supabase
       .channel(`admin-support-${active.id}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages", filter: `thread_id=eq.${active.id}` }, (p) => {
-        setMessages((prev) => prev.some((m) => m.id === (p.new as Message).id) ? prev : [...prev, p.new as Message]);
+        if(mounted)setMessages(prev => mergeMessages(prev,[p.new as Message]));
       })
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [active]);
+    return () => { mounted=false; supabase.removeChannel(ch); };
+  }, [active,messageRetry]);
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight }); }, [messages]);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.trim() || !active || !user) return;
-    const { error } = await supabase.from("support_messages").insert({
-      thread_id: active.id, sender_id: user.id, sender_role: "admin", message: draft.trim().slice(0, 2000),
-    });
-    if (error) { toast({ title: "Could not send", description: error.message, variant: "destructive" }); return; }
-    setDraft("");
+    if (!draft.trim() || !active || !user || sendLocks.current.has(active.id)) return;
+    const id=active.id, text=draft;
+    sendLocks.current.add(id); setSending(id);
+    try {
+      const { error } = await supabase.from("support_messages").insert({
+        thread_id:id, sender_id:user.id, sender_role:"admin", message:text.trim().slice(0,2000),
+      });
+      if(error)throw error;
+      if(drafts.current[id]===text){delete drafts.current[id];if(selectedId.current===id)setDraft("");}
+    } catch(error) {
+      toast({title:"Could not send",description:error instanceof Error?error.message:"Please try again.",variant:"destructive"});
+    } finally {sendLocks.current.delete(id);setSending(current=>current===id?null:current);}
   };
 
   const claim = async () => {
@@ -139,6 +164,7 @@ const AdminSupport = () => {
           <ShieldCheck className="h-5 w-5" /> <span className="text-xs font-bold uppercase tracking-wider">Admin · Support inbox</span>
         </div>
         <h1 className="mb-6 text-3xl font-extrabold tracking-tight flex items-center gap-2"><Headset className="h-7 w-7 text-accent" /> Support chats</h1>
+        {threadError&&<div role="alert" className="mb-4 rounded-xl border border-border p-4"><p>{t("experience.loadError")}</p><Button variant="outline" className="mt-3" onClick={()=>void loadThreads()}>{t("common.tryAgain")}</Button></div>}
 
         <div className="mb-4 inline-flex rounded-xl border border-border bg-card p-1">
           <button onClick={() => setTab("support")} className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold uppercase tracking-wider", tab === "support" ? "bg-accent/15 text-accent" : "text-muted-foreground")}>
@@ -154,7 +180,7 @@ const AdminSupport = () => {
         ) : (
           <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
             <aside className="rounded-2xl border border-border bg-card/60 p-2">
-              {visibleThreads.length === 0 && <div className="p-4 text-sm text-muted-foreground">No {tab === "contact" ? "contact messages" : "support chats"} yet.</div>}
+              {!threadError&&visibleThreads.length === 0 && <div className="p-4 text-sm text-muted-foreground">No {tab === "contact" ? "contact messages" : "support chats"} yet.</div>}
               {visibleThreads.map((t) => (
                 <button key={t.id} onClick={() => setActive(t)} className={cn("block w-full rounded-xl px-3 py-2 text-left text-sm transition-colors", active?.id === t.id ? "bg-accent/15 text-foreground" : "hover:bg-secondary")}>
                   <div className="font-bold truncate">{t.subject ?? "Support"}</div>
@@ -192,7 +218,9 @@ const AdminSupport = () => {
                     </div>
                   </div>
                   <div ref={scrollRef} className="flex-1 space-y-2 overflow-y-auto p-4">
-                    {messages.length === 0 && <div className="text-sm text-muted-foreground">No messages yet.</div>}
+                    {messageLoading&&<p role="status">{t("common.loading")}</p>}
+                    {messageError&&<div role="alert"><p>{t("experience.loadError")}</p><Button variant="outline" className="mt-3" onClick={()=>setMessageRetry(value=>value+1)}>{t("common.tryAgain")}</Button></div>}
+                    {!messageLoading&&!messageError&&messages.length === 0 && <div className="text-sm text-muted-foreground">No messages yet.</div>}
                     {messages.map((m) => {
                       const mine = m.sender_role === "admin";
                       const name = senderDisplayName({
@@ -209,8 +237,8 @@ const AdminSupport = () => {
                     })}
                   </div>
                   <form onSubmit={send} className="flex gap-2 border-t border-border p-3">
-                    <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Reply…" maxLength={2000} />
-                    <Button type="submit" variant="hero" disabled={!draft.trim()}><Send className="h-4 w-4" /></Button>
+                    <Input aria-label="Reply to selected ticket" value={draft} onChange={(e) => {drafts.current[active.id]=e.target.value;setDraft(e.target.value);}} placeholder="Reply…" maxLength={2000} />
+                    <Button type="submit" aria-label="Send reply" variant="hero" disabled={!draft.trim() || sending===active.id}><Send className="h-4 w-4" /></Button>
                   </form>
                 </>
               ) : (

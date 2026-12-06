@@ -1,0 +1,53 @@
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+const api=vi.hoisted(()=>({messages:vi.fn(),profile:vi.fn(),send:vi.fn(),toast:vi.fn(),listeners:new Map<string,(payload:unknown)=>void>()}));
+const threads=['A','B'].map((name,index)=>({id:name,user_id:name,subject:'Ticket '+name,last_message_at:'2026-12-01T12:00:00Z',status:'open',ticket_type:'support',guest_name:null,guest_email:null,assigned_to:null}));
+vi.mock('@/components/sections/Header',()=>({Header:()=>null}));
+vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:{id:'staff'}})}));
+vi.mock('@/hooks/use-toast',()=>({useToast:()=>({toast:api.toast})}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{
+ from:(table:string)=>({select(){return this;},eq(_key:string,id:string){return {order:()=>api.messages(id),maybeSingle:()=>api.profile(id)};},order:()=>Promise.resolve({data:threads}),insert:api.send}),
+ channel:(name:string)=>({on(_kind:unknown,_filter:unknown,listener:(payload:unknown)=>void){api.listeners.set(name,listener);return this;},subscribe(){return this;}}),removeChannel:vi.fn(),
+}}));
+import AdminSupport from '@/pages/AdminSupport';
+import {LocaleProvider} from '@/i18n/LocaleContext';
+const message=(id:string,text:string)=>({id,message:text,sender_id:'A',sender_role:'customer',created_at:'2026-12-01T12:00:00Z'});
+beforeEach(()=>{vi.clearAllMocks();api.listeners.clear();api.messages.mockResolvedValue({data:[]});api.profile.mockResolvedValue({data:null});api.send.mockResolvedValue({error:null});Element.prototype.scrollTo=vi.fn();});
+afterEach(cleanup);
+async function mount(){render(<LocaleProvider><AdminSupport/></LocaleProvider>);await screen.findByRole('textbox',{name:'Reply to selected ticket'});}
+const reply=()=>screen.getByRole('textbox',{name:'Reply to selected ticket'});
+const select=(name:string)=>fireEvent.click(screen.getByRole('button',{name:new RegExp('^Ticket '+name)}));
+it('ignores a previous ticket snapshot and profile after switching conversations',async()=>{
+ let finish!:(value:unknown)=>void,profile!:(value:unknown)=>void;
+ api.messages.mockReturnValueOnce(new Promise(resolve=>{finish=resolve;})).mockResolvedValue({data:[message('b','B message')]});
+ api.profile.mockReturnValueOnce(new Promise(resolve=>{profile=resolve;}));await mount();select('B');await screen.findByText('B message');
+ await act(async()=>{finish({data:[message('a','Old A message')]});profile({data:{display_name:'Old customer',email:'old@example.invalid'}});});
+ expect(screen.queryByText('Old A message')).not.toBeInTheDocument();expect(screen.queryByText(/Old customer/)).not.toBeInTheDocument();
+});
+it('keeps unsent replies separate for each ticket',async()=>{
+ await mount();fireEvent.change(reply(),{target:{value:'Reply A'}});select('B');expect(reply()).toHaveValue('');
+ fireEvent.change(reply(),{target:{value:'Reply B'}});select('A');expect(reply()).toHaveValue('Reply A');select('B');expect(reply()).toHaveValue('Reply B');
+});
+it('preserves a realtime message received before the initial snapshot',async()=>{
+ let finish!:(value:unknown)=>void;api.messages.mockReturnValueOnce(new Promise(resolve=>{finish=resolve;}));await mount();
+ act(()=>api.listeners.get('admin-support-A')!({new:message('live','Realtime message')}));
+ await act(async()=>finish({data:[message('old','Earlier message')]}));expect(screen.getByText('Realtime message')).toBeInTheDocument();expect(screen.getByText('Earlier message')).toBeInTheDocument();
+});
+it('blocks duplicate sends and keeps another ticket draft when the first send completes',async()=>{
+ let finish!:(value:unknown)=>void;api.send.mockReturnValue(new Promise(resolve=>{finish=resolve;}));await mount();fireEvent.change(reply(),{target:{value:'Reply A'}});
+ const form=reply().closest('form')!;fireEvent.submit(form);fireEvent.submit(form);expect(api.send).toHaveBeenCalledTimes(1);
+ select('B');fireEvent.change(reply(),{target:{value:'Reply B'}});await act(async()=>finish({error:null}));expect(reply()).toHaveValue('Reply B');select('A');expect(reply()).toHaveValue('');
+});
+it('retains a newer draft typed while a reply is being sent',async()=>{
+ let finish!:(value:unknown)=>void;api.send.mockReturnValue(new Promise(resolve=>{finish=resolve;}));await mount();fireEvent.change(reply(),{target:{value:'First reply'}});fireEvent.submit(reply().closest('form')!);
+ fireEvent.change(reply(),{target:{value:'Next reply'}});await act(async()=>finish({error:null}));expect(reply()).toHaveValue('Next reply');
+});
+it('retains the draft and allows retry after a rejected send',async()=>{
+ api.send.mockRejectedValueOnce(Error('Offline'));await mount();fireEvent.change(reply(),{target:{value:'Retry this'}});fireEvent.submit(reply().closest('form')!);
+ await waitFor(()=>expect(api.toast).toHaveBeenCalled());expect(reply()).toHaveValue('Retry this');expect(screen.getByRole('button',{name:'Send reply'})).toBeEnabled();
+});
+it('distinguishes a failed message lookup from an empty ticket and retries',async()=>{
+ api.messages.mockRejectedValueOnce(Error('Offline'));await mount();await screen.findByRole('alert');expect(screen.queryByText('No messages yet.')).not.toBeInTheDocument();
+ fireEvent.change(reply(),{target:{value:'Retained reply'}});api.messages.mockResolvedValue({data:[message('recovered','Recovered history')]});fireEvent.click(screen.getByRole('button',{name:'Try again'}));
+ await screen.findByText('Recovered history');expect(reply()).toHaveValue('Retained reply');
+});
