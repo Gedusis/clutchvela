@@ -27,7 +27,7 @@ Reviewed sampled frames and visible captions from three user-provided short scre
 
 ## Deployment state
 
-Code prepared on codex/security-request-guards. Deployment attempted only against explicit project vcpbytvylxklxhqbcgdq (clutchvela-staging). CLI describes its environment as production and required consent; automatic approval review rejected the confirmed deployment as needing explicit user permission. Nothing deployed. Existing hosted version 24 remains unchanged. User must approve this exact five-function deployment before retrying.
+User explicitly approved the exact deployment after the automatic review rejection. Published all five functions successfully to vcpbytvylxklxhqbcgdq (clutchvela-staging). Hosted checks passed 20 GET/PUT/DELETE/OPTIONS cases across the five endpoints with a public anon credential: rejected mutation methods return 405 and preflight returns 200. No POST, real payment, membership cancellation or role mutation was executed in these hosted checks. Request-body boundaries were exercised in local automated tests; this is not a full end-to-end payment or security audit. Frontend hosted version 24 is unchanged.
 
 ## Sources
 
