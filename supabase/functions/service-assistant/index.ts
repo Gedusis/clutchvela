@@ -1,9 +1,11 @@
+import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 const headers = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
   "Content-Type": "application/json",
+  "Cache-Control": "no-store",
 };
 const result = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers });
@@ -15,7 +17,7 @@ Deno.serve(async (req) => {
   if (!apiKey || !model)
     return result({ error: "Service guide available" }, 503);
   try {
-    const { question, history, language, game } = await req.json();
+    const { question, history, language, game } = await readJsonBody(req, 24576);
     if (
       typeof question !== "string" ||
       !question.trim() ||
@@ -64,7 +66,8 @@ Deno.serve(async (req) => {
     return typeof answer === "string" && answer.trim()
       ? result({ answer: answer.slice(0, 2000) })
       : result({}, 503);
-  } catch {
+  } catch (error) {
+    if (error instanceof RequestBodyError) return result({error:error.message}, error.status);
     return result({}, 503);
   }
 });

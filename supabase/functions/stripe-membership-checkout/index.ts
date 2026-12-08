@@ -1,3 +1,4 @@
+import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
 import { checkoutOrigin } from "../_shared/checkoutOrigin.ts";
 // Creates a recurring Stripe Checkout Session (subscription mode) for a membership tier.
 // Billing interval: every 30 days. Activation/renewal handled by stripe-webhook.
@@ -19,6 +20,7 @@ const TIER_PRICES: Record<number, { amount: number; name: string }> = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({error:"Method not allowed"}, 405);
 
   try {
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
@@ -37,7 +39,7 @@ Deno.serve(async (req) => {
     const user = userData.user;
     if (user.is_anonymous || !user.email_confirmed_at) return json({error:"Verify your account before subscribing"},403);
 
-    const body = await req.json().catch(() => ({}));
+    const body = await readJsonBody(req, 2048);
     const tier = Number(body?.tier);
     const cfg = TIER_PRICES[tier];
     if (!cfg) return json({ error: "Invalid tier" }, 400);
@@ -109,13 +111,14 @@ Deno.serve(async (req) => {
 
     return json({ url: session.url, id: session.id });
   } catch (e) {
-    return json({ error: e instanceof Error ? e.message : "Unexpected error" }, 500);
+    if (e instanceof RequestBodyError) return json({error:e.message}, e.status);
+    return json({ error: "Request could not be completed" }, 500);
   }
 });
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }

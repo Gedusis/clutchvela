@@ -1,3 +1,4 @@
+import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
 import { checkoutOrigin } from "../_shared/checkoutOrigin.ts";
 import Stripe from "npm:stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -11,6 +12,7 @@ const headers = {
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
   "Content-Type": "application/json",
+  "Cache-Control": "no-store",
 };
 const reply = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers });
@@ -44,7 +46,7 @@ Deno.serve(async (req) => {
       error,
     } = await admin.auth.getUser(token);
     if (error || !user) return reply({ error: "Session expired" }, 401);
-    const body = requestSchema.safeParse(await req.json());
+    const body = requestSchema.safeParse(await readJsonBody(req, 16384));
     if (!body.success) return reply({ error: "Invalid checkout details" }, 400);
     const b = body.data;
     let selected;
@@ -181,7 +183,8 @@ Deno.serve(async (req) => {
       })
       .throwOnError();
     return reply({ url: session.url });
-  } catch {
+  } catch (error) {
+    if (error instanceof RequestBodyError) return reply({error:error.message}, error.status);
     return reply(
       {
         error:

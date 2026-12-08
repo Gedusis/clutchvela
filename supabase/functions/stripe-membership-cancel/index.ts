@@ -10,6 +10,7 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({error:"Method not allowed"}, 405);
 
   try {
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
@@ -51,13 +52,13 @@ Deno.serve(async (req) => {
     }
     return json({ ok: true, immediate: true, cancelled: [...subIds] });
   } catch (e) {
-    return json({ error: e instanceof Error ? e.message : "Unexpected error" }, 500);
+    return json({ error: "Request could not be completed" }, 500);
   }
 });
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }

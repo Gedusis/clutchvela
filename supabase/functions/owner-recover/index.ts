@@ -10,6 +10,7 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({error:"Method not allowed"}, 405);
 
   try {
     const allow = (Deno.env.get("OWNER_RECOVERY_EMAILS") ?? "")
@@ -53,17 +54,17 @@ Deno.serve(async (req) => {
 
     // Ensure this month's code exists, then return it
     const { data: codeData, error: codeErr } = await admin.rpc("ensure_current_owner_code");
-    if (codeErr) return json({ error: codeErr.message }, 500);
+    if (codeErr) return json({ error: "Recovery could not be completed" }, 500);
 
     return json({ ok: true, code: codeData, email });
   } catch (e) {
-    return json({ error: e instanceof Error ? e.message : "Unexpected error" }, 500);
+    return json({ error: "Request could not be completed" }, 500);
   }
 });
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
