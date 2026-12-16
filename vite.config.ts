@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => ({
     __STOREFRONT_VERSION__: JSON.stringify(createHash("sha256")
       .update(readFileSync(path.resolve(import.meta.dirname, "dist/app.js")))
       .update(readFileSync(path.resolve(import.meta.dirname, "dist/style.css")))
+      .update(readFileSync(path.resolve(import.meta.dirname, "public/product-design.css")))
+      .update(readFileSync(path.resolve(import.meta.dirname, "public/design-tokens.css")))
       .digest("hex").slice(0, 12)),
   },
   server: {
@@ -36,7 +38,7 @@ export default defineConfig(({ mode }) => ({
     },
     transformIndexHtml(html) {
       const configured = loadEnv(mode, process.cwd(), "VITE_").VITE_SITE_URL || process.env.VITE_SITE_URL;
-      return html.replaceAll("__PUBLIC_ORIGIN__", configured ? new URL(configured).origin : "");
+      return html.replaceAll("__PUBLIC_ORIGIN__", configured ? new URL(configured).origin : "").replaceAll("__CV_ASSET_VERSION__",createHash("sha256").update(readFileSync(path.resolve(import.meta.dirname,"dist/app.js"))).update(readFileSync(path.resolve(import.meta.dirname,"dist/style.css"))).update(readFileSync(path.resolve(import.meta.dirname,"public/product-design.css"))).update(readFileSync(path.resolve(import.meta.dirname,"public/design-tokens.css"))).digest("hex").slice(0,12));
     },
     closeBundle() {
       const configured = loadEnv(mode, process.cwd(), "VITE_").VITE_SITE_URL || process.env.VITE_SITE_URL;

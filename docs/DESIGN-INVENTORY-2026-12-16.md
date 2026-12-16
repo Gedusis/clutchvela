@@ -1,0 +1,7 @@
+# ClutchVela design inventory
+
+Before this pass: landing composition in dist/index.html; DOM components and interactions in dist/app.js; legacy landing rules in dist/style.css. React entry mounts this storefront at / and retains React Router for account, calculator, checkout, orders, membership, coaching and administration. Shared sections include Header, Hero, Games, Features, Guarantees, TrustStats, Testimonials, FAQ, Footer, Bundles and PageShell. Shared shadcn UI provides buttons, cards, dialogs, accordion, inputs and selects.
+
+React uses src/index.css HSL tokens and tailwind.config.ts mappings for background/foreground/card/accent/primary/muted/border/ring/success, --radius and gradient/glow/shadow variables. Landing separately defines --accent/--accent-light/--muted/--line and game theme overrides; accumulated styles duplicate values. Fonts: Inter declared but previously not loaded, system fallback; Impact italic hero and game artwork title; monospace eyebrows. Existing motion includes review marquee, orbit avatars, starfield, game/section reveals and modal/library transitions.
+
+Shared improvements use public/design-tokens.css (colors, 4–96 spacing, radii, shadows, typography, motion), local Inter variable Latin/Latin-ext assets and license, and public/product-design.css for composed landing components. Existing data-boost-game and landing data-theme game color switching is preserved. No financial rules, routes or backend changes belong to this pass.

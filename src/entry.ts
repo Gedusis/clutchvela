@@ -13,9 +13,11 @@ if (location.pathname !== "/") {
 } else if (new URLSearchParams(location.search).has("code") || /(?:access_token|error_description)=/.test(location.hash)) {
   location.replace((location.hash.includes("type=recovery") ? "/reset-password" : "/dashboard") + location.search + location.hash);
 } else {
+ void (async()=>{
   const page = new DOMParser().parseFromString(home, "text/html");
   document.title = page.title;
-  const stylesheet = page.querySelector<HTMLLinkElement>('link[rel="stylesheet"]')!;
+  const tokens = (document.getElementById("cv-tokens") || document.createElement("link")) as HTMLLinkElement; tokens.rel="stylesheet";if(!tokens.isConnected){tokens.href="/design-tokens.css";document.head.append(tokens)}
+  const stylesheet = (document.getElementById("cv-storefront-style") || page.querySelector<HTMLLinkElement>('link[href^="style.css"]')!) as HTMLLinkElement;
   const assetVersion = import.meta.env.DEV ? String(Date.now()) : __STOREFRONT_VERSION__;
   const versionedUrl = (source: string) => {
     const url = new URL(source, location.href);
@@ -23,7 +25,12 @@ if (location.pathname !== "/") {
     return url.href;
   };
   stylesheet.href = versionedUrl(stylesheet.href);
-  document.head.append(stylesheet);
+  if(!stylesheet.isConnected)document.head.append(stylesheet);
+  const design = (document.getElementById("cv-storefront-design") || document.createElement("link")) as HTMLLinkElement;design.rel="stylesheet";if(!design.isConnected){design.href=versionedUrl("/product-design.css");document.head.append(design)}
+  const ready=(link:HTMLLinkElement)=>link.sheet?Promise.resolve():new Promise<void>(resolve=>{link.addEventListener('load',()=>resolve(),{once:true});link.addEventListener('error',()=>resolve(),{once:true})});
+  const poster=document.createElement('link');poster.rel='preload';poster.as='image';poster.href='/assets/valorant.webp';poster.fetchPriority='high';document.head.append(poster);
+  await Promise.all([ready(tokens),ready(stylesheet),ready(design)]);
+  await document.fonts.load('400 16px Inter').catch(()=>undefined);
   document.body.replaceChildren(...page.body.children);
   const discordInvite = page.body.dataset.discordInvite;
   if (discordInvite) {
@@ -47,10 +54,11 @@ if (location.pathname !== "/") {
   }});
   void import("./lib/boosterPresence").then(({watchPresence}) => watchPresence(count => {
     document.querySelectorAll("[data-booster-slot]").forEach(node => {
-      node.textContent = count === null ? "Checking booster status…" : count + " boosters online";
+      node.textContent = count === null ? "Checking booster status…" : count === 0 ? "Ask about booster availability" : count + " boosters online";
       (node as HTMLElement).dataset.status = count === null ? "loading" : count > 0 ? "ready" : "idle";
       (node as HTMLElement).title = count === null ? "Booster status is temporarily unavailable. Retrying automatically." : "Verified boosters active on the website in the last 5 minutes";
     });
   }));
   document.body.append(script);
+ })();
 }

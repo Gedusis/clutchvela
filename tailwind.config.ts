@@ -14,6 +14,8 @@ export default {
       },
     },
     extend: {
+      fontFamily:{sans:["Inter","system-ui","sans-serif"]},
+      boxShadow:{"cv-card":"var(--cv-shadow-card)"},
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
