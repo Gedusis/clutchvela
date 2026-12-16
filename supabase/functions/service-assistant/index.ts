@@ -31,8 +31,17 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+    // Only a server-verified, confirmed registered account gets its own bucket.
+    // Missing, invalid and anonymous sessions share the public pool; client IDs
+    // and request-body claims never select a privileged budget.
+    let actor: string | null = null;
+    const bearer = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
+    if (bearer) {
+      const {data, error} = await db.auth.getUser(bearer);
+      if (!error && data.user?.email_confirmed_at && !data.user.is_anonymous) actor = data.user.id;
+    }
     const { data: available } = await db
-      .rpc("take_assistant_slot")
+      .rpc("take_assistant_budget", {_actor: actor})
       .throwOnError();
     if (!available) return result({}, 429);
     const response = await fetch(
