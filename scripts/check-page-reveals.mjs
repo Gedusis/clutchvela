@@ -32,6 +32,7 @@ try {
    }
    if(path.includes('cs2')&&width<1024)await page.getByRole('button',{name:'Hide details',exact:true}).click();
    if(path.includes('valorant&service=rank')) {
+    await page.getByRole('radiogroup',{name:'Desired rank · Tier'}).getByRole('radio',{name:'Iron',exact:true}).click();
     assert.ok(await page.locator('button[disabled][title="Select a higher rank than your current one"]').count()>0);
     await page.locator('#bundles').scrollIntoViewIfNeeded();await page.waitForTimeout(100);
     const directions=await page.evaluate(()=>[...document.querySelectorAll('.bundle-card[data-page-reveal]')].map(n=>n.dataset.pageReveal));

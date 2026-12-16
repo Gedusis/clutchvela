@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useStickySummary } from "@/hooks/useStickySummary";
 import { createPortal } from "react-dom";
+import { RankTierPicker, RankRangeSummary, rankName } from "./RankTierPicker";
 import { BoostStepHeading } from "./BoostStepHeading";
 import "./product-layout.css";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -27,7 +28,6 @@ import {
   type CalcInput,
   type BoostMode,
   type GameId,
-  type Rank,
   type Region,
   type ServiceType,
 } from "@/data/pricing";
@@ -37,7 +37,6 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Crosshair, Gamepad2, ArrowRight, Zap, Globe, Users, ShoppingCart, Trophy, Map as MapIcon, Swords, Target, GraduationCap, Flame, ChevronDown, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { translate } from "@/i18n/LocaleContext";
 import { BoostersOnline } from "@/components/BoostersOnline";
 import { useLocale } from "@/i18n/LocaleContext";
 
@@ -46,159 +45,8 @@ const games: { id: GameId; icon: typeof Crosshair }[] = [
   { id: "cs2",      icon: Gamepad2 },
 ];
 
-/** Brightness ramp 60% → 100% so higher ranks read as "brighter" text. */
-function rankBrightness(index: number, total: number): number {
-  if (total <= 1) return 1;
-  return 0.6 + (index / (total - 1)) * 0.4;
-}
-
-/** Text-only dropdown rank picker used for CS2 (all CS2 services). */
-function CS2RankPicker({
-  ranks,
-  value,
-  onChange,
-  disabledBefore = -1,
-  label,
-}: {
-  ranks: Rank[];
-  value: number;
-  onChange: (i: number) => void;
-  disabledBefore?: number;
-  label: string;
-}) {
-  const total = ranks.length;
-  const hintId = useId();
-  const disabledHint = translate("calculator.higherRankHint");
-  const current = ranks[value];
-  const currentBrightness = rankBrightness(value, total);
-  return (
-    <div>
-      <Label className="mb-3 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</Label>
-      <Popover>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="flex w-full items-center justify-between rounded-xl border border-border bg-background/40 px-4 py-3 text-left transition-all hover:border-accent/60"
-          >
-            <span
-              className="flex items-center gap-3 text-sm font-bold text-foreground"
-              style={{ opacity: currentBrightness, textShadow: `0 0 ${8 * currentBrightness}px hsl(var(--accent) / ${0.3 * currentBrightness})` }}
-            >
-              {current.image && <img src={current.image} alt="" className="h-8 w-20 shrink-0 object-contain" />}
-              {current.name}{current.tier && ` ${current.tier}`}
-            </span>
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="max-h-72 w-[var(--radix-popover-trigger-width)] overflow-y-auto p-1">
-          {ranks.map((r, i) => {
-            const disabled = i <= disabledBefore;
-            const active = i === value;
-            const brightness = rankBrightness(i, total);
-            return (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => !disabled && onChange(i)}
-                disabled={disabled}
-                title={disabled ? disabledHint : undefined}
-                aria-describedby={disabled ? hintId : undefined}
-                className={cn(
-                  "flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm font-semibold transition-colors",
-                  active ? "bg-accent/15 text-accent" : "text-foreground hover:bg-secondary",
-                  disabled && "cursor-not-allowed opacity-25 hover:bg-transparent",
-                )}
-              >
-                <span className="flex items-center gap-3"
-                  style={{
-                    opacity: brightness,
-                    textShadow: active ? undefined : `0 0 ${6 * brightness}px hsl(var(--accent) / ${0.25 * brightness})`,
-                  }}
-                >
-                  {r.image && <img src={r.image} alt="" loading="lazy" className="h-7 w-16 shrink-0 object-contain" />}
-                  {r.name}{r.tier && ` ${r.tier}`}
-                </span>
-                {active && <span className="text-[10px] font-bold uppercase tracking-wider text-accent">{translate("calculator.selected")}</span>}
-              </button>
-            );
-          })}
-        </PopoverContent>
-      </Popover>
-      {disabledBefore >= 0 && <p id={hintId} className="mt-2 text-xs text-muted-foreground">{disabledHint}</p>}
-    </div>
-  );
-}
-
-function RankPicker({
-  ranks,
-  value,
-  onChange,
-  disabledBefore = -1,
-  label,
-}: {
-  ranks: Rank[];
-  value: number;
-  onChange: (i: number) => void;
-  disabledBefore?: number;
-  label: string;
-}) {
-  const hintId = useId();
-  const disabledHint = translate("calculator.higherRankHint");
-  return (
-    <div>
-      <Label className="mb-3 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</Label>
-      <div className="rank-grid grid max-h-80 grid-cols-3 gap-2 overflow-y-auto rounded-xl border border-border bg-background/40 p-2 sm:grid-cols-4 lg:grid-cols-3">
-        {ranks.map((r, i) => {
-          const disabled = i <= disabledBefore;
-          const active = i === value;
-          return (
-            <button
-              key={r.id}
-              aria-pressed={active}
-              type="button"
-              onClick={() => !disabled && onChange(i)}
-              disabled={disabled}
-              title={disabled ? disabledHint : undefined}
-              aria-describedby={disabled ? hintId : undefined}
-              className={cn(
-                "group flex flex-col items-center justify-center gap-1 rounded-lg border p-2 text-center text-[11px] font-semibold transition-all",
-                active
-                  ? "border-accent bg-accent/15 text-accent shadow-[0_0_20px_hsl(var(--accent)/0.3)]"
-                  : "border-border bg-card text-muted-foreground hover:border-accent/50 hover:text-foreground",
-                disabled && "cursor-not-allowed border-dashed opacity-40 saturate-0 hover:border-border",
-              )}
-            >
-                {r.image ? (
-                  <img
-                    src={r.image}
-                    alt=""
-                    width={40}
-                    height={40}
-                    loading="lazy"
-                    className="h-9 w-9 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]"
-                    aria-hidden
-                  />
-                ) : (
-                  <span
-                    className="h-5 w-5 rounded-full ring-2 ring-background"
-                    style={{ background: r.color }}
-                    aria-hidden
-                  />
-                )}
-              <span className="leading-tight">
-                {r.name}{r.tier && <> <span className="opacity-70">{r.tier}</span></>}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      {disabledBefore >= 0 && <p id={hintId} className="mt-2 text-xs text-muted-foreground">{disabledHint}</p>}
-    </div>
-  );
-}
-
 export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:GameId,service:ServiceType,mapId:string)=>void}) => {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const numberParam = (key: string, fallback: number, min: number, max: number) => {
@@ -332,7 +180,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
     return params;
   };
   const goToCheckout = () => {
-    if (usePremierNumeric && csFromRating < PREMIER_MIN_RATING || result.total < MIN_BOOST_PRICE) return;
+    if (checkoutBlocked) return;
     navigate("/checkout?" + selectionParams());
   };
 
@@ -379,10 +227,14 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
     const frame=requestAnimationFrame(()=>document.getElementById(summaryId)?.focus({preventScroll:true}));
     return()=>cancelAnimationFrame(frame);
   },[summaryOpen,mobileSummary,summaryId]);
+  const routePairs = game === "valorant" ? [["iron-1","silver-1"],["silver-1","platinum-1"],["gold-1","diamond-1"]] : [["Silver I","Gold Nova I"],["Gold Nova I","Master Guardian I"],["Master Guardian I","Legendary Eagle"]];
+  const rankRoutes = routePairs.map(([start,end])=>({from:ranks.findIndex(rank=>(game==="valorant"?rank.id:rank.name)===start),to:ranks.findIndex(rank=>(game==="valorant"?rank.id:rank.name)===end)})).filter(route=>route.from>=0&&route.to>route.from);
+  const ratingRoutes = [[5000,10000],[10000,15000],[15000,20000]];
   const steps=["game","service","goal","options","review"] as const;
   const belowPremierMinimum=usePremierNumeric&&csFromRating<PREMIER_MIN_RATING;
-  const checkoutBlocked=belowPremierMinimum||result.total<MIN_BOOST_PRICE;
-  const blockedReason=belowPremierMinimum?t("calculator.premierMinRequirement").replace("{value}",String(PREMIER_MIN_RATING)):t("calculator.minimumPurchase").replace("{value}",formatEUR(MIN_BOOST_PRICE));
+  const invalidRankRange=["rank","map","wingman"].includes(service)&&(usePremierNumeric?csToRating<=csFromRating||csToRating>40000:to<=from);
+  const checkoutBlocked=belowPremierMinimum||invalidRankRange||result.total<MIN_BOOST_PRICE;
+  const blockedReason=belowPremierMinimum?t("calculator.premierMinRequirement").replace("{value}",String(PREMIER_MIN_RATING)):invalidRankRange?t("rankPicker.validRange"):t("calculator.minimumPurchase").replace("{value}",formatEUR(MIN_BOOST_PRICE));
   const summaryContent=(<div className="boost-summary overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
             <div className="summary-details">
             <BoostStepHeading number={5} title={t("calculator.orderSummary")}/>
@@ -412,41 +264,11 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                     {t("calculator.wingman2v2")}
                   </div>
                 )}
-                <div className="flex items-center justify-between rounded-xl border border-border bg-background/40 p-3 text-sm">
-                  {usePremierNumeric ? (
-                    <>
-                      <span className="font-bold text-foreground">{csFromRating.toLocaleString()} Premier</span>
-                      <ArrowRight className="mx-2 h-4 w-4 text-muted-foreground" />
-                      <span className="font-bold text-accent">{csToRating.toLocaleString()} Premier</span>
-                    </>
-                  ) : [from, to].map((idx, i) => (
-                    <div key={idx + "-" + i} className="flex items-center gap-2">
-                      {i === 1 && null}
-                      {game === "cs2" ? (
-                        <span
-                          className="font-bold text-foreground"
-                          style={{ opacity: rankBrightness(idx, ranks.length) }}
-                        >
-                          {ranks[idx].name}{ranks[idx].tier && ` ${ranks[idx].tier}`}
-                        </span>
-                      ) : (
-                        <>
-                          {ranks[idx].image ? (
-                            <img src={ranks[idx].image} alt="" width={24} height={24} loading="lazy" className="h-6 w-6 object-contain" aria-hidden />
-                          ) : (
-                            <span className="h-3 w-3 rounded-full" style={{ background: ranks[idx].color }} />
-                          )}
-                          <span className="font-semibold">{ranks[idx].name}{ranks[idx].tier && ` ${ranks[idx].tier}`}</span>
-                        </>
-                      )}
-                      {i === 0 && <ArrowRight className="ml-2 h-4 w-4 text-muted-foreground" />}
-                    </div>
-                  ))}
-                </div>
+                {usePremierNumeric ? <><div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background/40 p-3 text-sm"><span className="font-bold">{csFromRating.toLocaleString(language)} Premier</span><ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground"/><span className="font-bold text-accent">{csToRating.toLocaleString(language)} Premier</span></div><p className="rank-distance">{t("rankPicker.ratingDistance",{count:Math.max(0,csToRating-csFromRating).toLocaleString(language)})}</p></> : <RankRangeSummary from={ranks[from]} to={ranks[to]} divisions={to-from}/>}
               </div>
             )}
 
-            {["rank","map","wingman"].includes(service) && !usePremierNumeric && <div role="region" tabIndex={0} className="mt-4 flex w-full min-w-0 gap-2 overflow-x-auto pb-2" aria-label={t("experience.rankJourney")}>{ranks.slice(from,to+1).map(rank=><div key={rank.id} className="flex min-w-12 shrink-0 flex-col items-center rounded-lg border border-border bg-background/30 p-2">{rank.image&&<img src={rank.image} alt="" className="h-7 w-7 object-contain" loading="lazy"/>}<span className="mt-1 whitespace-nowrap text-[9px] text-muted-foreground">{rank.name} {rank.tier}</span></div>)}</div>}
+            {["rank","map","wingman"].includes(service) && !usePremierNumeric && <details className="rank-journey-details"><summary>{t("experience.rankJourney")}</summary><div className="rank-journey-list">{ranks.slice(from,to+1).map(rank=><div key={rank.id}>{rank.image&&<img src={rank.image} alt="" width={32} height={32} loading="lazy"/>}<span>{rankName(rank)}</span></div>)}</div></details>}
             <ul className="mt-4 space-y-2 text-sm">
               {result.breakdown.map((b) => (
                 <li key={b.label} className="flex justify-between gap-3 text-muted-foreground">
@@ -468,7 +290,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             {(() => {
               const belowPremierMin = usePremierNumeric && csFromRating < PREMIER_MIN_RATING;
               const belowMin = result.total < MIN_BOOST_PRICE;
-              const blocked = belowPremierMin || belowMin;
+              const blocked = checkoutBlocked;
               return (
                 <>
                   <Button variant="hero" size="lg" className="summary-checkout mt-5 w-full gap-2" onClick={goToCheckout} disabled={blocked}>
@@ -479,7 +301,8 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                       {t("calculator.premierMinRequirement").replace("{value}", String(PREMIER_MIN_RATING))}
                     </p>
                   )}
-                  {!belowPremierMin && belowMin && (
+                  {!belowPremierMin && invalidRankRange && <p className="mt-3 text-center text-xs text-coral">{t("rankPicker.validRange")}</p>}
+                  {!belowPremierMin && !invalidRankRange && belowMin && (
                     <p className="mt-3 text-center text-[11px] font-semibold text-coral">
                       {t("calculator.minimumPurchase").replace("{value}", formatEUR(MIN_BOOST_PRICE))}
                     </p>
@@ -590,6 +413,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
 
           <section id="boost-step-goal" className="boost-step" aria-labelledby="boost-step-title-3" tabIndex={-1} onFocusCapture={()=>setActiveStep(3)} onPointerDownCapture={()=>setActiveStep(3)}>
           <BoostStepHeading number={3} title={t("productFlow.goal")}/>
+          {["rank","map","wingman"].includes(service)&&<div className="rank-quick-routes"><span>{t("rankPicker.quickRoutes")}</span><div>{usePremierNumeric?ratingRoutes.map(([start,end])=><button key={start} type="button" aria-pressed={csFromRating===start&&csToRating===end} onClick={()=>{setCsFromRating(start);setCsToRating(end);setCsFromText(String(start));setCsToText(String(end));}}>{start.toLocaleString(language)} → {end.toLocaleString(language)}</button>):rankRoutes.map(route=><button key={route.from} type="button" aria-pressed={from===route.from&&to===route.to} onClick={()=>{setFrom(route.from);setTo(route.to);}}>{rankName(ranks[route.from])} → {rankName(ranks[route.to])}</button>)}</div><p>{t("rankPicker.routeHint")}</p></div>}
           {/* Map picker (CS2 map service) */}
           {service === "map" && (
             <div>
@@ -692,13 +516,13 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                 </>
               ) : game === "cs2" && service !== "rank" ? (
                 <>
-                  <CS2RankPicker ranks={ranks} value={from} onChange={handleFromChange} label={t("calculator.currentRank")} />
-                  <CS2RankPicker ranks={ranks} value={to} onChange={setTo} disabledBefore={from} label={t("calculator.desiredRank")} />
+                  <RankTierPicker ranks={ranks} value={from} onChange={handleFromChange} label={t("calculator.currentRank")} />
+                  <RankTierPicker ranks={ranks} value={to} onChange={setTo} disabledBefore={from} label={t("calculator.desiredRank")} />
                 </>
               ) : (
                 <>
-                  <RankPicker ranks={ranks} value={from} onChange={handleFromChange} label={t("calculator.currentRank")} />
-                  <RankPicker ranks={ranks} value={to} onChange={setTo} disabledBefore={from} label={t("calculator.desiredRank")} />
+                  <RankTierPicker ranks={ranks} value={from} onChange={handleFromChange} label={t("calculator.currentRank")} />
+                  <RankTierPicker ranks={ranks} value={to} onChange={setTo} disabledBefore={from} label={t("calculator.desiredRank")} />
                 </>
               )}
             </div>
@@ -706,41 +530,9 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             <div>
               {/* Current rank / RR inputs — drives dynamic per-win pricing */}
               {game === "valorant" ? (
-                <div className="mb-4 grid gap-3 rounded-xl border border-border bg-background/40 p-3 sm:grid-cols-[1fr_120px]">
+                <div className="mb-4 grid gap-3 rounded-xl border border-border bg-background/40 p-3 ">
                   <div>
-                    <Label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.yourCurrentRank")}</Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <button
-                          type="button"
-                          className="flex w-full items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-left text-sm font-semibold text-foreground transition-colors hover:border-accent/60"
-                        >
-                          <span className="flex items-center gap-2">
-                            {VALORANT_RANKS[winValRank].image && (
-                              <img src={VALORANT_RANKS[winValRank].image} alt="" className="h-5 w-5 object-contain" aria-hidden />
-                            )}
-                            {VALORANT_RANKS[winValRank].name}{VALORANT_RANKS[winValRank].tier && ` ${VALORANT_RANKS[winValRank].tier}`}
-                          </span>
-                          <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent align="start" className="max-h-64 w-[var(--radix-popover-trigger-width)] overflow-y-auto p-1">
-                        {VALORANT_RANKS.map((r, i) => (
-                          <button
-                            key={r.id}
-                            type="button"
-                            onClick={() => handleWinRankChange(i)}
-                            className={cn(
-                              "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-semibold transition-colors",
-                              i === winValRank ? "bg-accent/15 text-accent" : "text-foreground hover:bg-secondary",
-                            )}
-                          >
-                            {r.image && <img src={r.image} alt="" className="h-5 w-5 object-contain" aria-hidden />}
-                            {r.name}{r.tier && ` ${r.tier}`}
-                          </button>
-                        ))}
-                      </PopoverContent>
-                    </Popover>
+                    <RankTierPicker ranks={VALORANT_RANKS} value={winValRank} onChange={handleWinRankChange} label={t("calculator.yourCurrentRank")}/>
                   </div>
                   <div>
                     <Label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.currentRR")}</Label>

@@ -5,6 +5,7 @@ vi.mock("@/components/BoostersOnline", () => ({ BoostersOnline: () => null }));
 vi.mock("@/components/SavedQuotes", () => ({ SaveQuote: () => null, SavedQuotes: () => null }));
 import { PriceCalculator } from "@/components/calculator/PriceCalculator";
 import { LocaleProvider } from "@/i18n/LocaleContext";
+import {calcBoostPrice,formatEUR} from "@/data/pricing";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 function mount(game: string, service: string) {
@@ -28,10 +29,45 @@ it.each([
 });
 it("explains why the current or lower desired rank cannot be selected", () => {
   mount("valorant", "rank");
+  fireEvent.click(within(screen.getByRole("radiogroup",{name:"Desired rank · Tier"})).getByRole("radio",{name:"Iron"}));
   const disabled = screen.getByTitle("Select a higher rank than your current one");
   expect(disabled).toBeDisabled();
   const hint = document.getElementById(disabled.getAttribute("aria-describedby")!);
   expect(hint).toHaveTextContent("Select a higher rank than your current one");
+});
+
+it("applies a Valorant quick route using ordinary pricing and preserves Duo", () => {
+  const {container}=mount("valorant","rank");
+  fireEvent.click(screen.getByRole("button",{name:/Duo/}));
+  fireEvent.click(screen.getByRole("button",{name:"Silver I → Platinum I"}));
+  const expected=calcBoostPrice({game:"valorant",service:"rank",fromIndex:6,toIndex:12,region:"EU",mode:"duo",addOns:[],priority:false}).total;
+  const summary=within(container.querySelector("aside")!);
+  expect(summary.getByText(formatEUR(expected),{exact:true})).toBeVisible();
+  expect(summary.getByText("6 divisions to climb")).toBeVisible();
+});
+it("applies CS2 Competitive quick routes with existing rank indices", () => {
+  const {container}=mount("cs2","map");
+  fireEvent.click(screen.getByRole("button",{name:"Gold Nova I → Master Guardian I"}));
+  const summary=within(container.querySelector("aside")!);
+  const path=within(container.querySelector(".rank-summary-path")!);
+  expect(path.getByText("Gold Nova I",{exact:true})).toBeVisible();
+  expect(path.getByText("Master Guardian I",{exact:true})).toBeVisible();
+  expect(summary.getByText("4 divisions to climb")).toBeVisible();
+});
+it("fills both existing Premier rating inputs with a quick route", () => {
+  mount("cs2","rank");
+  fireEvent.click(screen.getByRole("button",{name:"10,000 → 15,000"}));
+  expect(screen.getByPlaceholderText("e.g. 8200")).toHaveValue("10000");
+  expect(screen.getByPlaceholderText("e.g. 18500")).toHaveValue("15000");
+  expect(screen.getByText("5,000 CS Rating to climb")).toBeVisible();
+});
+it.each(["valorant","cs2"])("does not let a priority fee make an invalid %s range purchasable",game=>{
+  const {container}=mount(game,"rank");
+  fireEvent.click(screen.getByRole("switch",{name:"Priority order"}));
+  if(game==="valorant")fireEvent.click(within(screen.getByRole("radiogroup",{name:"Current rank · Tier"})).getByRole("radio",{name:"Radiant"}));
+  else {const input=screen.getByPlaceholderText("e.g. 8200");fireEvent.change(input,{target:{value:"40000"}});fireEvent.blur(input);}
+  expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeDisabled();
+  expect(within(container.querySelector("aside")!).getByText("Choose a higher target within the available rank or rating range.")).toBeVisible();
 });
 
 function mobile() {

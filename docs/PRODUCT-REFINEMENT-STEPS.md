@@ -22,7 +22,7 @@ What to review: CS2 Premier placements summary; switching Valorant/CS2 services;
 ## Next stages (not implemented in this step)
 
 2. Layout, navbar and mobile sticky order summary — completed below.
-3. Grouped rank selectors and popular routes.
+3. Grouped rank selectors and quick routes — completed below.
 4. Accessible map dropdowns, segmented controls, add-on cards.
 5. Itemized summary, honest availability, help/trust strip.
 6. Bundle styling, customize links and a fresh calculator/bundle price comparison.
@@ -43,3 +43,17 @@ No pricing, backend APIs, checkout flow or routes changed. No live availability/
 Validation: app/Node typechecks and production build passed; 227 tests across 42 files passed. Fifteen product/game/viewport states at 360/768/1024/1440/1920 had no browser errors, horizontal overflow, clipped step cards or automated WCAG A/AA violations. Verified desktop sticky position and initial checkout visibility, shared mobile totals, details toggle, Escape, launcher separation and Services menus. Separate browser checks confirmed real Services navigation; exact game/service/ranks/map/region/Duo/priority checkout parameters; dock cleanup after navigation; German header fit at 360/1440; state retained across responsive breakpoint changes; goal-step focus/progress; and compact-keyboard hiding. The 24-state motion regression and 52-state public-route audit passed. Browser secret scan: 413 files, no findings. No payment submitted. Pricing rules, server/API code and Checkout.tsx are unchanged.
 
 Review: /configure for both games. Scroll desktop to inspect the sidebar; on mobile use View details, change Solo/Duo, then dismiss with Escape. Open Services via the mobile menu and check currency/account controls. Rank selector replacement, add-on controls, availability copy and further bundle polish remain for steps 3–6. Physical iPhone safe-area/keyboard behavior still needs device testing; current checks use Chromium and the existing viewport signal.
+
+## Step 3 completed: tier/division rank selectors and quick routes
+
+- New RankTierPicker.tsx / rank-tier-picker.css: shared, fully visible tier grid plus a separate division control, replacing the scrolling Valorant grids and CS2 rank popups. Used by Valorant rank/win boost, CS2 Competitive and Wingman. Existing images, ladder order and original pricing indices are preserved. CS2 families retain full selected rank names and official existing emblem assets. Current/desired choices have distinct neutral/accent states, a checkmark, disabled hints and keyboard arrow/Home/End navigation with roving focus. Radiant is kept as a single rank rather than inventing divisions.
+- PriceCalculator.tsx: quick routes fill both current/desired ranks or Premier numeric ratings without changing region, mode, add-ons or priority. Copy explicitly says standard calculator pricing applies; these are not discounted bundle checkouts or unsupported popularity claims. The existing Premier numeric inputs remain.
+- RankRangeSummary (same shared component file) displays endpoint emblems and the division count. Premier shows numeric CS Rating distance. Full rank journey is still available in an expandable, wrapping list, with no horizontal scrolling rail.
+- rankPicker.ts / translations.ts: new copy in all four existing languages; Premier number formatting follows the selected app language.
+- index.css: removed obsolete .rank-grid rules only. No landing animation, navigation, backend/API or shared price-function changes.
+- Input validation fix: one shared desktop/mobile guard now blocks non-increasing discrete ranges and invalid Premier target ranges, even when a priority fee takes the displayed total above the minimum purchase. This aligns the calculator with existing server selection validation; it does not change price calculation or the valid checkout path.
+- Tests/scripts: rank-tier-picker.test.tsx covers original ladder indices, keyboard navigation and unavailable targets; calculator-labels.test.tsx covers quick-route pricing, CS2 binding, rating fields and priority-only invalid ranges. check-rank-selectors.mjs checks real browser layouts, keyboard behavior and image loading; the prior reveal test opens the Iron tier before checking its unavailable division.
+
+Validation: app and Node typechecks; production build; all 237 tests across 43 files passed. Twenty-five rank/game/viewport states at 360/768/1024/1440/1920 had no browser errors, clipped or internally scrolling rank selectors, missing visible rank images or automated WCAG A/AA violations. Existing 15-state product layout/sticky-summary and 24-state motion checks passed. The 52-case public-route audit passed. Browser checks at 360/1440 confirmed that chosen Valorant/Competitive/Wingman divisions, Duo and priority pass unchanged to checkout, and invalid priority-only ranges cannot proceed. Browser secret scan: 417 files, zero findings. No payment submitted.
+
+Review: choose a tier then I/II/III (or the CS2 family division); use arrows/Home/End; try a quick route and inspect the summary/distance. Check win boost changing into Immortal still updates RR through the existing clamp. Premier quick routes fill the unchanged numeric fields. Physical-device/screen-reader testing remains recommended. Steps 4–6 (dropdowns/add-ons, detailed pricing/trust, bundle polish) remain separate.

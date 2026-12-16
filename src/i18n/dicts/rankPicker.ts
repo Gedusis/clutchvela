@@ -1,0 +1,7 @@
+import type { LangMap } from "./types";
+export const rankPicker: LangMap = {
+  en:{rankPicker:{validRange:"Choose a higher target within the available rank or rating range.",tier:"Tier",division:"Division",quickRoutes:"Quick rank routes",routeHint:"Quick selection only — standard calculator pricing applies.",oneDivision:"1 division to climb",divisions:"{count} divisions to climb",ratingDistance:"{count} CS Rating to climb"}},
+  fr:{rankPicker:{validRange:"Choisissez une cible supérieure dans la plage de rangs ou de points disponible.",tier:"Palier",division:"Division",quickRoutes:"Parcours rapides",routeHint:"Sélection rapide — le tarif standard du calculateur s’applique.",oneDivision:"1 division à gravir",divisions:"{count} divisions à gravir",ratingDistance:"{count} points CS à gagner"}},
+  de:{rankPicker:{validRange:"Wähle ein höheres Ziel innerhalb des verfügbaren Rang- oder Ratingbereichs.",tier:"Rangstufe",division:"Division",quickRoutes:"Schnelle Rangauswahl",routeHint:"Schnellauswahl — es gilt der Standardpreis des Rechners.",oneDivision:"1 Division aufsteigen",divisions:"{count} Divisionen aufsteigen",ratingDistance:"{count} CS-Rating aufsteigen"}},
+  es:{rankPicker:{validRange:"Elige un objetivo superior dentro del rango de niveles o puntos disponible.",tier:"Nivel",division:"División",quickRoutes:"Rutas rápidas de rango",routeHint:"Selección rápida — se aplica el precio estándar del calculador.",oneDivision:"1 división por subir",divisions:"{count} divisiones por subir",ratingDistance:"{count} puntos de CS por subir"}},
+};
