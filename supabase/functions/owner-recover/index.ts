@@ -1,3 +1,4 @@
+import {takeActionSlot} from "../_shared/actionLimit.ts";
 // Owner role recovery: signed-in user with allow-listed email gets granted
 // the owner role and receives the current month's owner code.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -43,6 +44,7 @@ Deno.serve(async (req) => {
 
     const admin = createClient(url, service);
 
+    if (!await takeActionSlot(admin,userData.user.id,"owner-recover")) return json({error:"Too many requests. Please wait before trying again."},429);
     // Grant owner + admin
     await admin.from("user_roles").upsert(
       [

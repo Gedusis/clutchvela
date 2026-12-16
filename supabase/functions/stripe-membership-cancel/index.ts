@@ -1,3 +1,4 @@
+import {takeActionSlot} from "../_shared/actionLimit.ts";
 // Cancels the signed-in user's membership subscription IMMEDIATELY and strips
 // all membership benefits right away. The user can re-subscribe instantly.
 import Stripe from "npm:stripe@14.21.0";
@@ -29,6 +30,7 @@ Deno.serve(async (req) => {
     const user = userData.user;
 
     const admin = createClient(url, service);
+    if (!await takeActionSlot(admin,user.id,"membership-cancel")) return json({error:"Too many requests. Please wait before trying again."},429);
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select("stripe_subscription_id, stripe_customer_id")

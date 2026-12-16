@@ -1,3 +1,4 @@
+import {takeActionSlot} from "../_shared/actionLimit.ts";
 import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
 import { checkoutOrigin } from "../_shared/checkoutOrigin.ts";
 // Creates a recurring Stripe Checkout Session (subscription mode) for a membership tier.
@@ -44,6 +45,8 @@ Deno.serve(async (req) => {
     const cfg = TIER_PRICES[tier];
     if (!cfg) return json({ error: "Invalid tier" }, 400);
 
+    const limiter = createClient(url, service);
+    if (!await takeActionSlot(limiter,user.id,"membership-checkout")) return json({error:"Too many requests. Please wait before trying again."},429);
     const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" });
     const admin = createClient(url, service);
     const origin = checkoutOrigin(req.headers.get("origin"), Deno.env.get("SITE_URL"), Deno.env.get("CHECKOUT_ALLOWED_ORIGINS"));

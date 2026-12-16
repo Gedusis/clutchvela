@@ -16,6 +16,9 @@ for (const f of fs.readdirSync("supabase/migrations").sort()) {
   }
 }
 console.log("All migrations applied");
+const {rows:unprotected}=await db.query("select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p') and not c.relrowsecurity");
+if(unprotected.length)throw Error('Public tables without RLS: '+unprotected.map(row=>row.relname).join(', '));
+console.log('Every public application table has RLS enabled: pass.');
 for (const role of ['anon','authenticated']) {
   const {rows:[privileges]} = await db.query("select has_table_privilege($1,'public.order_status_events','INSERT') as insert,has_table_privilege($1,'public.order_status_events','UPDATE') as update,has_table_privilege($1,'public.order_status_events','DELETE') as delete",[role]);
   if (Object.values(privileges).some(Boolean)) throw Error(role+' can modify the audit timeline directly');
