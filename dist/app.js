@@ -115,25 +115,32 @@ openReviews.onclick=()=>toggleLibrary(openReviews.getAttribute('aria-expanded')!
 library.querySelector('.rvBack').onclick=()=>toggleLibrary(false);
 $('#questions').innerHTML=faq.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('');
 $('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'">'+name+'<span aria-hidden="true">＋</span></button>').join('')+'</article>').join('');
-// Keep cards readable if animation/observation is unavailable. Reveal once on scroll.
+// Progressive enhancement: content stays visible without JS/observer/motion support.
 const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const seenGameCards=new WeakSet();
 function animateGameCard(card,delay=0){
+ card.classList.remove('scrollRevealPending');
  if(cardMotion.matches||typeof card.animate!=='function')return;
  card.getAnimations().forEach(animation=>animation.cancel());
- card.animate([{opacity:0,transform:'translate3d(0,44px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:920,delay,easing:'cubic-bezier(.22,.68,0,1.01)',fill:'backwards'});
+ card.animate([{opacity:0,transform:'translate3d(0,36px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:900,delay,easing:'cubic-bezier(.22,.68,0,1.01)',fill:'backwards'});
 }
+const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#services .trainingSample,#why .center,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .orderReviewsLink,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
+let revealObserver;
+const revealNow=node=>{node.classList.remove('scrollRevealPending');node.getAnimations().forEach(animation=>animation.finish());seenGameCards.add(node);revealObserver?.unobserve(node)};
+function revealAnchor(){const target=document.getElementById(location.hash.slice(1));if(target)revealTargets.filter(node=>target===node||target.contains(node)).forEach(revealNow)}
 if('IntersectionObserver' in window&&!cardMotion.matches){
- const cardObserver=new IntersectionObserver(entries=>{
+ revealObserver=new IntersectionObserver(entries=>{
   let stagger=0;
   entries.forEach(entry=>{if(!entry.isIntersecting||seenGameCards.has(entry.target))return;
-   seenGameCards.add(entry.target);animateGameCard(entry.target,stagger++*180);cardObserver.unobserve(entry.target);
+   seenGameCards.add(entry.target);animateGameCard(entry.target,Math.min(stagger++,2)*150);revealObserver.unobserve(entry.target);
   });
- },{threshold:.08,rootMargin:'0px 0px -24px 0px'});
- $$('#catalog .gameCard').forEach(card=>cardObserver.observe(card));
- cardMotion.addEventListener('change',()=>{if(cardMotion.matches){cardObserver.disconnect();$$('#catalog .gameCard').forEach(card=>card.getAnimations().forEach(animation=>animation.finish()));}});
+ },{threshold:.06,rootMargin:'0px 0px -32px 0px'});
+ revealTargets.forEach(node=>{node.classList.add('scrollRevealPending');revealObserver.observe(node)});
+ revealAnchor();
+ cardMotion.addEventListener('change',()=>{if(cardMotion.matches){revealObserver.disconnect();revealTargets.forEach(revealNow)}});
+ window.addEventListener('hashchange',revealAnchor);
 }
-$('#catalog').addEventListener('focusin',event=>event.target.closest('.gameCard')?.getAnimations().forEach(animation=>animation.finish()));
+document.addEventListener('focusin',event=>{const node=revealTargets.find(node=>node.contains(event.target));if(node)revealNow(node)});
 const serviceDrop=$('#serviceDrop'),serviceTrigger=$('.serviceTrigger');
 $('.serviceChoices').innerHTML=Object.entries(games).map(([key,game])=>game.services.map(([name],index)=>
  '<button type="button" data-service="'+key+'-'+index+'"><img src="assets/'+game.art+'" alt=""><span><b>'+name+'</b><small>'+game.title+'</small></span></button>'
