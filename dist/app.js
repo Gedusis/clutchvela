@@ -125,15 +125,15 @@ function animateGameCard(card,delay=0){
  card.getAnimations().forEach(animation=>animation.cancel());
  const isProduct=card.matches('#catalog .gameCard');
  const side=card.dataset.card==='val'?-1:1;
- const travel=matchMedia('(max-width:680px)').matches?12:16;
+ const travel=matchMedia('(max-width:680px)').matches?38:88;
  const frames=isProduct?[
-  {opacity:0,transform:'translate3d('+side*travel+'px,12px,0) scale(.99)'},
+  {opacity:0,transform:'translate3d('+side*travel+'px,34px,0) scale(.97)'},
   {opacity:.6,transform:'translate3d('+side*travel*.24+'px,10px,0) scale(.994)',offset:.46},
   {opacity:1,transform:'translate3d(0,0,0) scale(1)'}
- ]:[{opacity:0,transform:'translate3d(0,16px,0)'},{opacity:.45,transform:'translate3d(0,6px,0)',offset:.42},{opacity:1,transform:'translate3d(0,0,0)'}];
- card.animate(frames,{duration:420,delay,easing:'cubic-bezier(.2,.6,.2,1)',fill:'backwards'});
+ ]:[{opacity:0,transform:'translate3d(0,68px,0)'},{opacity:.45,transform:'translate3d(0,24px,0)',offset:.42},{opacity:1,transform:'translate3d(0,0,0)'}];
+ card.animate(frames,{duration:1100,delay,easing:'cubic-bezier(.2,.6,.2,1)',fill:'backwards'});
 }
-const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#services .trainingSample,#why .center,#why .proofCards>article,#why .valueGrid>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .orderReviewsLink,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
+const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#services .trainingSample,#why .center,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .orderReviewsLink,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
 let revealObserver;
 const revealNow=node=>{node.classList.remove('scrollRevealPending');node.getAnimations().forEach(animation=>animation.finish());seenGameCards.add(node);revealObserver?.unobserve(node)};
 function revealAnchor(){const target=document.getElementById(location.hash.slice(1));if(target)revealTargets.filter(node=>target===node||target.contains(node)).forEach(revealNow)}
@@ -141,7 +141,7 @@ if('IntersectionObserver' in window&&!cardMotion.matches){
  revealObserver=new IntersectionObserver(entries=>{
   let stagger=0;
   entries.forEach(entry=>{if(!entry.isIntersecting||seenGameCards.has(entry.target))return;
-   seenGameCards.add(entry.target);animateGameCard(entry.target,Math.min(stagger++,2)*90);revealObserver.unobserve(entry.target);
+   seenGameCards.add(entry.target);animateGameCard(entry.target,Math.min(stagger++,2)*220);revealObserver.unobserve(entry.target);
   });
  },{threshold:.06,rootMargin:'0px 0px -32px 0px'});
  revealTargets.forEach(node=>{node.classList.add('scrollRevealPending');revealObserver.observe(node)});
@@ -151,7 +151,9 @@ if('IntersectionObserver' in window&&!cardMotion.matches){
 }
 document.addEventListener('focusin',event=>{const node=revealTargets.find(node=>node.contains(event.target));if(node)revealNow(node)});
 const serviceDrop=$('#serviceDrop'),serviceTrigger=$('.serviceTrigger');
-$('.serviceChoices').innerHTML=Object.entries(games).map(([key,game])=>'<div class="megaGame"><h3><img src="assets/'+game.art+'" alt="" width="40" height="30">'+game.title+'</h3>'+game.services.map(([name],index)=>'<button type="button" data-service="'+key+'-'+index+'"><span><b>'+name+'</b><small>'+(/boosting/i.test(name)?'Configure your goal':'Plan with the team')+'</small></span><span aria-hidden="true">↗</span></button>').join('')+'</div>').join('');
+$('.serviceChoices').innerHTML=Object.entries(games).map(([key,game])=>game.services.map(([name],index)=>
+ '<button type="button" data-service="'+key+'-'+index+'"><img src="assets/'+game.art+'" alt=""><span><b>'+name+'</b><small>'+game.title+'</small></span></button>'
+).join('')).join('');
 function setServiceMenu(open){
  serviceDrop.hidden=!open;
  serviceTrigger.setAttribute('aria-expanded',String(open));
@@ -179,7 +181,7 @@ function filter(key){
  $$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));
  let stagger=0;
  $$('[data-card]').forEach(c=>{c.hidden=key!=='all'&&c.dataset.card!==key;
-  if(!c.hidden){seenGameCards.add(c);animateGameCard(c,stagger++*90)}
+  if(!c.hidden){seenGameCards.add(c);animateGameCard(c,stagger++*220)}
  });
 }
 $$('[data-filter]').forEach(b=>b.onclick=()=>filter(b.dataset.filter));
@@ -471,24 +473,3 @@ function markActiveSection(){let active='';for(const id of navSections){const se
 }
 let navFrame=false;window.addEventListener('scroll',()=>{if(navFrame)return;navFrame=true;requestAnimationFrame(()=>{markActiveSection();navFrame=false})},{passive:true});markActiveSection();
 $('.navlinks').id='primary-navigation';$('.menu').setAttribute('aria-controls','primary-navigation');
-// Review rail: native swipe/drag, explicit controls and optional quiet auto-advance.
-copy.remove();
-const reviewControls=document.createElement('div');reviewControls.className='reviewNavigation';
-reviewControls.innerHTML='<div class="reviewArrowGroup"><button type="button" data-review-prev aria-label="Previous review">←</button><button type="button" data-review-next aria-label="Next review">→</button></div><div class="reviewDots" role="group" aria-label="Review pages"></div><button type="button" class="reviewPause" aria-pressed="false">Pause reviews</button>';
-rail.after(reviewControls);const dots=reviewControls.querySelector('.reviewDots');const slides=[...group.children];
-let reviewPositions=[];
-let reviewIndex=0,reviewPaused=matchMedia('(prefers-reduced-motion: reduce)').matches,reviewHover=false,reviewFocus=false,reviewDrag=null,suppressReviewClick=false;
-const pauseButton=reviewControls.querySelector('.reviewPause');
-function syncReviewControls(){[...dots.children].forEach((dot,i)=>{dot.setAttribute('aria-pressed',String(i===reviewIndex));dot.classList.toggle('selected',i===reviewIndex)});pauseButton.setAttribute('aria-pressed',String(reviewPaused));pauseButton.textContent=reviewPaused?'Play reviews':'Pause reviews'}
-function goReview(index){reviewIndex=(index+reviewPositions.length)%reviewPositions.length;const left=reviewPositions[reviewIndex];rail.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});syncReviewControls()}
-function rebuildReviewPages(){const max=Math.max(0,rail.scrollWidth-rail.clientWidth);const count=Math.max(1,Math.ceil(max/Math.max(1,rail.clientWidth))+1);reviewPositions=Array.from({length:count},(_,i)=>Math.min(i*rail.clientWidth,max));dots.replaceChildren();reviewPositions.forEach((_,i)=>{const dot=document.createElement('button');dot.type='button';dot.setAttribute('aria-label','Go to review page '+(i+1));dot.onclick=()=>goReview(i);dots.append(dot)});reviewIndex=Math.min(reviewIndex,count-1);syncReviewControls()}
-rebuildReviewPages();new ResizeObserver(rebuildReviewPages).observe(rail);
-reviewControls.querySelector('[data-review-prev]').onclick=()=>goReview(reviewIndex-1);reviewControls.querySelector('[data-review-next]').onclick=()=>goReview(reviewIndex+1);pauseButton.onclick=()=>{reviewPaused=!reviewPaused;syncReviewControls()};syncReviewControls();
-rail.addEventListener('pointerenter',()=>reviewHover=true);rail.addEventListener('pointerleave',()=>reviewHover=false);rail.addEventListener('focusin',()=>reviewFocus=true);rail.addEventListener('focusout',event=>{reviewFocus=rail.contains(event.relatedTarget)});
-rail.addEventListener('scroll',()=>{reviewIndex=reviewPositions.reduce((best,left,i)=>Math.abs(left-rail.scrollLeft)<Math.abs(reviewPositions[best]-rail.scrollLeft)?i:best,0);syncReviewControls()},{passive:true});
-rail.addEventListener('pointerdown',event=>{if(event.pointerType!=='mouse'||event.button!==0)return;reviewDrag={x:event.clientX,left:rail.scrollLeft};suppressReviewClick=false;});
-window.addEventListener('pointermove',event=>{if(!reviewDrag)return;const delta=event.clientX-reviewDrag.x;if(Math.abs(delta)>8){suppressReviewClick=true;rail.scrollLeft=reviewDrag.left-delta;event.preventDefault()}});
-window.addEventListener('pointerup',()=>reviewDrag=null);window.addEventListener('pointercancel',()=>reviewDrag=null);rail.addEventListener('dragstart',event=>event.preventDefault());
-rail.addEventListener('click',event=>{if(suppressReviewClick){event.preventDefault();event.stopPropagation();suppressReviewClick=false}},true);
-setInterval(()=>{if(!reviewPaused&&!reviewHover&&!reviewFocus&&!reviewDrag&&!document.hidden&&!reviewControls.contains(document.activeElement))goReview(reviewIndex+1)},6000);
-matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',event=>{if(event.matches){reviewPaused=true;syncReviewControls()}});
