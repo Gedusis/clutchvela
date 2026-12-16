@@ -121,15 +121,15 @@ const seenGameCards=new WeakSet();
 function animateGameCard(card,delay=0){
  if(cardMotion.matches||typeof card.animate!=='function')return;
  card.getAnimations().forEach(animation=>animation.cancel());
- card.animate([{opacity:0,transform:'translateY(24px)',filter:'blur(3px)'},{opacity:1,transform:'translateY(0)',filter:'blur(0)'}],{duration:620,delay,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'});
+ card.animate([{opacity:0,transform:'translate3d(0,44px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:920,delay,easing:'cubic-bezier(.22,.68,0,1.01)',fill:'backwards'});
 }
 if('IntersectionObserver' in window&&!cardMotion.matches){
  const cardObserver=new IntersectionObserver(entries=>{
   let stagger=0;
   entries.forEach(entry=>{if(!entry.isIntersecting||seenGameCards.has(entry.target))return;
-   seenGameCards.add(entry.target);animateGameCard(entry.target,stagger++*120);cardObserver.unobserve(entry.target);
+   seenGameCards.add(entry.target);animateGameCard(entry.target,stagger++*180);cardObserver.unobserve(entry.target);
   });
- },{threshold:.12});
+ },{threshold:.08,rootMargin:'0px 0px -24px 0px'});
  $$('#catalog .gameCard').forEach(card=>cardObserver.observe(card));
  cardMotion.addEventListener('change',()=>{if(cardMotion.matches){cardObserver.disconnect();$$('#catalog .gameCard').forEach(card=>card.getAnimations().forEach(animation=>animation.finish()));}});
 }
@@ -159,7 +159,15 @@ serviceDrop.addEventListener('click',event=>{
   $('.menu').setAttribute('aria-expanded','false');
  }
 });
-function filter(key){if(key==='val'||key==='cs')selectGame(key);$$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));$$('[data-card]').forEach(c=>{const wasHidden=c.hidden;c.hidden=key!=='all'&&c.dataset.card!==key;if(wasHidden&&!c.hidden&&seenGameCards.has(c))animateGameCard(c)})}
+function filter(key){
+ if($('[data-filter="'+key+'"]').getAttribute('aria-pressed')==='true')return;
+ if(key==='val'||key==='cs')selectGame(key);
+ $$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));
+ let stagger=0;
+ $$('[data-card]').forEach(c=>{c.hidden=key!=='all'&&c.dataset.card!==key;
+  if(!c.hidden){seenGameCards.add(c);animateGameCard(c,stagger++*180)}
+ });
+}
 $$('[data-filter]').forEach(b=>b.onclick=()=>filter(b.dataset.filter));
 $$('[data-jump]').forEach(a=>a.onclick=()=>filter(a.dataset.jump));
 const video=$('video'), motion=$('.motion');
