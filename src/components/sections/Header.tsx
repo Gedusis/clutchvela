@@ -14,6 +14,8 @@ import {
 const logo = "/clutchvela.svg";
 import { useLocale } from "@/i18n/LocaleContext";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
+import { ProductNavigation } from "./ProductNavigation";
+import type { GameId } from "@/data/pricing";
 
 const NAV = [
   { key: "home",       href: "/#top" },
@@ -24,7 +26,7 @@ const NAV = [
   { key: "faq",        href: "/#faq" },
 ];
 
-export const Header = () => {
+export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameId}={}) => {
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
@@ -54,6 +56,29 @@ export const Header = () => {
     try { await signOut(); } catch { toast({ title: t("accountSettings.exitFailed"), variant: "destructive" }); }
     finally { setLeaving(false); }
   };
+  const accountControl = (<>{user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button aria-label={t("nav.dashboard")} variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
+                  <UserCircle2 className="h-4 w-4" /><span className="max-w-36 truncate">{user.email?.split("@")[0] || t("nav.dashboard")}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem asChild><Link to="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" /> {t("nav.dashboard")}</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link to="/account"><UserCircle2 className="mr-2 h-4 w-4" /> {t("accountSettings.title")}</Link></DropdownMenuItem>
+                {(isBooster || isAdmin) && <DropdownMenuItem asChild><Link to="/boosters"><Hand className="mr-2 h-4 w-4" /> {t("nav.boosterPortal")}</Link></DropdownMenuItem>}
+                {isAdmin && <DropdownMenuItem asChild><Link to="/admin"><ShieldCheck className="mr-2 h-4 w-4" /> {t("nav.admin")}</Link></DropdownMenuItem>}
+                {(isAdmin || isSupport) && <DropdownMenuItem asChild><Link to="/admin/support"><Headset className="mr-2 h-4 w-4" /> {t("nav.supportInbox")}</Link></DropdownMenuItem>}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem disabled={leaving} onClick={() => void exit()}><LogOut className="mr-2 h-4 w-4" /> {t("nav.signOut")}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button asChild variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
+              <Link to="/auth" aria-label={t("nav.memberLogin")}><UserCircle2 className="h-4 w-4" /><span>{t("nav.memberLogin")}</span></Link>
+            </Button>
+          )}</>);
+  if(variant==="product")return <ProductNavigation account={accountControl} game={game}/>;
   return (
     <header ref={header} onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }} className={`siteNav sticky top-0 z-50 ${scrolled ? "isScrolled" : ""}`}>
       <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>
@@ -97,28 +122,7 @@ export const Header = () => {
 
         <div className="hidden items-center gap-2 lg:flex">
           <LocaleSwitcher />
-          {user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
-                  <UserCircle2 className="h-4 w-4" /><span className="max-w-36 truncate">{user.email?.split("@")[0] || t("nav.dashboard")}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem asChild><Link to="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" /> {t("nav.dashboard")}</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link to="/account"><UserCircle2 className="mr-2 h-4 w-4" /> {t("accountSettings.title")}</Link></DropdownMenuItem>
-                {(isBooster || isAdmin) && <DropdownMenuItem asChild><Link to="/boosters"><Hand className="mr-2 h-4 w-4" /> {t("nav.boosterPortal")}</Link></DropdownMenuItem>}
-                {isAdmin && <DropdownMenuItem asChild><Link to="/admin"><ShieldCheck className="mr-2 h-4 w-4" /> {t("nav.admin")}</Link></DropdownMenuItem>}
-                {(isAdmin || isSupport) && <DropdownMenuItem asChild><Link to="/admin/support"><Headset className="mr-2 h-4 w-4" /> {t("nav.supportInbox")}</Link></DropdownMenuItem>}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem disabled={leaving} onClick={() => void exit()}><LogOut className="mr-2 h-4 w-4" /> {t("nav.signOut")}</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Button asChild variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
-              <Link to="/auth"><UserCircle2 className="h-4 w-4" /> {t("nav.memberLogin")}</Link>
-            </Button>
-          )}
+          {accountControl}
         </div>
 
         <div className="flex items-center gap-1 lg:hidden">

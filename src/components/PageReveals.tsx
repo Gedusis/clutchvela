@@ -52,7 +52,7 @@ export function PageReveals() {
       const grid = getComputedStyle(node).display === "grid";
       const hasCardGrid = children.some(child => getComputedStyle(child).display === "grid");
       // Split large layout containers into sections/cards, never individual form fields.
-      if (depth < 3 && !node.matches("form,aside") && children.length &&
+      if ((depth < 3 || node.hasAttribute("data-reveal-container")) && !node.matches("form,aside") && children.length &&
         (node.matches("main,footer") || hasCardGrid || (grid && children.length > 1) || node.getBoundingClientRect().height > innerHeight * .9)) {
         children.forEach((child, index) => collect(child, depth + 1, grid ? index % 2 ? "right" : "left" : "up"));
         return;

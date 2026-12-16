@@ -10,5 +10,5 @@ export default function Configure() {
   const [params]=useSearchParams();
   const [selection,setSelection]=useState({game:params.get('game')==='cs2'?'cs2':'valorant',service:params.get('service')||'rank',mapId:params.get('map')||'mirage'});
   const update=useCallback((game:GameId,service:ServiceType,mapId:string)=>setSelection({game,service,mapId}),[]);
-  return <div className="min-h-screen bg-background text-foreground"><Header /><main id="main-content"><PriceCalculator onSelectionChange={update}/><Bundles game={selection.game as GameId} service={selection.service as ServiceType} mapId={selection.mapId}/></main><Footer /></div>;
+  return <div className="product-page min-h-screen bg-background text-foreground"><Header variant="product" game={selection.game as GameId}/><main id="main-content"><PriceCalculator onSelectionChange={update}/><Bundles game={selection.game as GameId} service={selection.service as ServiceType} mapId={selection.mapId}/></main><Footer /></div>;
 }

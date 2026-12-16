@@ -1,0 +1,47 @@
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ChevronDown, Menu, X } from "lucide-react";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { LocaleSwitcher } from "@/components/LocaleSwitcher";
+import { useLocale } from "@/i18n/LocaleContext";
+import type { GameId } from "@/data/pricing";
+import "./product-navigation.css";
+
+export function ProductNavigation({ account, game }: { account: ReactNode; game: GameId }) {
+  const {t}=useLocale();
+  const [open,setOpen]=useState(false),[scrolled,setScrolled]=useState(false);
+  const header=useRef<HTMLElement>(null),toggle=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    const update=()=>setScrolled(scrollY>16);
+    const dismiss=(event:PointerEvent)=>{if(event.target instanceof Element&&!header.current?.contains(event.target)&&!event.target.closest('[role="menu"]'))setOpen(false)};
+    const desktop=matchMedia("(min-width:1200px)");
+    const resize=()=>{if(desktop.matches)setOpen(false)};
+    update();addEventListener("scroll",update,{passive:true});document.addEventListener("pointerdown",dismiss);desktop.addEventListener("change",resize);
+    return()=>{removeEventListener("scroll",update);document.removeEventListener("pointerdown",dismiss);desktop.removeEventListener("change",resize)};
+  },[]);
+  const links=[{href:"/#why",label:t("productFlow.why")},{href:"/#reviews",label:t("productFlow.reviews")},{href:"/#faq",label:t("nav.faq")}];
+  const services=()=> <DropdownMenu>
+    <DropdownMenuTrigger asChild><button type="button" className="product-nav-link is-active" aria-current="page">{t("productFlow.services")}<ChevronDown size={12}/></button></DropdownMenuTrigger>
+    <DropdownMenuContent align="start" className="w-72 max-h-[65dvh] overflow-y-auto rounded-xl border-border bg-card p-2">
+      <DropdownMenuItem asChild><Link to="/#services" onClick={()=>setOpen(false)}>{t("productFlow.services")} ↗</Link></DropdownMenuItem>
+      {(["valorant","cs2"] as const).map(key=><div key={key}>
+        <DropdownMenuSeparator/>
+        <div className="flex items-center gap-2 px-2 py-2 text-xs font-bold"><img src={key==="cs2"?"/assets/cs2.webp":"/assets/valorant.webp"} alt="" width={32} height={24} className="h-6 w-8 rounded object-cover"/>{t(`calculator.game.${key}`)}</div>
+        <DropdownMenuItem asChild><Link to={`/configure?game=${key}&service=rank#calculator`} onClick={()=>setOpen(false)}>{t(key==="cs2"?"calculator.service.premierBoost":"calculator.service.rankBoost")}</Link></DropdownMenuItem>
+        {key==="cs2"&&<DropdownMenuItem asChild><Link to="/configure?game=cs2&service=map#calculator" onClick={()=>setOpen(false)}>{t("calculator.service.mapRank")}</Link></DropdownMenuItem>}
+        <DropdownMenuItem asChild><Link to={"/request?"+new URLSearchParams({game:key==="cs2"?"Counter-Strike 2":"Valorant",topic:"Account leveling"})} onClick={()=>setOpen(false)}>{t("productFlow.leveling")}</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to={"/request?"+new URLSearchParams({game:key==="cs2"?"Counter-Strike 2":"Valorant",topic:"Online coaching"})} onClick={()=>setOpen(false)}>{t("calculator.service.coaching")}</Link></DropdownMenuItem>
+        {key==="cs2"&&<DropdownMenuItem asChild><Link to="/request?game=Counter-Strike+2&topic=FACEIT+coaching" onClick={()=>setOpen(false)}>{t("productFlow.faceit")}</Link></DropdownMenuItem>}
+      </div>)}
+    </DropdownMenuContent>
+  </DropdownMenu>;
+  return <header ref={header} data-boost-game={game} className={`product-nav ${scrolled?"is-scrolled":""}`} onKeyDown={event=>{if(event.key==="Escape"&&open){setOpen(false);toggle.current?.focus()}}}>
+    <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>
+    <div className="product-nav-inner">
+      <Link to="/" className="product-brand" aria-label="ClutchVela"><img src="/clutchvela.svg" alt="" width={37} height={30}/><span>Clutch<b>Vela</b></span></Link>
+      <nav className="product-nav-desktop" aria-label={t("productFlow.navigation")}>{services()}{links.map(link=><Link className="product-nav-link" key={link.href} to={link.href}>{link.label}</Link>)}</nav>
+      <div className="product-nav-tools"><LocaleSwitcher/><div className="product-account">{account}</div><a className="product-discord" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer">{t("productFlow.joinDiscord")}</a><button type="button" ref={toggle} className="product-nav-toggle" onClick={()=>setOpen(value=>!value)} aria-label={t("nav.menu")} aria-expanded={open} aria-controls="product-navigation-drawer">{open?<X size={20}/>:<Menu size={20}/>}</button></div>
+    </div>
+    {open&&<nav id="product-navigation-drawer" className="product-nav-drawer" aria-label={t("productFlow.navigation")}>{services()}{links.map(link=><Link key={link.href} className="product-nav-link" to={link.href} onClick={()=>setOpen(false)}>{link.label}</Link>)}<a className="product-nav-link" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer" onClick={()=>setOpen(false)}>{t("productFlow.joinDiscord")} ↗</a></nav>}
+  </header>;
+}

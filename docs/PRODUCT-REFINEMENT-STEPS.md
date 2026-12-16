@@ -21,10 +21,25 @@ What to review: CS2 Premier placements summary; switching Valorant/CS2 services;
 
 ## Next stages (not implemented in this step)
 
-2. Layout, navbar and mobile sticky order summary.
+2. Layout, navbar and mobile sticky order summary — completed below.
 3. Grouped rank selectors and popular routes.
 4. Accessible map dropdowns, segmented controls, add-on cards.
 5. Itemized summary, honest availability, help/trust strip.
 6. Bundle styling, customize links and a fresh calculator/bundle price comparison.
 
 No pricing, backend APIs, checkout flow or routes changed. No live availability/start-time claims added. Protected dashboard/admin content uses the shared behavior, but this pass did not sign into real accounts or exercise staff actions.
+
+## Step 2 completed: layout, product navigation and sticky review
+
+- ProductNavigation.tsx / product-navigation.css, Header.tsx and pages/Index.tsx: product-only navigation variant with the landing logo treatment and Services/Why/Reviews/FAQ links, compact translucent scrolled header, existing Discord invite, quieter locale/account controls and a mobile menu. Existing authenticated account, role-specific destinations and sign-out handling are reused. Other pages keep their existing Header variant. TradeShield is a quiet link beside the intro status.
+- PriceCalculator.tsx, BoostStepHeading.tsx and product-layout.css: 1200px, 12-column desktop layout with separate numbered game/service/goal/options/review sections. Step links expose current interaction and a small progress line. Choosing a service focuses the goal step, with reduced-motion-aware scrolling. All sections stay available; this is not a gated wizard.
+- useStickySummary.ts: desktop sidebar stays 96px from the top. Available height accounts for its initial position below the intro. Details scroll within the card while total and checkout stay visible.
+- Mobile uses the same summary content, selection state and checkout action in a body portal, preventing entrance transforms from moving the fixed dock. The details region has an accessible toggle, initial focus and Escape focus return. Dock height reserves page space; safe-area padding and existing compact-keyboard viewport signals are respected.
+- SupportChat.tsx: added a stable launcher class for product-only dock clearance. Chat and its launcher sit above checkout rather than covering it.
+- productFlow.ts / translations.ts: navigation and step copy in all four existing languages. Colors, spacing, radii, fonts and shadows reuse existing tokens. No new dependencies.
+- PageReveals.tsx: a container marker lets the four new step cards keep independent entrance animations. Original duration/easing remain. Landing source/style files are unchanged.
+- calculator-labels.test.tsx now checks mobile total updates, detail dismissal/focus return and the existing Premier minimum guard. check-product-layout.mjs covers five widths; the prior reveal driver now opens the mobile detail region before inspecting it.
+
+Validation: app/Node typechecks and production build passed; 227 tests across 42 files passed. Fifteen product/game/viewport states at 360/768/1024/1440/1920 had no browser errors, horizontal overflow, clipped step cards or automated WCAG A/AA violations. Verified desktop sticky position and initial checkout visibility, shared mobile totals, details toggle, Escape, launcher separation and Services menus. Separate browser checks confirmed real Services navigation; exact game/service/ranks/map/region/Duo/priority checkout parameters; dock cleanup after navigation; German header fit at 360/1440; state retained across responsive breakpoint changes; goal-step focus/progress; and compact-keyboard hiding. The 24-state motion regression and 52-state public-route audit passed. Browser secret scan: 413 files, no findings. No payment submitted. Pricing rules, server/API code and Checkout.tsx are unchanged.
+
+Review: /configure for both games. Scroll desktop to inspect the sidebar; on mobile use View details, change Solo/Duo, then dismiss with Escape. Open Services via the mobile menu and check currency/account controls. Rank selector replacement, add-on controls, availability copy and further bundle polish remain for steps 3–6. Physical iPhone safe-area/keyboard behavior still needs device testing; current checks use Chromium and the existing viewport signal.

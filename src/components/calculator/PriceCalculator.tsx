@@ -1,7 +1,11 @@
 import { SaveQuote, SavedQuotes } from "@/components/SavedQuotes";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { useEffect, useId, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useStickySummary } from "@/hooks/useStickySummary";
+import { createPortal } from "react-dom";
+import { BoostStepHeading } from "./BoostStepHeading";
+import "./product-layout.css";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   getAddOns,
   CS2_MAPS,
@@ -31,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Crosshair, Gamepad2, ArrowRight, Zap, Globe, Users, ShoppingCart, Trophy, Map as MapIcon, Swords, Target, GraduationCap, Flame, ChevronDown } from "lucide-react";
+import { Crosshair, Gamepad2, ArrowRight, Zap, Globe, Users, ShoppingCart, Trophy, Map as MapIcon, Swords, Target, GraduationCap, Flame, ChevronDown, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { translate } from "@/i18n/LocaleContext";
 import { BoostersOnline } from "@/components/BoostersOnline";
@@ -263,12 +267,14 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
     setService(s);
     setFrom(0);
     setTo(2);
-    // Match other in-page nav buttons: scroll the calculator into view at top.
+    // Continue to the goal step without hiding any earlier choices.
     requestAnimationFrame(() => {
-      const el = document.getElementById("calculator");
+      const el = document.getElementById("boost-step-goal");
       if (el) {
-        const y = el.getBoundingClientRect().top + window.scrollY - 80;
-        window.scrollTo({ top: y, behavior: "smooth" });
+        setActiveStep(3);
+        el.focus({preventScroll:true});
+        const y = el.getBoundingClientRect().top + window.scrollY - 112;
+        window.scrollTo({ top: y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       }
     });
   };
@@ -349,6 +355,145 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
     return ["rank", "placement", "wins", "wingman", "map", "faceit", "coaching"].includes(s.id);
   });
 
+  const [activeStep,setActiveStep]=useState(1);
+  const [mobileSummary,setMobileSummary]=useState(()=>matchMedia("(max-width:1023px)").matches);
+  const [summaryOpen,setSummaryOpen]=useState(false);
+  const desktopSummary=useStickySummary(!mobileSummary);
+  const mobileBar=useRef<HTMLDivElement>(null),summaryToggle=useRef<HTMLButtonElement>(null);
+  const summaryId=useId();
+  useEffect(()=>{
+    const media=matchMedia("(max-width:1023px)");
+    const sync=()=>{setMobileSummary(media.matches);if(!media.matches)setSummaryOpen(false)};
+    sync();media.addEventListener("change",sync);return()=>media.removeEventListener("change",sync);
+  },[]);
+  useEffect(()=>{
+    if(!mobileSummary)return;
+    document.body.dataset.productDock="";
+    const measure=()=>document.body.style.setProperty("--cv-product-dock",Math.ceil(mobileBar.current?.getBoundingClientRect().height||96)+"px");
+    measure();const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
+    if(mobileBar.current)observer?.observe(mobileBar.current);
+    return()=>{observer?.disconnect();delete document.body.dataset.productDock;document.body.style.removeProperty("--cv-product-dock")};
+  },[mobileSummary]);
+  useEffect(()=>{
+    if(!summaryOpen||!mobileSummary)return;
+    const frame=requestAnimationFrame(()=>document.getElementById(summaryId)?.focus({preventScroll:true}));
+    return()=>cancelAnimationFrame(frame);
+  },[summaryOpen,mobileSummary,summaryId]);
+  const steps=["game","service","goal","options","review"] as const;
+  const belowPremierMinimum=usePremierNumeric&&csFromRating<PREMIER_MIN_RATING;
+  const checkoutBlocked=belowPremierMinimum||result.total<MIN_BOOST_PRICE;
+  const blockedReason=belowPremierMinimum?t("calculator.premierMinRequirement").replace("{value}",String(PREMIER_MIN_RATING)):t("calculator.minimumPurchase").replace("{value}",formatEUR(MIN_BOOST_PRICE));
+  const summaryContent=(<div className="boost-summary overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
+            <div className="summary-details">
+            <BoostStepHeading number={5} title={t("calculator.orderSummary")}/>
+            <p className="mt-2 text-sm text-muted-foreground">{t(`calculator.game.${game}`)} · {services.find(option => option.id === service)?.label}</p>
+
+            {service === "placement" ? (
+              <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-border bg-background/40 p-3 text-sm">
+                <Target className="h-4 w-4 text-accent" />
+                <span className="font-semibold">{t(game === "cs2" ? "calculator.cs2PlacementFlat" : "calculator.valorantPlacementFlat")}</span>
+              </div>
+            ) : service === "wins" ? (
+              <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-border bg-background/40 p-3 text-sm">
+                <Trophy className="h-4 w-4 text-accent" />
+                <span className="font-semibold">
+                  {wins} {wins > 1 ? t("calculator.winsLabel") : t("calculator.winLabel")}{freeWins(wins) > 0 && <span className="text-coral"> {t("calculator.freeSuffix").replace("{value}", String(freeWins(wins)))}</span>} · {game === "valorant" ? t("calculator.game.valorant") : t("calculator.game.cs2")}
+                </span>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-2">
+                {service === "map" && (
+                  <div className="rounded-lg border border-border bg-background/40 px-3 py-2 text-xs font-bold uppercase tracking-wider text-accent">
+                    {t("calculator.mapPrefix").replace("{value}", CS2_MAPS.find((m) => m.id === mapId)?.name ?? "")}
+                  </div>
+                )}
+                {service === "wingman" && (
+                  <div className="rounded-lg border border-border bg-background/40 px-3 py-2 text-xs font-bold uppercase tracking-wider text-accent">
+                    {t("calculator.wingman2v2")}
+                  </div>
+                )}
+                <div className="flex items-center justify-between rounded-xl border border-border bg-background/40 p-3 text-sm">
+                  {usePremierNumeric ? (
+                    <>
+                      <span className="font-bold text-foreground">{csFromRating.toLocaleString()} Premier</span>
+                      <ArrowRight className="mx-2 h-4 w-4 text-muted-foreground" />
+                      <span className="font-bold text-accent">{csToRating.toLocaleString()} Premier</span>
+                    </>
+                  ) : [from, to].map((idx, i) => (
+                    <div key={idx + "-" + i} className="flex items-center gap-2">
+                      {i === 1 && null}
+                      {game === "cs2" ? (
+                        <span
+                          className="font-bold text-foreground"
+                          style={{ opacity: rankBrightness(idx, ranks.length) }}
+                        >
+                          {ranks[idx].name}{ranks[idx].tier && ` ${ranks[idx].tier}`}
+                        </span>
+                      ) : (
+                        <>
+                          {ranks[idx].image ? (
+                            <img src={ranks[idx].image} alt="" width={24} height={24} loading="lazy" className="h-6 w-6 object-contain" aria-hidden />
+                          ) : (
+                            <span className="h-3 w-3 rounded-full" style={{ background: ranks[idx].color }} />
+                          )}
+                          <span className="font-semibold">{ranks[idx].name}{ranks[idx].tier && ` ${ranks[idx].tier}`}</span>
+                        </>
+                      )}
+                      {i === 0 && <ArrowRight className="ml-2 h-4 w-4 text-muted-foreground" />}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {["rank","map","wingman"].includes(service) && !usePremierNumeric && <div role="region" tabIndex={0} className="mt-4 flex w-full min-w-0 gap-2 overflow-x-auto pb-2" aria-label={t("experience.rankJourney")}>{ranks.slice(from,to+1).map(rank=><div key={rank.id} className="flex min-w-12 shrink-0 flex-col items-center rounded-lg border border-border bg-background/30 p-2">{rank.image&&<img src={rank.image} alt="" className="h-7 w-7 object-contain" loading="lazy"/>}<span className="mt-1 whitespace-nowrap text-[9px] text-muted-foreground">{rank.name} {rank.tier}</span></div>)}</div>}
+            <ul className="mt-4 space-y-2 text-sm">
+              {result.breakdown.map((b) => (
+                <li key={b.label} className="flex justify-between gap-3 text-muted-foreground">
+                  <span>{b.label}</span>
+                  <span className="font-mono text-foreground">{formatEUR(b.amount)}</span>
+                </li>
+              ))}
+            </ul>
+
+            <SaveQuote query={selectionParams().toString()} title={(game==="cs2"?"CS2":"Valorant")+" · "+(game==="cs2"&&service==="rank"?"Premier":t("experience.service"+service))} price={result.total}/>
+            </div>
+            <div className="summary-footer">
+
+            <div className="flex items-end justify-between">
+              <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.total")}</div>
+              <div className="text-4xl font-extrabold text-success">{formatEUR(result.total)}</div>
+            </div>
+
+            {(() => {
+              const belowPremierMin = usePremierNumeric && csFromRating < PREMIER_MIN_RATING;
+              const belowMin = result.total < MIN_BOOST_PRICE;
+              const blocked = belowPremierMin || belowMin;
+              return (
+                <>
+                  <Button variant="hero" size="lg" className="summary-checkout mt-5 w-full gap-2" onClick={goToCheckout} disabled={blocked}>
+                    <ShoppingCart className="h-4 w-4" /> {t("calculator.continueToCheckout")}
+                  </Button>
+                  {belowPremierMin && (
+                    <p className="mt-3 text-center text-[11px] font-semibold text-coral">
+                      {t("calculator.premierMinRequirement").replace("{value}", String(PREMIER_MIN_RATING))}
+                    </p>
+                  )}
+                  {!belowPremierMin && belowMin && (
+                    <p className="mt-3 text-center text-[11px] font-semibold text-coral">
+                      {t("calculator.minimumPurchase").replace("{value}", formatEUR(MIN_BOOST_PRICE))}
+                    </p>
+                  )}
+                  {!blocked && (
+                    <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                      {t("calculator.securePaymentFooter")}
+                    </p>
+                  )}
+                </>
+              );
+            })()}
+            </div>
+          </div>);
   return (
     <section id="calculator" data-boost-game={game} className="container py-20 scroll-mt-20">
       <Dialog open={Boolean(coachingTopic)} onOpenChange={open => { if (!open) setCoachingTopic(""); }}>
@@ -376,12 +521,15 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           {t("calculator.titlePrefix")} <span className="text-accent">{t("calculator.titleAccent")}</span>
         </h1>
         <p className="mt-3 text-muted-foreground">{t("calculator.subtitle")}</p>
-        <div className="mt-4 flex justify-center"><BoostersOnline /></div>
+        <div className="product-intro-meta"><BoostersOnline /><Link className="product-trust" to="/protection"><ShieldCheck size={14} aria-hidden="true"/>TradeShield</Link></div>
       </div>
 
-      <div className="boost-panel grid grid-cols-1 gap-8 rounded-3xl border border-border bg-card/60 p-5 backdrop-blur lg:grid-cols-[minmax(0,1fr)_360px] lg:p-8">
+      <nav className="boost-step-nav" aria-label={t("productFlow.steps")}><ol>{steps.map((key,index)=><li key={key}><a href={"#boost-step-"+key} aria-current={activeStep===index+1?"step":undefined} onClick={event=>{setActiveStep(index+1);if(key==="review"&&mobileSummary){event.preventDefault();setSummaryOpen(true)}}}><span aria-hidden="true">{index+1}</span><b>{t("productFlow."+key)}</b></a></li>)}</ol><div className="boost-step-progress" aria-hidden="true"><span style={{width:((activeStep-1)/4*100)+"%"}}/></div></nav>
+      <div className="boost-panel product-layout">
         {/* LEFT: configuration */}
-        <div className="space-y-6">
+        <div className="boost-config" data-reveal-container>
+          <section id="boost-step-game" className="boost-step" aria-labelledby="boost-step-title-1" tabIndex={-1} onFocusCapture={()=>setActiveStep(1)} onPointerDownCapture={()=>setActiveStep(1)}>
+          <BoostStepHeading number={1} title={t("productFlow.game")}/>
           {/* Game switch */}
           <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/40 p-1.5">
             {games.map((g) => {
@@ -405,9 +553,11 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             })}
           </div>
 
+          </section>
           {/* Service tabs */}
-          <div>
-            <Label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.serviceTypeLabel")}</Label>
+          <section id="boost-step-service" className="boost-step" aria-labelledby="boost-step-title-2" tabIndex={-1} onFocusCapture={()=>setActiveStep(2)} onPointerDownCapture={()=>setActiveStep(2)}>
+            <BoostStepHeading number={2} title={t("productFlow.service")}/>
+
             <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/40 p-1.5 sm:grid-cols-3 lg:grid-cols-4">
               {services.map((s) => {
                 const Icon = s.icon;
@@ -436,8 +586,10 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                 );
               })}
             </div>
-          </div>
+          </section>
 
+          <section id="boost-step-goal" className="boost-step" aria-labelledby="boost-step-title-3" tabIndex={-1} onFocusCapture={()=>setActiveStep(3)} onPointerDownCapture={()=>setActiveStep(3)}>
+          <BoostStepHeading number={3} title={t("productFlow.goal")}/>
           {/* Map picker (CS2 map service) */}
           {service === "map" && (
             <div>
@@ -686,6 +838,9 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             </div>
           )}
 
+          </section>
+          <section id="boost-step-options" className="boost-step" aria-labelledby="boost-step-title-4" tabIndex={-1} onFocusCapture={()=>setActiveStep(4)} onPointerDownCapture={()=>setActiveStep(4)}>
+          <BoostStepHeading number={4} title={t("productFlow.options")}/>
           {/* Region & Mode */}
           <div className="grid gap-4 md:grid-cols-2">
             <div>
@@ -769,121 +924,22 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             </div>
             <Switch aria-label={t("calculator.priorityOrder")} checked={priority} onCheckedChange={setPriority} />
           </div>
+          </section>
         </div>
 
         {/* RIGHT: summary */}
-        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <div className="boost-summary overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
-            <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.orderSummary")}</div>
-            <p className="mt-2 text-sm text-muted-foreground">{t(`calculator.game.${game}`)} · {services.find(option => option.id === service)?.label}</p>
-
-            {service === "placement" ? (
-              <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-border bg-background/40 p-3 text-sm">
-                <Target className="h-4 w-4 text-accent" />
-                <span className="font-semibold">{t(game === "cs2" ? "calculator.cs2PlacementFlat" : "calculator.valorantPlacementFlat")}</span>
-              </div>
-            ) : service === "wins" ? (
-              <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-border bg-background/40 p-3 text-sm">
-                <Trophy className="h-4 w-4 text-accent" />
-                <span className="font-semibold">
-                  {wins} {wins > 1 ? t("calculator.winsLabel") : t("calculator.winLabel")}{freeWins(wins) > 0 && <span className="text-coral"> {t("calculator.freeSuffix").replace("{value}", String(freeWins(wins)))}</span>} · {game === "valorant" ? t("calculator.game.valorant") : t("calculator.game.cs2")}
-                </span>
-              </div>
-            ) : (
-              <div className="mt-4 space-y-2">
-                {service === "map" && (
-                  <div className="rounded-lg border border-border bg-background/40 px-3 py-2 text-xs font-bold uppercase tracking-wider text-accent">
-                    {t("calculator.mapPrefix").replace("{value}", CS2_MAPS.find((m) => m.id === mapId)?.name ?? "")}
-                  </div>
-                )}
-                {service === "wingman" && (
-                  <div className="rounded-lg border border-border bg-background/40 px-3 py-2 text-xs font-bold uppercase tracking-wider text-accent">
-                    {t("calculator.wingman2v2")}
-                  </div>
-                )}
-                <div className="flex items-center justify-between rounded-xl border border-border bg-background/40 p-3 text-sm">
-                  {usePremierNumeric ? (
-                    <>
-                      <span className="font-bold text-foreground">{csFromRating.toLocaleString()} Premier</span>
-                      <ArrowRight className="mx-2 h-4 w-4 text-muted-foreground" />
-                      <span className="font-bold text-accent">{csToRating.toLocaleString()} Premier</span>
-                    </>
-                  ) : [from, to].map((idx, i) => (
-                    <div key={idx + "-" + i} className="flex items-center gap-2">
-                      {i === 1 && null}
-                      {game === "cs2" ? (
-                        <span
-                          className="font-bold text-foreground"
-                          style={{ opacity: rankBrightness(idx, ranks.length) }}
-                        >
-                          {ranks[idx].name}{ranks[idx].tier && ` ${ranks[idx].tier}`}
-                        </span>
-                      ) : (
-                        <>
-                          {ranks[idx].image ? (
-                            <img src={ranks[idx].image} alt="" width={24} height={24} loading="lazy" className="h-6 w-6 object-contain" aria-hidden />
-                          ) : (
-                            <span className="h-3 w-3 rounded-full" style={{ background: ranks[idx].color }} />
-                          )}
-                          <span className="font-semibold">{ranks[idx].name}{ranks[idx].tier && ` ${ranks[idx].tier}`}</span>
-                        </>
-                      )}
-                      {i === 0 && <ArrowRight className="ml-2 h-4 w-4 text-muted-foreground" />}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {["rank","map","wingman"].includes(service) && !usePremierNumeric && <div role="region" tabIndex={0} className="mt-4 flex w-full min-w-0 gap-2 overflow-x-auto pb-2" aria-label={t("experience.rankJourney")}>{ranks.slice(from,to+1).map(rank=><div key={rank.id} className="flex min-w-12 shrink-0 flex-col items-center rounded-lg border border-border bg-background/30 p-2">{rank.image&&<img src={rank.image} alt="" className="h-7 w-7 object-contain" loading="lazy"/>}<span className="mt-1 whitespace-nowrap text-[9px] text-muted-foreground">{rank.name} {rank.tier}</span></div>)}</div>}
-            <ul className="mt-4 space-y-2 text-sm">
-              {result.breakdown.map((b) => (
-                <li key={b.label} className="flex justify-between gap-3 text-muted-foreground">
-                  <span>{b.label}</span>
-                  <span className="font-mono text-foreground">{formatEUR(b.amount)}</span>
-                </li>
-              ))}
-            </ul>
-
-            <SaveQuote query={selectionParams().toString()} title={(game==="cs2"?"CS2":"Valorant")+" · "+(game==="cs2"&&service==="rank"?"Premier":t("experience.service"+service))} price={result.total}/>
-            <div className="my-5 h-px bg-border" />
-
-            <div className="flex items-end justify-between">
-              <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.total")}</div>
-              <div className="text-4xl font-extrabold text-success">{formatEUR(result.total)}</div>
-            </div>
-
-            {(() => {
-              const belowPremierMin = usePremierNumeric && csFromRating < PREMIER_MIN_RATING;
-              const belowMin = result.total < MIN_BOOST_PRICE;
-              const blocked = belowPremierMin || belowMin;
-              return (
-                <>
-                  <Button variant="hero" size="lg" className="mt-5 w-full gap-2" onClick={goToCheckout} disabled={blocked}>
-                    <ShoppingCart className="h-4 w-4" /> {t("calculator.continueToCheckout")}
-                  </Button>
-                  {belowPremierMin && (
-                    <p className="mt-3 text-center text-[11px] font-semibold text-coral">
-                      {t("calculator.premierMinRequirement").replace("{value}", String(PREMIER_MIN_RATING))}
-                    </p>
-                  )}
-                  {!belowPremierMin && belowMin && (
-                    <p className="mt-3 text-center text-[11px] font-semibold text-coral">
-                      {t("calculator.minimumPurchase").replace("{value}", formatEUR(MIN_BOOST_PRICE))}
-                    </p>
-                  )}
-                  {!blocked && (
-                    <p className="mt-3 text-center text-[11px] text-muted-foreground">
-                      {t("calculator.securePaymentFooter")}
-                    </p>
-                  )}
-                </>
-              );
-            })()}
-          </div>
-        </aside>
+        {!mobileSummary && <aside ref={desktopSummary} tabIndex={-1} id="boost-step-review" className="product-summary" onFocusCapture={()=>setActiveStep(5)} onPointerDownCapture={()=>setActiveStep(5)}>{summaryContent}</aside>}
       </div>
       <SavedQuotes />
+      {mobileSummary&&createPortal(<aside className="product-mobile-summary" data-boost-game={game} aria-label={t("calculator.orderSummary")} onKeyDown={event=>{if(event.key==="Escape"&&summaryOpen){event.stopPropagation();setSummaryOpen(false);summaryToggle.current?.focus()}}}>
+        <div id={summaryId} tabIndex={-1} role="region" aria-label={t("calculator.orderSummary")} className="product-expanded-summary" hidden={!summaryOpen}>{summaryContent}</div>
+        <div ref={mobileBar} className="product-mobile-bar">
+          <div><button ref={summaryToggle} type="button" className="summary-details-toggle" aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);setSummaryOpen(value=>!value)}}>{t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")}<ChevronDown size={14} className={summaryOpen?"rotate-180":""}/></button><strong>{formatEUR(result.total)}</strong></div>
+          <Button variant="hero" className="min-h-12 whitespace-normal px-4 text-sm" disabled={checkoutBlocked} aria-describedby={checkoutBlocked?summaryId+"-blocked":undefined} onClick={goToCheckout}>{t("calculator.continueToCheckout")}<ArrowRight size={16}/></Button>
+          {checkoutBlocked&&<p id={summaryId+"-blocked"} role="status" className="product-mobile-blocked">{blockedReason}</p>}
+        </div>
+      </aside>,document.body)}
+
     </section>
   );
 };

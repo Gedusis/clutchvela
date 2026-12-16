@@ -19,15 +19,18 @@ try {
   for(const path of ['/configure?game=cs2&service=placement','/configure?game=valorant&service=rank','/membership','/request?game=Valorant&topic=Online+coaching','/auth','/aim-training']) {
    const errors=[];const handle=e=>errors.push(e.message);page.on('pageerror',handle);
    await page.goto('http://127.0.0.1:8181'+path,{waitUntil:'networkidle'});
+   const consent=page.getByRole('button',{name:'Essential only',exact:true});if(await consent.count())await consent.click();
    await page.waitForFunction(()=>document.querySelector('[data-page-reveal]'));
    const recorded=await page.evaluate(()=>window.__pageMotion);assert.ok(recorded.some(m=>m.duration===1100),'same reveal timing '+path);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'no overflow during motion '+width+' '+path);
    await page.waitForTimeout(1200);
    if(path.includes('cs2')) {
+    if(width<1024)await page.getByRole('button',{name:'View details',exact:true}).click();
     assert.match(await page.locator('.boost-summary').innerText(),/CS2 Premier placements · flat rate/);
     assert.doesNotMatch(await page.locator('.boost-summary').innerText(),/Valorant/);
     await page.locator('.boost-summary').screenshot({path:'.openai/qa/product-step1-summary-'+width+'.png'});
    }
+   if(path.includes('cs2')&&width<1024)await page.getByRole('button',{name:'Hide details',exact:true}).click();
    if(path.includes('valorant&service=rank')) {
     assert.ok(await page.locator('button[disabled][title="Select a higher rank than your current one"]').count()>0);
     await page.locator('#bundles').scrollIntoViewIfNeeded();await page.waitForTimeout(100);

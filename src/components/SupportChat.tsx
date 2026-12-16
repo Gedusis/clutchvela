@@ -163,7 +163,7 @@ const SupportChatSession = forwardRef<HTMLDivElement, object>((_, ref) => {
         <button
           ref={launcherRef}
           onClick={() => {followLatest.current=true;setOpen(true);}}
-          className="fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-accent to-primary text-primary-foreground shadow-[var(--glow-accent,0_10px_30px_-10px_hsl(var(--primary)/0.6))] transition-transform hover:scale-105"
+          className="support-launcher fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-accent to-primary text-primary-foreground shadow-[var(--glow-accent,0_10px_30px_-10px_hsl(var(--primary)/0.6))] transition-transform hover:scale-105"
           aria-label={t("support.openChatAria")}
         >
           <MessageCircle className="h-6 w-6" />
