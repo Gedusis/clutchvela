@@ -115,6 +115,25 @@ openReviews.onclick=()=>toggleLibrary(openReviews.getAttribute('aria-expanded')!
 library.querySelector('.rvBack').onclick=()=>toggleLibrary(false);
 $('#questions').innerHTML=faq.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('');
 $('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'">'+name+'<span aria-hidden="true">＋</span></button>').join('')+'</article>').join('');
+// Keep cards readable if animation/observation is unavailable. Reveal once on scroll.
+const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const seenGameCards=new WeakSet();
+function animateGameCard(card,delay=0){
+ if(cardMotion.matches||typeof card.animate!=='function')return;
+ card.getAnimations().forEach(animation=>animation.cancel());
+ card.animate([{opacity:0,transform:'translateY(24px)',filter:'blur(3px)'},{opacity:1,transform:'translateY(0)',filter:'blur(0)'}],{duration:620,delay,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'});
+}
+if('IntersectionObserver' in window&&!cardMotion.matches){
+ const cardObserver=new IntersectionObserver(entries=>{
+  let stagger=0;
+  entries.forEach(entry=>{if(!entry.isIntersecting||seenGameCards.has(entry.target))return;
+   seenGameCards.add(entry.target);animateGameCard(entry.target,stagger++*120);cardObserver.unobserve(entry.target);
+  });
+ },{threshold:.12});
+ $$('#catalog .gameCard').forEach(card=>cardObserver.observe(card));
+ cardMotion.addEventListener('change',()=>{if(cardMotion.matches){cardObserver.disconnect();$$('#catalog .gameCard').forEach(card=>card.getAnimations().forEach(animation=>animation.finish()));}});
+}
+$('#catalog').addEventListener('focusin',event=>event.target.closest('.gameCard')?.getAnimations().forEach(animation=>animation.finish()));
 const serviceDrop=$('#serviceDrop'),serviceTrigger=$('.serviceTrigger');
 $('.serviceChoices').innerHTML=Object.entries(games).map(([key,game])=>game.services.map(([name],index)=>
  '<button type="button" data-service="'+key+'-'+index+'"><img src="assets/'+game.art+'" alt=""><span><b>'+name+'</b><small>'+game.title+'</small></span></button>'
@@ -140,7 +159,7 @@ serviceDrop.addEventListener('click',event=>{
   $('.menu').setAttribute('aria-expanded','false');
  }
 });
-function filter(key){if(key==='val'||key==='cs')selectGame(key);$$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));$$('[data-card]').forEach(c=>c.hidden=key!=='all'&&c.dataset.card!==key)}
+function filter(key){if(key==='val'||key==='cs')selectGame(key);$$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));$$('[data-card]').forEach(c=>{const wasHidden=c.hidden;c.hidden=key!=='all'&&c.dataset.card!==key;if(wasHidden&&!c.hidden&&seenGameCards.has(c))animateGameCard(c)})}
 $$('[data-filter]').forEach(b=>b.onclick=()=>filter(b.dataset.filter));
 $$('[data-jump]').forEach(a=>a.onclick=()=>filter(a.dataset.jump));
 const video=$('video'), motion=$('.motion');
