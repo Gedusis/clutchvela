@@ -38,7 +38,7 @@ it("explains why the current or lower desired rank cannot be selected", () => {
 
 it("applies a Valorant quick route using ordinary pricing and preserves Duo", () => {
   const {container}=mount("valorant","rank");
-  fireEvent.click(screen.getByRole("button",{name:/Duo/}));
+  fireEvent.click(within(screen.getByRole("group",{name:"Boost mode"})).getByRole("button",{name:/Duo/}));
   fireEvent.click(screen.getByRole("button",{name:"Silver I → Platinum I"}));
   const expected=calcBoostPrice({game:"valorant",service:"rank",fromIndex:6,toIndex:12,region:"EU",mode:"duo",addOns:[],priority:false}).total;
   const summary=within(container.querySelector("aside")!);
@@ -78,7 +78,7 @@ it("keeps the mobile total in sync and lets users inspect and dismiss details", 
   const bar=document.querySelector(".product-mobile-bar")!;
   const before=bar.querySelector("strong")!.textContent;
   expect(screen.queryByRole("region",{name:"Order summary"})).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button",{name:/Duo/}));
+  fireEvent.click(within(screen.getByRole("group",{name:"Boost mode"})).getByRole("button",{name:/Duo/}));
   const after=bar.querySelector("strong")!.textContent;
   expect(after).not.toBe(before);
   fireEvent.click(screen.getByRole("button",{name:"View details"}));

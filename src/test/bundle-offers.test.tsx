@@ -1,12 +1,13 @@
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {MemoryRouter,useSearchParams,useLocation} from 'react-router-dom';
-import {afterEach,expect,it} from 'vitest';
+import {afterEach,beforeAll,expect,it} from 'vitest';
 import {BUNDLES,CS2_MAPS,type GameId,type ServiceType} from '@/data/pricing';
 import {bundleSelection} from '@/lib/bundleSelection';
 import {readSelection,selectionPrice} from '../../supabase/functions/_shared/selection';
 import {Bundles} from '@/components/sections/Bundles';
 import {LocaleProvider} from '@/i18n/LocaleContext';
 import {calculatorReturnPath,cachedCalculatorPath,rememberCheckoutSelection} from '@/lib/checkoutReturn';
+beforeAll(()=>{HTMLElement.prototype.scrollIntoView=()=>{}});
 afterEach(cleanup);
 it('provides exactly three offers per game/mode and keeps existing Valorant prices',()=>{
  expect(BUNDLES.filter(bundle=>bundle.game==='valorant').map(bundle=>bundle.bundlePrice)).toEqual([20,30,43]);expect(BUNDLES.filter(bundle=>bundle.game==='cs2'&&bundle.service==='rank')).toHaveLength(3);expect(BUNDLES.filter(bundle=>bundle.service==='map')).toHaveLength(3);expect(new Set(BUNDLES.map(bundle=>bundle.id)).size).toBe(9);
@@ -26,5 +27,10 @@ it('applies Competitive bundles to exactly one validated map',()=>{
 });
 function View(){const [params]=useSearchParams(),where=useLocation();return <><Bundles game={(params.get('game')||'valorant') as GameId} service={(params.get('service')||'rank') as ServiceType} mapId={params.get('map')||CS2_MAPS[0].id}/><div data-testid="url">{where.search}</div></>;}
 it('switches the three CS2 cards between Premier and Competitive and preserves the map',()=>{
- render(<LocaleProvider><MemoryRouter initialEntries={['/configure?game=cs2&service=rank']}><View/></MemoryRouter></LocaleProvider>);expect(screen.getAllByRole('link')).toHaveLength(3);expect(screen.getAllByRole('link').every(link=>link.getAttribute('href')?.includes('cs2-premier'))).toBe(true);fireEvent.click(screen.getByRole('button',{name:'Competitive'}));expect(screen.getAllByRole('link').every(link=>link.getAttribute('href')?.includes('cs2-competitive'))).toBe(true);const map=CS2_MAPS[CS2_MAPS.length-1];fireEvent.change(screen.getByLabelText('Competitive map'),{target:{value:map.id}});expect(screen.getAllByRole('link').every(link=>link.getAttribute('href')?.includes('map='+map.id))).toBe(true);
+ render(<LocaleProvider><MemoryRouter initialEntries={['/configure?game=cs2&service=rank']}><View/></MemoryRouter></LocaleProvider>);expect(screen.getAllByRole('link')).toHaveLength(3);expect(screen.getAllByRole('link').every(link=>link.getAttribute('href')?.includes('cs2-premier'))).toBe(true);fireEvent.click(screen.getByRole('button',{name:'Competitive'}));expect(screen.getAllByRole('link').every(link=>link.getAttribute('href')?.includes('cs2-competitive'))).toBe(true);const map=CS2_MAPS[CS2_MAPS.length-1];fireEvent.keyDown(screen.getByRole('combobox',{name:'Competitive map'}),{key:'ArrowDown'});fireEvent.click(screen.getByRole('option',{name:map.name}));expect(screen.getAllByRole('link').every(link=>link.getAttribute('href')?.includes('map='+map.id))).toBe(true);
+});
+it('keeps the displayed fallback map and bundle links consistent for an unknown map',()=>{
+ render(<LocaleProvider><MemoryRouter initialEntries={['/configure?game=cs2&service=map&map=unknown']}><View/></MemoryRouter></LocaleProvider>);
+ expect(screen.getByRole('combobox',{name:'Competitive map'})).toHaveTextContent(CS2_MAPS[0].name);
+ expect(screen.getAllByRole('link').every(link=>link.getAttribute('href')?.includes('map='+CS2_MAPS[0].id))).toBe(true);
 });

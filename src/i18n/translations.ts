@@ -28,10 +28,11 @@ import {checkoutFeedback} from './dicts/checkoutFeedback';
  * always provide en/fr/de/es together so every language stays in sync.
  */
 import {receiptDesign} from "./dicts/receiptDesign";
+import {boostControls} from "./dicts/boostControls";
 import {rankPicker} from "./dicts/rankPicker";
 import {productFlow} from "./dicts/productFlow";
 
-const SLICES: LangMap[] = [core, marketing, pages, account, checkout, training, experience, finish, authFlow, supportFlow, orderFlow, orderTools, accountSettings, fileFlow, coachingPreview,inboxTools,polish,workflow,bundleOffers,checkoutContinuity,checkoutFeedback,receiptDesign,productFlow,rankPicker];
+const SLICES: LangMap[] = [core, marketing, pages, account, checkout, training, experience, finish, authFlow, supportFlow, orderFlow, orderTools, accountSettings, fileFlow, coachingPreview,inboxTools,polish,workflow,bundleOffers,checkoutContinuity,checkoutFeedback,receiptDesign,productFlow,rankPicker,boostControls];
 
 function deepMerge(target: DictNode, source: DictNode): DictNode {
   for (const [k, v] of Object.entries(source)) {

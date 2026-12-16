@@ -4,11 +4,19 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useStickySummary } from "@/hooks/useStickySummary";
 import { createPortal } from "react-dom";
 import { RankTierPicker, RankRangeSummary, rankName } from "./RankTierPicker";
+import { SegmentedControl } from "./SegmentedControl";
+import { MapSelect } from "./MapSelect";
+import { BoostAddOnCard, ModeComparison, PriorityOption } from "./BoostOptions";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BoostStepHeading } from "./BoostStepHeading";
 import "./product-layout.css";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   getAddOns,
+  ADDON_MULTIPLIER,
+  PRIORITY_FEE,
+  REGION_MULTIPLIER,
+  MODE_MULTIPLIER,
   CS2_MAPS,
   WINS_OPTIONS,
   WIN_PRICES,
@@ -32,10 +40,8 @@ import {
   type ServiceType,
 } from "@/data/pricing";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Crosshair, Gamepad2, ArrowRight, Zap, Globe, Users, ShoppingCart, Trophy, Map as MapIcon, Swords, Target, GraduationCap, Flame, ChevronDown, ShieldCheck } from "lucide-react";
+import { Crosshair, Gamepad2, ArrowRight, Zap, Users, ShoppingCart, Trophy, Map as MapIcon, Swords, Target, GraduationCap, Flame, ChevronDown, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BoostersOnline } from "@/components/BoostersOnline";
 import { useLocale } from "@/i18n/LocaleContext";
@@ -44,6 +50,8 @@ const games: { id: GameId; icon: typeof Crosshair }[] = [
   { id: "valorant", icon: Crosshair },
   { id: "cs2",      icon: Gamepad2 },
 ];
+
+const MAX_VALORANT_RR=Math.max(...VALORANT_RANKS.map((_,index)=>valorantRRRange(index).max));
 
 export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:GameId,service:ServiceType,mapId:string)=>void}) => {
   const { t, language } = useLocale();
@@ -79,7 +87,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
 
   // Win-boost inputs: current rank/RR (Valorant) or current Premier rating (CS2).
   const [winValRank, setWinValRank] = useState<number>(() => numberParam("winRank", 9, 0, 24)); // Gold I default
-  const [winValRR, setWinValRR]     = useState<number>(() => numberParam("winRR", 50, 0, 100));
+  const [winValRR, setWinValRR]     = useState<number>(() => clampRR(winValRank, numberParam("winRR", 50, 0, MAX_VALORANT_RR)));
   const [winCsRating, setWinCsRating] = useState<number>(() => numberParam("winRating", 8000, 100, 40000));
 
   // CS2 Premier rank uses numeric ratings (Eldorado-style) instead of fixed steps.
@@ -208,7 +216,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   const [summaryOpen,setSummaryOpen]=useState(false);
   const desktopSummary=useStickySummary(!mobileSummary);
   const mobileBar=useRef<HTMLDivElement>(null),summaryToggle=useRef<HTMLButtonElement>(null);
-  const summaryId=useId();
+  const summaryId=useId(),rrId=useId();
   useEffect(()=>{
     const media=matchMedia("(max-width:1023px)");
     const sync=()=>{setMobileSummary(media.matches);if(!media.matches)setSummaryOpen(false)};
@@ -353,93 +361,20 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
         <div className="boost-config" data-reveal-container>
           <section id="boost-step-game" className="boost-step" aria-labelledby="boost-step-title-1" tabIndex={-1} onFocusCapture={()=>setActiveStep(1)} onPointerDownCapture={()=>setActiveStep(1)}>
           <BoostStepHeading number={1} title={t("productFlow.game")}/>
-          {/* Game switch */}
-          <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/40 p-1.5">
-            {games.map((g) => {
-              const Icon = g.icon;
-              const active = g.id === game;
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => handleGameChange(g.id)}
-                  className={cn(
-                    "flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-all",
-                    active
-                      ? "bg-gradient-to-r from-primary to-primary-glow text-primary-foreground shadow-[0_4px_20px_-4px_hsl(var(--primary)/0.6)]"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Icon className="h-4 w-4" /> {t(`calculator.game.${g.id}`)}
-                </button>
-              );
-            })}
-          </div>
-
+          <SegmentedControl label={t("productFlow.game")} value={game} onChange={handleGameChange} options={games.map(g=>{const Icon=g.icon;return {value:g.id,label:t(`calculator.game.${g.id}`),icon:<Icon/>}})}/>
           </section>
           {/* Service tabs */}
           <section id="boost-step-service" className="boost-step" aria-labelledby="boost-step-title-2" tabIndex={-1} onFocusCapture={()=>setActiveStep(2)} onPointerDownCapture={()=>setActiveStep(2)}>
             <BoostStepHeading number={2} title={t("productFlow.service")}/>
 
-            <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/40 p-1.5 sm:grid-cols-3 lg:grid-cols-4">
-              {services.map((s) => {
-                const Icon = s.icon;
-                const active = service === s.id;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => handleServiceChange(s.id)}
-                    className={cn(
-                      "relative flex h-12 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-all sm:text-[13px]",
-                      active
-                        ? "bg-accent text-accent-foreground shadow-[0_4px_20px_-4px_hsl(var(--accent)/0.6)]"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                    title={s.comingSoon ? t("calculator.comingSoonTooltip") : undefined}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{s.label}</span>
-                    {s.comingSoon && (
-                      <span className="absolute -top-1.5 -right-1.5 rounded-full bg-coral px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-background shadow">
-                        {t("calculator.soonBadge")}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedControl className="is-services" label={t("calculator.serviceTypeLabel")} value={service} onChange={handleServiceChange} options={services.map(option=>{const Icon=option.icon;return {value:option.id,label:option.label,icon:<Icon/>,badge:option.comingSoon?t("calculator.soonBadge"):undefined}})}/>
           </section>
 
           <section id="boost-step-goal" className="boost-step" aria-labelledby="boost-step-title-3" tabIndex={-1} onFocusCapture={()=>setActiveStep(3)} onPointerDownCapture={()=>setActiveStep(3)}>
           <BoostStepHeading number={3} title={t("productFlow.goal")}/>
           {["rank","map","wingman"].includes(service)&&<div className="rank-quick-routes"><span>{t("rankPicker.quickRoutes")}</span><div>{usePremierNumeric?ratingRoutes.map(([start,end])=><button key={start} type="button" aria-pressed={csFromRating===start&&csToRating===end} onClick={()=>{setCsFromRating(start);setCsToRating(end);setCsFromText(String(start));setCsToText(String(end));}}>{start.toLocaleString(language)} → {end.toLocaleString(language)}</button>):rankRoutes.map(route=><button key={route.from} type="button" aria-pressed={from===route.from&&to===route.to} onClick={()=>{setFrom(route.from);setTo(route.to);}}>{rankName(ranks[route.from])} → {rankName(ranks[route.to])}</button>)}</div><p>{t("rankPicker.routeHint")}</p></div>}
           {/* Map picker (CS2 map service) */}
-          {service === "map" && (
-            <div>
-              <Label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.mapLabel")}</Label>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {CS2_MAPS.map((m) => {
-                  const active = m.id === mapId;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setMapId(m.id)}
-                      className={cn(
-                        "rounded-lg border px-3 py-2 text-sm font-semibold transition-all",
-                        active
-                          ? "border-accent bg-accent/15 text-accent"
-                          : "border-border bg-background/40 text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {m.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          {service === "map" && <MapSelect value={mapId} onChange={setMapId} label={t("calculator.mapLabel")}/>}
 
           {/* Rank pickers OR wins picker */}
           {service === "placement" ? (
@@ -535,33 +470,8 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                     <RankTierPicker ranks={VALORANT_RANKS} value={winValRank} onChange={handleWinRankChange} label={t("calculator.yourCurrentRank")}/>
                   </div>
                   <div>
-                    <Label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.currentRR")}</Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <button
-                          type="button"
-                          className="flex w-full items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-left text-sm font-semibold text-foreground transition-colors hover:border-accent/60"
-                        >
-                          {winValRR} {t("calculator.rrUnit")}
-                          <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent align="start" className="max-h-64 w-[var(--radix-popover-trigger-width)] overflow-y-auto p-1">
-                        {rrOptions.map((v) => (
-                          <button
-                            key={v}
-                            type="button"
-                            onClick={() => setWinValRR(v)}
-                            className={cn(
-                              "w-full rounded-md px-3 py-2 text-left text-sm font-semibold transition-colors",
-                              v === winValRR ? "bg-accent/15 text-accent" : "text-foreground hover:bg-secondary",
-                            )}
-                          >
-                            {v} {t("calculator.rrUnit")}
-                          </button>
-                        ))}
-                      </PopoverContent>
-                    </Popover>
+                    <Label htmlFor={rrId} className="boost-control-label">{t("calculator.currentRR")}</Label>
+                    <Select value={String(winValRR)} onValueChange={value=>setWinValRR(clampRR(winValRank,Number(value)))}><SelectTrigger id={rrId} className="boost-select-trigger"><SelectValue/></SelectTrigger><SelectContent className="boost-select-content" position="popper">{[...new Set([...rrOptions,winValRR])].sort((a,b)=>a-b).map(rr=><SelectItem key={rr} value={String(rr)} className="boost-select-item">{rr} {t("calculator.rrUnit")}</SelectItem>)}</SelectContent></Select>
                   </div>
                 </div>
               ) : (
@@ -633,89 +543,10 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           </section>
           <section id="boost-step-options" className="boost-step" aria-labelledby="boost-step-title-4" tabIndex={-1} onFocusCapture={()=>setActiveStep(4)} onPointerDownCapture={()=>setActiveStep(4)}>
           <BoostStepHeading number={4} title={t("productFlow.options")}/>
-          {/* Region & Mode */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <Label className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <Globe className="h-3.5 w-3.5" /> {t("calculator.region")}
-              </Label>
-              <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/40 p-1.5">
-                {(["EU", "NA"] as Region[]).map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setRegion(r)}
-                    className={cn(
-                      "rounded-lg px-3 py-2 text-sm font-semibold transition-all",
-                      region === r ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {r} {r === "NA" && <span className="ml-1 text-[10px] opacity-80">{t("calculator.naMultiplier")}</span>}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <Label className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                <Users className="h-3.5 w-3.5" /> {t("calculator.boostMode")}
-              </Label>
-              <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/40 p-1.5">
-                {(["solo", "duo"] as BoostMode[]).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setMode(m)}
-                    className={cn(
-                      "rounded-lg px-3 py-2 text-sm font-semibold capitalize transition-all",
-                      mode === m ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {t(`calculator.${m}`)} {m === "duo" && <span className="ml-1 text-[10px] opacity-80">{t("calculator.duoMultiplier")}</span>}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <details className="rounded-xl border border-border bg-background/30 p-4 text-sm"><summary className="cursor-pointer font-semibold">{t("experience.compareModes")}</summary><div className="mt-3 grid gap-4 sm:grid-cols-2"><p className="text-muted-foreground"><strong className="text-foreground">Solo</strong><br/>{t("experience.soloInfo")}</p><p className="text-muted-foreground"><strong className="text-foreground">Duo</strong><br/>{t("experience.duoInfo")}</p></div></details>
-          {/* Add-ons */}
-          <div>
-            <Label className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              {t("calculator.addOnsLabel")}
-            </Label>
-            <div className="grid gap-2 sm:grid-cols-3">
-              {availableAddOns.map((a) => {
-                const active = addOns.includes(a.id);
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => toggleAddOn(a.id)}
-                    className={cn(
-                      "rounded-xl border p-3 text-left transition-all",
-                      active
-                        ? "border-coral bg-coral/10 shadow-[0_0_20px_hsl(var(--coral)/0.25)]"
-                        : "border-border bg-background/40 hover:border-coral/40",
-                    )}
-                  >
-                    <div className={cn("text-sm font-semibold", active ? "text-coral" : "text-foreground")}>{t(a.labelKey)}</div>
-                    <div className="mt-0.5 text-xs text-muted-foreground">{t(a.descriptionKey)}</div>
-                    <span className="mt-2 block text-xs font-semibold text-accent">{active?"−":"+"}{formatEUR(Math.abs(calcBoostPrice({...priceInput,addOns:active?addOns.filter(id=>id!==a.id):[...addOns,a.id]}).total-result.total))}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Priority */}
-          <div className="flex items-center justify-between rounded-xl border border-border bg-background/40 p-4">
-            <div>
-              <div className="font-semibold">{t("calculator.priorityOrder")}</div>
-              <div className="text-xs text-muted-foreground">{t("calculator.prioritySkipQueue")}</div>
-            </div>
-            <Switch aria-label={t("calculator.priorityOrder")} checked={priority} onCheckedChange={setPriority} />
-          </div>
+          <div className="grid gap-4 md:grid-cols-2"><div className="min-w-0"><span className="boost-control-label">{t("calculator.region")}</span><SegmentedControl<Region> label={t("calculator.region")} value={region} onChange={setRegion} options={(["EU","NA"] as Region[]).map(value=>({value,label:value,badge:REGION_MULTIPLIER[value]!==1?"×"+REGION_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div><div className="min-w-0"><span className="boost-control-label">{t("calculator.boostMode")}</span><SegmentedControl<BoostMode> label={t("calculator.boostMode")} value={mode} onChange={setMode} options={(["solo","duo"] as BoostMode[]).map(value=>({value,label:t("calculator."+value),badge:MODE_MULTIPLIER[value]!==1?"×"+MODE_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div></div>
+          <ModeComparison/>
+          <div><h3 className="boost-control-label">{t("calculator.addOnsLabel",{percent:(ADDON_MULTIPLIER*100).toLocaleString(language)})}</h3><div className="boost-addon-list">{availableAddOns.map(option=>{const active=addOns.includes(option.id);const delta=Math.abs(calcBoostPrice({...priceInput,addOns:active?addOns.filter(id=>id!==option.id):[...addOns,option.id]}).total-result.total);return <BoostAddOnCard key={option.id} option={option} checked={active} onChange={()=>toggleAddOn(option.id)} price={formatEUR(delta)}/>})}</div><div className="boost-addon-total" aria-live="polite" aria-atomic="true"><span>{t("boostControls.selected",{count:addOns.length})}</span><span>{t("boostControls.total")}: <strong>+{formatEUR(result.total-calcBoostPrice({...priceInput,addOns:[]}).total)}</strong></span></div></div>
+          <PriorityOption checked={priority} onChange={setPriority} fee={formatEUR(PRIORITY_FEE)}/>
           </section>
         </div>
 
