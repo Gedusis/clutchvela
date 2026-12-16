@@ -135,7 +135,7 @@ const Auth = () => {
   );
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-24">
+    <main id="main-content" className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-24">
       <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} aria-hidden />
       <Link to="/" className="absolute left-6 top-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> {t("auth.backHome")}
@@ -210,7 +210,7 @@ const Auth = () => {
         </div>
         </>}
       </div>
-    </div>
+    </main>
   );
 };
 

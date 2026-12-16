@@ -1,0 +1,2 @@
+/* Clip reveal travel without creating a scroll container or breaking sticky cards. */
+#root[data-page-motion] { overflow-x: clip; }

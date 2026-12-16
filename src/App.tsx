@@ -41,6 +41,7 @@ import { CookieBanner } from "@/components/CookieBanner";
 import { Seo } from "@/components/Seo";
 import { NotificationProvider } from "@/components/NotificationInbox";
 import { RouteBoundary } from '@/components/RouteBoundary';
+import { PageReveals } from '@/components/PageReveals';
 
 const queryClient = new QueryClient();
 
@@ -121,6 +122,7 @@ const App = () => (
           <AuthProvider>
             <NotificationProvider>
             <ScrollManager />
+            <PageReveals />
             <Seo />
             <LocaleBoundary>
               <RouteBoundary><Suspense fallback={<RouteLoading />}>

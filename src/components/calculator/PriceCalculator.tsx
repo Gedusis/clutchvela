@@ -1,6 +1,6 @@
 import { SaveQuote, SavedQuotes } from "@/components/SavedQuotes";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   getAddOns,
@@ -63,6 +63,8 @@ function CS2RankPicker({
   label: string;
 }) {
   const total = ranks.length;
+  const hintId = useId();
+  const disabledHint = translate("calculator.higherRankHint");
   const current = ranks[value];
   const currentBrightness = rankBrightness(value, total);
   return (
@@ -95,6 +97,8 @@ function CS2RankPicker({
                 type="button"
                 onClick={() => !disabled && onChange(i)}
                 disabled={disabled}
+                title={disabled ? disabledHint : undefined}
+                aria-describedby={disabled ? hintId : undefined}
                 className={cn(
                   "flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm font-semibold transition-colors",
                   active ? "bg-accent/15 text-accent" : "text-foreground hover:bg-secondary",
@@ -116,6 +120,7 @@ function CS2RankPicker({
           })}
         </PopoverContent>
       </Popover>
+      {disabledBefore >= 0 && <p id={hintId} className="mt-2 text-xs text-muted-foreground">{disabledHint}</p>}
     </div>
   );
 }
@@ -133,6 +138,8 @@ function RankPicker({
   disabledBefore?: number;
   label: string;
 }) {
+  const hintId = useId();
+  const disabledHint = translate("calculator.higherRankHint");
   return (
     <div>
       <Label className="mb-3 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</Label>
@@ -147,12 +154,14 @@ function RankPicker({
               type="button"
               onClick={() => !disabled && onChange(i)}
               disabled={disabled}
+              title={disabled ? disabledHint : undefined}
+              aria-describedby={disabled ? hintId : undefined}
               className={cn(
                 "group flex flex-col items-center justify-center gap-1 rounded-lg border p-2 text-center text-[11px] font-semibold transition-all",
                 active
                   ? "border-accent bg-accent/15 text-accent shadow-[0_0_20px_hsl(var(--accent)/0.3)]"
                   : "border-border bg-card text-muted-foreground hover:border-accent/50 hover:text-foreground",
-                disabled && "cursor-not-allowed opacity-30 hover:border-border",
+                disabled && "cursor-not-allowed border-dashed opacity-40 saturate-0 hover:border-border",
               )}
             >
                 {r.image ? (
@@ -179,6 +188,7 @@ function RankPicker({
           );
         })}
       </div>
+      {disabledBefore >= 0 && <p id={hintId} className="mt-2 text-xs text-muted-foreground">{disabledHint}</p>}
     </div>
   );
 }
@@ -765,11 +775,12 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
         <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <div className="boost-summary overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
             <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.orderSummary")}</div>
+            <p className="mt-2 text-sm text-muted-foreground">{t(`calculator.game.${game}`)} · {services.find(option => option.id === service)?.label}</p>
 
             {service === "placement" ? (
               <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-border bg-background/40 p-3 text-sm">
                 <Target className="h-4 w-4 text-accent" />
-                <span className="font-semibold">{t("calculator.valorantPlacementFlat")}</span>
+                <span className="font-semibold">{t(game === "cs2" ? "calculator.cs2PlacementFlat" : "calculator.valorantPlacementFlat")}</span>
               </div>
             ) : service === "wins" ? (
               <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-border bg-background/40 p-3 text-sm">

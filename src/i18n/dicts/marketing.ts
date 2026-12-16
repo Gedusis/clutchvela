@@ -26,9 +26,9 @@ export const marketing: LangMap = {
       cs2Sub: "Premier, Faceit, Wingman & map boosts",
     },
     bundles: {
-      badge: "Limited bundles",
+      badge: "Rank bundles",
       heading: "Rank bundles for",
-      headingAccent: "cheaper",
+      headingAccent: "less",
       subtitle: "Lock in your full climb at a discount.",
       gameLabel: "Valorant",
       save: "Save",
@@ -196,7 +196,7 @@ export const marketing: LangMap = {
       cs2Sub: "Premier, Faceit, Wingman et boost de cartes",
     },
     bundles: {
-      badge: "Packs limités",
+      badge: "Packs de rang",
       heading: "Packs de rang",
       headingAccent: "moins chers",
       subtitle: "Verrouillez toute votre progression avec une réduction.",
@@ -366,7 +366,7 @@ export const marketing: LangMap = {
       cs2Sub: "Premier, Faceit, Wingman & Map-Boosts",
     },
     bundles: {
-      badge: "Limitierte Pakete",
+      badge: "Rangpakete",
       heading: "Rang-Pakete",
       headingAccent: "günstiger",
       subtitle: "Sichere dir deinen kompletten Aufstieg mit Rabatt.",
@@ -536,7 +536,7 @@ export const marketing: LangMap = {
       cs2Sub: "Premier, Faceit, Wingman y boost de mapas",
     },
     bundles: {
-      badge: "Paquetes limitados",
+      badge: "Paquetes de rango",
       heading: "Paquetes de rango",
       headingAccent: "más baratos",
       subtitle: "Asegura toda tu subida con un descuento.",
