@@ -122,7 +122,15 @@ function animateGameCard(card,delay=0){
  card.classList.remove('scrollRevealPending');
  if(cardMotion.matches||typeof card.animate!=='function')return;
  card.getAnimations().forEach(animation=>animation.cancel());
- card.animate([{opacity:0,transform:'translate3d(0,68px,0)'},{opacity:.45,transform:'translate3d(0,24px,0)',offset:.42},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:1100,delay,easing:'cubic-bezier(.2,.6,.2,1)',fill:'backwards'});
+ const isProduct=card.matches('#catalog .gameCard');
+ const side=card.dataset.card==='val'?-1:1;
+ const travel=matchMedia('(max-width:680px)').matches?38:88;
+ const frames=isProduct?[
+  {opacity:0,transform:'translate3d('+side*travel+'px,34px,0) scale(.97)'},
+  {opacity:.6,transform:'translate3d('+side*travel*.24+'px,10px,0) scale(.994)',offset:.46},
+  {opacity:1,transform:'translate3d(0,0,0) scale(1)'}
+ ]:[{opacity:0,transform:'translate3d(0,68px,0)'},{opacity:.45,transform:'translate3d(0,24px,0)',offset:.42},{opacity:1,transform:'translate3d(0,0,0)'}];
+ card.animate(frames,{duration:1100,delay,easing:'cubic-bezier(.2,.6,.2,1)',fill:'backwards'});
 }
 const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#services .trainingSample,#why .center,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .orderReviewsLink,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
 let revealObserver;
