@@ -122,7 +122,7 @@ function animateGameCard(card,delay=0){
  card.classList.remove('scrollRevealPending');
  if(cardMotion.matches||typeof card.animate!=='function')return;
  card.getAnimations().forEach(animation=>animation.cancel());
- card.animate([{opacity:0,transform:'translate3d(0,36px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:900,delay,easing:'cubic-bezier(.22,.68,0,1.01)',fill:'backwards'});
+ card.animate([{opacity:0,transform:'translate3d(0,68px,0)'},{opacity:.45,transform:'translate3d(0,24px,0)',offset:.42},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:1100,delay,easing:'cubic-bezier(.2,.6,.2,1)',fill:'backwards'});
 }
 const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#services .trainingSample,#why .center,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .orderReviewsLink,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
 let revealObserver;
@@ -132,7 +132,7 @@ if('IntersectionObserver' in window&&!cardMotion.matches){
  revealObserver=new IntersectionObserver(entries=>{
   let stagger=0;
   entries.forEach(entry=>{if(!entry.isIntersecting||seenGameCards.has(entry.target))return;
-   seenGameCards.add(entry.target);animateGameCard(entry.target,Math.min(stagger++,2)*150);revealObserver.unobserve(entry.target);
+   seenGameCards.add(entry.target);animateGameCard(entry.target,Math.min(stagger++,2)*220);revealObserver.unobserve(entry.target);
   });
  },{threshold:.06,rootMargin:'0px 0px -32px 0px'});
  revealTargets.forEach(node=>{node.classList.add('scrollRevealPending');revealObserver.observe(node)});
@@ -172,7 +172,7 @@ function filter(key){
  $$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));
  let stagger=0;
  $$('[data-card]').forEach(c=>{c.hidden=key!=='all'&&c.dataset.card!==key;
-  if(!c.hidden){seenGameCards.add(c);animateGameCard(c,stagger++*180)}
+  if(!c.hidden){seenGameCards.add(c);animateGameCard(c,stagger++*220)}
  });
 }
 $$('[data-filter]').forEach(b=>b.onclick=()=>filter(b.dataset.filter));
