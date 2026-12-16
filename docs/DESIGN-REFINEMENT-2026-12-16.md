@@ -34,3 +34,7 @@ See [the initial inventory](DESIGN-INVENTORY-2026-12-16.md) for existing compone
 At the owner's request, restored the pre-refinement floating navigation and original Services dropdown, 1100ms directional product/section reveals with 220ms stagger, and continuous 100-second seamless review marquee. Removed the added four-card value grid, trust strip and paginated review controls. Kept media optimization, local fonts, corrected payment copy and existing service routes. Reduced-motion behavior remains supported.
 
 Updated scripts/check-storefront-design.mjs to verify real moving marquee transforms, original reveal duration, compact transparent navigation, menus and review library. All five widths (360/768/1024/1440/1920) passed with no horizontal overflow, browser errors or automated WCAG A/AA violations. Production build and browser-secret scan passed.
+
+## Follow-up: complete interaction baseline restoration
+
+Restored dist/app.js and dist/style.css from commit 5d0eac3 rather than selectively approximating old effects. A source comparison confirmed exact interaction-JS and CSS parity, excluding corrected FAQ copy and compressed artwork URLs. Removed all redesign component overrides except static grouped-footer styling. Restored original service buttons, review card markup, FAQ behavior, hover states, reveal geometry and timings. Kept optimized media and loading improvements. Five browser widths passed real-motion, navigation, review-library, overflow and automated accessibility checks; production build and secret scan passed.

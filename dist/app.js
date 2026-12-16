@@ -45,14 +45,13 @@ const faq=[
  ['Where can I see player results?','Open a screenshot in Customer reviews to see the player’s match history alongside their original feedback.']
 ];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const avatar=id=>'<img alt="" loading="lazy" decoding="async" width="32" height="32" src="assets/avatar-'+id+'.png">';
+const avatar=id=>'<img alt="" src="assets/avatar-'+id+'.png">';
 document.querySelector(".proofCount").textContent=reviews.length+" Discord reviews";
 const people=['immortal-300','blixy-diamond','quinn','clark-gold'].map(avatar).join('');
 $$('.avatars').forEach(el=>el.innerHTML=people);
 const discordGlyph='<svg width="17" height="14" viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M5 2 9 1l.6 1.4a15 15 0 0 1 4.8 0L15 1l4 1c2.7 3.6 4 7.7 4 11.6a16 16 0 0 1-5.8 3l-1.3-2 2-1.1-.5-.4a14.5 14.5 0 0 1-10.8 0l-.5.4 2 1.1-1.3 2a16 16 0 0 1-5.8-3C1 9.7 2.3 5.6 5 2Z"/><g fill="#12131a"><ellipse cx="8.5" cy="9.3" rx="1.5" ry="1.9"/><ellipse cx="15.5" cy="9.3" rx="1.5" ry="1.9"/></g></svg>';
-const reviewResults={'immortal-300':'Immortal III · 300 RR','blixy-diamond':'Platinum 1 → Diamond 1','blixy-plat':'Gold 3 → Platinum 2','clark-gold':'Silver 3 → Gold 3','jolox-silver':'Bronze 2 → Silver 1','kwan-plat':'Silver 3 → Platinum 1','lavander-july':'Gold 3 → Diamond 1','lacks-asc':'Diamond 2 → Ascendant 3','tibo-june':'Bronze 2 → Silver 3','bene':'Gold 3 → Platinum 3','equilibre-mar':'Silver 1 → Diamond 3','silver-nov':'Iron 3 → Silver 2','azuroo':'Platinum 1 → Diamond 1','nedz':'Diamond 2 → Ascendant 1'};
 function reviewCard([id,name,date,quote]){
- return '<button class="rvCard" data-review="'+id+'"><span class="reviewTag">'+(reviewResults[id]?'Valorant · Rank boost':'Discord feedback')+'</span>'+(reviewResults[id]?'<span class="reviewResult">'+reviewResults[id]+'</span>':'')+'<span class="rvQuote">“'+quote+'”</span><span class="rvBy">'+avatar(id)+'<span><b>'+name+'</b><time>'+date+'</time></span>'+discordGlyph+'</span></button>';
+ return '<button class="rvCard" data-review="'+id+'"><span class="rvStars" aria-hidden="true" title="Decorative stars">★★★★★</span><span class="rvQuote">“'+quote+'”</span><span class="rvBy">'+avatar(id)+'<span><b>'+name+'</b><time>'+date+'</time></span>'+discordGlyph+'</span></button>';
 }
 const rail=$('.rvRail'),library=$('#all-reviews'),openReviews=$('.rvAll');
 const track=document.createElement('div');
@@ -74,7 +73,7 @@ function renderLibrary(limit){
   const photo=new Image();
   photo.src='assets/review-immortal-300.png';
   photo.alt='Immortal III · 300 RR — original Discord message';
-  photo.loading='lazy';photo.decoding='async';photo.style.cssText='display:block;width:100%;height:auto;border-radius:8px';
+  photo.style.cssText='display:block;width:100%;height:auto;border-radius:8px';
   featured.querySelector('.rvQuote').before(photo);
  }
  more.hidden=limit>=reviews.length;
@@ -115,7 +114,7 @@ function toggleLibrary(open){
 openReviews.onclick=()=>toggleLibrary(openReviews.getAttribute('aria-expanded')!=='true');
 library.querySelector('.rvBack').onclick=()=>toggleLibrary(false);
 $('#questions').innerHTML=faq.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('');
-$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div><div class="serviceList">'+g.services.map(([name,desc],i)=>'<details class="serviceDetail"><summary class="service">'+name+'<span aria-hidden="true">＋</span></summary><div class="accordionBody"><p>'+desc+'</p><button class="serviceCta" data-service="'+key+'-'+i+'">'+(/boosting/i.test(name)?'Build your boost':'Prepare a request')+' <span aria-hidden="true">↗</span></button></div></details>').join('')+'</div><div class="gameCardFooter"><span class="cardEyebrow">YOUR NEXT STEP</span><p>'+ (key==='val'?'Choose your rank goal or work on one clear coaching focus.':'Pick your mode, map or coaching focus. Build a plan that fits.')+'</p><a href="/request?'+new URLSearchParams({game:g.title,topic:'Order question'})+'">Help me choose <span aria-hidden="true">↗</span></a></div></article>').join('');
+$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'">'+name+'<span aria-hidden="true">＋</span></button>').join('')+'</article>').join('');
 // Progressive enhancement: content stays visible without JS/observer/motion support.
 const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const seenGameCards=new WeakSet();
@@ -202,7 +201,7 @@ function selectGame(key){
  document.body.dataset.theme=key;
  $('.scene').style.backgroundImage='url("assets/'+games[key].art+'")';
  $$('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===key)));
- video.pause();video.poster='assets/'+games[key].art;video.removeAttribute('src');video.load();video.hidden=true;motion.hidden=true;
+ video.pause();video.removeAttribute('src');video.load();video.hidden=true;motion.hidden=true;
  clearTimeout(clipTimer);userPaused=false;clipReady=false;
  if(config.clips[key]){motion.hidden=false;motion.textContent='Play clip';clipTimer=setTimeout(()=>{clipReady=true;playHero()},1400);}
 }
@@ -449,27 +448,3 @@ $('.footerMethods').append($('.methodTiles').cloneNode(true));
 
 // HTML images use native lazy loading; logo visibility no longer depends on SVG intersection callbacks.
 $$('.paymentLogo img').forEach(image=>{const fallback=()=>{const mark=image.parentElement;if(!mark)return;mark.classList.add('logoFallback');mark.textContent=mark.getAttribute('aria-label')||'';};image.addEventListener('error',fallback,{once:true});if(image.complete&&image.naturalWidth===0)fallback();});
-
-// Shared accessible native-details animation for services, FAQ and order guidance.
-const accordionMotion=new WeakMap();
-function toggleDetail(detail,open){
- const active=accordionMotion.get(detail);active?.cancel();
- const summary=detail.querySelector('summary');const start=detail.getBoundingClientRect().height;
- detail.open=true;const end=open?detail.scrollHeight:summary.getBoundingClientRect().height;
- if(matchMedia('(prefers-reduced-motion: reduce)').matches||!detail.animate){detail.open=open;return}
- const animation=detail.animate([{height:start+'px'},{height:end+'px'}],{duration:280,easing:'cubic-bezier(.22,.7,.2,1)'});
- accordionMotion.set(detail,animation);detail.classList.add('accordionMoving');
- animation.onfinish=()=>{if(accordionMotion.get(detail)!==animation)return;detail.open=open;detail.classList.remove('accordionMoving');accordionMotion.delete(detail);};
-}
-$$('.serviceDetail,#questions details,.orderGuide').forEach(detail=>detail.querySelector('summary').addEventListener('click',event=>{
- event.preventDefault();const open=!detail.open;
- if(open){const group=detail.closest('.serviceList')||detail.closest('#questions');if(group)group.querySelectorAll('details[open]').forEach(other=>{if(other!==detail)toggleDetail(other,false)})}
- toggleDetail(detail,open);
-}));
-// Current section without stealing focus or changing browser history.
-const navSections=['services','why','reviews','faq'];
-function markActiveSection(){let active='';for(const id of navSections){const section=document.getElementById(id);if(section.getBoundingClientRect().top<=160)active=id;}
- $$('.navlinks>a[href^="#"],.serviceTrigger').forEach(link=>{const key=link.classList.contains('serviceTrigger')?'services':link.getAttribute('href').slice(1);const current=key===active;link.classList.toggle('isActive',current);if(current)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')});
-}
-let navFrame=false;window.addEventListener('scroll',()=>{if(navFrame)return;navFrame=true;requestAnimationFrame(()=>{markActiveSection();navFrame=false})},{passive:true});markActiveSection();
-$('.navlinks').id='primary-navigation';$('.menu').setAttribute('aria-controls','primary-navigation');

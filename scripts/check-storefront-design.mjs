@@ -10,7 +10,7 @@ try {
   const context=await browser.newContext({viewport:{width,height:1000},reducedMotion:'no-preference'});
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('http://127.0.0.1:8181/',{waitUntil:'networkidle'});
-  await page.locator('#catalog .serviceDetail').first().waitFor();
+  await page.locator('#catalog .gameCard').first().waitFor();
   assert.equal(await page.locator('.trustStrip,.valueGrid,.reviewNavigation').count(),0);
   assert.equal(await page.locator('.rvGroup').count(),2);
   assert.equal(await page.locator('.rvTrack').evaluate(node=>getComputedStyle(node).animationName),'review-loop');
