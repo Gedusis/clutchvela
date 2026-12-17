@@ -94,3 +94,18 @@ it("uses the existing Premier minimum guard for the mobile checkout button", () 
   expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeDisabled();
   expect(screen.getByRole("status")).toHaveTextContent("Premier Boost requires a current rating of at least 100");
 });
+it('confirms explicit choices and clears later progress after a game change',()=>{
+ const {container}=mount('valorant','rank');
+ const state=(id:string)=>container.querySelector(`#boost-step-${id}`)?.getAttribute('data-complete');
+ expect(state('game')).toBe('false');
+ fireEvent.focus(screen.getByRole('button',{name:'Counter-Strike 2',exact:true}));
+ expect(state('game')).toBe('false');
+ fireEvent.click(screen.getByRole('button',{name:'Counter-Strike 2',exact:true}));
+ expect(state('game')).toBe('true');
+ fireEvent.click(screen.getByRole('button',{name:'Premier Boost',exact:true}));
+ expect(state('service')).toBe('true');
+ fireEvent.click(screen.getByRole('button',{name:'5,000 → 10,000',exact:true}));
+ expect(state('goal')).toBe('true');
+ fireEvent.click(screen.getByRole('button',{name:'Valorant',exact:true}));
+ expect(state('game')).toBe('true');expect(state('service')).toBe('false');expect(state('goal')).toBe('false');
+});
