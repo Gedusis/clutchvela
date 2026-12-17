@@ -1,4 +1,4 @@
-import { translate } from "@/i18n/LocaleContext";
+import { translate, useLocale } from "@/i18n/LocaleContext";
 import { StatePanel } from '@/components/StatePanel';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -52,6 +52,7 @@ type DetailField=keyof typeof fieldIds;
 function FieldError({field,error}:{field:DetailField;error?:string}){return error?<p id={'checkout-error-'+field} className="mt-2 text-sm text-destructive">{error}</p>:null;}
 
 const Checkout = ({owner}:{owner:string}) => {
+  useLocale(); // Re-render translated labels and prices when the locale changes.
   const [params] = useSearchParams();
   const attempt = useRef({ hash: "", id: "" });
   const selection = useMemo(() => { try { return readSelection(params.toString()); } catch { return null; } }, [params]);

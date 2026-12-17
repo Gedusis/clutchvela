@@ -29,3 +29,6 @@ Changed BundleDetail.tsx and Checkout.tsx only. Bundle map reuses MapSelect (bui
 
 ## E — navbar consistency
 Changed src/index.css and sections/Header.tsx. Consolidated duplicate base .siteNav.isScrolled rules, matching existing landing/product 12px corners, 48% glass, 16px blur, muted border/shadow, 48px scrolled desktop / 46px mobile height and italic compact wordmark. Corrected first-child selectors (skip link precedes container). Default Header uses the drawer below xl to protect the longer navigation at 1024px. Retained 1140px default maximum because it has six extra navigation items; landing/product remain 900px. No link, role or auth logic changes; dist and product navbar already had the target glass style and were deliberately not restyled again. Four checks passed: 265 tests, zero lint errors (23 baseline warnings). By eye: all three headers at top/scrolled at 360/768/1024/1440, keyboard outlines, default drawer and account/locale menus.
+
+### C follow-up found during final review
+Checkout now subscribes to useLocale so translated labels and displayed currency update immediately without remounting or losing form values. This is a prerequisite for C, not a new feature. Final four checks passed against this source (265 tests, 23 existing lint warnings); additional final typecheck passed.
