@@ -13,7 +13,7 @@ export function MapSelect({value,onChange,label,id,compact=false}:{value:string;
   return <div className={`boost-map-select ${compact?"is-compact":""}`}><Label htmlFor={controlId} className={compact?"sr-only":"boost-control-label"}>{label}</Label>
     <Select value={selected} onValueChange={onChange}>
       <SelectTrigger id={controlId} className="boost-select-trigger boost-map-trigger" style={artwork(selected)}><span className="flex items-center gap-2"><MapIcon size={16} aria-hidden="true"/><SelectValue/></span></SelectTrigger>
-      <SelectContent className="boost-select-content" position="popper">{CS2_MAPS.map(map=><SelectItem key={map.id} value={map.id} className="boost-select-item boost-map-option" style={artwork(map.id)} textValue={map.name}><span className="boost-map-name">{map.name}</span></SelectItem>)}</SelectContent>
+      <SelectContent className="boost-select-content boost-map-content" position="popper">{CS2_MAPS.map(map=><SelectItem key={map.id} value={map.id} className="boost-select-item boost-map-option" style={artwork(map.id)} textValue={map.name}><span className="boost-map-name">{map.name}</span></SelectItem>)}</SelectContent>
     </Select>
   </div>;
 }
