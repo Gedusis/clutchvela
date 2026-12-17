@@ -18,7 +18,7 @@ it('provides a text-based decorative preview with no inaccessible controls or sc
  expect([...canvas.querySelectorAll('.dcRoleGroup')].map(node=>node.textContent)).toEqual(['Support Staff - 2','Boosters - 8','Customers - 24']);
  expect(new Set([...canvas.querySelectorAll('.dcMembers [data-presence]')].map(node=>(node as HTMLElement).dataset.presence))).toEqual(new Set(['online','idle','dnd']));
  expect(canvas.querySelectorAll('.dcToolbar .dcTool')).toHaveLength(4);
- expect(canvas.querySelector('.dcVerificationReaction')).toHaveTextContent('✅198');
+ expect(canvas.querySelector('.dcVerificationReaction')).toHaveTextContent('✅420');
  expect(document.querySelector('.discordAction')?.closest('[aria-hidden=true]')).toBeNull();
 });
 it('updates preview and accessible community counters together through the existing public invite mechanism',async()=>{
@@ -48,26 +48,26 @@ it('pauses decorative activity for reduced motion and never changes the live cou
  const counts=[...document.querySelectorAll('[data-member-total],[data-presence-total]')].map(node=>node.textContent);
  const stop=install(canvas,media);const count=canvas.querySelector('[data-preview-reactions]')!,typing=canvas.querySelector<HTMLElement>('.dcTyping')!;
  try{
-  await vi.advanceTimersByTimeAsync(18000);expect(count.textContent).toBe('199');
+  await vi.advanceTimersByTimeAsync(18000);expect(count.textContent).toBe('421');
   await vi.advanceTimersByTimeAsync(12000);expect(typing.hidden).toBe(false);
   await vi.advanceTimersByTimeAsync(4200);expect(typing.hidden).toBe(true);
   media.matches=true;changes.forEach(callback=>callback());await vi.advanceTimersByTimeAsync(60000);
-  expect(count.textContent).toBe('199');expect(typing.hidden).toBe(true);
+  expect(count.textContent).toBe('421');expect(typing.hidden).toBe(true);
   expect([...document.querySelectorAll('[data-member-total],[data-presence-total]')].map(node=>node.textContent)).toEqual(counts);
  }finally{stop()}
  expect(changes.size).toBe(0);expect(vi.getTimerCount()).toBe(0);
 });
 
-it('seeds reactions from live members, ticks from that value and falls back without changing real counts',async()=>{
+it('keeps verified reactions separate from live members and ticks from 420',async()=>{
  vi.useFakeTimers();vi.stubGlobal('IntersectionObserver',undefined);const canvas=mount();
  const start=script.indexOf('function mountPreviewActivity('),end=script.indexOf('const previewMotion=',start);
  const install=new Function(script.slice(start,end)+';return mountPreviewActivity')();
  const stop=install(canvas,{matches:false,addEventListener:()=>{},removeEventListener:()=>{}});
  const members=canvas.querySelector<HTMLElement>('.dcTitlebar [data-member-total]')!,reaction=canvas.querySelector('[data-preview-reactions]')!;
  try{
-  members.textContent='1,234';members.dataset.status='ready';await vi.advanceTimersByTimeAsync(0);expect(reaction.textContent).toBe('1,234');
-  await vi.advanceTimersByTimeAsync(18000);expect(reaction.textContent).toBe('1,235');expect(members.textContent).toBe('1,234');
-  members.dataset.status='retrying';await vi.advanceTimersByTimeAsync(0);expect(reaction.textContent).toBe('198');
-  members.textContent='0';members.dataset.status='ready';await vi.advanceTimersByTimeAsync(0);expect(reaction.textContent).toBe('0');
+  members.textContent='1,234';members.dataset.status='ready';await vi.advanceTimersByTimeAsync(0);expect(reaction.textContent).toBe('420');
+  await vi.advanceTimersByTimeAsync(18000);expect(reaction.textContent).toBe('421');expect(members.textContent).toBe('1,234');
+  members.dataset.status='retrying';await vi.advanceTimersByTimeAsync(0);expect(reaction.textContent).toBe('421');
+  members.textContent='0';members.dataset.status='ready';await vi.advanceTimersByTimeAsync(0);expect(reaction.textContent).toBe('421');
  }finally{stop()}
 });

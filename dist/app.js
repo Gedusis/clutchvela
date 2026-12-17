@@ -468,15 +468,10 @@ $('.dcExpand').onclick=()=>{
 };
 function mountPreviewActivity(canvas,reduced){
  const count=canvas.querySelector('[data-preview-reactions]'),typing=canvas.querySelector('.dcTyping');
- let reactionTimer,typingTimer,typingHide,pop,visible=typeof IntersectionObserver==='undefined',reactionBase,increments=0;
- const members=canvas.querySelector('.dcTitlebar [data-member-total]'),fallback=Number(count.dataset.previewFallback);
- function syncReaction(){
-  const text=members.textContent.replaceAll(',','').trim();
-  const base=members.dataset.status!=='retrying'&&/^\d+$/.test(text)?Number(text):fallback;
-  if(base!==reactionBase){reactionBase=base;increments=0}
-  count.textContent=(base+increments).toLocaleString('en-US');
- }
- const memberObserver=new MutationObserver(syncReaction);memberObserver.observe(members,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['data-status']});syncReaction();
+ let reactionTimer,typingTimer,typingHide,pop,visible=typeof IntersectionObserver==='undefined',increments=0;
+ const verified=Number(count.dataset.previewVerified);
+ function syncReaction(){count.textContent=(verified+increments).toLocaleString('en-US')}
+ syncReaction();
  function pause(){clearInterval(reactionTimer);clearInterval(typingTimer);clearTimeout(typingHide);typing.hidden=true;pop?.cancel()}
  function sync(){
   pause();if(!visible||document.hidden||reduced.matches)return;
@@ -485,7 +480,7 @@ function mountPreviewActivity(canvas,reduced){
  }
  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{visible=entries.some(entry=>entry.isIntersecting);sync()});
  observer?.observe(canvas);reduced.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);sync();
- return()=>{pause();memberObserver.disconnect();observer?.disconnect();reduced.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)};
+ return()=>{pause();observer?.disconnect();reduced.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)};
 }
 const previewMotion=matchMedia('(prefers-reduced-motion: reduce)'),previewPointer=matchMedia('(hover: hover) and (pointer: fine)');
 const stopPreviewActivity=mountPreviewActivity(inlineDiscord,previewMotion);
