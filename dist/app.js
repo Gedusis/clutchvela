@@ -466,7 +466,22 @@ $('.dcExpand').onclick=()=>{
  show('<div class="dcWide"></div>');$('.dcWide').append(inlineDiscord);
  dialog.addEventListener('close',()=>parent.prepend(inlineDiscord),{once:true});
 };
+function mountPreviewActivity(canvas,reduced){
+ const count=canvas.querySelector('[data-preview-reactions]'),typing=canvas.querySelector('.dcTyping');
+ let reactionTimer,typingTimer,typingHide,pop,visible=typeof IntersectionObserver==='undefined';
+ function pause(){clearInterval(reactionTimer);clearInterval(typingTimer);clearTimeout(typingHide);typing.hidden=true;pop?.cancel()}
+ function sync(){
+  pause();if(!visible||document.hidden||reduced.matches)return;
+  reactionTimer=setInterval(()=>{count.textContent=String(Number(count.textContent)+1);pop?.cancel();if(count.parentElement.animate)pop=count.parentElement.animate([{transform:'scale(1)',opacity:.8},{transform:'scale(1.12)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:260,easing:'ease-out'})},18000);
+  typingTimer=setInterval(()=>{typing.hidden=false;typingHide=setTimeout(()=>{typing.hidden=true},4200)},30000);
+ }
+ const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{visible=entries.some(entry=>entry.isIntersecting);sync()});
+ observer?.observe(canvas);reduced.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);sync();
+ return()=>{pause();observer?.disconnect();reduced.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)};
+}
 const previewMotion=matchMedia('(prefers-reduced-motion: reduce)'),previewPointer=matchMedia('(hover: hover) and (pointer: fine)');
+const stopPreviewActivity=mountPreviewActivity(inlineDiscord,previewMotion);
+window.addEventListener('pagehide',()=>{stopPreviewActivity();resetPreview()},{once:true});
 let previewFrame=0,previewX=0,previewY=0,previewTargetX=0,previewTargetY=0,previewLast=0;
 function movePreview(now){
  previewFrame=0;

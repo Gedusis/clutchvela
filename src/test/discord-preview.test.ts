@@ -12,8 +12,11 @@ it('provides a text-based decorative preview with no inaccessible controls or sc
  expect(canvas.querySelector('.dcWelcome')).toHaveTextContent('Welcome to ClutchVela');
  expect(canvas.querySelector('.dcVerificationNotice')).toHaveTextContent('Complete verification in Discord');
  expect([...canvas.querySelectorAll('.dcChannel span')].map(node=>node.textContent)).toEqual(['verify','tiktok','instagram','ticket-for-order','feedback','welcome','boost-prices','faq','announcements','support-ticket']);
- expect(canvas.querySelectorAll('.dcMembers .dcGenericAvatar')).toHaveLength(6);
- expect(canvas.querySelector('.dcMembers')).toHaveTextContent('Community member');
+ expect(canvas.querySelectorAll('.dcMembers .dcGenericAvatar')).toHaveLength(34);
+ expect([...canvas.querySelectorAll('.dcRoleGroup')].map(node=>node.textContent)).toEqual(['Support Staff - 2','Boosters - 8','Customers - 24']);
+ expect(new Set([...canvas.querySelectorAll('.dcMembers [data-presence]')].map(node=>(node as HTMLElement).dataset.presence))).toEqual(new Set(['online','idle','dnd']));
+ expect(canvas.querySelectorAll('.dcToolbar .dcTool')).toHaveLength(4);
+ expect(canvas.querySelector('.dcVerificationReaction')).toHaveTextContent('✅1');
  expect(document.querySelector('.discordAction')?.closest('[aria-hidden=true]')).toBeNull();
 });
 it('updates preview and accessible community counters together through the existing public invite mechanism',async()=>{
@@ -33,4 +36,22 @@ it('enlarges the same sharp DOM window and restores its original position on clo
  expect(canvas).toHaveAttribute('aria-hidden','true');
  dialog.dispatchEvent(new Event('close'));
  expect(parent.firstElementChild).toBe(canvas);
+});
+
+it('pauses decorative activity for reduced motion and never changes the live counters',async()=>{
+ vi.useFakeTimers();vi.stubGlobal('IntersectionObserver',undefined);const canvas=mount();
+ const changes=new Set<()=>void>();const media={matches:false,addEventListener:(_event:string,callback:()=>void)=>changes.add(callback),removeEventListener:(_event:string,callback:()=>void)=>changes.delete(callback)};
+ const start=script.indexOf('function mountPreviewActivity('),end=script.indexOf('const previewMotion=',start);
+ const install=new Function(script.slice(start,end)+';return mountPreviewActivity')();
+ const counts=[...document.querySelectorAll('[data-member-total],[data-presence-total]')].map(node=>node.textContent);
+ const stop=install(canvas,media);const count=canvas.querySelector('[data-preview-reactions]')!,typing=canvas.querySelector<HTMLElement>('.dcTyping')!;
+ try{
+  await vi.advanceTimersByTimeAsync(18000);expect(count.textContent).toBe('2');
+  await vi.advanceTimersByTimeAsync(12000);expect(typing.hidden).toBe(false);
+  await vi.advanceTimersByTimeAsync(4200);expect(typing.hidden).toBe(true);
+  media.matches=true;changes.forEach(callback=>callback());await vi.advanceTimersByTimeAsync(60000);
+  expect(count.textContent).toBe('2');expect(typing.hidden).toBe(true);
+  expect([...document.querySelectorAll('[data-member-total],[data-presence-total]')].map(node=>node.textContent)).toEqual(counts);
+ }finally{stop()}
+ expect(changes.size).toBe(0);expect(vi.getTimerCount()).toBe(0);
 });
