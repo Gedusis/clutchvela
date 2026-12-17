@@ -42,3 +42,13 @@ it('formats English dates day-first and calculates streaks across month boundari
 it('does not migrate or overwrite existing scheduled days when switching tabs',()=>{
  writePracticePlan('guest',[{date:localDate(),game:'CS2',minutes:45,focus:'movement',done:true}]);const before=localStorage.getItem('cv-practice-plan:guest');mount();act(()=>tab('Week'));expect(localStorage.getItem('cv-practice-plan:guest')).toBe(before);
 });
+it('supports keyboard tab navigation without discarding the saved plan',async()=>{
+ mount();fireEvent.click(screen.getByRole('button',{name:'Create my routine'}));const saved=localStorage.getItem('cv-personal-routine:guest');
+ const plan=screen.getByRole('tab',{name:'Plan'});plan.focus();fireEvent.keyDown(plan,{key:'ArrowRight'});
+ await waitFor(()=>expect(screen.getByRole('tab',{name:'Week'})).toHaveFocus());expect(screen.getByRole('tab',{name:'Week'})).toHaveAttribute('aria-selected','true');expect(localStorage.getItem('cv-personal-routine:guest')).toBe(saved);
+});
+it('opens and closes the routine selector with the keyboard while keeping its value',async()=>{
+ mount();const select=screen.getByRole('combobox',{name:'Your game'});select.focus();fireEvent.keyDown(select,{key:'ArrowDown'});await waitFor(()=>expect(screen.getByRole('option',{name:'CS2'})).toBeInTheDocument());
+ fireEvent.keyDown(screen.getByRole('option',{name:'CS2'}),{key:'Enter'});await waitFor(()=>expect(select).toHaveTextContent('CS2'));
+ fireEvent.keyDown(select,{key:'ArrowDown'});await waitFor(()=>expect(screen.getByRole('option',{name:'Valorant'})).toBeInTheDocument());fireEvent.keyDown(screen.getByRole('option',{name:'Valorant'}),{key:'Escape'});await waitFor(()=>expect(screen.queryByRole('option',{name:'Valorant'})).toBeNull());expect(select).toHaveTextContent('CS2');
+});

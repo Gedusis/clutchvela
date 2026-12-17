@@ -1,6 +1,13 @@
 # Aim coaching overnight log
 
-In progress on `codex/aim-coaching-overnight`. Started from clean `main` at `5759b9d`; no WIP commit was needed. No network, dependency changes, backend changes, push or deployment permitted.
+## Final summary
+- Finished tasks 1-9 on `codex/aim-coaching-overnight`, starting from clean main `5759b9d`. Nothing skipped or rolled back; existing completed features were retained.
+- Final checks: typecheck passed, all 53 test files / 322 tests passed, lint passed with 23 pre-existing warnings and no errors, production build passed. Related tests ran per task; full lint/build also passed at checkpoints 3, 6 and 8.
+- Browser checks were limited to tasks 1 and 3 at 360/1440, with external requests blocked. No horizontal overflow observed then. Screenshots remain local in `.openai/night-task1-{360,1440}.png` and `.openai/night-task3-{360,1440}.png`; later polish was code/CSS reviewed, not browser verified. Preview server stopped.
+- Risks/limits: final visual, touch and real signed-in upload integration need manual review. Auth/upload/backend behavior, pricing and storage formats unchanged. No dependencies, deleted files, external network, push or deployment.
+- Owner must verify unchanged announcement claims: "100% satisfaction guarantee", "<30 min starting time", "Live 24/7 support", "Orders open 24/7".
+- Existing content TODOs: confirmed coaching package pricing, review turnaround and follow-up scope.
+- Manual checks: both pages at 360/768/1024/1440 for shared left edges, wrapping, overflow, timeline connectors and focus; trainer countdown, hits/misses, tracking, results, touch, default-muted sound and hidden/offscreen pause; keyboard routine tabs/selects, saved plan/history/scheduling and localized dates; video thumbnails, click-to-load, credits and watch links; signed-out card and real signed-in upload/consent/notes/compare flow.
 
 ## Task 1 — shared numbered timeline
 - Replaced coaching, sample-session and studio numbered lists with StepTimeline. Badges stay inside padding; connectors occupy only the badge row/column. Removed the old sample/coaching connector CSS.
@@ -37,3 +44,9 @@ In progress on `codex/aim-coaching-overnight`. Started from clean `main` at `575
 - Typecheck, 15 related tests, lint (23 pre-existing warnings) and build passed; all scoped CSS parses. No browser check in task 8.
 - Announcement text was NOT changed. Claims requiring owner verification: “100% satisfaction guarantee”, “<30 min starting time”, “Live 24/7 support”, “Orders open 24/7”.
 - Check the shared left edge, primary button consistency and studio FAQ fade by eye. Existing navbar geometry/links retained.
+
+## Task 9 — final responsive/accessibility audit
+- Code/CSS audit covered 360/768/1024/1440 breakpoints. Constrained upload controls/media, enlarged video links and consent-label touch targets, scoped content button styles away from navigation, and removed remaining video color-property transitions.
+- Added keyboard regression coverage for routine tabs and select Arrow/Enter/Escape behavior without changing stored data. Business logic before StudioForm JSX and storage helpers were checked against the base; announcement/backend files remain unchanged.
+- Files: aim-training.css, coaching-page.css, my-routine.test.tsx, OVERNIGHT_LOG.md. Typecheck, 17 related tests, all 322 tests, lint (23 pre-existing warnings), build and git diff --check passed. No browser check in task 9.
+- Check the final responsive layout, link/consent targets and reduced-motion state by eye. Queue complete; stopped without extra work.
