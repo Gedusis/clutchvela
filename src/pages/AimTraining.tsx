@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Crosshair, ArrowRight } from "@/components/icons/ClutchIcon";
+import { Crosshair, ArrowRight, Map as MapIcon, Target } from "@/components/icons/ClutchIcon";
 import { Download } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { bestTrainingResult } from "@/lib/trainingResults";
@@ -76,10 +76,10 @@ export default function AimTraining() {
 
         <CoachingPreview/>
         <MyRoutine revision={revision}/>
-        <Button asChild variant="outline"><Link to="/coaching-studio">{copy("studio")} <ArrowRight size={16}/></Link></Button>
+        <section className="training-studio-cta"><div><span className="coaching-eyebrow">{copy("eyebrow")}</span><h2>{copy("studioHero")}</h2><p>{copy("studioIntro")}</p></div><Button asChild variant="hero" size="lg"><Link to="/coaching-studio">{copy("studio")}<ArrowRight size={18}/></Link></Button></section>
 
-        <nav className="mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-border pt-6 text-xs text-muted-foreground" aria-label={copy("resource")}>
-          {resources.map(([key, url]) => <a key={key} href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">{copy(key)} <ArrowRight size={12}/></a>)}
+        <nav className="training-resources" aria-label={copy("resource")}>
+          <span>{copy("resource")}</span>{resources.map(([key, url],index) => <a key={key} href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">{index===1?<MapIcon size={15}/>:<Target size={15}/>} {copy(key)}</a>)}
         </nav>
       </div>
     </PageShell>

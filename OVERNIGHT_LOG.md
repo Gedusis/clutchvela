@@ -24,3 +24,7 @@ In progress on `codex/aim-coaching-overnight`. Started from clean `main` at `575
 - Capped the centered 16:9 player at 746x420, added three small lazy-loaded thumbnail cards and retained video credit, watch link, independent-reference disclaimer and click-to-load iframe behavior.
 - Files: CoachingPreview.tsx, aim-training.css, coaching-video.test.tsx. Typecheck, 11 existing related tests and the new click-to-load test passed. No browser check in task 5 and no external media fetched.
 - The task-local Vite process has now been confirmed exited. No remaining browser/server sessions.
+## Task 6 — My routine polish and end-of-page CTA
+- Added a transform-only sliding tab indicator using the existing product motion helpers, panel fades and an explicit tips chevron. Replaced the orphaned studio link with a CTA band and made resources a compact icon row.
+- Existing 60ms plan-card stagger, shared seven-day strip, localized dates, streak/progress, friendly empty state and saved-data handling already met the request and were retained without reimplementation.
+- Files: MyRoutine.tsx, AimTraining.tsx, aim-training.css. Typecheck, 11 related tests, lint (23 pre-existing warnings) and build passed. No browser check in task 6. Check tab motion, mobile horizontal scrolling and CTA wrapping by eye.
