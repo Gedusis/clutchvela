@@ -118,6 +118,94 @@ const serviceGlyph=(key,index)=>{const name=(key==='val'?['rank','progress','coa
 $('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'"><span class="serviceLabel">'+serviceGlyph(key,i)+name+'</span><svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></button>').join('')+'</article>').join('');
 // Progressive enhancement: content stays visible without JS/observer/motion support.
 const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
+// A local, decorative preview. The entire card remains one ordinary link.
+(function mountTrainingPreview(){
+ const card=$('.trainingSample'),scene=card.querySelector('.trainingRange');
+ const target=scene.querySelector('.trainingTarget'),core=scene.querySelector('.trainingTargetCore');
+ const cursor=scene.querySelector('.trainingCursor'),ripple=scene.querySelector('.trainingHitRipple'),counter=scene.querySelector('.trainingHits span');
+ const finePointer=matchMedia('(hover: hover) and (pointer: fine)');
+ const animations=new Set();
+ let inView=false,active=false,timer=0,frame=0,lastTime=0,hits=0,cooldown=0;
+ let width=0,height=0,point={x:0,y:0},current={x:0,y:0},desired={x:0,y:0};
+ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+ const position=(p,half=12)=>'translate3d('+(p.x-half)+'px,'+(p.y-half)+'px,0)';
+ function play(node,frames,options){
+  if(cardMotion.matches||!node.animate)return;
+  const animation=node.animate(frames,options);animations.add(animation);
+  animation.onfinish=animation.oncancel=()=>animations.delete(animation);
+ }
+ function stop(){
+  clearTimeout(timer);timer=0;cancelAnimationFrame(frame);frame=0;lastTime=0;
+  animations.forEach(animation=>animation.cancel());animations.clear();
+ }
+ function measure(){
+  width=scene.clientWidth;height=scene.clientHeight;
+  point={x:width*.68,y:height*.4};current={x:width*.38,y:height*.58};desired={...current};
+  target.style.transform=position(point);cursor.style.transform=position(current,16);
+ }
+ function spawn(){
+  if(!active||cardMotion.matches)return;
+  const previous={...point};
+  for(let attempt=0;attempt<6;attempt++){
+   point={x:28+Math.random()*Math.max(0,width-56),y:24+Math.random()*Math.max(0,height-64)};
+   if(Math.hypot(point.x-previous.x,point.y-previous.y)>52)break;
+  }
+  core.getAnimations().forEach(animation=>animation.cancel());
+  target.style.transform=position(point);
+  if(!finePointer.matches)play(target,[{transform:position(previous)},{transform:position(point)}],{duration:1200,easing:'cubic-bezier(.22,.7,.2,1)'});
+  play(core,[{opacity:.25,transform:'scale(.65)'},{opacity:1,transform:'scale(1)'}],{duration:220,easing:'ease-out'});
+ }
+ function schedule(){
+  clearTimeout(timer);
+  if(active&&!cardMotion.matches)timer=setTimeout(()=>{spawn();schedule()},finePointer.matches?2400:3000);
+ }
+ function sync(){
+  active=inView&&!document.hidden;
+  card.dataset.trainingActive=String(active&&!cardMotion.matches);
+  stop();
+  if(active){measure();if(!cardMotion.matches){spawn();schedule()}}
+ }
+ function hit(x,y){
+  if(!active||cardMotion.matches||performance.now()<cooldown||Math.hypot(x-point.x,y-point.y)>22)return;
+  cooldown=performance.now()+240;hits++;counter.textContent=String(hits);
+  const origin=position(point);
+  ripple.getAnimations().forEach(animation=>animation.cancel());
+  play(ripple,[{opacity:.8,transform:origin+' scale(.55)'},{opacity:0,transform:origin+' scale(2.8)'}],{duration:240,easing:'ease-out'});
+  spawn();schedule();
+ }
+ function follow(time){
+  frame=0;if(!active||cardMotion.matches||!finePointer.matches)return;
+  const blend=1-Math.exp(-Math.min(48,lastTime?time-lastTime:16)/65);lastTime=time;
+  current.x+=(desired.x-current.x)*blend;current.y+=(desired.y-current.y)*blend;
+  cursor.style.transform=position(current,16);
+  if(Math.hypot(desired.x-current.x,desired.y-current.y)>.15)frame=requestAnimationFrame(follow);
+  else lastTime=0;
+ }
+ const engage=()=>{card.dataset.engaged='true'};
+ card.addEventListener('pointerenter',engage);card.addEventListener('focusin',engage);
+ card.addEventListener('pointermove',event=>{
+  if(!active||cardMotion.matches||!finePointer.matches||event.pointerType!=='mouse')return;
+  const rect=scene.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+  desired={x:clamp(x,16,width-16),y:clamp(y,16,height-16)};
+  if(!frame)frame=requestAnimationFrame(follow);
+  hit(x,y);
+ });
+ card.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='mouse'||!finePointer.matches)return;
+  const rect=scene.getBoundingClientRect();hit(event.clientX-rect.left,event.clientY-rect.top);
+  // No preventDefault: clicking anywhere, including a target, follows the link.
+ });
+ card.addEventListener('pointerleave',()=>{cancelAnimationFrame(frame);frame=0;lastTime=0});
+ const observer='IntersectionObserver' in window?new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;sync()},{threshold:.01}):null;
+ if(observer)observer.observe(card);else{inView=true;sync()}
+ if('ResizeObserver' in window)new ResizeObserver(()=>{stop();measure();schedule()}).observe(scene);
+ cardMotion.addEventListener('change',sync);finePointer.addEventListener('change',sync);
+ document.addEventListener('visibilitychange',sync);
+ window.addEventListener('pagehide',()=>{active=false;card.dataset.trainingActive='false';stop()});
+ window.addEventListener('pageshow',sync);
+ measure();
+})();
+
 const seenGameCards=new WeakSet();
 function animateGameCard(card,delay=0){
  card.classList.remove('scrollRevealPending');
