@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Info, X } from 'lucide-react';
+import { Info, X } from '@/components/icons/ClutchIcon';
 import { Zap } from '@/components/icons/ClutchIcon';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";

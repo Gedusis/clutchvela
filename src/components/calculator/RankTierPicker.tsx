@@ -1,6 +1,5 @@
-import {ArrowRight} from '@/components/icons/ClutchIcon';
+import {ArrowRight,Check} from '@/components/icons/ClutchIcon';
 import { useId, useRef, type KeyboardEvent } from "react";
-import { Check } from "lucide-react";
 import type { Rank } from "@/data/pricing";
 import { useLocale } from "@/i18n/LocaleContext";
 import "./rank-tier-picker.css";

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
-import { Menu, X, ChevronDown, UserCircle2, LayoutDashboard, LogOut, ShieldCheck, Headset, Hand } from "lucide-react";
+import {Menu,X,ChevronDown} from "lucide-react";
+import {UserCircle2,LayoutDashboard,LogOut,ShieldCheck,Headset,Hand} from "@/components/icons/ClutchIcon";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import {

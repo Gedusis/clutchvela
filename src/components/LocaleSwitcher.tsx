@@ -1,4 +1,4 @@
-import { Globe, Check } from "lucide-react";
+import { Globe, Check } from "@/components/icons/ClutchIcon";
 import { useLocale } from "@/i18n/LocaleContext";
 import {
   DropdownMenu,

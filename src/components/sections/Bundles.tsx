@@ -1,7 +1,7 @@
 import { Fragment, type CSSProperties } from "react";
 import { BUNDLES, getRanks, CS2_MAPS, type GameId, type ServiceType, formatEUR } from "@/data/pricing";
-import { Check } from 'lucide-react';
-import { Sparkles, ArrowRight } from '@/components/icons/ClutchIcon';
+
+import { Check, Sparkles, ArrowRight } from '@/components/icons/ClutchIcon';
 import { Link,useNavigate } from "react-router-dom";
 import { useLocale } from "@/i18n/LocaleContext";
 import "./bundles.css";

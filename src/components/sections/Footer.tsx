@@ -1,6 +1,7 @@
-import {ArrowRight} from '@/components/icons/ClutchIcon';
+import type {ComponentType} from 'react';
+import {Mail,ArrowRight} from '@/components/icons/ClutchIcon';
 const logo = "/clutchvela.svg";
-import { Instagram, Mail, Music2, Twitter, Youtube } from "lucide-react";
+import { Instagram, Music2, Twitter, Youtube } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLocale } from "@/i18n/LocaleContext";
 
@@ -53,7 +54,7 @@ export const Footer = () => {
     },
   ];
 
-  const socials: { Icon: typeof Mail | typeof DiscordIcon; href?: string; to?: string; labelKey: string }[] = [
+  const socials: { Icon: ComponentType<{className?:string}>; href?: string; to?: string; labelKey: string }[] = [
     { Icon: Instagram,   to: "/coming-soon/instagram", labelKey: "footer.instagram" },
     { Icon: Music2,      to: "/coming-soon/tiktok", labelKey: "footer.tiktok" },
     { Icon: DiscordIcon, href: "https://discord.gg/N4J4NG8EW", labelKey: "footer.discord" },
