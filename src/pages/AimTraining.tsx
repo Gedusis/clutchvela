@@ -1,3 +1,4 @@
+import {StepTimeline} from "@/components/StepTimeline";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Crosshair, ArrowRight } from "@/components/icons/ClutchIcon";
@@ -70,12 +71,7 @@ export default function AimTraining() {
         <div className="training-session-timeline">
           <div className="rounded-2xl border border-border bg-card/80 p-6 sm:p-8">
             <h2 className="mb-6 text-xl font-bold">{copy("planTitle")}</h2>
-            <ol className="training-session-steps">
-              {[1, 2, 3].map(step => <li key={environment + step}><span className="coaching-step-number">{String(step).padStart(2,"0")}</span><div>
-                <h3 className="font-semibold">{copy(prefix + step)}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{copy(prefix + step + "body")}</p></div>
-              </li>)}
-            </ol>
+            <StepTimeline steps={[1,2,3].map(step=>({title:copy(prefix+step),body:copy(prefix+step+"body")}))}/>
             <Button variant="outline" className="mt-7 gap-2" onClick={downloadPlan}><Download size={15} />{copy("download")}</Button>
           </div>
         </div>

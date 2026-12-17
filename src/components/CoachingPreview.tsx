@@ -1,3 +1,4 @@
+import {StepTimeline} from "./StepTimeline";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Crosshair, ArrowRight as ExternalLink, ArrowRight, Target, X } from "@/components/icons/ClutchIcon";
@@ -45,5 +46,5 @@ export function CoachingPreview() {
 
 export function CoachingSteps({request}:{request:string}){
  const {t}=useLocale(),copy=(key:string)=>t('coachingPreview.'+key);
- return <section id="coaching-steps" className="coaching-next coaching-steps" aria-labelledby="coaching-steps-title"><span className="coaching-eyebrow">{t('training.eyebrow')}</span><h2 id="coaching-steps-title">{t('training.howWorks')}</h2><p>{copy('intro')}</p><ol>{['assess','routine','review'].map((step,index)=><li key={step}><span className="coaching-step-number">{String(index+1).padStart(2,'0')}</span><div><h3>{copy(step)}</h3><p>{copy(step+'Body')}</p></div></li>)}</ol><Button asChild variant="hero"><Link to={request}>{t('training.custom')}<ArrowRight size={18}/></Link></Button></section>;
+ return <section id="coaching-steps" className="coaching-next coaching-steps" aria-labelledby="coaching-steps-title"><span className="coaching-eyebrow">{t('training.eyebrow')}</span><h2 id="coaching-steps-title">{t('training.howWorks')}</h2><p>{copy('intro')}</p><StepTimeline steps={['assess','routine','review'].map(step=>({title:copy(step),body:copy(step+'Body')}))}/><Button asChild variant="hero"><Link to={request}>{t('training.custom')}<ArrowRight size={18}/></Link></Button></section>;
 }
