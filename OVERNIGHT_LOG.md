@@ -17,3 +17,6 @@ In progress on `codex/aim-coaching-overnight`. Started from clean `main` at `575
 - Files: AimTrainer.tsx, aimScene.ts, aim-training.css.
 - Typecheck, 12 trainer/scene/storage tests, lint (23 pre-existing warnings) and build passed. Local browser at 360/1440: no overflow, vivid target sample RGB 62/224/234, countdown reaches running, full offscreen scroll pauses. Initial scroll-to-top did not fully hide the room; corrected the test, not the trainer.
 - Screenshots: .openai/night-task3-360.png and .openai/night-task3-1440.png. Browser closed and task-local server stopped. All external requests were blocked; no further browser work permitted.
+## Task 4 — page flow and session time bar
+- Finalized hero → trainer → coaching steps → example session → technique videos → My routine → studio CTA → resources order. Replaced only the example session's repeated numbered list with a proportional 5/10/5 or 5/5/10 time bar and three text labels. Kept all environment copy, tabs and sample-plan download; environment changes fade.
+- Files: AimTraining.tsx, aim-training.css. Typecheck and 9 related tests passed. No browser check in task 4. Check segment proportions and narrow label wrapping by eye.

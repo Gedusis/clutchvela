@@ -1,4 +1,3 @@
-import {StepTimeline} from "@/components/StepTimeline";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Crosshair, ArrowRight } from "@/components/icons/ClutchIcon";
@@ -21,7 +20,7 @@ const resources = [
 ] as const;
 
 export default function AimTraining() {
-  const { t } = useLocale();
+  const { t,language } = useLocale();
   const [params] = useSearchParams();
   const [environment, setEnvironment] = useState(params.get("game") === "cs2" ? "cs2" : "valorant");
   const [game, setGame] = useState(params.get("game") === "cs2" ? "Counter-Strike 2" : "Valorant");
@@ -52,7 +51,6 @@ export default function AimTraining() {
       <div data-boost-game={environment === "cs2" ? "cs2" : "valorant"} className="training-showcase">
         <AimTrainer onResult={()=>setRevision(value=>value+1)} />
         <CoachingSteps request={request}/>
-        <CoachingPreview/>
         <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground"><Crosshair size={16} className="text-accent" />{copy("sample")} · {copy("minutes")}</div>
           <div className="flex gap-1 rounded-xl border border-border bg-card/70 p-1" role="group" aria-label={copy("choose")}>
@@ -68,14 +66,15 @@ export default function AimTraining() {
           </div>
         </div>
 
-        <div className="training-session-timeline">
+        <div className="training-session-timeline training-time-plan" key={environment}>
           <div className="rounded-2xl border border-border bg-card/80 p-6 sm:p-8">
             <h2 className="mb-6 text-xl font-bold">{copy("planTitle")}</h2>
-            <StepTimeline steps={[1,2,3].map(step=>({title:copy(prefix+step),body:copy(prefix+step+"body")}))}/>
+            <div className="training-timebar" aria-hidden="true">{(environment==='valorant'?[5,10,5]:[5,5,10]).map((minutes,index)=><span key={index} style={{flex:minutes}}/>)}</div><ol className="training-time-labels">{(environment==='valorant'?[5,10,5]:[5,5,10]).map((minutes,index)=><li key={index}><span>{new Intl.NumberFormat(language,{style:'unit',unit:'minute',unitDisplay:'short'}).format(minutes)}</span><h3>{copy(prefix+(index+1))}</h3><p>{copy(prefix+(index+1)+'body')}</p></li>)}</ol>
             <Button variant="outline" className="mt-7 gap-2" onClick={downloadPlan}><Download size={15} />{copy("download")}</Button>
           </div>
         </div>
 
+        <CoachingPreview/>
         <MyRoutine revision={revision}/>
         <Button asChild variant="outline"><Link to="/coaching-studio">{copy("studio")} <ArrowRight size={16}/></Link></Button>
 
