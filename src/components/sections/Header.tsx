@@ -16,6 +16,7 @@ import { useLocale } from "@/i18n/LocaleContext";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { ProductNavigation } from "./ProductNavigation";
 import type { GameId } from "@/data/pricing";
+import {useScrolledNavigation} from '@/hooks/useScrolledNavigation';
 
 const NAV = [
   { key: "home",       href: "/#top" },
@@ -38,13 +39,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [open]);
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 16);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, []);
+  const scrolled=useScrolledNavigation(variant!=='product');
   const { user, isAdmin, isBooster, isSupport, signOut } = useAuth();
   const { t } = useLocale();
   const navigate = useNavigate();
@@ -80,7 +75,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
           )}</>);
   if(variant==="product")return <ProductNavigation account={accountControl} game={game}/>;
   return (
-    <header ref={header} onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }} className={`siteNav sticky top-0 z-50 ${scrolled ? "isScrolled" : ""}`}>
+    <div className="cv-nav-slot cv-nav-slot--default"><header ref={header} onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }} className={`siteNav relative z-50 ${scrolled ? "isScrolled" : ""}`}>
       <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>
       <div className="container flex h-16 items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2">
@@ -163,6 +158,6 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
           </nav>
         </div>
       )}
-    </header>
+    </header></div>
   );
 };

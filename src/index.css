@@ -188,6 +188,10 @@ All colors MUST be HSL.
 .boost-summary { border-color: hsl(var(--accent) / .24); }
 @media(min-width:1024px) { .boost-summary { position: sticky; top: 100px; } }
 
+.cv-nav-slot{position:sticky;top:0;height:70px;z-index:50;flex:none;overflow:visible}
+.cv-nav-slot--product{z-index:40}
+@media(max-width:767px){.cv-nav-slot--default{height:60px}}
+@media(max-width:680px){.cv-nav-slot--product{height:60px}}
 .siteNav {
   width:100%;
   min-height:0;

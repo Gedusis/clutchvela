@@ -6,18 +6,19 @@ import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import { useLocale } from "@/i18n/LocaleContext";
 import type { GameId } from "@/data/pricing";
 import "./product-navigation.css";
+import {useScrolledNavigation} from '@/hooks/useScrolledNavigation';
 
 export function ProductNavigation({ account, game }: { account: ReactNode; game: GameId }) {
   const {t}=useLocale();
-  const [open,setOpen]=useState(false),[scrolled,setScrolled]=useState(false);
+  const [open,setOpen]=useState(false);
+  const scrolled=useScrolledNavigation();
   const header=useRef<HTMLElement>(null),toggle=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
-    const update=()=>setScrolled(scrollY>16);
     const dismiss=(event:PointerEvent)=>{if(event.target instanceof Element&&!header.current?.contains(event.target)&&!event.target.closest('[role="menu"]'))setOpen(false)};
     const desktop=matchMedia("(min-width:1200px)");
     const resize=()=>{if(desktop.matches)setOpen(false)};
-    update();addEventListener("scroll",update,{passive:true});document.addEventListener("pointerdown",dismiss);desktop.addEventListener("change",resize);
-    return()=>{removeEventListener("scroll",update);document.removeEventListener("pointerdown",dismiss);desktop.removeEventListener("change",resize)};
+    document.addEventListener("pointerdown",dismiss);desktop.addEventListener("change",resize);
+    return()=>{document.removeEventListener("pointerdown",dismiss);desktop.removeEventListener("change",resize)};
   },[]);
   const links=[{href:"/#why",label:t("productFlow.why")},{href:"/#reviews",label:t("productFlow.reviews")},{href:"/#faq",label:t("nav.faq")}];
   const services=()=> <DropdownMenu>
@@ -35,7 +36,7 @@ export function ProductNavigation({ account, game }: { account: ReactNode; game:
       </div>)}
     </DropdownMenuContent>
   </DropdownMenu>;
-  return <header ref={header} data-boost-game={game} className={`product-nav ${scrolled?"is-scrolled":""}`} onKeyDown={event=>{if(event.key==="Escape"&&open){setOpen(false);toggle.current?.focus()}}}>
+  return <div className="cv-nav-slot cv-nav-slot--product"><header ref={header} data-boost-game={game} className={`product-nav ${scrolled?"is-scrolled":""}`} onKeyDown={event=>{if(event.key==="Escape"&&open){setOpen(false);toggle.current?.focus()}}}>
     <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>
     <div className="product-nav-inner">
       <Link to="/" className="product-brand" aria-label="ClutchVela"><img src="/clutchvela.svg" alt="" width={37} height={30}/><span>Clutch<b>Vela</b></span></Link>
@@ -43,5 +44,5 @@ export function ProductNavigation({ account, game }: { account: ReactNode; game:
       <div className="product-nav-tools"><LocaleSwitcher/><div className="product-account">{account}</div><a className="product-discord" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer">{t("productFlow.joinDiscord")}</a><button type="button" ref={toggle} className="product-nav-toggle" onClick={()=>setOpen(value=>!value)} aria-label={t("nav.menu")} aria-expanded={open} aria-controls="product-navigation-drawer">{open?<X size={20}/>:<Menu size={20}/>}</button></div>
     </div>
     {open&&<nav id="product-navigation-drawer" className="product-nav-drawer" aria-label={t("productFlow.navigation")}>{services()}{links.map(link=><Link key={link.href} className="product-nav-link" to={link.href} onClick={()=>setOpen(false)}>{link.label}</Link>)}<a className="product-nav-link" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer" onClick={()=>setOpen(false)}>{t("productFlow.joinDiscord")} ↗</a></nav>}
-  </header>;
+  </header></div>;
 }

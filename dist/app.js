@@ -432,10 +432,12 @@ $$('[data-discord-join]').forEach(link=>{
 
 
 const siteHeader=document.querySelector('body > header');
-function updateHeader(){siteHeader.classList.toggle('isScrolled',window.scrollY>16)}
+let headerScrolled=siteHeader.classList.contains('isScrolled'),headerScrollFrame=0;
+function updateHeader(){headerScrollFrame=0;const next=headerScrolled?window.scrollY>=8:window.scrollY>48;if(next!==headerScrolled){headerScrolled=next;siteHeader.classList.toggle('isScrolled',next)}}
+function scheduleHeaderUpdate(){if(!headerScrollFrame)headerScrollFrame=requestAnimationFrame(updateHeader)}
 updateHeader();
-window.addEventListener('scroll',updateHeader,{passive:true});
-window.addEventListener('pageshow',updateHeader);
+window.addEventListener('scroll',scheduleHeaderUpdate,{passive:true});
+window.addEventListener('pageshow',scheduleHeaderUpdate);
 
 
 const feedbackAuthors=new Map(reviews.map(([id,name])=>[name,id]));
