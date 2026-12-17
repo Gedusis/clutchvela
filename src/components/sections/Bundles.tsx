@@ -10,45 +10,41 @@ import {SegmentedControl} from "../calculator/SegmentedControl";
 import {PremierRating,premierRatingColor} from './PremierRating';
 
 
-// One scheduler for every visible artwork; edge normals are derived from the polygon.
-const TRIANGLE = [[200,80],[320,290],[80,290]];
-const TRIANGLE_POINTS = TRIANGLE.map(point=>point.join(',')).join(' ');
-const Triangle = ({id}:{id:string}) => <svg className="bundle-triangle" viewBox="0 0 400 400" focusable="false">
-  <defs>{[55,20,5].map((blur,index)=><filter key={blur} id={id+'-'+index} filterUnits="userSpaceOnUse" x="-100" y="-100" width="600" height="600"><feGaussianBlur stdDeviation={blur}/></filter>)}</defs>
-  {[0,1,2].map(index=><g key={index} className="bundle-triangle-layer"><polygon points={TRIANGLE_POINTS} filter={'url(#'+id+'-'+index+')'}/></g>)}
-  {TRIANGLE.map((point,index)=>{const end=TRIANGLE[(index+1)%3];return <g className="bundle-triangle-edge" key={index}><line x1={point[0]} y1={point[1]} x2={end[0]} y2={end[1]} strokeWidth="14" filter={'url(#'+id+'-1)'}/><line x1={point[0]} y1={point[1]} x2={end[0]} y2={end[1]} strokeWidth="2" filter={'url(#'+id+'-2)'}/></g>})}
-  <polygon className="bundle-triangle-solid" points={TRIANGLE_POINTS}/>
-  <polygon className="bundle-triangle-travel" points={TRIANGLE_POINTS} pathLength="100" fill="none" strokeWidth="1.5" strokeLinejoin="round" filter={'url(#'+id+'-2)'}/>
-</svg>;
+// The existing icon alpha (or the rating plate clip) supplies every glow silhouette.
+const RankGlow = ({image,premier}:{image?:string;premier:boolean}) => <span className={'bundle-silhouette'+(premier?' bundle-silhouette-plate':'')} style={{'--rank-mask':image?'url('+JSON.stringify(image)+')':'none'} as CSSProperties}>
+  {[0,1,2].map(index=><i key={index} className={'bundle-silhouette-layer bundle-silhouette-layer-'+index}><b/></i>)}
+  <i className="bundle-silhouette-light"><b/></i><i className="bundle-silhouette-backing"><b/></i>
+</span>;
 
-function useTriangleLight(root:React.RefObject<HTMLElement>,game:GameId,mode:string){
+function useRankLight(root:React.RefObject<HTMLElement>,game:GameId,mode:string){
   useEffect(()=>{
-    const host=root.current;if(!host||typeof IntersectionObserver==="undefined")return;
+    const host=root.current;if(!host||typeof IntersectionObserver==='undefined')return;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)'),coarse=matchMedia('(hover: none), (pointer: coarse)');
-    const cards=Array.from(host.querySelectorAll<SVGSVGElement>('.bundle-triangle')).map(svg=>({svg,art:svg.closest<HTMLElement>('.bundle-art')!,edges:Array.from(svg.querySelectorAll<SVGGElement>('.bundle-triangle-edge')),layers:Array.from(svg.querySelectorAll<SVGGElement>('.bundle-triangle-layer')),visible:false,levels:[0,0,0],x:0,y:0}));
-    const normals=TRIANGLE.map((a,i)=>{const b=TRIANGLE[(i+1)%3],dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);return [dy/length,-dx/length]});
+    const cards=Array.from(host.querySelectorAll<HTMLElement>('.bundle-silhouette')).map(shape=>({shape,card:shape.closest<HTMLElement>('.bundle-card')!,art:shape.closest<HTMLElement>('.bundle-art')!,light:shape.querySelector<HTMLElement>('.bundle-silhouette-light')!,layers:Array.from(shape.querySelectorAll<HTMLElement>('.bundle-silhouette-layer')),visible:false,level:0,x:0,y:0,mx:50,my:50}));
     let pointerX=-1e5,pointerY=-1e5,frame=0,last=0;
-    const distance=(x:number,y:number,a:number[],b:number[])=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y)};
     function tick(now:number){
       frame=0;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;let active=false;
-      if(document.hidden||reduced.matches||coarse.matches)return;
+      if(document.hidden||reduced.matches)return;
       cards.forEach(card=>{
         if(!card.visible)return;
-        const bounds=card.art.getBoundingClientRect(),near=pointerX>bounds.left-bounds.width*.25&&pointerX<bounds.right+bounds.width*.25&&pointerY>bounds.top-bounds.height*.25&&pointerY<bounds.bottom+bounds.height*.25;
-        if(!near&&Math.max(...card.levels,Math.abs(card.x),Math.abs(card.y))<.001)return;
-        active=true;const box=card.svg.getBoundingClientRect(),x=(pointerX-box.left)*400/box.width,y=(pointerY-box.top)*400/box.height;
-        const distances=TRIANGLE.map((a,i)=>distance(x,y,a,TRIANGLE[(i+1)%3])),minimum=Math.min(...distances),weights=distances.map(d=>Math.exp(-(d-minimum)/45)),sum=weights.reduce((a,b)=>a+b,0),q=near?Math.max(0,1-minimum/260):0,proximity=q*q*(3-2*q);
-        card.edges.forEach((edge,i)=>{const target=proximity*(.12+.88*weights[i]/sum),tau=target>card.levels[i]?.28:.45;card.levels[i]+=(target-card.levels[i])*(1-Math.exp(-dt/tau));const level=card.levels[i];edge.style.opacity=level.toFixed(3);edge.style.transform='translate('+normals[i][0]*level*14+'px,'+normals[i][1]*level*14+'px)'});
-        const ease=1-Math.pow(.94,dt*60),tx=near?Math.max(-1,Math.min(1,(x-200)/200)):0,ty=near?Math.max(-1,Math.min(1,(y-200)/200)):0;
-        card.x+=(tx-card.x)*ease;card.y+=(ty-card.y)*ease;
-        card.layers.forEach((layer,i)=>{const shift=[22,12,5][i];layer.style.transform='translate('+card.x*shift+'px,'+card.y*shift+'px)'});
+        const bounds=card.art.getBoundingClientRect(),touch=coarse.matches,near=touch||(pointerX>bounds.left-bounds.width*.25&&pointerX<bounds.right+bounds.width*.25&&pointerY>bounds.top-bounds.height*.25&&pointerY<bounds.bottom+bounds.height*.25);
+        if(!near&&Math.max(card.level,Math.abs(card.x),Math.abs(card.y))<.001)return;
+        active=true;const box=card.shape.getBoundingClientRect(),size=Math.max(box.width,box.height),px=touch?box.left+box.width*(.5+.65*Math.cos(now/4500)):pointerX,py=touch?box.top+box.height*(.5+.65*Math.sin(now/4500)):pointerY;
+        const distance=Math.hypot(Math.max(box.left-px,0,px-box.right),Math.max(box.top-py,0,py-box.bottom)),q=near?Math.max(0,1-distance/(size*1.2)):0,target=q*q*(3-2*q),tau=target>card.level?.28:.45;
+        card.level+=(target-card.level)*(1-Math.exp(-dt/tau));
+        const ease=1-Math.pow(.94,dt*60),mx=near?Math.max(-80,Math.min(180,(px-box.left)/box.width*100)):50,my=near?Math.max(-80,Math.min(180,(py-box.top)/box.height*100)):50;
+        card.mx+=(mx-card.mx)*ease;card.my+=(my-card.my)*ease;
+        card.x+=((near?Math.max(-1,Math.min(1,(mx-50)/50)):0)-card.x)*ease;card.y+=((near?Math.max(-1,Math.min(1,(my-50)/50)):0)-card.y)*ease;
+        card.card.style.setProperty('--mx',card.mx.toFixed(2)+'%');card.card.style.setProperty('--my',card.my.toFixed(2)+'%');
+        card.light.style.opacity=card.level.toFixed(3);card.light.style.transform='translate('+card.x*3+'px,'+card.y*3+'px) scale(1.04)';
+        card.layers.forEach((layer,i)=>{const shift=[3,2,1][i];layer.style.transform='translate('+card.x*shift+'px,'+card.y*shift+'px) scale('+(i===2?1.03:1)+')'});
       });
       if(active)frame=requestAnimationFrame(tick);
     }
-    function wake(){if(!frame&&!document.hidden&&!reduced.matches&&!coarse.matches){last=performance.now();frame=requestAnimationFrame(tick)}}
+    function wake(){if(!frame&&!document.hidden&&!reduced.matches){last=performance.now();frame=requestAnimationFrame(tick)}}
     const move=(event:PointerEvent)=>{pointerX=event.clientX;pointerY=event.clientY;wake()};
     const leave=()=>{pointerX=pointerY=-1e5;wake()};
-    const reset=()=>{cancelAnimationFrame(frame);frame=0;cards.forEach(card=>{card.levels=[0,0,0];card.x=card.y=0;card.edges.forEach(edge=>{edge.style.removeProperty('opacity');edge.style.removeProperty('transform')});card.layers.forEach(layer=>layer.style.removeProperty('transform'))});wake()};
+    const reset=()=>{cancelAnimationFrame(frame);frame=0;cards.forEach(card=>{card.level=0;card.x=card.y=0;card.mx=card.my=50;card.card.style.removeProperty('--mx');card.card.style.removeProperty('--my');card.light.style.removeProperty('opacity');card.light.style.removeProperty('transform');card.layers.forEach(layer=>layer.style.removeProperty('transform'))});wake()};
     const observer=new IntersectionObserver(entries=>{entries.forEach(entry=>{const card=cards.find(item=>item.art===entry.target);if(card)card.visible=entry.isIntersecting});wake()});
     cards.forEach(card=>observer.observe(card.art));
     window.addEventListener('pointermove',move,{passive:true});document.documentElement.addEventListener('pointerleave',leave);window.addEventListener('scroll',wake,{passive:true});window.addEventListener('resize',wake);document.addEventListener('visibilitychange',reset);reduced.addEventListener('change',reset);coarse.addEventListener('change',reset);
@@ -61,7 +57,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
   const grainId=useId();
   const navigate=useNavigate(),mode=game==='cs2'&&service==='map'?'map':'rank',ranks=getRanks(game,mode),offers=BUNDLES.filter(bundle=>bundle.game===game&&(bundle.service||'rank')===mode);
   const artworkRoot=useRef<HTMLElement>(null);
-  useTriangleLight(artworkRoot,game,mode);
+  useRankLight(artworkRoot,game,mode);
   const selectedMap=CS2_MAPS.find(map=>map.id===mapId)?.id??CS2_MAPS[0].id;
   const switchMode=(next:string,map=selectedMap)=>navigate('/configure?'+new URLSearchParams({game:'cs2',service:next,map})+'#bundles');
   return (
@@ -96,14 +92,14 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
                   {bundle.badge && <span className="bundle-badge">{bundle.badge}</span>}
                 </div>
                 <div className="bundle-rank-journey">
-                  <div className="bundle-from">
+                  <div className="bundle-from"><div className="bundle-source-shape">
                     {from?.image && <img src={from.image} alt="" width={72} height={72} loading="lazy" />}
                     {premier&&<PremierRating rating={bundle.fromRating!}/>}
-                    <span>{premier?'CS Rating':from?.name} {!premier&&from?.tier}</span>
+                    </div><span>{premier?'CS Rating':from?.name} {!premier&&from?.tier}</span>
                   </div>
                   <span className="bundle-path"><svg viewBox="0 0 80 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path className="bundle-energy-base" d="M2 12h68" vectorEffect="non-scaling-stroke"/>{/* Translate a clipped bright segment instead of animating stroke-dashoffset. */}<g className="bundle-energy-flow"><path d="M-24 12h18" vectorEffect="non-scaling-stroke"/></g><path d="m66 8 5 4-5 4" vectorEffect="non-scaling-stroke"/></svg></span>
                   <div className="bundle-target">
-                    <div className="bundle-reward"><Triangle id={grainId+'-triangle-'+bundle.id}/><span className="bundle-reward-icon">
+                    <div className="bundle-reward"><span className="bundle-reward-icon"><RankGlow image={to?.image} premier={premier}/>
                     {to?.image && <img src={to.image} alt="" width={104} height={104} loading="lazy" />}
                     {premier&&<PremierRating rating={bundle.toRating!}/>}
                     </span></div>
