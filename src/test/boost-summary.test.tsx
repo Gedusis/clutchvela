@@ -30,11 +30,11 @@ it('shows each chosen add-on by translated name rather than a generic add-on sub
  expect(container.querySelector('[data-price-line=priority]')).toHaveTextContent('+€5.00');
  expect(screen.getByText(/Account discounts and credits/)).toBeVisible();
 });
-it.each([null,0,-1,Infinity,NaN])('uses a neutral help link when presence is %s',count=>{
- presence.count=count;mount(<BoostAvailability/>);expect(screen.getByRole('link')).toHaveTextContent('Ask the team about availability');expect(screen.queryByText(/boosters active/)).not.toBeInTheDocument();
+it.each([null,0,-1,Infinity,NaN])('renders a non-interactive muted status when presence is %s',count=>{
+ presence.count=count;mount(<BoostAvailability/>);expect(screen.getByText('Orders open 24/7')).toHaveClass('booster-idle');expect(screen.queryByRole('link')).not.toBeInTheDocument();expect(screen.queryByText(/boosters online/)).not.toBeInTheDocument();
 });
 it('shows a real positive presence count without promising a start time',()=>{
- presence.count=8;mount(<BoostAvailability/>);expect(screen.getByRole('link')).toHaveTextContent('8 boosters active');expect(screen.getByRole('link')).toHaveAttribute('href','/contact');
+ presence.count=8;mount(<BoostAvailability/>);expect(screen.getByRole('link')).toHaveTextContent('8 boosters online');expect(screen.getByRole('link')).toHaveAttribute('href','/contact');
 });
 it('links the next steps to real support and legal routes',()=>{
  mount(<BoostNextSteps/>);expect(screen.getByRole('list')).toBeVisible();

@@ -20,11 +20,11 @@ export const TopBar = () => {
           </div>
         ))}
         <div className="flex items-center justify-center gap-2">
-          <Users className="h-4 w-4 text-success" strokeWidth={2.2} />
+          {online!==null&&online>0?<><Users className="h-4 w-4 text-success" strokeWidth={2.2} />
           <span>
             <strong className="text-success font-bold">{online ?? "—"}</strong>
             <span className="ml-1">{t("topbar.boostersOnlineSuffix")}</span>
-          </span>
+          </span></>:<span className="booster-idle"><span aria-hidden="true"/>{t('boostersOnline.ordersOpen')}</span>}
         </div>
       </div>
     </div>

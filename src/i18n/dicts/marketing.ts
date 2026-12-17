@@ -157,6 +157,7 @@ export const marketing: LangMap = {
       dAgo: "d ago",
     },
     boostersOnline: {
+      ordersOpen: "Orders open 24/7",
       suffix: "boosters online",
     },
     membershipUpsell: {
@@ -327,6 +328,7 @@ export const marketing: LangMap = {
       dAgo: "j",
     },
     boostersOnline: {
+      ordersOpen: "Commandes ouvertes 24 h/24, 7 j/7",
       suffix: "boosters en ligne",
     },
     membershipUpsell: {
@@ -497,6 +499,7 @@ export const marketing: LangMap = {
       dAgo: "Tg. her",
     },
     boostersOnline: {
+      ordersOpen: "Bestellungen rund um die Uhr möglich",
       suffix: "Booster online",
     },
     membershipUpsell: {
@@ -667,6 +670,7 @@ export const marketing: LangMap = {
       dAgo: "d",
     },
     boostersOnline: {
+      ordersOpen: "Pedidos abiertos 24/7",
       suffix: "boosters conectados",
     },
     membershipUpsell: {

@@ -33,7 +33,7 @@ export function BoostPriceBreakdown({input}:{input:CalcInput}){
 export function BoostAvailability(){
  const count=useBoostersOnline(),{t}=useLocale();
  const available=typeof count==='number'&&Number.isInteger(count)&&count>0;
- return <Link className="boost-availability" data-available={available} to="/contact" aria-live="polite"><span aria-hidden="true"/>{available?t('boostSummary.available',{count}):t('boostSummary.askAvailability')}<Headphones size={14} aria-hidden="true"/></Link>;
+ return available?<Link className="boost-availability" data-available="true" to="/contact" aria-live="polite"><span aria-hidden="true"/>{count} {t('boostersOnline.suffix')}<Headphones size={14} aria-hidden="true"/></Link>:<span className="booster-idle" aria-live="polite"><span aria-hidden="true"/>{t('boostersOnline.ordersOpen')}</span>;
 }
 
 export function SummaryTrust(){

@@ -16,6 +16,8 @@ export const BoostersOnline = ({ className = "", variant = "pill" }: Props) => {
   const count = useBoostersOnline();
   const { t } = useLocale();
 
+  if(typeof count!=='number'||!Number.isInteger(count)||count<=0)return <span className={`booster-idle ${className}`}><span aria-hidden="true"/>{t('boostersOnline.ordersOpen')}</span>;
+
   if (variant === "inline") {
     return (
       <span className={className}>

@@ -54,9 +54,10 @@ if (location.pathname !== "/") {
   }});
   void import("./lib/boosterPresence").then(({watchPresence}) => watchPresence(count => {
     document.querySelectorAll("[data-booster-slot]").forEach(node => {
-      node.textContent = count === null ? "Checking booster status…" : count === 0 ? "Ask about booster availability" : count + " boosters online";
-      (node as HTMLElement).dataset.status = count === null ? "loading" : count > 0 ? "ready" : "idle";
-      (node as HTMLElement).title = count === null ? "Booster status is temporarily unavailable. Retrying automatically." : "Verified boosters active on the website in the last 5 minutes";
+      const online=typeof count==='number'&&Number.isInteger(count)&&count>0;
+      node.textContent = online ? count + " boosters online" : "Orders open 24/7";
+      (node as HTMLElement).dataset.status = online ? "ready" : "idle";
+      (node as HTMLElement).title = online ? "Verified boosters active on the website in the last 5 minutes" : "";
     });
   }));
   document.body.append(script);

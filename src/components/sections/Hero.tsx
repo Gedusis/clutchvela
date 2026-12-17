@@ -34,13 +34,13 @@ export const Hero = () => {
 
     <div className="container grid items-center gap-10 py-16 md:py-24 lg:grid-cols-2 lg:gap-6 lg:py-32">
       <div className="animate-fade-up">
-        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-success">
+        {online!==null&&online>0?<div className="mb-5 inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-success">
           <span className="relative inline-flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
           </span>
           {online ?? "—"} {t("hero.online")}
-        </div>
+        </div>:<span className="booster-idle mb-5"><span aria-hidden="true"/>{t('boostersOnline.ordersOpen')}</span>}
         <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
           {t("hero.titleLead")} <span className="bg-gradient-to-r from-accent to-primary-glow bg-clip-text text-transparent">{t("hero.titleHighlight")}</span><br />
           {t("hero.titlePlatform")} <span className="text-coral">Valorant</span> & <span className="text-coral">CS2</span>
