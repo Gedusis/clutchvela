@@ -28,3 +28,6 @@ In progress on `codex/aim-coaching-overnight`. Started from clean `main` at `575
 - Added a transform-only sliding tab indicator using the existing product motion helpers, panel fades and an explicit tips chevron. Replaced the orphaned studio link with a CTA band and made resources a compact icon row.
 - Existing 60ms plan-card stagger, shared seven-day strip, localized dates, streak/progress, friendly empty state and saved-data handling already met the request and were retained without reimplementation.
 - Files: MyRoutine.tsx, AimTraining.tsx, aim-training.css. Typecheck, 11 related tests, lint (23 pre-existing warnings) and build passed. No browser check in task 6. Check tab motion, mobile horizontal scrolling and CTA wrapping by eye.
+## Task 7 — studio layout
+- Balanced the benefits columns with a short existing explanatory sentence, widened the FAQ, and wrapped the signed-out state in a lock card. The existing sign-in Link/Button and all signed-in workspace/auth/upload code remain untouched. The hero's scroll CTA is secondary so it does not compete with the workspace primary action.
+- Files: StudioOverview.tsx, CoachingStudio.tsx, coaching-studio.css. Typecheck and 11 related tests passed. No browser check in task 7. Check signed-out lock card and FAQ spacing by eye.
