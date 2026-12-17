@@ -17,3 +17,6 @@ No source changes needed. Typecheck passed. Lint passed with 23 pre-existing war
 B bundle polish; C checkout labels/translations; D accessible selects; E navbar consistency; F import audit.
 
 A validation complete: all four commands passed; 265 tests. Retry fixed native cache access. By eye: /configure for both games, neutral presence badge and checkout trust row.
+
+## B — bundle consistency
+Changed src/components/sections/bundles.css: shared radius, two-line heading reserve, wrapping long titles and 48px centered CTA. Preserved original artwork, rank colors, hover/reduced-motion behavior and all bundle prices/links. All four commands passed (265 tests; lint: existing warnings only). Responsive CSS reviewed for 360/768/1024/1440; no HTTP/browser checks due no-network rule. By eye: compare all three cards at those widths and Tab through them.

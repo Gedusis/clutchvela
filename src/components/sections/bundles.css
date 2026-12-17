@@ -4,7 +4,7 @@
   position:relative;
   overflow:hidden;
   border:1px solid hsl(var(--border) / .8);
-  border-radius:22px;
+  border-radius:var(--radius);
   background:linear-gradient(155deg,hsl(var(--card)),hsl(var(--background) / .97));
   color:hsl(var(--foreground));
   box-shadow:0 12px 40px rgb(0 0 0 / .12);
@@ -57,7 +57,7 @@
 .bundle-path {display:flex;align-items:center;gap:5px;color:#7a818f}
 .bundle-path i {display:block;width:10px;height:1px;background:currentColor;opacity:.5}
 .bundle-content {display:flex;flex:1;flex-direction:column;padding:23px}
-.bundle-content h3 {font-size:20px;line-height:1.35;font-weight:750;letter-spacing:-.03em;transition:color .3s ease}
+.bundle-content h3 {min-height:2.7em;font-size:20px;line-height:1.35;font-weight:750;letter-spacing:-.03em;overflow-wrap:anywhere;transition:color .3s ease}
 .bundle-card:is(:hover,:focus-visible) h3{color:color-mix(in srgb,var(--rank-color) 35%,#fff)}
 .bundle-price-row {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:17px 0 20px}
 .bundle-prices {display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
@@ -67,7 +67,7 @@
 .bundle-content ul {display:grid;gap:10px;padding:17px 0 20px;border-top:1px solid hsl(var(--border) / .7);margin-top:auto}
 .bundle-content li {display:flex;align-items:center;gap:9px;font-size:12px;color:hsl(var(--muted-foreground));line-height:1.5}
 .bundle-content li svg {flex-shrink:0;color:hsl(var(--accent));opacity:.8}
-.bundle-cta {display:flex;align-items:center;justify-content:center;gap:12px;padding:13px 15px;border-radius:10px;font-size:14px;font-weight:700;background:hsl(var(--primary));color:hsl(var(--primary-foreground));transition:background .3s ease,box-shadow .3s ease}
+.bundle-cta {display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:13px 15px;border-radius:var(--radius);font-size:14px;font-weight:700;text-align:center;background:hsl(var(--primary));color:hsl(var(--primary-foreground));transition:background .3s ease,box-shadow .3s ease}
 .bundle-cta svg {transition:transform .25s ease}
 .bundle-card:is(:hover,:focus-visible) .bundle-cta {background:hsl(var(--primary-glow));box-shadow:0 4px 20px hsl(var(--primary) / .2)}
 .bundle-card:hover .bundle-cta svg {transform:translateX(3px)}
