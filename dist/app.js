@@ -114,28 +114,30 @@ function toggleLibrary(open){
 openReviews.onclick=()=>toggleLibrary(openReviews.getAttribute('aria-expanded')!=='true');
 library.querySelector('.rvBack').onclick=()=>toggleLibrary(false);
 $('#questions').innerHTML=faq.map(([q,a])=>'<details><summary>'+q+'<svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></summary><p>'+a+'</p></details>').join('');
-const serviceGlyph=(key,index)=>{const name=(key==='val'?['rank','progress','coaching']:['rank','map','coaching','coaching','progress'])[index]||'target';return `<svg class="cv-icon cv-icon-${name}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#${name}"/></svg>`};
-$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'"><span class="serviceLabel">'+serviceGlyph(key,i)+name+'</span><svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></button>').join('')+'</article>').join('');
+const serviceGlyph=(key,index)=>{const name=(key==='val'?['rank','progress','coaching']:['rank','map','coaching','faceit','progress'])[index]||'target';return `<svg class="cv-icon cv-icon-${name}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${name==='faceit'?'<path d="m12 3 8 5v8l-8 5-8-5V8Z" fill="currentColor" fill-opacity=".16"/><path d="m8 14 4-5 4 5m-8 3h8"/>':'<use href="/clutch-icons.svg#'+name+'"/>'}</svg>`};
+$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'"><span class="serviceLabel">'+serviceGlyph(key,i)+name+'</span><svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></button>').join('')+(key==='val'?'<a class="gameCardHighlight" href="/configure?game=valorant&amp;service=rank#calculator"><span><small>Featured service</small><b>Explore rank boosting</b></span><svg class="cv-icon cv-icon-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use class="cv-arrow-shaft" href="/clutch-icons.svg#arrow-shaft"/><use class="cv-arrow-head" href="/clutch-icons.svg#arrow-head"/></svg></a>':'')+'</article>').join('');
 // Progressive enhancement: content stays visible without JS/observer/motion support.
 const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
-// A local, decorative preview. The entire card remains one ordinary link.
+// A local, decorative preview. Keyboard focus stays on the ordinary training link.
 (function mountTrainingPreview(){
  const card=$('.trainingSample'),scene=card.querySelector('.trainingRange');
  const target=scene.querySelector('.trainingTarget'),core=scene.querySelector('.trainingTargetCore');
  const cursor=scene.querySelector('.trainingCursor'),ripple=scene.querySelector('.trainingHitRipple'),counter=scene.querySelector('.trainingHits span');
+ const glow=scene.querySelector('.trainingHitGlow'),hint=scene.querySelector('.trainingHint span');
  const finePointer=matchMedia('(hover: hover) and (pointer: fine)');
  const animations=new Set();
- let inView=false,active=false,timer=0,frame=0,lastTime=0,hits=0,cooldown=0;
+ let inView=false,active=false,timer=0,respawnTimer=0,frame=0,lastTime=0,hits=0,cooldown=0;
  let width=0,height=0,point={x:0,y:0},current={x:0,y:0},desired={x:0,y:0};
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
- const position=(p,half=12)=>'translate3d('+(p.x-half)+'px,'+(p.y-half)+'px,0)';
+ const position=(p,half=16)=>'translate3d('+(p.x-half)+'px,'+(p.y-half)+'px,0)';
  function play(node,frames,options){
   if(cardMotion.matches||!node.animate)return;
   const animation=node.animate(frames,options);animations.add(animation);
-  animation.onfinish=animation.oncancel=()=>animations.delete(animation);
+  animation.onfinish=()=>{if(options.fill!=='forwards')animations.delete(animation)};
+  animation.oncancel=()=>animations.delete(animation);
  }
  function stop(){
-  clearTimeout(timer);timer=0;cancelAnimationFrame(frame);frame=0;lastTime=0;
+  clearTimeout(timer);clearTimeout(respawnTimer);timer=respawnTimer=0;cancelAnimationFrame(frame);frame=0;lastTime=0;
   animations.forEach(animation=>animation.cancel());animations.clear();
  }
  function measure(){
@@ -147,31 +149,39 @@ const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
   if(!active||cardMotion.matches)return;
   const previous={...point};
   for(let attempt=0;attempt<6;attempt++){
-   point={x:28+Math.random()*Math.max(0,width-56),y:24+Math.random()*Math.max(0,height-64)};
+   point={x:28+Math.random()*Math.max(0,width-56),y:42+Math.random()*Math.max(0,height-84)};
    if(Math.hypot(point.x-previous.x,point.y-previous.y)>52)break;
   }
   core.getAnimations().forEach(animation=>animation.cancel());
   target.style.transform=position(point);
-  if(!finePointer.matches)play(target,[{transform:position(previous)},{transform:position(point)}],{duration:1200,easing:'cubic-bezier(.22,.7,.2,1)'});
-  play(core,[{opacity:.25,transform:'scale(.65)'},{opacity:1,transform:'scale(1)'}],{duration:220,easing:'ease-out'});
+  play(core,[{opacity:0,transform:'scale(.78)'},{opacity:1,transform:'scale(1)'}],{duration:220,easing:'ease-out'});
  }
  function schedule(){
   clearTimeout(timer);
-  if(active&&!cardMotion.matches)timer=setTimeout(()=>{spawn();schedule()},finePointer.matches?2400:3000);
+  if(active&&!cardMotion.matches&&!respawnTimer)timer=setTimeout(()=>{spawn();schedule()},finePointer.matches?2400:3000);
  }
  function sync(){
+  hint.textContent=finePointer.matches?'Hit the targets':'Tap the targets';
   active=inView&&!document.hidden;
   card.dataset.trainingActive=String(active&&!cardMotion.matches);
   stop();
   if(active){measure();if(!cardMotion.matches){spawn();schedule()}}
  }
  function hit(x,y){
-  if(!active||cardMotion.matches||performance.now()<cooldown||Math.hypot(x-point.x,y-point.y)>22)return;
-  cooldown=performance.now()+240;hits++;counter.textContent=String(hits);
-  const origin=position(point);
-  ripple.getAnimations().forEach(animation=>animation.cancel());
-  play(ripple,[{opacity:.8,transform:origin+' scale(.55)'},{opacity:0,transform:origin+' scale(2.8)'}],{duration:240,easing:'ease-out'});
-  spawn();schedule();
+  if(!active||respawnTimer||performance.now()<cooldown)return;
+  const bounds=target.getBoundingClientRect(),area=scene.getBoundingClientRect();
+  const center={x:bounds.x-area.x+bounds.width/2,y:bounds.y-area.y+bounds.height/2};
+  if(Math.hypot(x-center.x,y-center.y)>26)return;
+  cooldown=performance.now()+240;hits++;counter.textContent=String(hits);card.dataset.hasHit='true';
+  if(cardMotion.matches)return; // Static target remains usable without any ripple or respawn.
+  clearTimeout(timer);point=center;
+  target.getAnimations().forEach(animation=>animation.cancel());target.style.transform=position(center);
+  const origin=position(center);
+  [core,ripple,glow].forEach(node=>node.getAnimations().forEach(animation=>animation.cancel()));
+  play(core,[{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.2)'}],{duration:100,easing:'ease-out',fill:'forwards'});
+  play(ripple,[{opacity:.85,transform:origin+' scale(.65)'},{opacity:0,transform:origin+' scale(2.4)'}],{duration:220,easing:'ease-out'});
+  play(glow,[{opacity:.8,transform:origin+' scale(1.2)'},{opacity:0,transform:origin+' scale(3)'}],{duration:240,easing:'ease-out'});
+  respawnTimer=setTimeout(()=>{respawnTimer=0;spawn();schedule()},110);
  }
  function follow(time){
   frame=0;if(!active||cardMotion.matches||!finePointer.matches)return;
@@ -185,15 +195,22 @@ const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
  card.addEventListener('pointerenter',engage);card.addEventListener('focusin',engage);
  card.addEventListener('pointermove',event=>{
   if(!active||cardMotion.matches||!finePointer.matches||event.pointerType!=='mouse')return;
+  hint.textContent='Hit the targets';
   const rect=scene.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
   desired={x:clamp(x,16,width-16),y:clamp(y,16,height-16)};
   if(!frame)frame=requestAnimationFrame(follow);
   hit(x,y);
  });
- card.addEventListener('pointerdown',event=>{
-  if(event.pointerType!=='mouse'||!finePointer.matches)return;
+ // The decorative area accepts pointer play; the copy, CTA and Enter retain the link.
+ scene.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='mouse'){hint.textContent='Tap the targets';clearTimeout(timer)}
+ });
+ scene.addEventListener('pointercancel',schedule);
+ scene.addEventListener('click',event=>{
+  if(event.detail===0)return;
+  event.preventDefault();
   const rect=scene.getBoundingClientRect();hit(event.clientX-rect.left,event.clientY-rect.top);
-  // No preventDefault: clicking anywhere, including a target, follows the link.
+  schedule();
  });
  card.addEventListener('pointerleave',()=>{cancelAnimationFrame(frame);frame=0;lastTime=0});
  const observer='IntersectionObserver' in window?new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;sync()},{threshold:.01}):null;
