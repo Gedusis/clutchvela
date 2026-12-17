@@ -1,6 +1,7 @@
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { BUNDLES, getRanks, CS2_MAPS, type GameId, type ServiceType, formatEUR } from "@/data/pricing";
-import { Sparkles, ArrowRight, Check } from "lucide-react";
+import { Check } from 'lucide-react';
+import { Sparkles, ArrowRight } from '@/components/icons/ClutchIcon';
 import { Link,useNavigate } from "react-router-dom";
 import { useLocale } from "@/i18n/LocaleContext";
 import "./bundles.css";
@@ -58,7 +59,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
               </div>
 
               <div className="bundle-content">
-                <h3>{bundle.title}</h3>
+                <h3 aria-label={bundle.title}>{bundle.title.split("→").map((part,index)=><Fragment key={index}>{index>0&&<> <ArrowRight size={18}/> </>}{part.trim()}</Fragment>)}</h3>
                 <div className="bundle-price-row">
                   <div className="bundle-prices">
                     <strong>{formatEUR(bundle.bundlePrice)}</strong>
@@ -71,7 +72,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
                     <li key={feature}><Check size={15} aria-hidden="true" /><span>{feature}</span></li>
                   ))}
                 </ul>
-                <span className="bundle-cta">{t("bundles.cta")}</span>
+                <span className="bundle-cta">{t("bundles.cta")}<ArrowRight size={20}/></span>
               </div>
             </Link>
           );

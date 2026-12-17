@@ -1,3 +1,4 @@
+import {ArrowRight} from '@/components/icons/ClutchIcon';
 import { useId, useRef, type KeyboardEvent } from "react";
 import { Check } from "lucide-react";
 import type { Rank } from "@/data/pricing";
@@ -93,5 +94,5 @@ export function RankTierPicker({ ranks, value, onChange, disabledBefore = -1, la
 
 export function RankRangeSummary({from,to,divisions}:{from:Rank;to:Rank;divisions:number}) {
   const {t}=useLocale();
-  return <><div className="rank-summary-path"><div>{from.image&&<img src={from.image} alt="" width={84} height={38} loading="lazy" className={isCSRank(from)?"is-cs-rank":""}/>}<span>{rankName(from)}</span></div><span aria-hidden="true">→</span><div>{to.image&&<img src={to.image} alt="" width={84} height={38} loading="lazy" className={isCSRank(to)?"is-cs-rank":""}/>}<span>{rankName(to)}</span></div></div><p className="rank-distance">{t(divisions===1?"rankPicker.oneDivision":"rankPicker.divisions",{count:Math.max(0,divisions)})}</p></>;
+  return <><div className="rank-summary-path"><div>{from.image&&<img src={from.image} alt="" width={84} height={38} loading="lazy" className={isCSRank(from)?"is-cs-rank":""}/>}<span>{rankName(from)}</span></div><ArrowRight size={24}/><div>{to.image&&<img src={to.image} alt="" width={84} height={38} loading="lazy" className={isCSRank(to)?"is-cs-rank":""}/>}<span>{rankName(to)}</span></div></div><p className="rank-distance">{t(divisions===1?"rankPicker.oneDivision":"rankPicker.divisions",{count:Math.max(0,divisions)})}</p></>;
 }

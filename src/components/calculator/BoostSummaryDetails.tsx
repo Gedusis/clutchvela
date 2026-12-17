@@ -1,6 +1,6 @@
 import {useEffect,useRef} from 'react';
 import {Link} from 'react-router-dom';
-import {CreditCard,Gift,Headphones,Route,ShieldCheck} from 'lucide-react';
+import { CreditCard, Gift, Headphones, Route, ShieldCheck } from '@/components/icons/ClutchIcon';
 import {useBoostersOnline} from '@/components/BoostersOnline';
 import {formatEUR,getAddOns,type CalcInput} from '@/data/pricing';
 import {useLocale} from '@/i18n/LocaleContext';

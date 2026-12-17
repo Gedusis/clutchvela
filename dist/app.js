@@ -113,8 +113,9 @@ function toggleLibrary(open){
 }
 openReviews.onclick=()=>toggleLibrary(openReviews.getAttribute('aria-expanded')!=='true');
 library.querySelector('.rvBack').onclick=()=>toggleLibrary(false);
-$('#questions').innerHTML=faq.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('');
-$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'">'+name+'<span aria-hidden="true">＋</span></button>').join('')+'</article>').join('');
+$('#questions').innerHTML=faq.map(([q,a])=>'<details><summary>'+q+'<svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></summary><p>'+a+'</p></details>').join('');
+const serviceGlyph=(key,index)=>{const name=(key==='val'?['rank','progress','coaching']:['rank','map','coaching','coaching','progress'])[index]||'target';return `<svg class="cv-icon cv-icon-${name}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#${name}"/></svg>`};
+$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'"><span class="serviceLabel">'+serviceGlyph(key,i)+name+'</span><svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></button>').join('')+'</article>').join('');
 // Progressive enhancement: content stays visible without JS/observer/motion support.
 const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const seenGameCards=new WeakSet();
@@ -139,12 +140,12 @@ let orderExpanded=orderGuide.open,orderTransition=null;
 orderPanel.inert=!orderExpanded;
 orderSummary.addEventListener('click',event=>{
  event.preventDefault();
- const height=orderPanel.getBoundingClientRect().height,opacity=height?getComputedStyle(orderPanel).opacity:0;
+ const opacity=orderGuide.open?getComputedStyle(orderPanel).opacity:0;
  orderTransition?.cancel();orderExpanded=!orderExpanded;
  orderGuide.dataset.expanded=String(orderExpanded);orderPanel.inert=!orderExpanded;
  if(orderExpanded)orderGuide.open=true;
  if(cardMotion.matches||!orderPanel.animate){orderGuide.open=orderExpanded;orderTransition=null;return}
- orderTransition=orderPanel.animate([{height:height+'px',opacity},{height:(orderExpanded?orderPanel.scrollHeight:0)+'px',opacity:orderExpanded?1:0}],{duration:240,easing:'cubic-bezier(.22,.7,.2,1)'});
+ orderTransition=orderPanel.animate([{opacity,transform:orderExpanded?'translateY(8px)':'translateY(0)'},{opacity:orderExpanded?1:0,transform:orderExpanded?'translateY(0)':'translateY(-6px)'}],{duration:240,easing:'cubic-bezier(.22,.7,.2,1)'});
  orderTransition.onfinish=()=>{orderTransition=null;if(!orderExpanded)orderGuide.open=false;};
 });
 orderGuide.addEventListener('toggle',()=>{if(!orderTransition){orderExpanded=orderGuide.open;orderGuide.dataset.expanded=String(orderExpanded);orderPanel.inert=!orderExpanded;}});

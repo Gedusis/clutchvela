@@ -1,0 +1,33 @@
+/* One 24px, 1.5px-stroke language for both storefront surfaces. */
+.cv-icon{display:inline-block;vertical-align:middle;flex-shrink:0;overflow:visible;color:inherit;background:radial-gradient(circle,color-mix(in srgb,currentColor 10%,transparent),transparent 70%);filter:drop-shadow(0 0 5px color-mix(in srgb,currentColor 12%,transparent));transform-origin:center;transition:transform 200ms ease-out}
+body:has(.hero) .cv-icon:not(.cv-icon-arrow):not(.launcher .cv-icon){color:var(--accent)}
+.product-page .cv-icon:not(.cv-icon-arrow):not(.cv-icon-chevron){color:hsl(var(--accent))}
+.product-page :is(button[aria-pressed="true"],.from-primary) .cv-icon:not(.cv-icon-chevron){color:inherit}
+.cv-icon-ring,.cv-arrow-head,.cv-arrow-shaft{transform-origin:12px 12px;transition:transform 200ms ease-out}
+.cv-icon-ring{transform:scale(.8)}
+.cv-arrow-shaft{transform-origin:4px 12px}
+.cv-chevron-down{rotate:0deg}
+[data-state="open"]>.cv-icon-chevron{transform:rotate(90deg)}
+:is(a,button,summary,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-target{transform:rotate(90deg)}
+:is(a,button,summary,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-ring{transform:scale(1)}
+:is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible,:focus-within) .cv-icon-trophy{transform:rotate(-8deg)}
+:is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-bolt{animation:cv-icon-flash 220ms ease-out 1}
+:is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-shield{animation:cv-icon-pulse 220ms ease-out 1}
+:is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-arrow-shaft{transform:scaleX(1.38)}
+:is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-arrow-head{transform:translateX(5px)}
+a[target="_blank"] .cv-icon-arrow{rotate:-35deg}
+.serviceLabel,.cv-footer-link{display:inline-flex;align-items:center;gap:12px}
+.serviceLabel{min-width:0;text-align:left}.serviceLabel .cv-icon{width:24px;height:24px}
+.cv-footer-link{gap:6px}.cv-footer-link .cv-icon{width:16px;height:16px}
+.footerCol a .cv-icon{width:16px;height:16px}
+.trainingFeatureCta>.cv-icon{width:24px;height:24px}
+@keyframes cv-icon-flash{50%{opacity:.35}100%{opacity:1}}
+@keyframes cv-icon-pulse{50%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.cv-icon,.cv-icon-ring,.cv-arrow-head,.cv-arrow-shaft,.rvArrow{transition:none!important;animation:none!important}:is(a,button,summary,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-target{transform:none!important}:is(a,button,summary,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-ring{transform:scale(1)!important}:is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-arrow-shaft,:is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-arrow-head{transform:none!important}}
+.proofCards>article>.cv-icon{display:inline-block;margin-right:10px;vertical-align:middle}
+.proofCards>article>small{vertical-align:middle}
+#questions summary{display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none}
+#questions summary::-webkit-details-marker{display:none}
+#questions details[open] summary>.cv-icon-chevron{transform:rotate(90deg)}
+#questions summary>.cv-icon-chevron{flex:none}
+.proofCards article>a,.orderReviewsLink,.humanSupport,.footerCol>a{display:inline-flex;align-items:center;gap:6px}

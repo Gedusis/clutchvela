@@ -42,7 +42,7 @@ import {
 } from "@/data/pricing";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Crosshair, Gamepad2, ArrowRight, Zap, Users, ShoppingCart, Trophy, Map as MapIcon, Swords, Target, GraduationCap, Flame, ChevronDown, ShieldCheck } from "lucide-react";
+import { Crosshair, Gamepad2, ArrowRight, Zap, Users, ShoppingCart, Trophy, Map as MapIcon, Swords, Target, GraduationCap, Flame, ChevronDown, ShieldCheck } from '@/components/icons/ClutchIcon';
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/i18n/LocaleContext";
 
@@ -369,7 +369,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
 
           <section id="boost-step-goal" className="boost-step" aria-labelledby="boost-step-title-3" tabIndex={-1} onFocusCapture={()=>setActiveStep(3)} onPointerDownCapture={()=>setActiveStep(3)}>
           <BoostStepHeading number={3} title={t("productFlow.goal")}/>
-          {["rank","map","wingman"].includes(service)&&<div className="rank-quick-routes"><span>{t("rankPicker.quickRoutes")}</span><div>{usePremierNumeric?ratingRoutes.map(([start,end])=><button key={start} type="button" aria-pressed={csFromRating===start&&csToRating===end} onClick={()=>{setCsFromRating(start);setCsToRating(end);setCsFromText(String(start));setCsToText(String(end));}}>{start.toLocaleString(language)} → {end.toLocaleString(language)}</button>):rankRoutes.map(route=><button key={route.from} type="button" aria-pressed={from===route.from&&to===route.to} onClick={()=>{setFrom(route.from);setTo(route.to);}}>{rankName(ranks[route.from])} → {rankName(ranks[route.to])}</button>)}</div><p>{t("rankPicker.routeHint")}</p></div>}
+          {["rank","map","wingman"].includes(service)&&<div className="rank-quick-routes"><span>{t("rankPicker.quickRoutes")}</span><div>{usePremierNumeric?ratingRoutes.map(([start,end])=><button key={start} type="button" aria-label={`${start.toLocaleString(language)} → ${end.toLocaleString(language)}`} aria-pressed={csFromRating===start&&csToRating===end} onClick={()=>{setCsFromRating(start);setCsToRating(end);setCsFromText(String(start));setCsToText(String(end));}}>{start.toLocaleString(language)} <ArrowRight size={16}/> {end.toLocaleString(language)}</button>):rankRoutes.map(route=><button key={route.from} type="button" aria-label={`${rankName(ranks[route.from])} → ${rankName(ranks[route.to])}`} aria-pressed={from===route.from&&to===route.to} onClick={()=>{setFrom(route.from);setTo(route.to);}}>{rankName(ranks[route.from])} <ArrowRight size={16}/> {rankName(ranks[route.to])}</button>)}</div><p>{t("rankPicker.routeHint")}</p></div>}
           {/* Map picker (CS2 map service) */}
           {service === "map" && <MapSelect value={mapId} onChange={setMapId} label={t("calculator.mapLabel")}/>}
 
@@ -555,7 +555,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
       {mobileSummary&&createPortal(<aside className="product-mobile-summary" data-boost-game={game} aria-label={t("calculator.orderSummary")} onKeyDown={event=>{if(event.key==="Escape"&&summaryOpen){event.stopPropagation();setSummaryOpen(false);summaryToggle.current?.focus()}}}>
         <div id={summaryId} tabIndex={-1} role="region" aria-label={t("calculator.orderSummary")} className="product-expanded-summary" hidden={!summaryOpen}>{summaryContent}</div>
         <div ref={mobileBar} className="product-mobile-bar">
-          <div><button ref={summaryToggle} type="button" className="summary-details-toggle" aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);setSummaryOpen(value=>!value)}}>{t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")}<ChevronDown size={14} className={summaryOpen?"rotate-180":""}/></button><strong aria-live="polite" aria-atomic="true"><SummaryPrice value={result.total}/></strong></div>
+          <div><button ref={summaryToggle} type="button" className="summary-details-toggle" aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);setSummaryOpen(value=>!value)}}>{t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")}<ChevronDown size={14} className={summaryOpen?"rotate-90":""}/></button><strong aria-live="polite" aria-atomic="true"><SummaryPrice value={result.total}/></strong></div>
           <Button variant="hero" className="min-h-12 whitespace-normal px-4 text-sm" disabled={checkoutBlocked} aria-describedby={checkoutBlocked?summaryId+"-blocked":undefined} onClick={goToCheckout}>{t("calculator.continueToCheckout")}<ArrowRight size={16}/></Button>
           {checkoutBlocked&&<p id={summaryId+"-blocked"} role="status" className="product-mobile-blocked">{blockedReason}</p>}
         </div>

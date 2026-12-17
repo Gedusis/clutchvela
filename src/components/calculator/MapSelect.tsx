@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Map as MapIcon } from "lucide-react";
+import { Map as MapIcon } from '@/components/icons/ClutchIcon';
 import { CS2_MAPS } from "@/data/pricing";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
