@@ -454,98 +454,36 @@ $('.chat form').onsubmit=async event=>{
   }
 };
 
-const archiveGroups = [
- ['Verification', [['🔐','verify']]],
- ['Server socials', [['💻','tiktok'],['📱','instagram']]],
- ['Valorant order', [['🛒','ticket-for-order'],['🔥','feedback']]],
- ['Server information', [['🌞','welcome'],['📜','boost-prices'],['🔺','faq'],['📢','announcements']]],
- ['Customer support', [['💬','support-ticket']]]
-];
-const ranks=['Iron','Bronze','Silver','Gold','Platinum','Diamond','Ascendant','Immortal'].flatMap(tier=>[1,2,3].map(div=>tier+' '+div));
-const stepPrices=[1.30,1.30,2.40,2.70,2.70,3.30,3.30,3.30,3.30,3.70,3.70,4.60,5.50,5.70,8.60,10.20,12,18,23,27,30,39,49];
-const packages=[[0,6,13.40,11],[6,12,21.90,19],[9,15,31.80,28]];
-const money=amount=>'€'+amount.toFixed(2);
-const iconRank=n=>'<span class="rankBadge" aria-hidden="true" style="background-position:'+n/23*100+'% center"></span>'+ranks[n];
-const goRoom=key=>'<button class="dcMention" data-to="'+key+'"># '+key+'</button>';
-const external=(label,url)=>'<a href="'+url+'" target="_blank" rel="noopener">'+label+'</a>';
-function post(date,body,author='Dobis',picture='discord-dobis.png'){
- return '<div class="dcDate"><span>'+date+'</span></div><article class="dcPost"><img class="dcAvatar" src="assets/'+picture+'" alt=""><div><strong>'+author+'</strong> <time>'+date+'</time><div class="dcBody">'+body.replaceAll('@everyone','<span class="dcEveryone">@everyone</span>')+'</div></div></article>';
-}
-function priceList(){
- const rows=stepPrices.map((p,i)=>'<tr><td>'+iconRank(i)+'</td><td>'+iconRank(i+1)+'</td><td>'+money(p)+'</td></tr>').join('');
- const offers=packages.map(([a,b,old,price])=>'<tr><td>'+iconRank(a)+'</td><td>'+iconRank(b)+'</td><td><del>'+money(old)+'</del> '+money(price)+'</td></tr>').join('');
- const table=(title,body)=>'<table class="dcPrices"><caption>'+title+'</caption><thead><tr><th>From</th><th>To</th><th>Price</th></tr></thead><tbody>'+body+'</tbody></table>';
- return post('29 Oct 2024','Prices may vary by month. See '+goRoom('announcements')+' for seasonal discounts.'+'<a class="dcPriceArt" href="assets/valorant-prices.png" target="_blank" rel="noopener"><img src="assets/valorant-prices.png" alt="ClutchVela Valorant division prices. Open full size."></a><details><summary>Read all division prices</summary>'+table('Valorant · Division prices',rows)+'</details>')+post('30 Jan 2025','Skip a division at a lower price.'+table('Rank bundles',offers));
-}
-function ticketPost(time){
- const action=config.discordInvite?external('✉ Create ticket',config.discordInvite):'<details class="dcTicketHelp"><summary>📩 Create ticket</summary><p>Tickets are opened inside the ClutchVela Discord server. The public invite is currently unavailable.</p></details>';
- return '<article class="dcPost dcTicket"><span class="dcTicketIcon" aria-hidden="true">🎟</span><div><strong>ClutchVela Service</strong> <small>✓ APP</small> <time>10/29/24, '+time+'</time><div class="dcEmbed"><b>Support Tickets</b><p>Open a private ticket to talk with the team about your <b>boost details</b>. 🔹</p><footer>🎟　TicketTool.xyz – Ticketing without clutter</footer></div>'+action+'</div></article>';
-}
-const welcomeRules=[
- 'Follow Discord’s Terms of Service. This server requires members to be at least 13. Underage members will be permanently banned.',
- 'Do not pose as a booster. Confirm you are speaking with staff before giving out account information.',
- 'Before logging in, check that your booster is offline. Playing Competitive during an active boost voids it. Leaving a duo match also voids the boost, although network problems can occur.',
- 'Hate speech is not tolerated.','Be respectful.',
- 'Impersonating other people or staff through names or profile pictures will be punished.',
- 'No refunds unless the order is not fully completed.',
- 'Do not DM boosters to negotiate a deal. The team cannot take responsibility for scams in DMs. Place your order through '+goRoom('ticket-for-order')+'.',
- 'By purchasing a boost, you agree to these rules. Thank you and good luck in your games!'
-];
-const serverContent = {
- verify:post('29 Oct 2024','<b>👋 Welcome to ClutchVela!</b><p>We’re excited to have you here! To get started and access the server, verify yourself by clicking the reaction below in Discord. This helps us keep the community safe and secure for everyone.</p><span class="verifyReaction" aria-label="417 check mark reactions in the Discord screenshot" title="417 reactions in the Discord screenshot"><span aria-hidden="true">✅</span> 417</span>','ClutchVela Services','discord-verify-bot.png'),
- welcome:post('29 Oct 2024','Hey @everyone, welcome to ClutchVela! Help us build a peaceful and helpful community. Please read the rules before joining.<ol>'+welcomeRules.map(r=>'<li>'+r+'</li>').join('')+'</ol>'),
- tiktok:post('29 Oct 2024','<div class="dcEmbed"><b>ClutchVela on TikTok</b><p>Our new profile will be linked here once it is ready.</p><a href="/coming-soon/tiktok">TikTok updates</a></div>'),
- instagram:post('20 Aug 2025','<div class="dcEmbed"><b>ClutchVela on Instagram</b><p>Our new profile will be linked here once it is ready.</p><a href="/coming-soon/instagram">Instagram updates</a></div>'),
- 'ticket-for-order':post('29 Oct 2024','<p><b>Solo · 1×</b> — The booster plays alone.</p><p><b>Specific agents · +20%</b> — Choose which Valorant agents the booster plays.</p><p><b>Priority · +20%</b> — Move your order to the top of the queue.</p><p><b>Duo · 2×</b> — Play alongside a booster while keeping your account credentials private. Valorant rank gains depend on individual performance as well as wins.</p><p>Open a ticket for order details. This post listed PayPal and bank transfers only.</p>')+ticketPost('12:55 AM'),
- 'support-ticket':post('29 Oct 2024','@everyone <b>If you still have questions, open a ticket and tell the team it is a support ticket. Thanks! 🤝 ❤️</b>')+ticketPost('1:53 AM'),
- 'boost-prices':priceList(),
- faq:faq.map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join(''),
- feedback:[...reviews].sort((a,b)=>Date.parse(a[2])-Date.parse(b[2])).map(([id,name,date,quote,kind='match history'])=>{
-  const original='assets/review-'+id+'.png';
-  const thumbnail=kind==='Discord feedback screenshot'?'assets/career-'+id+'.jpg':original;
-  const attachment=kind==='Discord message'?'View original message':'<img class="dcMatch" loading="lazy" src="'+thumbnail+'" alt="View original feedback from '+name+'">';
-  const link='<a href="'+original+'" target="_blank" rel="noopener">'+attachment+'</a>';
-  const removed=id==='quinn'?'<p class="dcRemoved">25 May 2026 · One message removed from a suspended account.</p>':'';
-  return removed+post(date,quote+(kind==='Discord message'?' · ':'')+link,name,'avatar-'+id+'.png');
- }).join(''),
- announcements:post('29 Oct 2024','<b>2025 seasonal pricing</b><p>January–May and September–November: regular prices.</p><ul><li>June · 10% off Iron–Gold</li><li>July · 10% off Gold–Ascendant</li><li>August · 10% off Ascendant–Immortal</li><li>December · 10% off Iron–Immortal</li></ul>These discounts remain the same unless a new announcement updates the terms.')
- +post('30 Jan 2025','<b>Rank bundles</b><p>Iron 1 to Silver 1, Silver 1 to Platinum 1, and Gold 1 to Diamond 1. See '+goRoom('boost-prices')+' for prices.</p>')
- +post('28 Apr 2025','<b>US client update</b><p>Most of our boosters are in the EU. Because of ping and performance, US clients can order solo boosts only, at twice the standard EU rate. The announced limit was Immortal 1, with plans to raise it to Immortal 3.</p>Thank you for understanding and supporting our service!')
- +post('20 Aug 2025','Thanks for the support! Follow our '+goRoom('instagram')+' for a 10% discount on your next order. We hope you had a great episode! ❤️')
- +post('27 Jan 2026','<b>🎉 New referral rewards</b><p>Invite five friends and receive 20% off your next order. Your friends get a 10% welcome discount on their first boost.</p><ol><li>Friends must join through your invite link.</li><li>They must use your nickname to claim their discount.</li><li>Open a ticket once you reach five invites to claim your reward.</li></ol>Thank you for helping us grow! 💛')
-};
-const rosterStart='<svg viewBox="1584 51 258 877" aria-hidden="true"><image href="assets/discord-server.png" width="1842" height="933"/><g fill="#323339"><rect x="1596" y="344" width="130" height="23"/>'+[601,638,682].map(y=>'<rect x="1642" y="'+(y-14)+'" width="142" height="21"/>').join('')+'</g><g font-family="Segoe UI" font-size="15"><text x="1600" y="361" fill="#aaa">ClutchVela — 1</text>'+[601,638,682].map(y=>'<text x="1644" y="'+(y+4)+'" fill="#538ac3">CLUTCHVELA</text>').join('')+'</g></svg>';
-function renderDiscord(canvas,initial='verify'){
- const nav=archiveGroups.map(([group,rooms])=>'<div class="dcGroup">'+group+'</div>'+rooms.map(([icon,name])=>'<button data-to="'+name+'"><span>#</span> '+icon+' '+name+'</button>').join('')).join('');
- canvas.innerHTML='<div class="dcServerName">ClutchVela</div><div class="dcTop"><button class="dcNavToggle" aria-label="Toggle channels">☰</button><b></b><button class="dcRosterToggle" aria-label="Toggle members">Members</button></div><div class="dcChannels" aria-label="Server channels">'+nav+'</div><div class="dcChatColumn"><div class="dcMessages" role="region" tabindex="0"></div><textarea class="dcComposer" rows="1" disabled aria-label="Read-only channel">You do not have permission to send messages in this channel.</textarea></div><aside class="dcMembers" aria-label="Server members" tabindex="0">'+rosterStart+'<img loading="lazy" src="assets/discord-roster.png" alt="Server member list" width="258" height="7552"></aside>';
- const feed=canvas.querySelector('.dcMessages'),positions={};
- const baseId=canvas.id||'discord-preview';canvas.id=baseId;
- const navToggle=canvas.querySelector('.dcNavToggle'),rosterToggle=canvas.querySelector('.dcRosterToggle');
- canvas.querySelector('.dcChannels').id=baseId+'-channels';canvas.querySelector('.dcMembers').id=baseId+'-members';
- navToggle.setAttribute('aria-controls',baseId+'-channels');rosterToggle.setAttribute('aria-controls',baseId+'-members');
- function syncPanels(){const members=canvas.classList.contains('showMembers'),channels=canvas.classList.contains('showChannels');navToggle.setAttribute('aria-expanded',String(channels));rosterToggle.setAttribute('aria-expanded',String(members));navToggle.setAttribute('aria-label',channels?'Close channels':'Toggle channels');rosterToggle.setAttribute('aria-label',members?'Close members':'Toggle members');rosterToggle.textContent=members?'Back to chat':'Members';}
- function choose(key){
-  if(canvas.dataset.room)positions[canvas.dataset.room]=feed.scrollTop;
-  canvas.dataset.room=key;const [icon]=archiveGroups.flatMap(([,rooms])=>rooms).find(([,name])=>name===key);
-  const label=icon+' ┊ '+key;
-  canvas.querySelector('.dcTop b').textContent='# '+label;
-  canvas.querySelectorAll('.dcChannels button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.to===key)));
-  feed.setAttribute('aria-label','#'+key);const intro=key==='verify'?'<header class="dcWelcome"><h3>Welcome to<br>ClutchVela</h3><p>This is the beginning of this server.</p></header>':'<header class="dcIntro"><span aria-hidden="true">#</span><h3>Welcome to # '+label+'!</h3><p>This is the start of the # '+label+' channel.</p></header>';
-  feed.innerHTML='<div class="dcThread">'+intro+serverContent[key]+'</div>';
-  feed.scrollTop=positions[key]||0;canvas.classList.remove('showChannels','showMembers');syncPanels();
- }
- canvas.onclick=e=>{const link=e.target.closest('[data-to]');if(link){choose(link.dataset.to);return}
- if(e.target.closest('.dcNavToggle')){canvas.classList.remove('showMembers');canvas.classList.toggle('showChannels');syncPanels();}
- if(e.target.closest('.dcRosterToggle')){canvas.classList.remove('showChannels');canvas.classList.toggle('showMembers');syncPanels();}
- };choose(initial);
- document.addEventListener('keydown',event=>{if(event.key!=='Escape'||!canvas.isConnected||canvas.clientWidth>560)return;const target=event.target;if(target!==document.body&&!canvas.contains(target)&&!(dialog.contains(canvas)&&dialog.contains(target)))return;const toggle=canvas.classList.contains('showMembers')?rosterToggle:canvas.classList.contains('showChannels')?navToggle:null;if(!toggle)return;event.preventDefault();event.stopPropagation();canvas.classList.remove('showChannels','showMembers');syncPanels();toggle.focus();});
-}
-const inlineDiscord=$('.dcCanvas');renderDiscord(inlineDiscord);
+const inlineDiscord=$('.dcCanvas');
+// Copy already received values; subsequent public-invite refreshes update every slot.
+['data-member-total','data-presence-total'].forEach(attribute=>{
+ const source=document.querySelector('['+attribute+']');
+ inlineDiscord.querySelectorAll('['+attribute+']').forEach(node=>{node.textContent=source?.textContent||'…'});
+});
 $('.dcExpand').onclick=()=>{
  const parent=inlineDiscord.parentElement;
+ inlineDiscord.style.removeProperty('transform');
  show('<div class="dcWide"></div>');$('.dcWide').append(inlineDiscord);
  dialog.addEventListener('close',()=>parent.prepend(inlineDiscord),{once:true});
 };
+const previewMotion=matchMedia('(prefers-reduced-motion: reduce)'),previewPointer=matchMedia('(hover: hover) and (pointer: fine)');
+let previewFrame=0,previewX=0,previewY=0,previewTargetX=0,previewTargetY=0,previewLast=0;
+function movePreview(now){
+ previewFrame=0;
+ if(previewMotion.matches||document.hidden||!previewPointer.matches||inlineDiscord.closest('.dcWide')){inlineDiscord.style.removeProperty('transform');previewX=previewY=0;return}
+ const dt=Math.min(.05,Math.max(0,(now-previewLast)/1000));previewLast=now;
+ const ease=1-Math.exp(-dt/.12);previewX+=(previewTargetX-previewX)*ease;previewY+=(previewTargetY-previewY)*ease;
+ inlineDiscord.style.transform='perspective(1000px) rotateX('+previewX.toFixed(3)+'deg) rotateY('+previewY.toFixed(3)+'deg)';
+ if(Math.abs(previewX-previewTargetX)+Math.abs(previewY-previewTargetY)>.01)previewFrame=requestAnimationFrame(movePreview);
+}
+function wakePreview(){if(!previewFrame){previewLast=performance.now();previewFrame=requestAnimationFrame(movePreview)}}
+inlineDiscord.addEventListener('pointermove',event=>{
+ if(previewMotion.matches||!previewPointer.matches||inlineDiscord.closest('.dcWide'))return;
+ const bounds=inlineDiscord.getBoundingClientRect();previewTargetX=(.5-(event.clientY-bounds.top)/bounds.height)*3;previewTargetY=((event.clientX-bounds.left)/bounds.width-.5)*4;wakePreview();
+},{passive:true});
+inlineDiscord.addEventListener('pointerleave',()=>{previewTargetX=previewTargetY=0;wakePreview()});
+function resetPreview(){cancelAnimationFrame(previewFrame);previewFrame=0;previewX=previewY=previewTargetX=previewTargetY=0;inlineDiscord.style.removeProperty('transform')}
+previewMotion.addEventListener('change',resetPreview);previewPointer.addEventListener('change',resetPreview);document.addEventListener('visibilitychange',resetPreview);
 
 $$('[data-discord-join]').forEach(link=>{
  if(config.discordInvite){link.href=config.discordInvite;link.target='_blank';link.rel='noopener'}
