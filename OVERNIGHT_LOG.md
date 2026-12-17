@@ -23,3 +23,6 @@ Changed src/components/sections/bundles.css: shared radius, two-line heading res
 
 ## C — checkout localization
 Changed Checkout.tsx, i18n/translations.ts and new i18n/dicts/checkoutLabels.ts. CS2 placements use CS2 Premier label; summary/country/mode/wins/add-ons/map/priority and base breakdown labels use i18n in en/fr/de/es. Existing shared keys reused. No price, payload, Stripe or validation logic changed. All four commands passed (265 tests, existing lint warnings). Final typecheck also passed after the last label-only adjustment. By eye: CS2/Valorant placement summaries and all four languages.
+
+## D — accessible selects
+Changed BundleDetail.tsx and Checkout.tsx only. Bundle map reuses MapSelect (built on ui/select); billing country uses ui/select with existing country values, state setter, required flag, field ID and error ARIA attributes. All four commands passed (265 tests; existing lint warnings). By eye: keyboard arrows/typeahead/Enter/Escape, current country restoration and validation focus; bundle map must carry into its checkout link. No browser/payment actions performed.

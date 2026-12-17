@@ -15,6 +15,7 @@ import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
@@ -405,16 +406,10 @@ const Checkout = ({owner}:{owner:string}) => {
 
               <div>
                 <Label htmlFor="country">{translate('checkoutLabels.country')}</Label>
-                <select
-                  id="country"
-                  {...errorProps('country')}
-                  value={country}
-                  onChange={(e) => {setCountry(e.target.value);clearFieldError('country');}}
-                  required
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
+                <Select value={country} onValueChange={value=>{setCountry(value);clearFieldError('country');}} required>
+                  <SelectTrigger id="country" {...errorProps('country')} className="min-h-12"><SelectValue/></SelectTrigger>
+                  <SelectContent>{COUNTRIES.map(c=><SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
                 <FieldError field="country" error={fieldErrors.country}/>
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   {translate("finish.countryHelp")}

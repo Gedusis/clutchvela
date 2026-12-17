@@ -7,6 +7,7 @@ import { BUNDLES, getRanks,CS2_MAPS } from "@/data/pricing";
 import {bundleSelection} from '@/lib/bundleSelection';
 import { useLocale } from "@/i18n/LocaleContext";
 import {PremierRating} from '@/components/sections/PremierRating';
+import {MapSelect} from '@/components/calculator/MapSelect';
 
 const BundleDetail = () => {
   const { id } = useParams();
@@ -87,7 +88,7 @@ const BundleDetail = () => {
             </div>
           </div>
 
-          {service==='map'&&<div className="rounded-2xl border border-accent/30 bg-card/60 p-6"><label htmlFor="bundle-detail-map" className="mb-2 block font-semibold">{t('bundleOffers.map')}</label><p className="mb-4 text-sm text-muted-foreground">{t('bundleOffers.mapHint')} {t('bundleOffers.oneMap')}</p><select id="bundle-detail-map" value={mapId} onChange={event=>setMapId(event.target.value)} className="w-full rounded-xl border border-border bg-background px-4 py-3">{CS2_MAPS.map(map=><option key={map.id} value={map.id}>{map.name}</option>)}</select></div>}
+          {service==='map'&&<div className="rounded-2xl border border-accent/30 bg-card/60 p-6"><p className="mb-4 text-sm text-muted-foreground">{t('bundleOffers.mapHint')} {t('bundleOffers.oneMap')}</p><MapSelect id="bundle-detail-map" value={mapId} onChange={setMapId} label={t('bundleOffers.map')}/></div>}
 
           <div className="rounded-3xl border border-border bg-card/60 p-6 sm:p-8">
             <h2 className="text-xl font-extrabold">{t("bundleDetail.whatsIncluded")}</h2>
