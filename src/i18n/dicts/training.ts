@@ -3,6 +3,15 @@ import type { LangMap } from "./types";
 export const training: LangMap = {
   "en": {
     "training": {
+      "myRoutine": "My routine",
+      "tabPlan": "Plan",
+      "tabWeek": "Week",
+      "tabHistory": "History",
+      "weeklyProgress": "Weekly progress",
+      "days": "days",
+      "sessions": "sessions",
+      "emptyTitle": "Your next session starts here.",
+      "emptyBody": "Try a short drill to start building your practice history.",
       "playDrill": "Play the 30-second drill",
       "free": "Free",
       "noSignup": "No sign-up",
@@ -116,6 +125,15 @@ export const training: LangMap = {
   },
   "fr": {
     "training": {
+      "myRoutine": "Ma routine",
+      "tabPlan": "Programme",
+      "tabWeek": "Semaine",
+      "tabHistory": "Historique",
+      "weeklyProgress": "Progression de la semaine",
+      "days": "jours",
+      "sessions": "séances",
+      "emptyTitle": "Votre prochaine séance commence ici.",
+      "emptyBody": "Essayez un exercice court pour commencer votre historique.",
       "playDrill": "Jouer à l’exercice de 30 secondes",
       "free": "Gratuit",
       "noSignup": "Sans inscription",
@@ -229,6 +247,15 @@ export const training: LangMap = {
   },
   "de": {
     "training": {
+      "myRoutine": "Meine Routine",
+      "tabPlan": "Plan",
+      "tabWeek": "Woche",
+      "tabHistory": "Verlauf",
+      "weeklyProgress": "Wochenfortschritt",
+      "days": "Tage",
+      "sessions": "Einheiten",
+      "emptyTitle": "Deine nächste Einheit beginnt hier.",
+      "emptyBody": "Starte eine kurze Übung, um deinen Trainingsverlauf aufzubauen.",
       "playDrill": "Die 30-Sekunden-Übung spielen",
       "free": "Kostenlos",
       "noSignup": "Ohne Anmeldung",
@@ -342,6 +369,15 @@ export const training: LangMap = {
   },
   "es": {
     "training": {
+      "myRoutine": "Mi rutina",
+      "tabPlan": "Plan",
+      "tabWeek": "Semana",
+      "tabHistory": "Historial",
+      "weeklyProgress": "Progreso semanal",
+      "days": "días",
+      "sessions": "sesiones",
+      "emptyTitle": "Tu próxima sesión empieza aquí.",
+      "emptyBody": "Prueba un ejercicio corto para empezar tu historial de práctica.",
       "playDrill": "Jugar al ejercicio de 30 segundos",
       "free": "Gratis",
       "noSignup": "Sin registro",

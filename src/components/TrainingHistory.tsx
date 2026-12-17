@@ -1,122 +1,20 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-const TrainingChart = lazy(() => import("./TrainingChart"));
-import {
-  readTrainingResults,
-  type TrainingResult,
-} from "@/lib/trainingResults";
-import { useAuth } from "@/hooks/useAuth";
-import { useLocale } from "@/i18n/LocaleContext";
-
-function HistoryResults({ revision }: { revision: number }) {
-  const { user } = useAuth();
-  const { t, language } = useLocale();
-  const copy = (key: string) => t("training." + key);
-  const [results, setResults] = useState<TrainingResult[]>([]);
-  const [mode, setMode] = useState("flick");
-  const [device, setDevice] = useState("pointer");
-  const owner = user?.id || "guest";
-  useEffect(() => {
-    setResults(readTrainingResults(owner));
-  }, [owner, revision]);
-  const dates = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date();
-    date.setDate(date.getDate() - 6 + i);
-    return date;
-  });
-  const key = (date: Date) =>
-    date.getFullYear() + "-" + date.getMonth() + "-" + date.getDate();
-  const selected = results.filter(
-    (item) => item.mode === mode && item.device === device,
-  );
-  const data = selected
-    .slice(-20)
-    .map((item, i) => ({ session: i + 1, accuracy: item.accuracy }));
-  return (
-    <section
-      id="training-history"
-      className="my-12 rounded-2xl border border-border bg-card/70 p-6 sm:p-8"
-    >
-      <h2 className="text-2xl font-bold">{copy("history")}</h2>
-      <p className="mt-2 text-xs text-muted-foreground">
-        {copy("localResults")}
-      </p>
-      <h3 className="mb-3 mt-6 text-sm font-semibold">{copy("calendar")}</h3>
-      <div className="grid grid-cols-7 gap-2">
-        {dates.map((date) => {
-          const count = results.filter(
-            (item) => key(new Date(item.at)) === key(date),
-          ).length;
-          return (
-            <div
-              key={date.toISOString()}
-              className={
-                "rounded-lg border p-2 text-center text-xs " +
-                (count ? "border-accent/40 bg-accent/10" : "border-border")
-              }
-              title={date.toLocaleDateString(language)}
-            >
-              <span className="block text-muted-foreground">
-                {date.toLocaleDateString(language, { weekday: "short" })}
-              </span>
-              <b className="my-2 block">{date.getDate()}</b>
-              <span>{count || "—"}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="my-5 flex flex-wrap gap-3">
-        <select
-          aria-label={copy("mainFocus")}
-          value={mode}
-          onChange={(e) => setMode(e.target.value)}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
-        >
-          <option value="flick">{copy("flick")}</option>
-          <option value="tracking">{copy("tracking")}</option>
-        </select>
-        <select
-          aria-label={copy("inputDevice")}
-          value={device}
-          onChange={(e) => setDevice(e.target.value)}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
-        >
-          <option value="pointer">{copy("pointer")}</option>
-          <option value="touch">{copy("touch")}</option>
-        </select>
-      </div>
-      {data.length ? (
-        <div className="h-52 w-full">
-          <Suspense fallback={<p role="status">{t("common.loading")}</p>}>
-            <TrainingChart data={data} />
-          </Suspense>
-        </div>
-      ) : (
-        <p className="py-6 text-sm text-muted-foreground">
-          {copy("noResults")}
-        </p>
-      )}
-      <div className="mt-4 max-h-52 overflow-auto">
-        {selected
-          .slice(-10)
-          .reverse()
-          .map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-wrap justify-between gap-3 border-t border-border py-3 text-xs"
-            >
-              <time>{new Date(item.at).toLocaleString(language)}</time>
-              <span>
-                {item.mode === "flick" ? item.hits + " " + copy("hits") : ""} ·{" "}
-                {item.accuracy}%
-              </span>
-            </div>
-          ))}
-      </div>
-    </section>
-  );
+import {lazy,Suspense,useEffect,useState} from 'react';
+const TrainingChart=lazy(()=>import('./TrainingChart'));
+import {readTrainingResults,type TrainingResult} from '@/lib/trainingResults';
+import {readPracticePlan,localDate} from '@/lib/trainingPlan';
+import {practiceDate} from '@/lib/practiceDates';
+import {useAuth} from '@/hooks/useAuth';
+import {useLocale} from '@/i18n/LocaleContext';
+import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/components/ui/select';
+import {Button} from '@/components/ui/button';
+import {Crosshair,ArrowRight} from '@/components/icons/ClutchIcon';
+import {PracticeWeekStrip} from './PracticeWeekStrip';
+function HistoryResults({revision,active}:{revision:number;active:boolean}){
+ const {user}=useAuth(),{t,language}=useLocale(),copy=(key:string)=>t('training.'+key),owner=user?.id||'guest';
+ const [results,setResults]=useState<TrainingResult[]>(()=>readTrainingResults(owner)),[plans,setPlans]=useState(()=>readPracticePlan(owner)),[mode,setMode]=useState('flick'),[device,setDevice]=useState('pointer');
+ useEffect(()=>{const refresh=()=>{setResults(readTrainingResults(owner));setPlans(readPracticePlan(owner))};refresh();window.addEventListener('cv-practice-plan',refresh);window.addEventListener('storage',refresh);return()=>{window.removeEventListener('cv-practice-plan',refresh);window.removeEventListener('storage',refresh)}},[owner,revision]);
+ const dates=Array.from({length:7},(_,i)=>{const now=new Date();return new Date(now.getFullYear(),now.getMonth(),now.getDate()-6+i,12)}),completed=new Set([...results.map(item=>localDate(new Date(item.at))),...plans.filter(day=>day.done).map(day=>day.date)]);
+ const selected=results.filter(item=>item.mode===mode&&item.device===device),data=selected.slice(-20).map((item,i)=>({session:i+1,accuracy:item.accuracy}));
+ return <section id="training-history" className="routine-panel"><h3 className="text-lg font-bold">{copy('history')}</h3><p className="mb-5 mt-2 text-xs text-muted-foreground">{copy('localResults')}</p><PracticeWeekStrip dates={dates} completed={completed}>{(_date,key)=>{const count=results.filter(item=>localDate(new Date(item.at))===key).length;return <p className="mt-3 text-xs text-muted-foreground">{count} {copy('sessions')}</p>}}</PracticeWeekStrip><div className="routine-history-filters"><Select value={mode} onValueChange={setMode}><SelectTrigger aria-label={copy('mainFocus')} className="routine-select"><SelectValue/></SelectTrigger><SelectContent className="routine-select-content">{['flick','tracking'].map(value=><SelectItem key={value} value={value}>{copy(value)}</SelectItem>)}</SelectContent></Select><Select value={device} onValueChange={setDevice}><SelectTrigger aria-label={copy('inputDevice')} className="routine-select"><SelectValue/></SelectTrigger><SelectContent className="routine-select-content">{['pointer','touch'].map(value=><SelectItem key={value} value={value}>{copy(value)}</SelectItem>)}</SelectContent></Select></div>{data.length?active&&<div className="h-52 w-full"><Suspense fallback={<p role="status">{t('common.loading')}</p>}><TrainingChart data={data}/></Suspense></div>:<div className="routine-empty"><Crosshair size={30} aria-hidden="true"/><h4>{copy('emptyTitle')}</h4><p>{copy('emptyBody')}</p><Button asChild variant="hero"><a href="#practice">{copy('playDrill')}<ArrowRight size={16}/></a></Button></div>}<div className="mt-4 max-h-52 overflow-auto">{selected.slice(-10).reverse().map(item=><div key={item.id} className="flex flex-wrap justify-between gap-3 border-t border-border py-3 text-xs"><time dateTime={item.at}>{practiceDate(new Date(item.at),language,true)}</time><span>{item.mode==='flick'?item.hits+' '+copy('hits')+' · ':''}{item.accuracy}%</span></div>)}</div></section>;
 }
-
-export default function TrainingHistory({ revision }: { revision: number }) {
-  const { user } = useAuth();
-  return <HistoryResults key={user?.id || "guest"} revision={revision} />;
-}
+export default function TrainingHistory({revision,active=true}:{revision:number;active?:boolean}){const {user}=useAuth();return <HistoryResults key={user?.id||'guest'} revision={revision} active={active}/>}

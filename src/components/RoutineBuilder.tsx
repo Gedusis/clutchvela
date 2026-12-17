@@ -1,4 +1,6 @@
-import { useState } from "react";
+import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from "@/components/ui/select";
+import {ArrowRight} from "@/components/icons/ClutchIcon";
+import { useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLocale } from "@/i18n/LocaleContext";
 import { Button } from "@/components/ui/button";
@@ -10,6 +12,7 @@ function Builder() {
   const { t } = useLocale();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const [planRevision,setPlanRevision]=useState(0);
   const [scheduled, setScheduled] = useState(false);
   const copy = (key: string) => t("training." + key);
   const [saved] = useState(() => {
@@ -55,6 +58,7 @@ function Builder() {
       copy("measure"),
     ].join("\n\n");
     setPlan(text);
+    setPlanRevision(value=>value+1);
     try {
       localStorage.setItem(
         "cv-personal-routine:" + (user?.id || "guest"),
@@ -91,76 +95,34 @@ function Builder() {
     <section
       id="routine-builder"
       data-routine-game={game.toLowerCase()}
-      className="my-12 rounded-2xl border border-border bg-card/70 p-6 sm:p-8"
+      className="routine-panel"
     >
-      <h2 className="text-2xl font-bold">{copy("builder")}</h2>
+      <h3 className="text-lg font-bold">{copy("builder")}</h3>
       <div className="my-6 grid gap-5 sm:grid-cols-3">
         <div>
           <Label htmlFor="routine-game">{copy("yourGame")}</Label>
-          <select
-            id="routine-game"
-            value={game}
-            onChange={(event) => {
-              setGame(event.target.value);
-              setPlan("");
-            }}
-            className="mt-2 w-full rounded-lg border border-input bg-background p-3"
-          >
-            {["Valorant", "CS2"].map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
+          <Select value={game} onValueChange={value=>{setGame(value);setPlan("")}}><SelectTrigger id="routine-game" className="routine-select"><SelectValue/></SelectTrigger><SelectContent className="routine-select-content">{["Valorant","CS2"].map(value=><SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select>
         </div>
         <div>
           <Label htmlFor="routine-time">{copy("availableTime")}</Label>
-          <select
-            id="routine-time"
-            value={minutes}
-            onChange={(event) => {
-              setMinutes(Number(event.target.value));
-              setPlan("");
-            }}
-            className="mt-2 w-full rounded-lg border border-input bg-background p-3"
-          >
-            {[10, 20, 30, 45].map((value) => (
-              <option key={value} value={value}>
-                {value} min
-              </option>
-            ))}
-          </select>
+          <Select value={String(minutes)} onValueChange={value=>{setMinutes(Number(value));setPlan("")}}><SelectTrigger id="routine-time" className="routine-select"><SelectValue/></SelectTrigger><SelectContent className="routine-select-content">{[10,20,30,45].map(value=><SelectItem key={value} value={String(value)}>{value} min</SelectItem>)}</SelectContent></Select>
         </div>
         <div>
           <Label htmlFor="routine-focus">{copy("mainFocus")}</Label>
-          <select
-            id="routine-focus"
-            value={focus}
-            onChange={(event) => {
-              setFocus(event.target.value);
-              setPlan("");
-            }}
-            className="mt-2 w-full rounded-lg border border-input bg-background p-3"
-          >
-            {["precision", "tracking", "movement"].map((value) => (
-              <option key={value} value={value}>
-                {copy(value + "Focus")}
-              </option>
-            ))}
-          </select>
+          <Select value={focus} onValueChange={value=>{setFocus(value);setPlan("")}}><SelectTrigger id="routine-focus" className="routine-select"><SelectValue/></SelectTrigger><SelectContent className="routine-select-content">{["precision","tracking","movement"].map(value=><SelectItem key={value} value={value}>{copy(value+"Focus")}</SelectItem>)}</SelectContent></Select>
         </div>
       </div>
-      <Button onClick={create}>{copy("createRoutine")}</Button>
+      <Button variant="hero" size="lg" onClick={create}>{copy("createRoutine")}</Button>
       {plan && (
         <div className="mt-6 border-t border-border pt-6">
-          <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-            {plan}
-          </p>
+          <div className="routine-generated" key={planRevision}>{plan.split(/\n\s*\n/).map((part,index)=>index>=1&&index<=3?<article className="routine-step-card" key={index} style={{animationDelay:((index-1)*60)+"ms"} as CSSProperties}><span>{String(index).padStart(2,"0")}</span><p>{part}</p></article>:<p className="routine-plan-copy" key={index}>{part}</p>)}</div>
           <p className="my-4 text-xs text-muted-foreground">
             {copy(error ? "saveError" : "localPlan")}
           </p>
           <Button variant="outline" onClick={send}>
-            {copy("sendPlan")} →
+            {copy("sendPlan")} <ArrowRight size={16}/>
           </Button>
-          <Button className="ml-0 mt-3 sm:ml-3" onClick={() => {
+          <Button variant="outline" className="ml-0 mt-3 sm:ml-3" onClick={() => {
             try { planWeek(user?.id || "guest", { game, minutes, focus }); setScheduled(true); setError(false); }
             catch { setError(true); }
           }}>{t("finish.planWeek")}</Button>

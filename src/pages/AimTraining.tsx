@@ -1,7 +1,7 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Crosshair, ArrowRight } from "@/components/icons/ClutchIcon";
-import { Download, Activity } from "lucide-react";
+import { Download } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { bestTrainingResult } from "@/lib/trainingResults";
 import { PageShell } from "@/components/sections/PageShell";
@@ -9,9 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/i18n/LocaleContext";
 import "./aim-training.css";
 import { AimTrainer } from "@/components/AimTrainer";
-import { RoutineBuilder } from "@/components/RoutineBuilder";
-import { PracticeCalendar } from "@/components/PracticeCalendar";
-const TrainingHistory=lazy(()=>import("@/components/TrainingHistory"));
+import {MyRoutine} from "@/components/MyRoutine";
 import { AimDrillPreview } from "@/components/AimDrillPreview";
 import { CoachingPreview, CoachingSteps } from "@/components/CoachingPreview";
 
@@ -82,17 +80,8 @@ export default function AimTraining() {
           </div>
         </div>
 
-        <RoutineBuilder />
-        <PracticeCalendar />
+        <MyRoutine revision={revision}/>
         <Button asChild variant="outline"><Link to="/coaching-studio">{copy("studio")} <ArrowRight size={16}/></Link></Button>
-        <Suspense fallback={null}><TrainingHistory revision={revision}/></Suspense>
-
-        <div className="my-7 rounded-2xl border border-border bg-card/60 p-6 sm:p-8">
-          <h2 className="flex items-center gap-3 text-xl font-bold"><Activity className="text-accent" size={20} />{copy("weekTitle")}</h2>
-          <p className="mt-3 max-w-4xl text-sm leading-relaxed text-muted-foreground">{copy("weekBody")}</p>
-          <p className="mt-3 max-w-4xl text-sm leading-relaxed text-muted-foreground">{copy("measure")}</p>
-        </div>
-
 
         <nav className="mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-border pt-6 text-xs text-muted-foreground" aria-label={copy("resource")}>
           {resources.map(([key, url]) => <a key={key} href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">{copy(key)} <ArrowRight size={12}/></a>)}
