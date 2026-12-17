@@ -1,6 +1,9 @@
 import { lazy, Suspense, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Crosshair, Download, Activity } from "lucide-react";
+import { Crosshair, ArrowRight } from "@/components/icons/ClutchIcon";
+import { Download, Activity } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { bestTrainingResult } from "@/lib/trainingResults";
 import { PageShell } from "@/components/sections/PageShell";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/i18n/LocaleContext";
@@ -10,7 +13,7 @@ import { RoutineBuilder } from "@/components/RoutineBuilder";
 import { PracticeCalendar } from "@/components/PracticeCalendar";
 const TrainingHistory=lazy(()=>import("@/components/TrainingHistory"));
 import { AimDrillPreview } from "@/components/AimDrillPreview";
-import { CoachingPreview } from "@/components/CoachingPreview";
+import { CoachingPreview, CoachingSteps } from "@/components/CoachingPreview";
 
 const resources = [
   ["sourceAim", "https://aimlabs.com/articles/aimlabs/train-your-core-fundamentals-with-the-aimlabs-aim-basics-routine/"],
@@ -23,8 +26,9 @@ export default function AimTraining() {
   const [params] = useSearchParams();
   const [environment, setEnvironment] = useState(params.get("game") === "cs2" ? "cs2" : "valorant");
   const [game, setGame] = useState(params.get("game") === "cs2" ? "Counter-Strike 2" : "Valorant");
-  const [focus, setFocus] = useState<"flick" | "tracking">("flick");
   const [revision,setRevision]=useState(0);
+  const {user}=useAuth();
+  const best=bestTrainingResult("flick",user?.id||"guest")||bestTrainingResult("tracking",user?.id||"guest");
   const prefix = environment === "aimlabs" ? "aim" : environment === "cs2" ? "cs" : "val";
   const copy = (key: string) => t("training." + key);
   const request = "/request?" + new URLSearchParams({ game, topic: "Online coaching" });
@@ -45,9 +49,11 @@ export default function AimTraining() {
   }
 
   return (
-    <PageShell eyebrow={copy("eyebrow")} title={copy("title")} subtitle={copy("intro")}>
+    <PageShell eyebrow={copy("eyebrow")} title={copy("title")} subtitle={copy("intro")} heroAside={<aside className="training-hero-card"><Crosshair size={36}/><div className="training-chips"><span>{copy("free")}</span><span>{copy("sessionLength")}</span><span>{copy("noSignup")}</span></div><Button asChild variant="hero" size="lg"><a href="#practice">{copy("playDrill")}<ArrowRight size={18}/></a></Button>{best&&<p className="training-best-chip">{copy("best")} · {copy(best.mode)} · {best.mode==='flick'?best.hits+' '+copy('hits'):best.accuracy+'%'}</p>}</aside>}>
       <div data-boost-game={environment === "cs2" ? "cs2" : "valorant"} className="training-showcase">
-        <CoachingPreview request={request}/>
+        <AimTrainer onResult={()=>setRevision(value=>value+1)} />
+        <CoachingSteps request={request}/>
+        <CoachingPreview/>
         <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground"><Crosshair size={16} className="text-accent" />{copy("sample")} · {copy("minutes")}</div>
           <div className="flex gap-1 rounded-xl border border-border bg-card/70 p-1" role="group" aria-label={copy("choose")}>
@@ -63,34 +69,22 @@ export default function AimTraining() {
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-          <div className="training-preview">
-            <div className="flex flex-wrap items-center justify-between gap-3 p-5">
-              <span className="text-xs font-semibold text-muted-foreground">{copy("preview")}</span>
-              <div className="flex gap-2">
-                {(["flick", "tracking"] as const).map(value => <button key={value} aria-pressed={focus === value} onClick={() => setFocus(value)} type="button" className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground aria-pressed:border-accent/50 aria-pressed:text-accent">{copy(value)}</button>)}
-              </div>
-            </div>
-            <AimDrillPreview mode={focus} />
-            <p className="border-t border-border/50 p-5 text-sm leading-relaxed text-muted-foreground">{copy("previewNote")}</p>
-          </div>
-
+        <div className="training-session-timeline">
           <div className="rounded-2xl border border-border bg-card/80 p-6 sm:p-8">
             <h2 className="mb-6 text-xl font-bold">{copy("planTitle")}</h2>
-            <ol className="space-y-5">
-              {[1, 2, 3].map(step => <li key={environment + step} className="border-l-2 border-accent/30 pl-5">
+            <ol className="training-session-steps">
+              {[1, 2, 3].map(step => <li key={environment + step}><span className="coaching-step-number">{String(step).padStart(2,"0")}</span><div>
                 <h3 className="font-semibold">{copy(prefix + step)}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{copy(prefix + step + "body")}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{copy(prefix + step + "body")}</p></div>
               </li>)}
             </ol>
             <Button variant="outline" className="mt-7 gap-2" onClick={downloadPlan}><Download size={15} />{copy("download")}</Button>
           </div>
         </div>
 
-        <AimTrainer onResult={()=>setRevision(value=>value+1)} />
         <RoutineBuilder />
         <PracticeCalendar />
-        <Button asChild variant="outline"><Link to="/coaching-studio">{copy("studio")} →</Link></Button>
+        <Button asChild variant="outline"><Link to="/coaching-studio">{copy("studio")} <ArrowRight size={16}/></Link></Button>
         <Suspense fallback={null}><TrainingHistory revision={revision}/></Suspense>
 
         <div className="my-7 rounded-2xl border border-border bg-card/60 p-6 sm:p-8">
@@ -101,7 +95,7 @@ export default function AimTraining() {
 
 
         <nav className="mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-border pt-6 text-xs text-muted-foreground" aria-label={copy("resource")}>
-          {resources.map(([key, url]) => <a key={key} href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">{copy(key)} ↗</a>)}
+          {resources.map(([key, url]) => <a key={key} href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">{copy(key)} <ArrowRight size={12}/></a>)}
         </nav>
       </div>
     </PageShell>

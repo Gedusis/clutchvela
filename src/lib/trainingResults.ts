@@ -59,3 +59,8 @@ export function replaceTarget(
     ];
   return cells.map((cell) => (cell === hit ? next : cell));
 }
+
+/** Compare results only within one mode; tracking keeps its existing accuracy score. */
+export function bestTrainingResult(mode:TrainingResult['mode'],owner='guest'):TrainingResult|undefined{
+ return readTrainingResults(owner).filter(result=>result.mode===mode).sort((a,b)=>mode==='flick'?b.hits-a.hits||b.accuracy-a.accuracy:b.accuracy-a.accuracy)[0];
+}
