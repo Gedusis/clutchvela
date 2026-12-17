@@ -1,3 +1,4 @@
+import "./coaching-page.css";
 import {StudioHero,StudioOverview,StudioFaq} from "@/components/StudioOverview";
 import "./coaching-studio.css";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
@@ -248,7 +249,7 @@ function StudioForm() {
     }
   }
   return (
-    <PageShell
+    <PageShell className="coaching-page studio-coaching-page"
       eyebrow={copy("eyebrow")}
       title={copy("studio")}
       subtitle={copy("studioPitch")}

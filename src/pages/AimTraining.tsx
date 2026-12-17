@@ -1,3 +1,4 @@
+import "./coaching-page.css";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Crosshair, ArrowRight, Map as MapIcon, Target } from "@/components/icons/ClutchIcon";
@@ -47,7 +48,7 @@ export default function AimTraining() {
   }
 
   return (
-    <PageShell eyebrow={copy("eyebrow")} title={copy("title")} subtitle={copy("intro")} heroAside={<aside className="training-hero-card"><span className="training-hero-target" aria-hidden="true"><Crosshair size={48}/><i/></span><div className="training-chips"><span>{copy("free")}</span><span>{copy("sessionLength")}</span><span>{copy("noSignup")}</span></div><Button asChild variant="hero" size="lg"><a href="#practice" onClick={event=>{event.preventDefault();document.getElementById("practice")?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})}}>{copy("playDrill")}<ArrowRight size={18}/></a></Button>{best&&<p className="training-best-chip">{copy("best")} · {copy(best.mode)} · {best.mode==='flick'?best.hits+' '+copy('hits'):best.accuracy+'%'}</p>}</aside>}>
+    <PageShell className="coaching-page aim-coaching-page" eyebrow={copy("eyebrow")} title={copy("title")} subtitle={copy("intro")} heroAside={<aside className="training-hero-card"><span className="training-hero-target" aria-hidden="true"><Crosshair size={48}/><i/></span><div className="training-chips"><span>{copy("free")}</span><span>{copy("sessionLength")}</span><span>{copy("noSignup")}</span></div><Button asChild variant="hero" size="lg"><a href="#practice" onClick={event=>{event.preventDefault();document.getElementById("practice")?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})}}>{copy("playDrill")}<ArrowRight size={18}/></a></Button>{best&&<p className="training-best-chip">{copy("best")} · {copy(best.mode)} · {best.mode==='flick'?best.hits+' '+copy('hits'):best.accuracy+'%'}</p>}</aside>}>
       <div data-boost-game={environment === "cs2" ? "cs2" : "valorant"} className="training-showcase">
         <AimTrainer onResult={()=>setRevision(value=>value+1)} />
         <CoachingSteps request={request}/>

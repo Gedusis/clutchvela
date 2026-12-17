@@ -31,3 +31,9 @@ In progress on `codex/aim-coaching-overnight`. Started from clean `main` at `575
 ## Task 7 — studio layout
 - Balanced the benefits columns with a short existing explanatory sentence, widened the FAQ, and wrapped the signed-out state in a lock card. The existing sign-in Link/Button and all signed-in workspace/auth/upload code remain untouched. The hero's scroll CTA is secondary so it does not compete with the workspace primary action.
 - Files: StudioOverview.tsx, CoachingStudio.tsx, coaching-studio.css. Typecheck and 11 related tests passed. No browser check in task 7. Check signed-out lock card and FAQ spacing by eye.
+## Task 8 — scoped consistency pass
+- Added one shared coaching-page stylesheet for the two content containers, pill eyebrows, primary/secondary buttons, spacing, focus outlines and 44px controls. PageShell's optional class is used only by these pages. Removed obsolete numbered-list rules. FAQ transitions now use opacity, not height animation.
+- Files: PageShell.tsx, AimTraining.tsx, CoachingStudio.tsx, aim-training.css, coaching-studio.css, coaching-page.css.
+- Typecheck, 15 related tests, lint (23 pre-existing warnings) and build passed; all scoped CSS parses. No browser check in task 8.
+- Announcement text was NOT changed. Claims requiring owner verification: “100% satisfaction guarantee”, “<30 min starting time”, “Live 24/7 support”, “Orders open 24/7”.
+- Check the shared left edge, primary button consistency and studio FAQ fade by eye. Existing navbar geometry/links retained.

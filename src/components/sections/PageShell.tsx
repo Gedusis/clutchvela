@@ -9,21 +9,22 @@ interface PageShellProps {
   eyebrow?: string;
   children: ReactNode;
   heroAside?: ReactNode;
+  className?: string;
 }
 
-export const PageShell = ({ title, subtitle, eyebrow, children, heroAside }: PageShellProps) => {
+export const PageShell = ({ title, subtitle, eyebrow, children, heroAside, className="" }: PageShellProps) => {
   useEffect(() => {
     // Always start sub-pages at the top so anchor links from the homepage
     // land on the page hero rather than mid-content.
     window.scrollTo({ top: 0, behavior: "auto" });
   }, []);
   const hero=<>
-      {eyebrow&&<div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-glow">{eyebrow}</div>}
+      {eyebrow&&<div className="page-eyebrow mb-3 inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-glow">{eyebrow}</div>}
       <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">{title}</h1>
       {subtitle&&<p className="mt-3 max-w-2xl text-muted-foreground">{subtitle}</p>}
     </>;
   return (
-  <div className="min-h-screen bg-background text-foreground">
+  <div className={"min-h-screen bg-background text-foreground "+className}>
     <TopBar />
     <Header />
     <main id="main-content">
