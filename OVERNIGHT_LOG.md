@@ -1,0 +1,19 @@
+# Overnight queue — 17 December 2026
+
+Status: in progress. Branch: `codex/product-step-five-summary`.
+No network, push, deployment, dependency, pricing, backend, authentication or environment changes authorized in this run.
+
+## Baseline and decisions
+- No AGENTS.md found in the repository, workspace or ancestor directories checked. Follow the user's explicit queue and hard rules.
+- Starting commit: `03d8cb8`; working tree clean.
+- A is already implemented in that commit: nonpositive/unknown presence uses neutral contact copy; checkout has the payment/tracking/token row. Do not redo it.
+- Run all four requested checks per task. Keep logs under ignored `.openai/`.
+- Do not remove `src/tailwind.config.lov.json`.
+
+## A — existing implementation
+No source changes needed. Typecheck passed. Lint passed with 23 pre-existing warnings and zero errors. Initial test/build hit ERR_SWC_NATIVE_CACHE under the restricted process; retrying the same offline commands with native-module access, without installing anything.
+
+## Remaining
+B bundle polish; C checkout labels/translations; D accessible selects; E navbar consistency; F import audit.
+
+A validation complete: all four commands passed; 265 tests. Retry fixed native cache access. By eye: /configure for both games, neutral presence badge and checkout trust row.
