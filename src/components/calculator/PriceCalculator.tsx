@@ -44,14 +44,11 @@ import {
 } from "@/data/pricing";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Crosshair, Gamepad2, ArrowRight, Zap, Users, ShoppingCart, Trophy, Map as MapIcon, Swords, Target, GraduationCap, Flame, ChevronDown, ShieldCheck } from '@/components/icons/ClutchIcon';
+import { Crosshair, ArrowRight, Zap, Users, ShoppingCart, Trophy, Map as MapIcon, Swords, Target, GraduationCap, Flame, ChevronDown, ShieldCheck } from '@/components/icons/ClutchIcon';
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/i18n/LocaleContext";
 
-const games: { id: GameId; icon: typeof Crosshair }[] = [
-  { id: "valorant", icon: Crosshair },
-  { id: "cs2",      icon: Gamepad2 },
-];
+const games: GameId[] = ['valorant','cs2'];
 
 const MAX_VALORANT_RR=Math.max(...VALORANT_RANKS.map((_,index)=>valorantRRRange(index).max));
 
@@ -366,7 +363,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
         <div className="boost-config" data-reveal-container>
           <section id="boost-step-game" className="boost-step" data-complete={stepComplete(1)} aria-labelledby="boost-step-title-1" tabIndex={-1} onFocusCapture={()=>setActiveStep(1)} onPointerDownCapture={()=>setActiveStep(1)}>
           <BoostStepHeading complete={stepComplete(1)} number={1} title={t("productFlow.game")}/>
-          <SegmentedControl label={t("productFlow.game")} value={game} onChange={handleGameChange} options={games.map(g=>{const Icon=g.icon;return {value:g.id,label:t(`calculator.game.${g.id}`),icon:<Icon/>}})}/>
+          <SegmentedControl label={t("productFlow.game")} value={game} onChange={handleGameChange} options={games.map(id=>({value:id,label:t(`calculator.game.${id}`),icon:<span className="boost-game-icon" data-game={id}><img src={id==='valorant'?'/games/valorant.svg':'/games/counterstrike.svg'} width={22} height={22} alt=""/></span>}))}/>
           </section>
           {/* Service tabs */}
           <section id="boost-step-service" className="boost-step" data-complete={stepComplete(2)} aria-labelledby="boost-step-title-2" tabIndex={-1} onFocusCapture={()=>setActiveStep(2)} onPointerDownCapture={()=>setActiveStep(2)}>

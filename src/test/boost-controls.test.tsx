@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+import {MapSelect} from "@/components/calculator/MapSelect";
 import {cleanup,fireEvent,render,screen,waitFor,within} from "@testing-library/react";
 import {MemoryRouter} from "react-router-dom";
 import {afterEach,expect,it,vi} from "vitest";
@@ -6,7 +8,7 @@ vi.mock("@/components/SavedQuotes",()=>({SaveQuote:()=>null,SavedQuotes:()=>null
 import {PriceCalculator} from "@/components/calculator/PriceCalculator";
 import {SegmentedControl} from "@/components/calculator/SegmentedControl";
 import {LocaleProvider} from "@/i18n/LocaleContext";
-import {calcBoostPrice,formatEUR,type CalcInput} from "@/data/pricing";
+import {calcBoostPrice,formatEUR,CS2_MAPS,type CalcInput} from "@/data/pricing";
 afterEach(cleanup);
 function mount(query:string){return render(<LocaleProvider><MemoryRouter initialEntries={['/configure?'+query]}><PriceCalculator/></MemoryRouter></LocaleProvider>)}
 it('counts a repeated add-on in a copied URL only once in the selection and total',()=>{
@@ -40,4 +42,22 @@ it('moves segmented focus without firing a coaching navigation action',()=>{
 it.each([[23,237,'237 RR'],[22,50,'100 RR']] as const)('initializes rank %s RR %s using the existing rank bounds',(rank,rr,label)=>{
  mount(`game=valorant&service=wins&winRank=${rank}&winRR=${rr}`);expect(screen.getByRole('combobox',{name:'Current RR'})).toHaveTextContent(label);
  if(rank===23){fireEvent.click(within(screen.getByRole('radiogroup',{name:'Your current rank · Tier'})).getByRole('radio',{name:'Silver'}));expect(screen.getByRole('combobox',{name:'Current RR'})).toHaveTextContent('95 RR');}
+});
+
+it('ships a local JPEG for every supported Competitive map',()=>{
+ for(const map of CS2_MAPS){const bytes=readFileSync('public/maps/cs2/'+map.id+'.jpg');expect([...bytes.subarray(0,3)]).toEqual([255,216,255]);}
+});
+it('keeps map names accessible and updates the background with the selected map',()=>{
+ const {rerender}=render(<MapSelect label="Competitive map" value="mirage" onChange={()=>{}}/>);
+ expect(screen.getByRole('combobox',{name:'Competitive map'})).toHaveTextContent('Mirage');
+ expect(screen.getByRole('combobox')).toHaveStyle({'--map-image':'url("/maps/cs2/mirage.jpg")'});
+ rerender(<MapSelect label="Competitive map" value="inferno" onChange={()=>{}}/>);
+ expect(screen.getByRole('combobox')).toHaveTextContent('Inferno');
+ expect(screen.getByRole('combobox')).toHaveStyle({'--map-image':'url("/maps/cs2/inferno.jpg")'});
+});
+it('shows distinct decorative game badges without changing game button names',()=>{
+ const {container}=mount('game=valorant&service=rank');
+ for(const game of ['valorant','cs2']){const icon=container.querySelector('.boost-game-icon[data-game="'+game+'"] img')!;expect(icon).toHaveAttribute('alt','');expect(icon).toHaveAttribute('src',game==='valorant'?'/games/valorant.svg':'/games/counterstrike.svg');}
+ expect(screen.getByRole('button',{name:'Valorant'})).toHaveAttribute('aria-pressed','true');
+ expect(screen.getByRole('button',{name:'Counter-Strike 2'})).toHaveAttribute('aria-pressed','false');
 });
