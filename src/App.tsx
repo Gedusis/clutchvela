@@ -102,7 +102,10 @@ function ConfigureRoute() {
  *  so any non-reactive helpers like formatEUR() recompute their output. */
 const LocaleBoundary = ({ children }: { children: React.ReactNode }) => {
   const { language, currency } = useLocale();
-  return <div key={`${language}-${currency}`}>{children}</div>;
+  const {pathname}=useLocation();
+  // Checkout subscribes to locale itself. Keep its in-memory fields mounted;
+  // passwords and notes must not be persisted merely to survive a language switch.
+  return <div key={pathname==='/checkout'?'checkout':`${language}-${currency}`}>{children}</div>;
 };
 
 function ReturnHome() {
