@@ -133,6 +133,22 @@ function animateGameCard(card,delay=0){
  card.animate(frames,{duration:1100,delay,easing:'cubic-bezier(.2,.6,.2,1)',fill:'backwards'});
 }
 const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#services .trainingSample,#why .center,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .orderReviewsLink,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
+// Animate this disclosure only; preserve the native summary keyboard behavior.
+const orderGuide=$('.orderGuide'),orderPanel=orderGuide.querySelector('.orderGuidePanel'),orderSummary=orderGuide.querySelector('summary');
+let orderExpanded=orderGuide.open,orderTransition=null;
+orderPanel.inert=!orderExpanded;
+orderSummary.addEventListener('click',event=>{
+ event.preventDefault();
+ const height=orderPanel.getBoundingClientRect().height,opacity=height?getComputedStyle(orderPanel).opacity:0;
+ orderTransition?.cancel();orderExpanded=!orderExpanded;
+ orderGuide.dataset.expanded=String(orderExpanded);orderPanel.inert=!orderExpanded;
+ if(orderExpanded)orderGuide.open=true;
+ if(cardMotion.matches||!orderPanel.animate){orderGuide.open=orderExpanded;orderTransition=null;return}
+ orderTransition=orderPanel.animate([{height:height+'px',opacity},{height:(orderExpanded?orderPanel.scrollHeight:0)+'px',opacity:orderExpanded?1:0}],{duration:240,easing:'cubic-bezier(.22,.7,.2,1)'});
+ orderTransition.onfinish=()=>{orderTransition=null;if(!orderExpanded)orderGuide.open=false;};
+});
+orderGuide.addEventListener('toggle',()=>{if(!orderTransition){orderExpanded=orderGuide.open;orderGuide.dataset.expanded=String(orderExpanded);orderPanel.inert=!orderExpanded;}});
+cardMotion.addEventListener('change',()=>{if(cardMotion.matches)orderTransition?.finish();});
 let revealObserver;
 const revealNow=node=>{node.classList.remove('scrollRevealPending');node.getAnimations().forEach(animation=>animation.finish());seenGameCards.add(node);revealObserver?.unobserve(node)};
 function revealAnchor(){const target=document.getElementById(location.hash.slice(1));if(target)revealTargets.filter(node=>target===node||target.contains(node)).forEach(revealNow)}
