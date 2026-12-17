@@ -42,3 +42,14 @@ Stack: Vite, React 18, TypeScript, Tailwind + shadcn/ui, React Router, Supabase,
 - `npm run build`
 
 Run the scripts defined in `package.json`; do not suppress failures or change lint rules merely to pass. Record pre-existing warnings separately (23 at this verification; this number can change). If browser checks cannot run under the session constraints, report that limitation instead of claiming visual verification. Use installed dependencies; do not install or upgrade packages just to clear a local SWC native-cache process-access error.
+
+## Efficiency (usage limits are tight)
+- Read only the files needed for the task. Search with grep or ripgrep first, then open the specific files. Do not scan the whole repo or re-read files you have already seen in this session.
+- Make the change directly. No long explanations, no restating the plan. Plan only when the task touches more than 3 files.
+- Batch related edits to the same file into one edit.
+- Do not run browser checks, screenshots or the preview server unless I ask. I test visually myself.
+- Run typecheck and the tests related to the change after each task. Run the full lint, test and build only once at the end of the whole task, not after every small edit.
+- Do not retry the same failing command more than twice. If something fails twice, stop, report the error in 3 lines, and wait.
+- No unrequested refactors, renames, redesigns or extra features. If you notice something else worth fixing, add one line to a "Noticed" list at the end and do not fix it.
+- Keep the final report under 10 lines: what changed, files touched, what I should check by eye, and anything you skipped.
+- Commit after each completed task, never push.
