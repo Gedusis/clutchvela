@@ -1,5 +1,5 @@
 import type {ComponentType} from 'react';
-import {Mail,ArrowRight} from '@/components/icons/ClutchIcon';
+import {Mail} from '@/components/icons/ClutchIcon';
 const logo = "/clutchvela.svg";
 import { Instagram, Music2, Twitter, Youtube } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -108,7 +108,7 @@ export const Footer = () => {
           <ul className="space-y-2 text-sm text-muted-foreground">
             {col.links.map((l) => (
               <li key={l.labelKey}>
-                <Link to={l.to} className="cv-footer-link hover:text-accent">{t(l.labelKey)}<ArrowRight size={16}/></Link>
+                <Link to={l.to} className="cv-footer-link hover:text-accent">{t(l.labelKey)}</Link>
               </li>
             ))}
           </ul>
