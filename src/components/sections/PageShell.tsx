@@ -29,7 +29,7 @@ export const PageShell = ({ title, subtitle, eyebrow, children, heroAside }: Pag
     <main id="main-content">
       <section className="border-b border-border/40 bg-gradient-to-b from-card/40 to-background">
         <div className="container py-16 sm:py-20">
-          {heroAside?<div className="grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]"><div>{hero}</div>{heroAside}</div>:hero}
+          {heroAside?<div className="grid items-stretch gap-8 lg:grid-cols-[1.4fr_1fr]"><div className="flex min-w-0 flex-col justify-center">{hero}</div>{heroAside}</div>:hero}
         </div>
       </section>
       <section className="container py-12 sm:py-16">{children}</section>
