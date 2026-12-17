@@ -468,16 +468,24 @@ $('.dcExpand').onclick=()=>{
 };
 function mountPreviewActivity(canvas,reduced){
  const count=canvas.querySelector('[data-preview-reactions]'),typing=canvas.querySelector('.dcTyping');
- let reactionTimer,typingTimer,typingHide,pop,visible=typeof IntersectionObserver==='undefined';
+ let reactionTimer,typingTimer,typingHide,pop,visible=typeof IntersectionObserver==='undefined',reactionBase,increments=0;
+ const members=canvas.querySelector('.dcTitlebar [data-member-total]'),fallback=Number(count.dataset.previewFallback);
+ function syncReaction(){
+  const text=members.textContent.replaceAll(',','').trim();
+  const base=members.dataset.status!=='retrying'&&/^\d+$/.test(text)?Number(text):fallback;
+  if(base!==reactionBase){reactionBase=base;increments=0}
+  count.textContent=(base+increments).toLocaleString('en-US');
+ }
+ const memberObserver=new MutationObserver(syncReaction);memberObserver.observe(members,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['data-status']});syncReaction();
  function pause(){clearInterval(reactionTimer);clearInterval(typingTimer);clearTimeout(typingHide);typing.hidden=true;pop?.cancel()}
  function sync(){
   pause();if(!visible||document.hidden||reduced.matches)return;
-  reactionTimer=setInterval(()=>{count.textContent=String(Number(count.textContent)+1);pop?.cancel();if(count.parentElement.animate)pop=count.parentElement.animate([{transform:'scale(1)',opacity:.8},{transform:'scale(1.12)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:260,easing:'ease-out'})},18000);
+  reactionTimer=setInterval(()=>{increments++;syncReaction();pop?.cancel();if(count.parentElement.animate)pop=count.parentElement.animate([{transform:'scale(1)',opacity:.8},{transform:'scale(1.12)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:260,easing:'ease-out'})},18000);
   typingTimer=setInterval(()=>{typing.hidden=false;typingHide=setTimeout(()=>{typing.hidden=true},4200)},30000);
  }
  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{visible=entries.some(entry=>entry.isIntersecting);sync()});
  observer?.observe(canvas);reduced.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);sync();
- return()=>{pause();observer?.disconnect();reduced.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)};
+ return()=>{pause();memberObserver.disconnect();observer?.disconnect();reduced.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)};
 }
 const previewMotion=matchMedia('(prefers-reduced-motion: reduce)'),previewPointer=matchMedia('(hover: hover) and (pointer: fine)');
 const stopPreviewActivity=mountPreviewActivity(inlineDiscord,previewMotion);
