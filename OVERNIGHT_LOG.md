@@ -11,3 +11,9 @@ In progress on `codex/aim-coaching-overnight`. Started from clean `main` at `575
 - Stretched the existing optional hero columns to a shared height and vertically centered their contents. Added a gentle target graphic and explicit reduced-motion-aware smooth scroll. The existing saved-best chip was already implemented and retained.
 - Files: PageShell.tsx (optional hero layout only), AimTraining.tsx, aim-training.css.
 - Typecheck and 9 related tests passed. No browser check in task 2. Check top/bottom alignment and CTA scroll by eye.
+## Task 3 — brighter trainer and readable controls
+- Brightened only the interactive room rendering, strengthened floor grid/cyan target glow, reduced the ready/countdown scrim to .28 alpha, and enlarged stats with time/hit/streak/accuracy, sound and restart icons.
+- Existing countdown, hit/miss feedback, streaks, results, scoring, storage, touch handling and offscreen/hidden-tab pausing were present and retained, not rebuilt.
+- Files: AimTrainer.tsx, aimScene.ts, aim-training.css.
+- Typecheck, 12 trainer/scene/storage tests, lint (23 pre-existing warnings) and build passed. Local browser at 360/1440: no overflow, vivid target sample RGB 62/224/234, countdown reaches running, full offscreen scroll pauses. Initial scroll-to-top did not fully hide the room; corrected the test, not the trainer.
+- Screenshots: .openai/night-task3-360.png and .openai/night-task3-1440.png. Browser closed and task-local server stopped. All external requests were blocked; no further browser work permitted.

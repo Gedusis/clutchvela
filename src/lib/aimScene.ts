@@ -131,13 +131,14 @@ export function drawAimScene(ctx: CanvasRenderingContext2D, x: number, y: number
 
 export function drawInteractiveDrill(ctx: CanvasRenderingContext2D, width: number, height: number, seconds: number, mode: "flick" | "tracking", cells: number[], cursor: Point | null, burst?: {cell:number;age:number},visual?:{reduced?:boolean;spawn?:{cell:number;age:number}}) {
   drawRoom(ctx,0,0,width,height);
+  ctx.save();ctx.fillStyle="hsl(205 35% 78% / .14)";ctx.fillRect(0,0,width,height);ctx.restore();
   const position=(p:Point)=>({x:width*(.25+p.x*.5),y:height*(.27+p.y*.37)});
   const radius=Math.min(width*.029,height*.047);
   const targets=mode==="tracking"?[{x:.5+Math.sin(seconds*.85)*.46,y:.5+Math.sin(seconds*1.2)*.3}]:cells.map(gridPoint);
-  ctx.save();ctx.strokeStyle='hsl(190 80% 75% / .2)';ctx.lineWidth=1;
+  ctx.save();ctx.strokeStyle='hsl(190 80% 80% / .32)';ctx.lineWidth=1;
   for(let i=0;i<=14;i++){ctx.beginPath();ctx.moveTo(width*(.14+i/14*.72),height*.76);ctx.lineTo(width*(i/14),height);ctx.stroke()}
   for(const depth of [.79,.84,.91,.99]){ctx.beginPath();ctx.moveTo(0,height*depth);ctx.lineTo(width,height*depth);ctx.stroke()}
-  targets.forEach((p,index)=>{const target=position(p),scale=visual?.spawn?.cell===cells[index]&&!visual.reduced?ease(visual.spawn.age/.12):1;ctx.save();ctx.shadowColor='hsl(185 90% 60% / .55)';ctx.shadowBlur=16;sphere(ctx,target.x,target.y,radius*scale,height*.86);ctx.restore()});ctx.restore();
+  targets.forEach((p,index)=>{const target=position(p),scale=visual?.spawn?.cell===cells[index]&&!visual.reduced?ease(visual.spawn.age/.12):1;ctx.save();ctx.shadowColor='hsl(185 95% 65% / .8)';ctx.shadowBlur=16;sphere(ctx,target.x,target.y,radius*scale,height*.86);ctx.restore()});ctx.restore();
   if(burst&&!visual?.reduced){const target=position(gridPoint(burst.cell));drawShatter(ctx,target.x,target.y,radius,burst.age)}
   if(cursor)crosshair(ctx,cursor.x*width,cursor.y*height,Math.max(.65,radius/20));
 }
