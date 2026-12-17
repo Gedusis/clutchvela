@@ -7,6 +7,7 @@ import { RankTierPicker, RankRangeSummary, rankName } from "./RankTierPicker";
 import { SegmentedControl } from "./SegmentedControl";
 import { MapSelect } from "./MapSelect";
 import { BoostAddOnCard, ModeComparison, PriorityOption } from "./BoostOptions";
+import {BoostAvailability,BoostNextSteps,BoostPriceBreakdown,SummaryPrice,SummaryTrust} from "./BoostSummaryDetails";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BoostStepHeading } from "./BoostStepHeading";
 import "./product-layout.css";
@@ -43,7 +44,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Crosshair, Gamepad2, ArrowRight, Zap, Users, ShoppingCart, Trophy, Map as MapIcon, Swords, Target, GraduationCap, Flame, ChevronDown, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BoostersOnline } from "@/components/BoostersOnline";
 import { useLocale } from "@/i18n/LocaleContext";
 
 const games: { id: GameId; icon: typeof Crosshair }[] = [
@@ -79,7 +79,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   const [mode, setMode] = useState<BoostMode>(params.get("mode") === "duo" ? "duo" : "solo");
   const [selectedAddOns, setAddOns] = useState<string[]>(() => (params.get("addons") || "").split(",").filter(Boolean));
   const availableAddOns = getAddOns(game);
-  const addOns = selectedAddOns.filter(id => availableAddOns.some(option => option.id === id));
+  const addOns = [...new Set(selectedAddOns.filter(id => availableAddOns.some(option => option.id === id)))];
   const [priority, setPriority] = useState(params.get("priority") === "1");
   const [wins, setWins] = useState<number>(() => numberParam("wins", 5, 1, 100));
   const [mapId, setMapId] = useState<string>(CS2_MAPS.find(map => map.id === params.get("map"))?.id ?? CS2_MAPS[0].id);
@@ -231,6 +231,11 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
     return()=>{observer?.disconnect();delete document.body.dataset.productDock;document.body.style.removeProperty("--cv-product-dock")};
   },[mobileSummary]);
   useEffect(()=>{
+    if(!mobileSummary||!summaryOpen)return;
+    document.body.dataset.productSummaryOpen='';
+    return()=>{delete document.body.dataset.productSummaryOpen;};
+  },[mobileSummary,summaryOpen]);
+  useEffect(()=>{
     if(!summaryOpen||!mobileSummary)return;
     const frame=requestAnimationFrame(()=>document.getElementById(summaryId)?.focus({preventScroll:true}));
     return()=>cancelAnimationFrame(frame);
@@ -258,6 +263,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                 <Trophy className="h-4 w-4 text-accent" />
                 <span className="font-semibold">
                   {wins} {wins > 1 ? t("calculator.winsLabel") : t("calculator.winLabel")}{freeWins(wins) > 0 && <span className="text-coral"> {t("calculator.freeSuffix").replace("{value}", String(freeWins(wins)))}</span>} · {game === "valorant" ? t("calculator.game.valorant") : t("calculator.game.cs2")}
+                  <span className="mt-1 block text-xs font-normal text-muted-foreground">{t('boostSummary.winStart')}: {game==='valorant'?`${rankName(VALORANT_RANKS[winValRank])} · ${winValRR} RR`:`${winCsRating.toLocaleString(language)} Premier`}</span>
                 </span>
               </div>
             ) : (
@@ -277,22 +283,15 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             )}
 
             {["rank","map","wingman"].includes(service) && !usePremierNumeric && <details className="rank-journey-details"><summary>{t("experience.rankJourney")}</summary><div className="rank-journey-list">{ranks.slice(from,to+1).map(rank=><div key={rank.id}>{rank.image&&<img src={rank.image} alt="" width={32} height={32} loading="lazy"/>}<span>{rankName(rank)}</span></div>)}</div></details>}
-            <ul className="mt-4 space-y-2 text-sm">
-              {result.breakdown.map((b) => (
-                <li key={b.label} className="flex justify-between gap-3 text-muted-foreground">
-                  <span>{b.label}</span>
-                  <span className="font-mono text-foreground">{formatEUR(b.amount)}</span>
-                </li>
-              ))}
-            </ul>
+            <BoostPriceBreakdown input={priceInput}/>
 
-            <SaveQuote query={selectionParams().toString()} title={(game==="cs2"?"CS2":"Valorant")+" · "+(game==="cs2"&&service==="rank"?"Premier":t("experience.service"+service))} price={result.total}/>
+            <div className="boost-save-quote"><SaveQuote query={selectionParams().toString()} title={(game==="cs2"?"CS2":"Valorant")+" · "+(game==="cs2"&&service==="rank"?"Premier":t("experience.service"+service))} price={result.total}/></div>
             </div>
             <div className="summary-footer">
 
-            <div className="flex items-end justify-between">
+            <div className="summary-total-row flex items-end justify-between">
               <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.total")}</div>
-              <div className="text-4xl font-extrabold text-success">{formatEUR(result.total)}</div>
+              <SummaryPrice className="boost-summary-total text-4xl font-extrabold" value={result.total} announce={!mobileSummary}/>
             </div>
 
             {(() => {
@@ -316,9 +315,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                     </p>
                   )}
                   {!blocked && (
-                    <p className="mt-3 text-center text-[11px] text-muted-foreground">
-                      {t("calculator.securePaymentFooter")}
-                    </p>
+                    <SummaryTrust/>
                   )}
                 </>
               );
@@ -352,7 +349,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           {t("calculator.titlePrefix")} <span className="text-accent">{t("calculator.titleAccent")}</span>
         </h1>
         <p className="mt-3 text-muted-foreground">{t("calculator.subtitle")}</p>
-        <div className="product-intro-meta"><BoostersOnline /><Link className="product-trust" to="/protection"><ShieldCheck size={14} aria-hidden="true"/>TradeShield</Link></div>
+        <div className="product-intro-meta"><BoostAvailability /><Link className="product-trust" to="/protection"><ShieldCheck size={14} aria-hidden="true"/>TradeShield</Link></div>
       </div>
 
       <nav className="boost-step-nav" aria-label={t("productFlow.steps")}><ol>{steps.map((key,index)=><li key={key}><a href={"#boost-step-"+key} aria-current={activeStep===index+1?"step":undefined} onClick={event=>{setActiveStep(index+1);if(key==="review"&&mobileSummary){event.preventDefault();setSummaryOpen(true)}}}><span aria-hidden="true">{index+1}</span><b>{t("productFlow."+key)}</b></a></li>)}</ol><div className="boost-step-progress" aria-hidden="true"><span style={{width:((activeStep-1)/4*100)+"%"}}/></div></nav>
@@ -554,10 +551,11 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
         {!mobileSummary && <aside ref={desktopSummary} tabIndex={-1} id="boost-step-review" className="product-summary" onFocusCapture={()=>setActiveStep(5)} onPointerDownCapture={()=>setActiveStep(5)}>{summaryContent}</aside>}
       </div>
       <SavedQuotes />
+      <BoostNextSteps/>
       {mobileSummary&&createPortal(<aside className="product-mobile-summary" data-boost-game={game} aria-label={t("calculator.orderSummary")} onKeyDown={event=>{if(event.key==="Escape"&&summaryOpen){event.stopPropagation();setSummaryOpen(false);summaryToggle.current?.focus()}}}>
         <div id={summaryId} tabIndex={-1} role="region" aria-label={t("calculator.orderSummary")} className="product-expanded-summary" hidden={!summaryOpen}>{summaryContent}</div>
         <div ref={mobileBar} className="product-mobile-bar">
-          <div><button ref={summaryToggle} type="button" className="summary-details-toggle" aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);setSummaryOpen(value=>!value)}}>{t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")}<ChevronDown size={14} className={summaryOpen?"rotate-180":""}/></button><strong>{formatEUR(result.total)}</strong></div>
+          <div><button ref={summaryToggle} type="button" className="summary-details-toggle" aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);setSummaryOpen(value=>!value)}}>{t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")}<ChevronDown size={14} className={summaryOpen?"rotate-180":""}/></button><strong aria-live="polite" aria-atomic="true"><SummaryPrice value={result.total}/></strong></div>
           <Button variant="hero" className="min-h-12 whitespace-normal px-4 text-sm" disabled={checkoutBlocked} aria-describedby={checkoutBlocked?summaryId+"-blocked":undefined} onClick={goToCheckout}>{t("calculator.continueToCheckout")}<ArrowRight size={16}/></Button>
           {checkoutBlocked&&<p id={summaryId+"-blocked"} role="status" className="product-mobile-blocked">{blockedReason}</p>}
         </div>

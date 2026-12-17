@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
-vi.mock("@/components/BoostersOnline", () => ({ BoostersOnline: () => null }));
+vi.mock("@/components/BoostersOnline", () => ({ BoostersOnline: () => null,useBoostersOnline:()=>null }));
 vi.mock("@/components/SavedQuotes", () => ({ SaveQuote: () => null, SavedQuotes: () => null }));
 import { PriceCalculator } from "@/components/calculator/PriceCalculator";
 import { LocaleProvider } from "@/i18n/LocaleContext";

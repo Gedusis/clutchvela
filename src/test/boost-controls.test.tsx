@@ -1,7 +1,7 @@
 import {cleanup,fireEvent,render,screen,waitFor,within} from "@testing-library/react";
 import {MemoryRouter} from "react-router-dom";
 import {afterEach,expect,it,vi} from "vitest";
-vi.mock("@/components/BoostersOnline",()=>({BoostersOnline:()=>null}));
+vi.mock("@/components/BoostersOnline",()=>({BoostersOnline:()=>null,useBoostersOnline:()=>null}));
 vi.mock("@/components/SavedQuotes",()=>({SaveQuote:()=>null,SavedQuotes:()=>null}));
 import {PriceCalculator} from "@/components/calculator/PriceCalculator";
 import {SegmentedControl} from "@/components/calculator/SegmentedControl";
@@ -9,6 +9,12 @@ import {LocaleProvider} from "@/i18n/LocaleContext";
 import {calcBoostPrice,formatEUR,type CalcInput} from "@/data/pricing";
 afterEach(cleanup);
 function mount(query:string){return render(<LocaleProvider><MemoryRouter initialEntries={['/configure?'+query]}><PriceCalculator/></MemoryRouter></LocaleProvider>)}
+it('counts a repeated add-on in a copied URL only once in the selection and total',()=>{
+ const {container}=mount('game=valorant&service=rank&addons=stream,stream');
+ expect(container.querySelectorAll('[data-price-line=stream]')).toHaveLength(1);
+ const price=calcBoostPrice({game:'valorant',service:'rank',fromIndex:0,toIndex:3,region:'EU',mode:'solo',addOns:['stream'],priority:false}).total;
+ expect(container.querySelector('.boost-summary-total')).toHaveTextContent(formatEUR(price));
+});
 it.each(['valorant','cs2'] as const)('shows exact %s add-on costs after region/mode multipliers, excluding priority',game=>{
  const service=game==='cs2'?'map':'rank';const {container}=mount(`game=${game}&service=${service}&region=NA&mode=duo&priority=1`);
  const stream=screen.getByRole('checkbox',{name:'Stream Games'});fireEvent.click(stream);expect(stream).toBeChecked();
