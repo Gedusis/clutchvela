@@ -95,19 +95,18 @@ export const VALORANT_RANKS: Rank[] = [
 ];
 
 // Cost (€) to advance ONE division — index N = cost from rank[N] to rank[N+1].
-// New ClutchVela price chart. A flat 10% discount is applied to every step BELOW
-// "Ascendant 3 → Immortal 1"; Immortal+ and Radiant climbs are unchanged.
-// 2026 price cut: every Valorant step reduced by ~28.7% (×0.71277).
+// Discord price list: EUR per division through Immortal 3.
+// Radiant is not listed in that chart, so its existing rate is retained.
 export const VALORANT_STEP_PRICES: number[] = [
-  3.21,  3.53, 3.85,           // iron 1→2, 2→3, 3→bronze 1
-  4.17,  4.49, 4.81,           // bronze 1→2, 2→3, 3→silver 1
-  5.13,  5.45, 5.77,           // silver 1→2, 2→3, 3→gold 1
-  6.09,  6.41, 7.06,           // gold 1→2, 2→3, 3→platinum 1
-  8.34,  10.26, 12.83,         // platinum 1→2, 2→3, 3→diamond 1
-  16.04, 19.89, 24.37,         // diamond 1→2, 2→3, 3→ascendant 1 (= €60.30)
-  29.51, 35.28,                // ascendant 1→2, 2→3
-  46.33, 54.17, 62.72,         // ascendant 3→immortal 1, immortal 1→2, 2→3
-  106.91,                      // immortal 3 → radiant (≈100 RR × €1.07)
+  1.30, 1.30, 2.40,           // iron 1→2, 2→3, 3→bronze 1
+  2.70, 2.70, 3.30,           // bronze 1→2, 2→3, 3→silver 1
+  3.30, 3.30, 3.30,           // silver 1→2, 2→3, 3→gold 1
+  3.70, 3.70, 4.60,           // gold 1→2, 2→3, 3→platinum 1
+  5.50, 5.70, 8.60,           // platinum 1→2, 2→3, 3→diamond 1
+  10.20, 12.00, 18.00,        // diamond 1→2, 2→3, 3→ascendant 1 (= €40.20)
+  23.00, 27.00,              // ascendant 1→2, 2→3
+  30.00, 39.00, 49.00,        // ascendant 3→immortal 1, immortal 1→2, 2→3
+  106.91,                    // immortal 3 → radiant (existing rate)
 ];
 
 /** Per-RR price (EUR) for grinding RR while at Immortal 3 / Radiant. */
@@ -371,8 +370,7 @@ export interface Bundle {
   fromRating?: number;
   toRating?: number;
 }
-// Bundles auto-derive their original price from the new step prices, then
-// apply a ~17% bundle discount. Update step prices above and these stay correct.
+// Original totals derive from the step prices; Valorant bundle offers match Discord.
 const sumSteps = (fromIdx: number, toIdx: number) =>
   VALORANT_STEP_PRICES.slice(fromIdx, toIdx).reduce((a, b) => a + b, 0);
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -382,9 +380,9 @@ const silverPlatOrig   = round2(sumSteps(6, 12));  // silver-1 → platinum-1
 const goldDiamondOrig  = round2(sumSteps(9, 15));  // gold-1 → diamond-1
 
 export const BUNDLES: Bundle[] = [
-  { id: "iron-silver",   game: "valorant", title: "Iron 1 → Silver 1",     fromRankId: "iron-1",   toRankId: "silver-1",   originalPrice: Math.max(ironSilverOrig, 20),  bundlePrice: 20, badge: "Starter" },
-  { id: "silver-plat",   game: "valorant", title: "Silver 1 → Platinum 1", fromRankId: "silver-1", toRankId: "platinum-1", originalPrice: Math.max(silverPlatOrig, 30),  bundlePrice: 30, badge: "Most popular" },
-  { id: "gold-diamond",  game: "valorant", title: "Gold 1 → Diamond 1",    fromRankId: "gold-1",   toRankId: "diamond-1",  originalPrice: Math.max(goldDiamondOrig, 43), bundlePrice: 43, badge: "Best value" },
+  { id: "iron-silver",   game: "valorant", title: "Iron 1 → Silver 1",     fromRankId: "iron-1",   toRankId: "silver-1",   originalPrice: ironSilverOrig,  bundlePrice: 11, badge: "Starter" },
+  { id: "silver-plat",   game: "valorant", title: "Silver 1 → Platinum 1", fromRankId: "silver-1", toRankId: "platinum-1", originalPrice: silverPlatOrig,  bundlePrice: 19, badge: "Most popular" },
+  { id: "gold-diamond",  game: "valorant", title: "Gold 1 → Diamond 1",    fromRankId: "gold-1",   toRankId: "diamond-1",  originalPrice: goldDiamondOrig, bundlePrice: 28, badge: "Best value" },
   ...([[5000,10000],[10000,15000],[15000,20000]] as const).map(([from,to],index):Bundle=>{const originalPrice=round2(calcCs2PremierBase(from,to));return {id:`cs2-premier-${from}-${to}`,game:'cs2',service:'rank',title:`${from.toLocaleString('en-US')} → ${to.toLocaleString('en-US')} Premier`,fromRankId:`cs-${from}`,toRankId:`cs-${to}`,fromRating:from,toRating:to,originalPrice,bundlePrice:round2(originalPrice*.85),badge:['Starter','Balanced','Advanced'][index]};}),
   ...([[0,6],[6,10],[10,14]] as const).map(([from,to],index):Bundle=>{const originalPrice=round2(getStepPrices('cs2','map').slice(from,to).reduce((sum,price)=>sum+price,0));const ranks=getRanks('cs2','map');return {id:`cs2-competitive-${from+1}-${to+1}`,game:'cs2',service:'map',title:`${ranks[from].name} → ${ranks[to].name}`,fromRankId:ranks[from].id,toRankId:ranks[to].id,originalPrice,bundlePrice:round2(originalPrice*.85),badge:['Starter','Balanced','Advanced'][index]};}),
 ];
