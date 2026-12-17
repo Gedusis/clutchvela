@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X } from 'lucide-react';
+import {ThemeTone} from '../calculator/ThemeTone';
+import {Menu,X} from '@/components/icons/ClutchIcon';
 import { ChevronDown, ArrowRight } from '@/components/icons/ClutchIcon';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
@@ -40,7 +41,7 @@ export function ProductNavigation({ account, game }: { account: ReactNode; game:
   return <div className="cv-nav-slot cv-nav-slot--product"><header ref={header} data-boost-game={game} className={`product-nav ${scrolled?"is-scrolled":""}`} onKeyDown={event=>{if(event.key==="Escape"&&open){setOpen(false);toggle.current?.focus()}}}>
     <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>
     <div className="product-nav-inner">
-      <Link to="/" className="product-brand" aria-label="ClutchVela"><img src="/clutchvela.svg" alt="" width={37} height={30}/><span>Clutch<b>Vela</b></span></Link>
+      <Link to="/" className="product-brand" aria-label="ClutchVela"><img src="/clutchvela.svg" alt="" width={37} height={30}/><span>Clutch<b><ThemeTone game={game}>Vela</ThemeTone></b></span></Link>
       <nav className="product-nav-desktop" aria-label={t("productFlow.navigation")}>{services()}{links.map(link=><Link className="product-nav-link" key={link.href} to={link.href}>{link.label}</Link>)}</nav>
       <div className="product-nav-tools"><LocaleSwitcher/><div className="product-account">{account}</div><a className="product-discord" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer">{t("productFlow.joinDiscord")}</a><button type="button" ref={toggle} className="product-nav-toggle" onClick={()=>setOpen(value=>!value)} aria-label={t("nav.menu")} aria-expanded={open} aria-controls="product-navigation-drawer">{open?<X size={20}/>:<Menu size={20}/>}</button></div>
     </div>

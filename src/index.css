@@ -141,8 +141,8 @@ All colors MUST be HSL.
 }
 
 :root:has([data-boost-game]) {
-  --primary: 355 86% 60%;
-  --primary-glow: 356 94% 69%;
+  --primary: var(--cv-game-valorant-primary);
+  --primary-glow: var(--cv-game-valorant-glow);
   --primary-foreground: 0 0% 5%;
   --accent: var(--primary-glow);
   --coral: var(--accent);
@@ -163,8 +163,8 @@ All colors MUST be HSL.
 }
 
 :root:has([data-boost-game="cs2"]) {
-  --primary: 26 98% 56%;
-  --primary-glow: 34 100% 66%;
+  --primary: var(--cv-game-cs2-primary);
+  --primary-glow: var(--cv-game-cs2-glow);
 }
 
 /* Purchase configurator */

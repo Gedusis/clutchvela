@@ -9,6 +9,7 @@ import { MapSelect } from "./MapSelect";
 import { BoostAddOnCard, ModeComparison, PriorityOption } from "./BoostOptions";
 import {BoostAvailability,BoostNextSteps,BoostPriceBreakdown,SummaryPrice,SummaryTrust} from "./BoostSummaryDetails";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {ThemeTone,ThemeSurface} from "./ThemeTone";
 import {scaleProgress} from "@/lib/productMotion";
 import { BoostStepHeading,StepBadge } from "./BoostStepHeading";
 import "./product-layout.css";
@@ -289,7 +290,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
               </div>
             )}
 
-            {["rank","map","wingman"].includes(service) && !usePremierNumeric && <details className="rank-journey-details"><summary>{t("experience.rankJourney")}</summary><div className="rank-journey-list">{ranks.slice(from,to+1).map(rank=><div key={rank.id}>{rank.image&&<img src={rank.image} alt="" width={32} height={32} loading="lazy"/>}<span>{rankName(rank)}</span></div>)}</div></details>}
+            {["rank","map","wingman"].includes(service) && !usePremierNumeric && <details className="rank-journey-details"><summary>{t("experience.rankJourney")}<ChevronDown size={16}/></summary><div className="rank-journey-list">{ranks.slice(from,to+1).map(rank=><div key={rank.id}>{rank.image&&<img src={rank.image} alt="" width={32} height={32} loading="lazy"/>}<span>{rankName(rank)}</span></div>)}</div></details>}
             <BoostPriceBreakdown input={priceInput}/>
 
             <div className="boost-save-quote"><SaveQuote query={selectionParams().toString()} title={(game==="cs2"?"CS2":"Valorant")+" · "+(game==="cs2"&&service==="rank"?"Premier":t("experience.service"+service))} price={result.total}/></div>
@@ -307,8 +308,8 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
               const blocked = checkoutBlocked;
               return (
                 <>
-                  <Button variant="hero" size="lg" className="summary-checkout mt-5 w-full gap-2" onClick={goToCheckout} disabled={blocked}>
-                    <ShoppingCart className="h-4 w-4" /> {t("calculator.continueToCheckout")}
+                  <Button variant="hero" size="lg" className="summary-checkout product-cta-tone mt-5 w-full gap-2" onClick={goToCheckout} disabled={blocked}>
+                    <ThemeSurface game={game}/><ShoppingCart className="h-4 w-4" /> {t("calculator.continueToCheckout")}
                   </Button>
                   {belowPremierMin && (
                     <p className="mt-3 text-center text-[11px] font-semibold text-coral">
@@ -340,20 +341,20 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           <section className="space-y-3">
             <h3 className="font-semibold">Continue in Discord</h3>
             <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground"><li>Join the server and verify in <strong>#verify</strong>.</li><li>Open <strong>#ticket-for-order</strong> and select Create ticket.</li><li>Describe your coaching goal. Support will reply in your ticket.</li></ol>
-            <a className="inline-block rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener">Join Discord ↗</a>
+            <a className="inline-block rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener">Join Discord <ArrowRight size={16}/></a>
           </section>
           <section className="space-y-2 border-t border-border pt-4">
             <p className="text-sm text-muted-foreground">Prefer email? Send your question through the website.</p>
-            <a className="font-semibold text-accent hover:underline" href={"/contact?" + new URLSearchParams({game: game === "cs2" ? "Counter-Strike 2" : "Valorant",topic:coachingTopic})}>Create ClutchVela ticket →</a>
+            <a className="font-semibold text-accent hover:underline" href={"/contact?" + new URLSearchParams({game: game === "cs2" ? "Counter-Strike 2" : "Valorant",topic:coachingTopic})}>Create ClutchVela ticket <ArrowRight size={16}/></a>
           </section>
         </DialogContent>
       </Dialog>
       <div className="mb-10 text-center">
-        <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-glow">
-          <Zap className="h-3.5 w-3.5" /> {t("calculator.badge")}
+        <div className="mb-3 inline-flex text-xs font-bold uppercase tracking-wider">
+          <ThemeTone game={game} className="product-tone-badge"><span><Zap className="h-3.5 w-3.5" /> {t("calculator.badge")}</span></ThemeTone>
         </div>
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-          {t("calculator.titlePrefix")} <span className="text-accent">{t("calculator.titleAccent")}</span>
+          {t("calculator.titlePrefix")} <ThemeTone game={game}>{t("calculator.titleAccent")}</ThemeTone>
         </h1>
         <p className="mt-3 text-muted-foreground">{t("calculator.subtitle")}</p>
         <div className="product-intro-meta"><BoostAvailability /><Link className="product-trust" to="/protection"><ShieldCheck size={14} aria-hidden="true"/>TradeShield</Link></div>
@@ -383,7 +384,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           {/* Rank pickers OR wins picker */}
           {service === "placement" ? (
             <div className="rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/10 to-background p-6 text-center">
-              <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/15 text-accent">
+              <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center text-accent">
                 <Target className="h-6 w-6" />
               </div>
               <h3 className="text-xl font-bold">
@@ -563,7 +564,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
         <div id={summaryId} tabIndex={-1} role="region" aria-label={t("calculator.orderSummary")} className="product-expanded-summary" hidden={!summaryOpen}>{summaryContent}</div>
         <div ref={mobileBar} className="product-mobile-bar">
           <div><button ref={summaryToggle} type="button" className="summary-details-toggle" aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);confirmReview();setSummaryOpen(value=>!value)}}>{t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")}<ChevronDown size={14} className={summaryOpen?"rotate-90":""}/></button><strong aria-live="polite" aria-atomic="true"><SummaryPrice value={result.total}/></strong></div>
-          <Button variant="hero" className="min-h-12 whitespace-normal px-4 text-sm" disabled={checkoutBlocked} aria-describedby={checkoutBlocked?summaryId+"-blocked":undefined} onClick={goToCheckout}>{t("calculator.continueToCheckout")}<ArrowRight size={16}/></Button>
+          <Button variant="hero" className="product-cta-tone min-h-12 whitespace-normal px-4 text-sm" disabled={checkoutBlocked} aria-describedby={checkoutBlocked?summaryId+"-blocked":undefined} onClick={goToCheckout}><ThemeSurface game={game}/>{t("calculator.continueToCheckout")}<ArrowRight size={16}/></Button>
           {checkoutBlocked&&<p id={summaryId+"-blocked"} role="status" className="product-mobile-blocked">{blockedReason}</p>}
         </div>
       </aside>,document.body)}

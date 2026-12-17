@@ -16,6 +16,7 @@
 }
 
 :root{
+ --cv-game-valorant-primary:355 86% 60%;--cv-game-valorant-glow:356 94% 69%;--cv-game-cs2-primary:26 98% 56%;--cv-game-cs2-glow:34 100% 66%;
  --cv-background:hsl(225 15% 5%);--cv-surface:hsl(228 15% 9%);--cv-surface-raised:hsl(228 13% 13%);--cv-border:hsl(230 10% 23%);--cv-accent:hsl(4 93% 65%);--cv-accent-hover:hsl(4 95% 73%);--cv-text:hsl(210 25% 97%);--cv-muted:hsl(225 14% 76%);--cv-success:hsl(145 65% 58%);
  --cv-space-1:4px;--cv-space-2:8px;--cv-space-3:12px;--cv-space-4:16px;--cv-space-6:24px;--cv-space-8:32px;--cv-space-12:48px;--cv-space-16:64px;--cv-space-24:96px;
  --cv-radius-sm:8px;--cv-radius-md:12px;--cv-radius-lg:20px;--cv-radius-pill:999px;

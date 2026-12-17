@@ -1,3 +1,4 @@
+import {mountProductReveals} from "@/lib/productReveals";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import "./page-reveals.css";
@@ -8,6 +9,7 @@ import "./page-reveals.css";
 export function PageReveals() {
   const { pathname } = useLocation();
   useEffect(() => {
+    if(pathname === "/configure")return mountProductReveals();
     if (pathname === "/" || !window.IntersectionObserver || !Element.prototype.animate) return;
     const root = document.getElementById("root");
     if (!root) return;

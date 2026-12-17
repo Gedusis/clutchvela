@@ -1,4 +1,5 @@
-import {useEffect,useRef} from 'react';
+import {SummaryPrice} from './SummaryPrice';
+export {SummaryPrice} from './SummaryPrice';
 import {Link} from 'react-router-dom';
 import { CreditCard, Gift, Headphones, Route, ShieldCheck } from '@/components/icons/ClutchIcon';
 import {useBoostersOnline} from '@/components/BoostersOnline';
@@ -6,17 +7,6 @@ import {formatEUR,getAddOns,type CalcInput} from '@/data/pricing';
 import {useLocale} from '@/i18n/LocaleContext';
 import {summaryLines} from './summaryLines';
 import './boost-summary.css';
-
-export function SummaryPrice({value,className='',formatted,announce=false}:{value:number;className?:string;formatted?:string;announce?:boolean}){
- const ref=useRef<HTMLSpanElement>(null);
- useEffect(()=>{
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!ref.current?.animate)return;
-  const animation=ref.current.animate([{opacity:.55,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'ease-out'});
-  return()=>animation.cancel();
- },[value]);
- // The authoritative amount updates immediately; animation never shows a stale intermediate price.
- return <span ref={ref} className={className} aria-live={announce?'polite':undefined} aria-atomic={announce||undefined}>{formatted??formatEUR(value)}</span>;
-}
 
 export function BoostPriceBreakdown({input}:{input:CalcInput}){
  const {t,currency,language,currencies,languages}=useLocale();const options=getAddOns(input.game);

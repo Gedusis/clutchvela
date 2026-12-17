@@ -1,0 +1,19 @@
+.product-tone>[data-paint-game=valorant],.product-tone-surface>[data-paint-game=valorant]{--primary:var(--cv-game-valorant-primary);--primary-glow:var(--cv-game-valorant-glow);--accent:var(--primary-glow)}
+.product-tone>[data-paint-game=cs2],.product-tone-surface>[data-paint-game=cs2]{--primary:var(--cv-game-cs2-primary);--primary-glow:var(--cv-game-cs2-glow);--accent:var(--primary-glow)}
+.product-tone{display:inline-grid;vertical-align:baseline}
+.product-tone>[data-paint-game]{grid-area:1/1;color:hsl(var(--accent));transition:opacity var(--cv-motion-base) var(--cv-ease)}
+.product-tone>[data-paint-game=cs2],.product-tone-surface>[data-paint-game=cs2]{opacity:0}
+:is(.product-tone,.product-tone-surface)[data-tone=cs2]>[data-paint-game=valorant]{opacity:0}
+:is(.product-tone,.product-tone-surface)[data-tone=cs2]>[data-paint-game=cs2]{opacity:1}
+.product-tone-badge>[data-paint-game]{padding:4px 12px;border-radius:var(--cv-radius-pill);background:hsl(var(--accent)/.15)}
+.product-tone-badge>[data-paint-game]>span{display:inline-flex;align-items:center;gap:8px}
+.product-tone-surface{position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit}
+.product-tone-surface>[data-paint-game]{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,hsl(var(--primary)),hsl(var(--primary-glow)));transition:opacity var(--cv-motion-base) var(--cv-ease)}
+:is(.product-page,.product-mobile-summary) button.product-cta-tone{position:relative;isolation:isolate;background:none}
+:is(.product-page main,.product-mobile-summary) button{position:relative;isolation:isolate;transition-property:transform,opacity;transition-duration:var(--cv-motion-fast);transition-timing-function:var(--cv-ease)}
+:is(.product-page main,.product-mobile-summary) button::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;box-shadow:0 0 20px hsl(var(--accent)/.2);opacity:0;transition:opacity var(--cv-motion-fast) var(--cv-ease)}
+:is(.product-page main,.product-mobile-summary) button:not(:disabled):is(:hover,:focus-visible)::after{opacity:1}
+:is(.product-page main,.product-mobile-summary) button:not(:disabled):active{transform:scale(.98)}
+@media(prefers-reduced-motion:reduce){.product-tone>[data-paint-game],.product-tone-surface>[data-paint-game],:is(.product-page main,.product-mobile-summary) button,:is(.product-page main,.product-mobile-summary) button::after{transition:none}:is(.product-page main,.product-mobile-summary) button:not(:disabled):active{transform:none}}
+
+.product-page .rank-journey-details summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}.product-page .rank-journey-details summary::-webkit-details-marker{display:none}.product-page .rank-journey-details[open] summary>.cv-icon-chevron{transform:rotate(90deg)}
