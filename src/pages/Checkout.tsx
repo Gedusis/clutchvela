@@ -404,7 +404,7 @@ const Checkout = ({owner}:{owner:string}) => {
               </div>
 
               <div>
-                <Label htmlFor="country">Country / Territory</Label>
+                <Label htmlFor="country">{translate('checkoutLabels.country')}</Label>
                 <select
                   id="country"
                   {...errorProps('country')}
@@ -470,34 +470,34 @@ const Checkout = ({owner}:{owner:string}) => {
           {/* RIGHT: order summary */}
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
-              <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Order summary</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{translate('calculator.orderSummary')}</div>
               <div className="mt-3 text-sm">
                 <div className="font-semibold capitalize text-foreground">{game === "cs2" ? "Counter-Strike 2" : game}</div>
                 <div className="text-muted-foreground">
                   {service === "wins"
-                    ? `${wins} win${wins > 1 ? "s" : ""}${freeWins(wins) > 0 ? ` + ${freeWins(wins)} free` : ""}`
+                    ? `${wins} ${translate(wins>1?'calculator.winsLabel':'calculator.winLabel')}${freeWins(wins)>0?' '+translate('calculator.freeSuffix',undefined,{value:freeWins(wins)}):''}`
                     : service === "placement"
-                      ? `Placement games · one-time ${formatEUR(PLACEMENT_FLAT_PRICE)}`
+                      ? `${translate(game==='cs2'?'calculator.cs2PlacementFlat':'calculator.valorantPlacementFlat')} · ${formatEUR(PLACEMENT_FLAT_PRICE)}`
                       : `${selection.from} → ${selection.to}`}
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
-                  {service === "wingman" && "Wingman · "}
-                  {service === "map" && `Map: ${mapName} · `}
-                  {service === "wins" && "Win Boost · "}
-                  {service === "placement" && "Placement Games · "}
-                  {region} · {mode}{addOns.length ? ` · ${addOns.length} add-on(s)` : ""}{priority ? " · Priority" : ""}
+                  {service === "wingman" && translate('calculator.service.wingman')+' · '}
+                  {service === "map" && translate('calculator.mapPrefix',undefined,{value:mapName})+' · '}
+                  {service === "wins" && translate('calculator.service.winBoost')+' · '}
+                  {service === "placement" && translate(game==='cs2'?'calculator.service.premierPlacements':'calculator.service.placementGames')+' · '}
+                  {region} · {translate(mode==='duo'?'calculator.duo':'calculator.solo')}{addOns.length ? ' · '+translate('checkoutLabels.addons',undefined,{count:addOns.length}) : ''}{priority ? ' · '+translate('calculator.priorityOrder') : ''}
                 </div>
               </div>
               <ul className="mt-4 space-y-2 text-sm">
                 {result.breakdown.map((b) => (
                   <li key={b.label} className="flex justify-between gap-3 text-muted-foreground">
-                    <span>{b.label}</span>
+                    <span>{b.label==='Base price'?translate('boostSummary.base'):b.label.startsWith('Region ')?translate('calculator.region')+' · '+region:b.label.startsWith('Duo boost')?translate('calculator.duo'):b.label.startsWith('Add-ons')?translate('checkoutLabels.addons',undefined,{count:addOns.length}):b.label==='Priority order'?translate('calculator.priorityOrder'):b.label}</span>
                     <span className="font-mono text-foreground">{formatEUR(b.amount)}</span>
                   </li>
                 ))}
                 {breakdown.priorityWaived > 0 && (
                   <li className="flex justify-between gap-3 text-success">
-                    <span>Priority waived (member)</span>
+                    <span>{translate('checkoutLabels.priorityWaived')}</span>
                     <span className="font-mono">−{formatEUR(breakdown.priorityWaived)}</span>
                   </li>
                 )}

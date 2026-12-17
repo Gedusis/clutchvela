@@ -20,3 +20,6 @@ A validation complete: all four commands passed; 265 tests. Retry fixed native c
 
 ## B — bundle consistency
 Changed src/components/sections/bundles.css: shared radius, two-line heading reserve, wrapping long titles and 48px centered CTA. Preserved original artwork, rank colors, hover/reduced-motion behavior and all bundle prices/links. All four commands passed (265 tests; lint: existing warnings only). Responsive CSS reviewed for 360/768/1024/1440; no HTTP/browser checks due no-network rule. By eye: compare all three cards at those widths and Tab through them.
+
+## C — checkout localization
+Changed Checkout.tsx, i18n/translations.ts and new i18n/dicts/checkoutLabels.ts. CS2 placements use CS2 Premier label; summary/country/mode/wins/add-ons/map/priority and base breakdown labels use i18n in en/fr/de/es. Existing shared keys reused. No price, payload, Stripe or validation logic changed. All four commands passed (265 tests, existing lint warnings). Final typecheck also passed after the last label-only adjustment. By eye: CS2/Valorant placement summaries and all four languages.
