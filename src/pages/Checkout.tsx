@@ -224,19 +224,19 @@ const Checkout = ({owner}:{owner:string}) => {
             {benefitsLoading?<p role="status" className="rounded-2xl border border-border bg-card/60 p-5 text-sm text-muted-foreground">{translate('checkoutContinuity.benefitsLoading')}</p>:benefitsError?<div role="alert" className="rounded-2xl border border-destructive/40 bg-card/60 p-5"><p className="text-sm">{translate('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refreshMembership()}>{translate('common.tryAgain')}</Button></div>:!isMember&&<MembershipUpsell subtotal={result.total} flatFee={priorityIsCharged?PRIORITY_FEE:0}/>}
 
             <div className="space-y-6 rounded-2xl border border-border bg-card/60 p-6">
-              <h1 className="text-2xl font-bold">Place your order</h1>
+              <h1 className="text-2xl font-bold">{translate('checkout.placeYourOrder')}</h1>
               {Object.keys(fieldErrors).length>0&&<p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{translate('checkoutFeedback.checkFields')}</p>}
               {import.meta.env.VITE_APP_ENV === "staging" && <p role="status" className="rounded-lg border border-accent/30 bg-accent/5 p-3 text-sm">{translate("experience.testCheckout")}</p>}
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   {(!user || user.is_anonymous) && <p className="mb-3 text-sm text-muted-foreground">Guest orders are accessible in this browser. <Link className="text-accent underline underline-offset-4" to="/auth" state={{from:{pathname:location.pathname,search:location.search,restoreGuestCheckout:rememberDetails}}}>Sign in</Link> for access across devices.</p>}
-                  <Label htmlFor="email">Contact email *</Label>
+                  <Label htmlFor="email">{translate('checkout.contactEmail')}</Label>
                   <Input id="email" {...errorProps('contact_email')} type="email" autoComplete="email" inputMode="email" value={contactEmail} onChange={(e) => {setContactEmail(e.target.value);clearFieldError('contact_email');}} required maxLength={255} />
                   <FieldError field="contact_email" error={fieldErrors.contact_email}/>
                 </div>
                 <div>
-                  <Label htmlFor="discord">Discord handle</Label>
+                  <Label htmlFor="discord">{translate('checkout.discordHandle')}</Label>
                   <Input id="discord" {...errorProps('discord_handle')} value={discord} onChange={(e) => {setDiscord(e.target.value);clearFieldError('discord_handle');}} placeholder="your.username" maxLength={50} />
                   <FieldError field="discord_handle" error={fieldErrors.discord_handle}/>
                 </div>
@@ -247,26 +247,26 @@ const Checkout = ({owner}:{owner:string}) => {
               {mode === "solo" && (
                 <div className="space-y-3 rounded-xl border border-border bg-background/40 p-4">
                   <div className="flex items-center gap-2 text-sm font-bold text-accent">
-                    <Lock className="h-4 w-4" /> Account login (solo boost)
+                    <Lock className="h-4 w-4" /> {translate("checkout.accountLoginSolo")}
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <Label htmlFor="accUser">Username</Label>
+                      <Label htmlFor="accUser">{translate('checkout.username')}</Label>
                       <Input id="accUser" {...errorProps('account_username')} value={accountUsername} onChange={(e) => {setAccountUsername(e.target.value);clearFieldError('account_username');}} maxLength={100} />
                       <FieldError field="account_username" error={fieldErrors.account_username}/>
                     </div>
                     <div>
-                      <Label htmlFor="accPass">Password</Label>
+                      <Label htmlFor="accPass">{translate('checkout.password')}</Label>
                       <Input id="accPass" {...errorProps('account_password')} type="password" value={accountPassword} onChange={(e) => {setAccountPassword(e.target.value);clearFieldError('account_password');}} maxLength={200} />
                       <FieldError field="account_password" error={fieldErrors.account_password}/>
                     </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">Encrypted at rest. You can also send these later via Discord.</p>
+                  <p className="text-xs text-muted-foreground">{translate('checkout.encryptedNote')}</p>
                 </div>
               )}
 
               <div>
-                <Label htmlFor="notes">Notes for your booster</Label>
+                <Label htmlFor="notes">{translate('checkout.notesLabel')}</Label>
                 <Textarea id="notes" {...errorProps('notes')} value={notes} onChange={(e) => {setNotes(e.target.value);clearFieldError('notes');}} placeholder={translate(game==='cs2'?'checkoutContinuity.notesCs2':'checkoutContinuity.notesValorant')} maxLength={1000} rows={3} />
                 <FieldError field="notes" error={fieldErrors.notes}/>
               </div>
@@ -359,17 +359,17 @@ const Checkout = ({owner}:{owner:string}) => {
                   <p className="mt-1 text-sm text-muted-foreground">{translate("finish.paymentIntro")}</p>
                 </div>
                 <span className="inline-flex items-center gap-1 text-xs text-success">
-                  <Lock className="h-3 w-3" /> Secure checkout
+                  <Lock className="h-3 w-3" /> {translate("payment.secureCheckout")}
                 </span>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="relative overflow-hidden rounded-xl border-2 border-primary bg-primary/10 p-4 text-left ring-2 ring-primary/30">
                   <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary-foreground">
-                    <Check className="h-3 w-3" /> Selected
+                    <Check className="h-3 w-3" /> {translate("payment.selected")}
                   </span>
                   <CreditCard className="mb-2 h-5 w-5 text-primary" />
-                  <div className="text-sm font-bold text-foreground">Credit / Debit card</div>
+                  <div className="text-sm font-bold text-foreground">{translate('payment.creditDebitCard')}</div>
                   <div className="text-sm text-muted-foreground">{translate("finish.walletAvailability")}</div>
                 </div>
                 <a
@@ -381,15 +381,15 @@ const Checkout = ({owner}:{owner:string}) => {
                   <MessageCircle className="mb-2 h-5 w-5 text-accent" />
                   <div className="text-sm font-bold text-foreground">PayPal</div>
                   <div className="text-[11px] text-muted-foreground">
-                    Join our Discord server and create a ticket to complete your payment.
+                    {translate('payment.joinDiscordTicket')}
                   </div>
                 </a>
               </div>
 
               <div className="rounded-xl border border-border bg-background/40 p-4 text-sm">
-                <div className="font-bold text-foreground">Secure card payment by Stripe</div>
+                <div className="font-bold text-foreground">{translate('payment.secureCardPaymentTitle')}</div>
                 <p className="mt-1 text-muted-foreground">
-                  You'll be redirected to Stripe's secure checkout to enter your card details. We never see or store your card.
+                  {translate('payment.secureCardPaymentDesc')}
                 </p>
               </div>
 
@@ -397,7 +397,7 @@ const Checkout = ({owner}:{owner:string}) => {
                 <div className="flex items-start gap-3">
                   <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
                   <div>
-                    <div className="text-sm font-bold text-foreground">TradeShield payment protection</div>
+                    <div className="text-sm font-bold text-foreground">{translate('payment.tradeshieldTitle')}</div>
                     <p className="mt-1 text-sm text-muted-foreground">
                     {translate("finish.refundNotice")}
                     </p>
@@ -425,18 +425,18 @@ const Checkout = ({owner}:{owner:string}) => {
                   className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--success))]"
                 />
                 <span className="text-muted-foreground">
-                  I confirm I am the rightful owner of the account and I accept the{" "}
-                  <Link to="/terms" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">Terms of Service</Link>,{" "}
-                  <Link to="/refund-policy" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">Refund Policy</Link>,{" "}
-                  <Link to="/privacy" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">Privacy Notice</Link> and{" "}
-                  <Link to="/disclaimer" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">Disclaimer</Link>.
+                  {translate('checkout.termsConfirmPrefix')}{" "}
+                  <Link to="/terms" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.termsOfService')}</Link>,{" "}
+                  <Link to="/refund-policy" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.refundPolicy')}</Link>,{" "}
+                  <Link to="/privacy" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.privacyNotice')}</Link> {translate('checkout.and')}{" "}
+                  <Link to="/disclaimer" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.disclaimer')}</Link>.
                 </span>
               </label>
 
               {paymentError&&<div ref={paymentErrorRef} tabIndex={-1} role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4"><h3 className="font-bold">{translate(quoteChanged?'checkoutFeedback.quoteChanged':'checkoutFeedback.paymentFailed')}</h3><p className="mt-2 text-sm text-muted-foreground">{paymentError}</p><p className="mt-2 text-sm text-muted-foreground">{translate('checkoutFeedback.retryHint')}</p><div className="mt-4 flex flex-wrap gap-2">{quoteChanged&&<Button type="button" variant="outline" size="sm" onClick={()=>window.location.reload()}>{translate('checkoutFeedback.reloadQuote')}</Button>}<Button asChild type="button" variant="outline" size="sm"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button>{user&&<Button type="button" variant="outline" size="sm" disabled={benefitsLoading} onClick={()=>void refreshMembership()}>{translate('checkoutFeedback.recheckBenefits')}</Button>}<Button asChild type="button" variant="outline" size="sm"><Link to="/contact?topic=Checkout+support">{translate('orderFlow.support')}</Link></Button></div></div>}
               <Button type="submit" variant="hero" size="lg" className="w-full gap-2" disabled={busy || checkingCode || benefitsLoading || benefitsError || !acceptedTerms || breakdown.total < MIN_BOOST_PRICE}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                Pay with Stripe — {formatEUR(breakdown.total)}
+                {translate('payment.payWithStripe',undefined,{value:formatEUR(breakdown.total)})}
               </Button>
               <p className="text-center text-sm text-muted-foreground">{translate('checkoutContinuity.billingCurrency',undefined,{amount:new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(breakdown.total)})}</p>
               {breakdown.total < MIN_BOOST_PRICE && (
@@ -518,7 +518,7 @@ const Checkout = ({owner}:{owner:string}) => {
               </ul>
               <div className="my-5 h-px bg-border" />
               <div className="flex items-end justify-between">
-                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Total</div>
+                <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{translate('checkout.total')}</div>
                 <div className="text-right">
                   {breakdown.savings + breakdown.creditsApplied > 0 && (
                     <div className="text-sm text-muted-foreground line-through">{formatEUR(result.total)}</div>
