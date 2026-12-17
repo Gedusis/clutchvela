@@ -10,6 +10,7 @@
   box-shadow:0 12px 40px rgb(0 0 0 / .12);
   transition:transform .4s cubic-bezier(.2,.8,.2,1),border-color .4s ease,box-shadow .4s ease;
 }
+.bundle-card[data-game=valorant]{--bundle-icon-size:96px;--bundle-haze:.28;--bundle-soft-glow:.4;--bundle-rim:.45;--bundle-backing-scale:1.035;--bundle-icon-glow:28%;--bundle-icon-glow-radius:12px;--bundle-icon-contrast:1.12;--bundle-icon-saturation:1.1}
 .bundle-card::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 1px 0 #ffffff0c}
 .bundle-card:hover,.bundle-card:focus-visible {
   transform:translateY(-5px);
@@ -36,16 +37,16 @@
 .bundle-reward{position:relative;isolation:isolate;display:grid;place-items:center;width:100%;max-width:136px;height:136px;animation:bundle-reward-float 5.2s ease-in-out infinite}
 .bundle-reward-icon{position:relative;display:grid;place-items:center;width:100%;height:100%;transition:transform var(--cv-motion-base) var(--cv-ease)}
 .bundle-reward-icon>img,.bundle-reward-icon>.premier-rating{position:relative;grid-area:1/1;z-index:1}
-.bundle-target img{width:min(112px,100%);height:112px;max-height:120px;object-fit:contain;filter:drop-shadow(0 0 16px color-mix(in srgb,var(--rank-color) 52%,transparent))}
+.bundle-target img{width:min(var(--bundle-icon-size,112px),100%);height:var(--bundle-icon-size,112px);max-height:120px;object-fit:contain;filter:contrast(var(--bundle-icon-contrast,1)) saturate(var(--bundle-icon-saturation,1)) drop-shadow(0 0 var(--bundle-icon-glow-radius,16px) color-mix(in srgb,var(--rank-color) var(--bundle-icon-glow,52%),transparent))}
 .bundle-card:is(:hover,:focus-visible) .bundle-reward-icon{transform:scale(1.06)}
-.bundle-silhouette{position:relative;grid-area:1/1;width:min(112px,100%);height:112px;pointer-events:none;--mx:inherit;--my:inherit}
+.bundle-silhouette{position:relative;grid-area:1/1;width:min(var(--bundle-icon-size,112px),100%);height:var(--bundle-icon-size,112px);pointer-events:none;--mx:inherit;--my:inherit}
 .bundle-silhouette>i{position:absolute;inset:0;display:block}
 .bundle-silhouette b{display:block;width:100%;height:100%;background:var(--rank-color);-webkit-mask:var(--rank-mask) center/contain no-repeat;mask:var(--rank-mask) center/contain no-repeat}
-.bundle-silhouette-layer-0{filter:blur(30px);opacity:.45}.bundle-silhouette-layer-1{filter:blur(12px);opacity:.65}.bundle-silhouette-layer-2{filter:blur(3.5px);opacity:.7;transform:scale(1.03)}
+.bundle-silhouette-layer-0{filter:blur(30px);opacity:var(--bundle-haze,.45)}.bundle-silhouette-layer-1{filter:blur(12px);opacity:var(--bundle-soft-glow,.65)}.bundle-silhouette-layer-2{filter:blur(3.5px);opacity:var(--bundle-rim,.7);transform:scale(1.03)}
 .bundle-silhouette-layer-2 b{background:hsl(var(--foreground));animation:bundle-rim-breathe 6s ease-in-out infinite}
 .bundle-silhouette-light{filter:blur(4px);opacity:0;transform:scale(1.04)}
 .bundle-silhouette-light b{background:color-mix(in srgb,hsl(var(--foreground)) 85%,var(--rank-color));-webkit-mask-image:radial-gradient(ellipse 75% 75% at var(--mx,50%) var(--my,50%),black,transparent 85%),var(--rank-mask);-webkit-mask-size:100% 100%,contain;-webkit-mask-position:center;-webkit-mask-repeat:no-repeat;-webkit-mask-composite:source-in;mask-image:radial-gradient(ellipse 75% 75% at var(--mx,50%) var(--my,50%),black,transparent 85%),var(--rank-mask);mask-size:100% 100%,contain;mask-position:center;mask-repeat:no-repeat;mask-composite:intersect}
-.bundle-silhouette-backing{transform:scale(1.065)}.bundle-silhouette-backing b{background:hsl(var(--background))}
+.bundle-silhouette-backing{transform:scale(var(--bundle-backing-scale,1.065))}.bundle-silhouette-backing b{background:hsl(var(--background))}
 .bundle-silhouette-plate{width:100%;height:clamp(48px,18cqw,64px)}
 .bundle-silhouette-plate b{clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);-webkit-mask:none;mask:none}
 .bundle-silhouette-plate .bundle-silhouette-light b{-webkit-mask:radial-gradient(ellipse 75% 75% at var(--mx,50%) var(--my,50%),black,transparent 85%);mask:radial-gradient(ellipse 75% 75% at var(--mx,50%) var(--my,50%),black,transparent 85%)}

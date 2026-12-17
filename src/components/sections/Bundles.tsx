@@ -97,7 +97,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
                     {premier&&<PremierRating rating={bundle.fromRating!}/>}
                     </div><span>{premier?'CS Rating':from?.name} {!premier&&from?.tier}</span>
                   </div>
-                  <span className="bundle-path"><svg viewBox="0 0 80 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path className="bundle-energy-base" d="M2 12h68" vectorEffect="non-scaling-stroke"/>{/* Translate a clipped bright segment instead of animating stroke-dashoffset. */}<g className="bundle-energy-flow"><path d="M-24 12h18" vectorEffect="non-scaling-stroke"/></g><path d="m66 8 5 4-5 4" vectorEffect="non-scaling-stroke"/></svg></span>
+                  <span className="bundle-path"><svg viewBox="0 0 80 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" focusable="false"><defs><mask id={grainId+'-arrow-'+bundle.id} maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="24"><path d="M2 12h69m-5-4 5 4-5 4" stroke="white" vectorEffect="non-scaling-stroke"/></mask></defs><path className="bundle-energy-base" d="M2 12h69m-5-4 5 4-5 4" vectorEffect="non-scaling-stroke"/><g mask={'url(#'+grainId+'-arrow-'+bundle.id+')'}><g className="bundle-energy-flow"><rect x="-24" width="24" height="24" fill="currentColor" stroke="none"/></g></g></svg></span>
                   <div className="bundle-target">
                     <div className="bundle-reward"><span className="bundle-reward-icon"><RankGlow image={to?.image} premier={premier}/>
                     {to?.image && <img src={to.image} alt="" width={104} height={104} loading="lazy" />}
