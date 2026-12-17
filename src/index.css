@@ -190,40 +190,40 @@ All colors MUST be HSL.
 
 .siteNav {
   width:100%;
-  min-height:64px;
+  min-height:0;
   margin-inline:auto;
   border:1px solid transparent;
   border-radius:0;
-  background:hsl(var(--background) / .72);
+  background:transparent;
   backdrop-filter:blur(16px);
   transition:width .32s ease,top .32s ease,border-radius .32s ease,background-color .32s ease,border-color .32s ease,box-shadow .32s ease;
 }
 .siteNav.isScrolled {
   top:12px;
-  width:min(1320px,calc(100% - 32px));
-  border-color:hsl(var(--foreground) / .13);
-  border-radius:18px;
-  background:hsl(var(--background) / .88);
-  box-shadow:0 12px 40px rgb(0 0 0 / .3),inset 0 1px hsl(var(--foreground) / .03);
-  backdrop-filter:blur(20px);
+  width:min(1140px,calc(100% - 32px));
+  border-color:hsl(var(--foreground) / .07);
+  border-radius:12px;
+  background:hsl(var(--background) / .48);
+  box-shadow:0 6px 22px rgb(0 0 0 / .12);
+  backdrop-filter:blur(16px);
 }
-.siteNav.isScrolled>.container {padding-inline:20px}
-.siteNav.isScrolled nav :is(a,button) {padding-inline:8px}
-.siteNav.isScrolled>div:last-child:not(:first-child) {border-radius:0 0 18px 18px}
+.siteNav>.container:first-of-type {height:68px}
+.siteNav>.container:first-of-type>a {flex-shrink:0}
+.siteNav>.container:first-of-type>a>div>div:first-child {font-style:italic;font-size:26px;letter-spacing:-1.6px}
+.siteNav>.container:first-of-type>a>div>div:last-child {display:none}
+.siteNav.isScrolled>.container:first-of-type {height:48px;gap:8px;padding-inline:16px}
+.siteNav.isScrolled>.container:first-of-type>a img {width:27px;height:22px;object-fit:contain}
+.siteNav.isScrolled>.container:first-of-type>a>div>div:first-child {font-size:21px}
+.siteNav.isScrolled nav :is(a,button) {padding-inline:6px;font-size:12px}
+.siteNav.isScrolled>div:last-child:not(:first-child) {border-radius:0 0 12px 12px}
+.siteNav :is(a,button):focus-visible {outline:2px solid hsl(var(--ring));outline-offset:3px}
 @media(max-width:767px){
-  .siteNav.isScrolled {top:8px;width:calc(100% - 20px);border-radius:14px}
-  .siteNav.isScrolled>.container {padding-inline:12px}
+  .siteNav>.container:first-of-type {height:58px}
+  .siteNav>.container:first-of-type>a>div>div:first-child {font-size:22px}
+  .siteNav.isScrolled {top:8px;width:calc(100% - 20px)}
+  .siteNav.isScrolled>.container:first-of-type {height:46px;padding-inline:12px}
 }
 @media(prefers-reduced-motion:reduce){.siteNav{transition:none}}
-
-.siteNav.isScrolled {width:min(1140px,calc(100% - 32px));min-height:54px;border-radius:12px;background:hsl(var(--background) / .48);border-color:hsl(var(--foreground) / .07);box-shadow:0 6px 22px rgb(0 0 0 / .12);backdrop-filter:blur(16px)}
-.siteNav.isScrolled>.container:first-child {height:54px;gap:8px;padding-inline:16px}
-.siteNav.isScrolled>.container:first-child>a img {width:32px;height:32px}
-.siteNav.isScrolled nav :is(a,button) {padding-inline:6px;font-size:12px}
-@media(max-width:767px){
-  .siteNav.isScrolled {width:calc(100% - 20px)}
-  .siteNav.isScrolled>.container:first-child {padding-inline:12px}
-}
 
 .support-panel {
   bottom:calc(20px + var(--cv-viewport-inset,0px));

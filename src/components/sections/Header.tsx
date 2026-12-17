@@ -91,7 +91,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav className="hidden items-center gap-1 xl:flex">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
@@ -120,12 +120,12 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
           </Link>
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           <LocaleSwitcher />
           {accountControl}
         </div>
 
-        <div className="flex items-center gap-1 lg:hidden">
+        <div className="flex items-center gap-1 xl:hidden">
           <LocaleSwitcher />
           <button ref={menuButton} onClick={() => setOpen(!open)} className="rounded-lg p-3 text-foreground" aria-label={t("nav.menu")} aria-expanded={open} aria-controls="mobile-navigation">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -134,7 +134,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
       </div>
 
       {open && (
-        <div className="border-t border-border/40 bg-card lg:hidden">
+        <div className="border-t border-border/40 bg-card xl:hidden">
           <nav id="mobile-navigation" className="mobile-navigation container flex flex-col overflow-auto overscroll-contain py-3">
             <Link to="/aim-training" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("training.eyebrow")}</Link>
             <Link to="/coaching-studio" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("training.studio")}</Link>
