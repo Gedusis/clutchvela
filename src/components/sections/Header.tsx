@@ -111,7 +111,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
               {t(`nav.${n.key}`)}
             </Link>
           ))}
-          <Link to="/protection" className="inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-2 text-sm font-semibold text-success transition-colors hover:bg-success/15">
+          <Link to="/protection" className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/15">
             <ShieldCheck className="h-4 w-4" /> TradeShield
           </Link>
         </nav>
@@ -139,7 +139,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
                 {t(`nav.${n.key}`)}
               </Link>
             ))}
-            <Link to="/protection" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-semibold text-success hover:bg-secondary">
+            <Link to="/protection" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-semibold text-accent hover:bg-secondary">
               TradeShield
             </Link>
             {user ? (

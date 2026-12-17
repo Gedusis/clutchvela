@@ -1,3 +1,5 @@
+import {StudioHero,StudioOverview,StudioFaq} from "@/components/StudioOverview";
+import "./coaching-studio.css";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { CoachingSessions } from "@/components/CoachingSessions";
 import { useEffect, useRef, useState } from "react";
@@ -249,8 +251,12 @@ function StudioForm() {
     <PageShell
       eyebrow={copy("eyebrow")}
       title={copy("studio")}
-      subtitle={copy("studioIntro")}
+      subtitle={copy("studioPitch")}
+      heroAside={<StudioHero/>}
     >
+      <StudioOverview/>
+      <section id="studio-upload" className="studio-upload-flow" aria-labelledby="studio-upload-title">
+      <h2 id="studio-upload-title" className="mb-6 text-2xl font-bold">{copy("studioUpload")}</h2>
       <CoachingSessions />
       {error && (
         <p
@@ -460,6 +466,8 @@ function StudioForm() {
           </div>
         </>
       )}
+      </section>
+      <StudioFaq/>
     </PageShell>
   );
 }
