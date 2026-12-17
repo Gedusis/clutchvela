@@ -226,7 +226,7 @@ body[data-theme="cs"] :is(.gameCard,.three article,.rvCard){background:linear-gr
 .discordAction svg{width:20px;height:16px}
 .presencePill{gap:6px;border-radius:30px;padding:5px 10px;color:#88e3aa;background:#0d1d15;border:1px solid #29513a;font-size:12px}
 .presencePill i{width:7px;height:7px;border-radius:50%;background:#48d97e;box-shadow:0 0 7px #48d97e66}
-.joinRoster{border-top:1px solid var(--line);margin-top:22px;padding-top:16px;color:#b8bac5;font-size:12px}.joinRoster b{color:#f3f4f7}.joinFaces{padding-left:4px}.joinFaces img{width:26px;height:26px;object-fit:cover;border-radius:50%;border:2px solid #17181d;margin-left:-4px}
+.joinRoster{border-top:1px solid var(--line);margin-top:22px;padding-top:16px;color:#b8bac5;font-size:12px}.joinRoster b{color:#f3f4f7}.joinRoster .joinBoost{margin-top:0}.joinFaces{padding-left:4px}.joinFaces img{width:26px;height:26px;object-fit:cover;border-radius:50%;border:2px solid #17181d;margin-left:-4px}
 .siteFooter .footerMain{padding-block:clamp(38px,5vw,76px);column-gap:clamp(20px,4vw,70px)}
 .footerIntro .footerCommunity{display:inline-flex;align-items:center;gap:8px;font-size:12px;padding:6px 11px;background:#14151e;border:1px solid #36384e;border-radius:20px}
 .footerCommunity [data-discord-icon]{color:#8189ff;display:flex}
