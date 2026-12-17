@@ -1,6 +1,14 @@
 # Overnight queue — 17 December 2026
 
-Status: in progress. Branch: `codex/product-step-five-summary`.
+## Final summary — queue complete, stopped
+- A verified already complete in `03d8cb8`; not reimplemented. B, C, D and E completed. F: no imports or dynamic loaders referencing `src/tailwind.config.lov.json` found; file retained unchanged. No queue task skipped or rolled back.
+- All requested commands passed for each stage: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`. Final suite: 265 tests / 45 files. Lint retains 23 baseline warnings, zero errors; no lint configuration changes.
+- Changes are committed locally on `codex/product-step-five-summary`. No push, deployment, network/browser requests, dependency changes, pricing/Stripe/Supabase/auth/migration/.env edits or history rewrites. No files deleted. Live website has not changed.
+- Limitations/risk: visual and keyboard checks below still need a browser/device. Offline checks do not prove mobile appearance or live payment success. Default Header keeps a wider 1140px cap for its longer navigation; landing/product stay 900px. Unattended changes were intentionally conservative.
+- Morning manual review: bundle cards at 360/768/1024/1440; CS2 versus Valorant placements checkout in en/fr/de/es; switch language/currency without losing typed data; map and country selects with keyboard and validation focus; all three navbars at top/scrolled, drawer and account/locale menus; calculator neutral presence and trust row. Do not submit a live payment just to review styling.
+- First test/build attempt hit the local SWC native-cache process restriction; the same offline commands passed with native-module access. No dependency repair or installation performed.
+
+Branch: `codex/product-step-five-summary`.
 No network, push, deployment, dependency, pricing, backend, authentication or environment changes authorized in this run.
 
 ## Baseline and decisions
@@ -13,8 +21,11 @@ No network, push, deployment, dependency, pricing, backend, authentication or en
 ## A — existing implementation
 No source changes needed. Typecheck passed. Lint passed with 23 pre-existing warnings and zero errors. Initial test/build hit ERR_SWC_NATIVE_CACHE under the restricted process; retrying the same offline commands with native-module access, without installing anything.
 
-## Remaining
+## Queue order (completed below)
 B bundle polish; C checkout labels/translations; D accessible selects; E navbar consistency; F import audit.
+
+## F — retained JSON configuration audit
+Searched repository source/config/scripts (excluding generated output, dependencies, Git and local logs) for the exact filename, `lov.json`, `import.meta.glob` and `require.context`: no references or dynamic-loader usage found. Root `tailwind.config.ts` is the active TypeScript configuration; PostCSS enables Tailwind normally and its content globs scan TS/TSX, not this JSON. `src/tailwind.config.lov.json` is tracked and unchanged. No deletion performed. All four final commands passed; see `.openai/overnight-F-*` and `overnight-final-typecheck.log`.
 
 A validation complete: all four commands passed; 265 tests. Retry fixed native cache access. By eye: /configure for both games, neutral presence badge and checkout trust row.
 
