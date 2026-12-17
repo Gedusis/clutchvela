@@ -10,7 +10,7 @@
   box-shadow:0 12px 40px rgb(0 0 0 / .12);
   transition:transform .4s cubic-bezier(.2,.8,.2,1),border-color .4s ease,box-shadow .4s ease;
 }
-.bundle-card[data-game=valorant]{--bundle-icon-size:96px;--bundle-haze:.28;--bundle-soft-glow:.4;--bundle-rim:.45;--bundle-backing-scale:1.035;--bundle-icon-glow:28%;--bundle-icon-glow-radius:12px;--bundle-icon-contrast:1.12;--bundle-icon-saturation:1.1}
+.bundle-card[data-game=valorant]{--bundle-icon-size:96px;--bundle-haze:.28;--bundle-soft-glow:.4;--bundle-rim:.45;--bundle-backing-scale:1.035;--bundle-icon-glow:28%;--bundle-icon-glow-radius:12px;--bundle-icon-contrast:1.12;--bundle-icon-saturation:1.1;--bundle-depth-filter:drop-shadow(-1px -1px 0 hsl(var(--foreground)/.28)) drop-shadow(1px 2px 0 hsl(var(--background)/.95)) drop-shadow(1px 2px 0 hsl(var(--background)/.9)) drop-shadow(0 7px 5px hsl(var(--background)/.45))}
 .bundle-card::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 1px 0 #ffffff0c}
 .bundle-card:hover,.bundle-card:focus-visible {
   transform:translateY(-5px);
@@ -37,8 +37,11 @@
 .bundle-reward{position:relative;isolation:isolate;display:grid;place-items:center;width:100%;max-width:136px;height:136px;animation:bundle-reward-float 5.2s ease-in-out infinite}
 .bundle-reward-icon{position:relative;display:grid;place-items:center;width:100%;height:100%;transition:transform var(--cv-motion-base) var(--cv-ease)}
 .bundle-reward-icon>img,.bundle-reward-icon>.premier-rating{position:relative;grid-area:1/1;z-index:1}
-.bundle-target img{width:min(var(--bundle-icon-size,112px),100%);height:var(--bundle-icon-size,112px);max-height:120px;object-fit:contain;filter:contrast(var(--bundle-icon-contrast,1)) saturate(var(--bundle-icon-saturation,1)) drop-shadow(0 0 var(--bundle-icon-glow-radius,16px) color-mix(in srgb,var(--rank-color) var(--bundle-icon-glow,52%),transparent))}
+.bundle-target img{width:min(var(--bundle-icon-size,112px),100%);height:var(--bundle-icon-size,112px);max-height:120px;object-fit:contain;filter:var(--bundle-depth-filter,) contrast(var(--bundle-icon-contrast,1)) saturate(var(--bundle-icon-saturation,1)) drop-shadow(0 0 var(--bundle-icon-glow-radius,16px) color-mix(in srgb,var(--rank-color) var(--bundle-icon-glow,52%),transparent))}
 .bundle-card:is(:hover,:focus-visible) .bundle-reward-icon{transform:scale(1.06)}
+.bundle-card[data-game=valorant] .bundle-reward-icon{transform:perspective(600px) rotateX(10deg) rotateY(-16deg) rotateZ(-2deg)}
+.bundle-card[data-game=valorant]:is(:hover,:focus-visible) .bundle-reward-icon{transform:perspective(600px) rotateX(5deg) rotateY(-7deg) rotateZ(-1deg) scale(1.06)}
+.bundle-card[data-game=valorant] .bundle-silhouette-backing{transform:translate(3px,4px) scale(var(--bundle-backing-scale))}
 .bundle-silhouette{position:relative;grid-area:1/1;width:min(var(--bundle-icon-size,112px),100%);height:var(--bundle-icon-size,112px);pointer-events:none;--mx:inherit;--my:inherit}
 .bundle-silhouette>i{position:absolute;inset:0;display:block}
 .bundle-silhouette b{display:block;width:100%;height:100%;background:var(--rank-color);-webkit-mask:var(--rank-mask) center/contain no-repeat;mask:var(--rank-mask) center/contain no-repeat}
@@ -93,6 +96,7 @@
 @media (prefers-reduced-motion:reduce) {
   .bundle-card,.bundle-cta,.bundle-cta svg,.bundle-content h3,.bundle-art *{transition:none}
   .bundle-art *{animation:none!important}
+  .bundle-art .bundle-reward-icon{transform:none!important}
   .bundle-particles i{opacity:.35;transform:translateY(-24px)}
   .bundle-silhouette-light{opacity:.45;transform:scale(1.04)}
   .bundle-energy-flow{opacity:.7;transform:translateX(45px)}
