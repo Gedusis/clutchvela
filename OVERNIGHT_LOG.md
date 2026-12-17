@@ -20,3 +20,7 @@ In progress on `codex/aim-coaching-overnight`. Started from clean `main` at `575
 ## Task 4 — page flow and session time bar
 - Finalized hero → trainer → coaching steps → example session → technique videos → My routine → studio CTA → resources order. Replaced only the example session's repeated numbered list with a proportional 5/10/5 or 5/5/10 time bar and three text labels. Kept all environment copy, tabs and sample-plan download; environment changes fade.
 - Files: AimTraining.tsx, aim-training.css. Typecheck and 9 related tests passed. No browser check in task 4. Check segment proportions and narrow label wrapping by eye.
+## Task 5 — compact technique videos
+- Capped the centered 16:9 player at 746x420, added three small lazy-loaded thumbnail cards and retained video credit, watch link, independent-reference disclaimer and click-to-load iframe behavior.
+- Files: CoachingPreview.tsx, aim-training.css, coaching-video.test.tsx. Typecheck, 11 existing related tests and the new click-to-load test passed. No browser check in task 5 and no external media fetched.
+- The task-local Vite process has now been confirmed exited. No remaining browser/server sessions.

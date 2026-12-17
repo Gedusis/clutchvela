@@ -35,7 +35,7 @@ export function CoachingPreview() {
         </div>
         <div className="coaching-source-row"><span>{copy("credit",{author:video.author})}</span><div>{playing&&<button type="button" onClick={stop}><X size={14}/>{copy("close")}</button>}<a href={watch} target="_blank" rel="noopener noreferrer">{copy("watch")} <ExternalLink size={13}/></a></div></div>
         <div className="coaching-video-options" role="group" aria-label={copy("choose")}>
-          {COACHING_VIDEOS.map((item,index)=><button type="button" key={item.id} aria-pressed={selected===index} onClick={()=>{setSelected(index);setPlaying(false);}}><item.Icon size={18}/><span><strong>{copy(item.key)}</strong><small>{copy(item.key+"Focus")}</small></span></button>)}
+          {COACHING_VIDEOS.map((item,index)=><button type="button" key={item.id} aria-pressed={selected===index} onClick={()=>{setSelected(index);setPlaying(false);}}><img src={`https://i.ytimg.com/vi/${item.id}/mqdefault.jpg`} alt="" width={120} height={68} loading="lazy" decoding="async" referrerPolicy="no-referrer"/><span><strong>{copy(item.key)}</strong><small>{copy(item.key+"Focus")}</small></span></button>)}
         </div>
         <p className="coaching-privacy">{copy("privacy")} {copy("reference")}</p>
       </div>
