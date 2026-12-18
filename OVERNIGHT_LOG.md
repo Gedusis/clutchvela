@@ -25,3 +25,5 @@ Task 1: shared CrosshairIcon and matching target sprite; lucide consumers replac
 Task 2: one game state, session preference, shared data-boost-game tokens and scoped 300ms theme transitions. Typecheck and page tests passed. Check all accents with CS2 and Valorant.
 
 Task 3: config-driven gauges, one rAF progress clock, synchronized numbers/fills, once-only observer, reduced-motion final state and selected-plan highlight. Typecheck/tests/build passed; lint passed after documenting optional-storage catch. Existing warnings unchanged.
+
+Task 4: compact icon/service and plan pills, horizontal mobile snap, two-column package/chart layout and one localized pending-price line. Existing quote math unchanged. Typecheck and 13 related tests passed.
