@@ -22,7 +22,7 @@ export function CoachingPreview({game="valorant"}:{game?:"valorant"|"cs2"}={}) {
   return (
     <section className="coaching-showcase coaching-references mb-12" aria-label={copy("label")}>
       <div className="coaching-watch">
-        <div className="coaching-watch-heading"><span className="coaching-source-dot" aria-hidden="true"/><span>{t("training.references")}</span><a href={video.channel} target="_blank" rel="noopener noreferrer">{video.author} <ExternalLink size={12}/></a></div>
+        <div className="coaching-watch-heading"><span className="coaching-source-dot" aria-hidden="true"/><a href={video.channel} target="_blank" rel="noopener noreferrer">{video.author} <ExternalLink size={12}/></a></div>
         <div className="coaching-screen">
           {playing ? <iframe ref={frame} key={video.id} src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&mute=1&playsinline=1&rel=0&cc_load_policy=1`} title={video.title+" · "+video.author} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/> :
             <button ref={playButton} type="button" className="coaching-cover" aria-label={copy("play")+" · "+copy(video.key)} onClick={()=>setPlaying(true)}>
