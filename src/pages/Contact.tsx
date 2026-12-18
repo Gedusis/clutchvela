@@ -27,7 +27,7 @@ const ContactForm = ({ search, owner, signedIn }: {search:string;owner:string;si
     try {
       const stored = readContactDraft(draftKey);
       const incoming = params.get("coaching")==="1" ? (params.get("details")||"").slice(0,2000) : assistantHandoff ? readSession("cv-assistant-handoff") : params.get("source") === "training-plan" ? readSession("cv-training-request") : "";
-      return incoming&&stored.msg===undefined ? {...stored,subject:params.get("topic") || "Assistant support request",msg:incoming} : stored;
+      return incoming&&(stored.msg===undefined||params.get("coaching")==="1") ? {...stored,subject:params.get("topic") || "Assistant support request",msg:incoming} : stored;
     } catch { return {}; }
   });
   const [sending, setSending] = useState(false);
