@@ -1,4 +1,13 @@
-# Discord live sync — in progress
+# Discord live sync — completed offline
+
+## Final summary
+- Finished: strict public schema, privacy-filtered bot edge function, public registration, live landing renderer, labeled local fallback, visibility polling/count tweening, setup guide, and mocked tests. No tasks reverted; nothing pushed/deployed. Branch: codex/discord-live.
+- Validation: typecheck passed; 356 tests across 60 files passed; lint passed with the same 23 pre-existing warnings; production build passed. First lint failure was fixed and the full checks rerun. Browser bundles contain no server-only Discord configuration names. No network, browser checks, dependency installs, actual tokens or env edits.
+- Owner steps: (1) create a bot with Members/Message Content intents; (2) invite it with View Channels/Read Message History only; (3) save DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, DISCORD_INVITE_CODE in Supabase plus the exact-origin list; (4) deploy only discord-preview using the command in docs/discord-preview-setup.md; (5) inspect its public JSON, then publish the frontend when ready. Never paste the token into chat or a file.
+- Published: eligible public channel names and recent bot/staff posts, eligible hoisted staff roster, real aggregate member/online counts. Excluded: private/uncertain/NSFW/support/ticket channels, regular/customer posts, customer identities, DMs and raw user/role ID fields. No fabricated live reactions or presence.
+- Risks/limits: mixed staff/customer/Verified roles remain anonymous, so staff can be missing. Category denies veto children conservatively. At most 40 eligible channels/20 member pages. Stale data can persist for six minutes after permission changes. REST has no individual presence. CORS is not authentication; public posts need owner review. No live API interoperability or visual verification was claimed.
+- Manual checks: JSON privacy review, 360/768/1024/1440 layouts, keyboard channel selection, enlarged view, reduced motion, visible/hidden polling, stale Live expiry, offline fallback, long names and embeds. Full instructions: docs/discord-preview-setup.md.
+
 
 Branch: codex/discord-live. Starting tree was clean; no WIP commit needed. No network, deploy or push authorized in this run.
 
@@ -9,3 +18,8 @@ Added the new discord-preview function only, with pure shared schema/model/handl
 
 ## 2. Landing client
 Added the missing getPreviewData and bundled dist/data/discord-preview.json fallback, shared validation, a four-second timeout, 60-second polling only while onscreen/visible, Live expiry after two minutes, safe text-only DOM rendering and keyboard-accessible channel buttons. Kept the existing public-invite counters outside the window. Real reactions replace simulated activity; samples are explicitly labeled. Existing tilt/enlarge and responsive breakpoints are reused. Typecheck and all 25 related tests pass. No CSP found in public/index/landing HTML, so no CSP change. No browser checks, as requested. Manual: channel changes, mobile clipping and enlarged view after deploying.
+
+## 3. Setup documentation
+Added docs/discord-preview-setup.md: bot intents/read-only invite, direct dashboard secrets, exact-origin CORS setting, one-function deployment/curl, frontend connection, rotation, explicit public-data limits and manual checks. This offline session cannot verify live server roles or Discord API interoperability; owner must inspect JSON after deployment. No browser checks, external calls, push, deployment, secret writes or dependencies.
+
+Validation follow-up: first full lint found a control-character regex rule error in the new text sanitizer. Replaced that regex with character-code filtering (no lint suppression). Code review also found that the old invite refresher could overwrite the window fallback/tween; gave the live window its own counters while preserving public counters elsewhere, with a regression test. Revalidating before the final commit.
