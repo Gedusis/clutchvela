@@ -1,4 +1,5 @@
-import { ArrowRight, Gamepad2, Crosshair } from "lucide-react";
+import {Crosshair} from '@/components/icons/ClutchIcon';
+import { ArrowRight, Gamepad2} from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLocale } from "@/i18n/LocaleContext";
 
