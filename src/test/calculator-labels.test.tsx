@@ -109,3 +109,5 @@ it('confirms explicit choices and clears later progress after a game change',()=
  fireEvent.click(screen.getByRole('button',{name:'Valorant'}));
  expect(state('game')).toBe('true');expect(state('service')).toBe('false');expect(state('goal')).toBe('false');
 });
+
+it('opens the rank journey with an accessible accordion trigger',()=>{mount('valorant','rank');const trigger=screen.getByRole('button',{name:'Your rank journey'});expect(trigger).toHaveAttribute('aria-expanded','false');fireEvent.click(trigger);expect(trigger).toHaveAttribute('aria-expanded','true');fireEvent.click(trigger);expect(trigger).toHaveAttribute('aria-expanded','false');});

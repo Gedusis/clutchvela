@@ -1,3 +1,4 @@
+import {Accordion,AccordionItem,AccordionTrigger,AccordionContent} from '@/components/ui/accordion';
 import { SaveQuote, SavedQuotes } from "@/components/SavedQuotes";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -287,7 +288,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
               </div>
             )}
 
-            {["rank","map","wingman"].includes(service) && !usePremierNumeric && <details className="rank-journey-details"><summary>{t("experience.rankJourney")}<ChevronDown size={16}/></summary><div className="rank-journey-list">{ranks.slice(from,to+1).map(rank=><div key={rank.id}>{rank.image&&<img src={rank.image} alt="" width={32} height={32} loading="lazy"/>}<span>{rankName(rank)}</span></div>)}</div></details>}
+            {["rank","map","wingman"].includes(service) && !usePremierNumeric && <Accordion type="single" collapsible className="rank-journey-details"><AccordionItem value="journey" className="border-0"><AccordionTrigger>{t("experience.rankJourney")}</AccordionTrigger><AccordionContent><div className="rank-journey-list">{ranks.slice(from,to+1).map(rank=><div key={rank.id}>{rank.image&&<img src={rank.image} alt="" width={32} height={32} loading="lazy"/>}<span>{rankName(rank)}</span></div>)}</div></AccordionContent></AccordionItem></Accordion>}
             <BoostPriceBreakdown input={priceInput}/>
 
             <div className="boost-save-quote"><SaveQuote query={selectionParams().toString()} title={(game==="cs2"?"CS2":"Valorant")+" · "+(game==="cs2"&&service==="rank"?"Premier":t("experience.service"+service))} price={result.total}/></div>
