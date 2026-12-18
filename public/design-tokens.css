@@ -15,13 +15,18 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+@font-face {
+ font-family:'Sora';font-style:normal;font-weight:100 800;font-display:swap;
+ src:url(/fonts/sora-variable.ttf) format('truetype');
+}
+
 :root{
  --cv-game-valorant-primary:355 86% 60%;--cv-game-valorant-glow:356 94% 69%;--cv-game-cs2-primary:26 98% 56%;--cv-game-cs2-glow:34 100% 66%;
  --cv-background:hsl(225 15% 5%);--cv-surface:hsl(228 15% 9%);--cv-surface-raised:hsl(228 13% 13%);--cv-border:hsl(230 10% 23%);--cv-accent:hsl(4 93% 65%);--cv-accent-hover:hsl(4 95% 73%);--cv-text:hsl(210 25% 97%);--cv-muted:hsl(225 14% 76%);--cv-success:hsl(145 65% 58%);
  --cv-space-1:4px;--cv-space-2:8px;--cv-space-3:12px;--cv-space-4:16px;--cv-space-6:24px;--cv-space-8:32px;--cv-space-12:48px;--cv-space-16:64px;--cv-space-24:96px;
  --cv-radius-sm:8px;--cv-radius-md:12px;--cv-radius-lg:20px;--cv-radius-pill:999px;
  --cv-shadow-card:0 12px 40px hsl(0 0% 0%/.2);--cv-shadow-menu:0 24px 64px hsl(0 0% 0%/.45);
- --cv-font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--cv-font-display:Impact,'Arial Narrow',sans-serif;--cv-font-label:'Courier New',monospace;
+ --cv-font-heading:'Sora','Inter',system-ui,sans-serif;--cv-font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--cv-font-display:Impact,'Arial Narrow',sans-serif;--cv-font-label:'Courier New',monospace;
  --cv-text-xs:.75rem;--cv-text-sm:.875rem;--cv-text-base:1rem;--cv-text-lg:1.125rem;--cv-text-xl:1.375rem;--cv-text-heading:clamp(2rem,4vw,3.5rem);
  --cv-motion-fast:180ms;--cv-motion-base:280ms;--cv-motion-reveal:420ms;--cv-ease:cubic-bezier(.22,.7,.2,1);
 }

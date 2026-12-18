@@ -256,7 +256,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   const summaryContent=(<div className="boost-summary overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
             <div className="summary-details">
             <BoostStepHeading number={5} title={t("calculator.orderSummary")}/>
-            <p className="mt-2 text-sm text-muted-foreground">{t(`calculator.game.${game}`)} · {services.find(option => option.id === service)?.label}</p>
+            <p className="summary-service">{t(`calculator.game.${game}`)} · {services.find(option => option.id === service)?.label}</p>
 
             {service === "placement" ? (
               <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-border bg-background/40 p-3 text-sm">
