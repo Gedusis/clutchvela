@@ -1,3 +1,25 @@
+# Coaching pivot — overnight run
+
+In progress on `codex/coaching-pivot`. Pending commerce work checkpointed as `e40a8dc` (WIP before coaching pivot). No network, dependencies, backend changes, push or deployment.
+
+## Task 1 — audit
+- Public entry points: `/aim-training` (AimTraining), `/coaching-studio` (CoachingStudio), landing `dist/index.html` trainingSample with Hits/mini-game in `dist/app.js` and `dist/style.css`; Header desktop/mobile, Footer, Dashboard, Contact coaching hint, sitemap and Seo metadata. ProductNavigation and calculator service tabs lead to coaching requests.
+- Self-serve tools: AimTraining imports AimTrainer, MyRoutine and AimDrillPreview; MyRoutine owns RoutineBuilder, practice week/history/calendar; sample-plan download is in AimTraining. Training data helpers and localStorage keys are also referenced by calendar/tests and must remain.
+- Clip upload: CoachingStudio StudioForm; coaching_clips, coaching_notes and coaching-clips storage, existing auth and publication consent. CoachingSessions embeds CoachingCalendar; coaching_sessions, coaching_slots and existing available/book slot RPCs. Admin also uses the calendar. NotificationInbox and notifications-sw retain legacy studio/calendar deep links.
+- Other references: serviceGuide assistant links to old routine/history/studio; docs/LAUNCH.md and docs/PRODUCT-REFINEMENT-STEPS.md describe older UX; coachingPreview/training dictionaries and tests refer to the current tools.
+
+### Existing order flow (five lines)
+1. Online coaching and FACEIT calculator choices navigate to /request with game/topic; /request renders Contact.
+2. Contact collects a service/support request; this is coordination, not a coaching package checkout.
+3. Existing clip upload and session requests/bookable slots are separate authenticated tools.
+4. Demo, Single, Weekly, Monthly, session counts and paid voice/written add-ons have no coaching package checkout representation.
+5. NEEDS BACKEND/CHECKOUT WORK: coaching SKUs/prices, package entitlements, add-on pricing/fulfilment and payment-to-booking reconciliation; use descriptive contact requests for all new plans.
+
+- Files reviewed: routes/navigation/SEO, AimTraining, CoachingPreview, CoachingStudio, CoachingSessions/Calendar, Contact/serviceGuide; no backend files changed. Check entry points and retained upload/booking behavior manually after completion.
+
+---
+## Previous overnight log
+
 # Aim coaching overnight log
 
 ## Final summary
