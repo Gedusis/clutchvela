@@ -1,12 +1,12 @@
 /* Commerce-only typography: preserve the landing display character without restyling other routes. */
 .commerce-type{--muted-foreground:var(--cv-commerce-muted);font-family:var(--cv-commerce-body);font-size:var(--cv-type-body);line-height:var(--cv-type-leading);font-variant-numeric:tabular-nums}
-.commerce-type main :is(h1,h2,h3),.commerce-type .boost-step-heading h2{font-family:var(--cv-commerce-heading);font-style:italic;font-weight:800;letter-spacing:var(--cv-type-tracking);line-height:1.15;text-wrap:balance;overflow-wrap:anywhere}
+.commerce-type main :is(h1,h2,h3),.commerce-type .boost-step-heading h2{font-family:var(--cv-commerce-heading);font-style:normal;font-weight:700;letter-spacing:var(--cv-type-tracking);line-height:1.15;text-wrap:balance;overflow-wrap:anywhere}
 .commerce-type main h1{font-size:var(--cv-type-h1)}.commerce-type main h2{font-size:var(--cv-type-h2)}.commerce-type main h3{font-size:var(--cv-type-h3)}
 .commerce-type main p{max-inline-size:60ch;line-height:var(--cv-type-leading);overflow-wrap:anywhere}
 .commerce-type main .text-sm{font-size:var(--cv-type-small)}.commerce-type main .text-xs{font-size:var(--cv-type-label)}
 .commerce-type :is(.boost-control-label,.boost-step-nav a,.bundle-card-meta,.summary-total-row>div,.checkout-section-label){font-family:var(--cv-commerce-label);font-size:var(--cv-type-label);font-weight:700;line-height:1.5;letter-spacing:var(--cv-label-tracking);text-transform:uppercase;overflow-wrap:anywhere}
-.commerce-type :is(.bundle-prices strong,.boost-summary-total,.checkout-total,.product-mobile-bar strong){font-family:var(--cv-commerce-display);font-size:var(--cv-type-price);font-style:italic;font-weight:800;line-height:1.15;letter-spacing:var(--cv-type-tracking);font-variant-numeric:tabular-nums}
+.commerce-type :is(.bundle-prices strong,.boost-summary-total,.checkout-total,.product-mobile-bar strong){font-family:var(--cv-commerce-display);font-size:var(--cv-type-price);font-style:normal;font-weight:700;line-height:1.15;letter-spacing:var(--cv-type-tracking);font-variant-numeric:tabular-nums}
 .commerce-type :is(input,textarea,[role=combobox]){font-family:var(--cv-commerce-body);font-size:var(--cv-type-body);font-variant-numeric:tabular-nums;min-width:0;max-width:100%}
 .commerce-type footer{font-family:var(--cv-commerce-body);font-size:var(--cv-type-small);line-height:var(--cv-type-leading)}.commerce-type footer :is(p,a){font-size:var(--cv-type-small)}
 .commerce-type .summary-price{min-inline-size:8ch}.commerce-type .product-mobile-bar strong{font-size:var(--cv-type-h2)}
-@media(max-width:680px){.commerce-type .boost-step-nav a{font-size:var(--cv-type-micro);letter-spacing:.04em}.commerce-type .boost-step-heading h2{font-size:var(--cv-type-h3)}}
+@media(max-width:680px){.commerce-type .boost-step-nav a{font-size:var(--cv-type-micro);letter-spacing:.02em}.commerce-type .boost-step-heading h2{font-size:var(--cv-type-h3)}}
