@@ -139,9 +139,9 @@ export function CoachingSessions() {
   if (!user || user.is_anonymous) return null;
   return (
     <section className="mb-8 rounded-2xl border border-border bg-card/70 p-6">
-      <h2 className="mb-5 text-xl font-bold">
+      <div className="mb-4 text-sm font-semibold">
         {t("experience.requestSession")}
-      </h2>
+      </div>
       <CoachingCalendar
         key={user.id}
         replace={replace}

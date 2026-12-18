@@ -29,3 +29,5 @@ Task 3: config-driven gauges, one rAF progress clock, synchronized numbers/fills
 Task 4: compact icon/service and plan pills, horizontal mobile snap, two-column package/chart layout and one localized pending-price line. Existing quote math unchanged. Typecheck and 13 related tests passed.
 
 Task 5: richer selected service cards/watermarks, hero depth and focus chips, Example mock deliverables, wider two-column references and once-only section reveals. Typecheck, 11 related tests, lint and build passed. No real client examples or game artwork used.
+
+Task 6: single clip-area heading, subordinate booking labels, consistent date/time inputs. Existing publishing form and staff-only actions are guarded by isAdmin || isSupport. No separate coach helper exists; verify coach account role membership with owner. No auth/backend changes. Typecheck and 6 related tests passed.

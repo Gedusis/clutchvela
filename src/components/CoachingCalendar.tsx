@@ -130,7 +130,7 @@ export function CoachingCalendar({
       id="coaching-calendar"
       className="mb-6 rounded-xl border border-border bg-background/50 p-4 sm:p-5"
     >
-      <h3 className="flex items-center gap-2 text-lg font-bold">
+      <div className="mb-4 text-sm font-semibold">
         <CalendarDays size={20} className="text-accent" />
         {t(
           staff
@@ -139,7 +139,7 @@ export function CoachingCalendar({
               ? "finish.chooseNewSlot"
               : "finish.availableSlots",
         )}
-      </h3>
+      </div>
       <p className="mt-2 text-sm text-muted-foreground">
         30 min · {zone} · {t("finish.timesLocal")}
       </p>

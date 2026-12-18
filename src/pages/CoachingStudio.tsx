@@ -253,7 +253,7 @@ function StudioForm() {
   return (
     <div className="coaching-workspace">
       <section id="coaching-clip-workspace" className="studio-upload-flow" aria-labelledby="studio-upload-title">
-      <h3 id="studio-upload-title" className="mb-6 text-2xl font-bold">{t("coachingPage.sendClip")}</h3>
+      <span id="studio-upload-title" className="sr-only">{t("coachingPage.sendClip")}</span>
       <CoachingSessions />
       {error && (
         <p

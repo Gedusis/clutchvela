@@ -15,7 +15,7 @@ vi.mock('@/integrations/supabase/client',()=>{
 beforeEach(()=>{vi.mocked(useAuth).mockReturnValue({user:null,isAdmin:false,isSupport:false} as ReturnType<typeof useAuth>)});
 afterEach(cleanup);
 function mount(){return render(<LocaleProvider><MemoryRouter><CoachingStudio/></MemoryRouter></LocaleProvider>)}
-it('embeds only the protected clip workspace with the original sign-in destination',()=>{mount();expect(screen.queryByRole('heading',{level:1})).not.toBeInTheDocument();expect(screen.getByRole('heading',{name:'Send your clip'})).toBeInTheDocument();expect(screen.getByRole('link',{name:'Sign in to upload a clip'})).toHaveAttribute('href','/auth');expect(screen.queryByRole('button',{name:'Upload clip'})).not.toBeInTheDocument()});
+it('embeds only the protected clip workspace with the original sign-in destination',()=>{mount();expect(screen.queryByRole('heading',{level:1})).not.toBeInTheDocument();expect(screen.getByText('Send your clip')).toBeInTheDocument();expect(screen.getByRole('link',{name:'Sign in to upload a clip'})).toHaveAttribute('href','/auth');expect(screen.queryByRole('button',{name:'Upload clip'})).not.toBeInTheDocument()});
 it('preserves the existing upload controls for a registered account',()=>{
  vi.mocked(useAuth).mockReturnValue({user:{id:'customer'},isAdmin:false,isSupport:false} as ReturnType<typeof useAuth>);
  mount();expect(screen.queryByRole('link',{name:'Sign in to upload a clip'})).toBeNull();
