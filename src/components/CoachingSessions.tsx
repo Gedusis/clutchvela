@@ -1,3 +1,5 @@
+import {CoachingDateTime} from '@/components/CoachingDateTime';
+import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from '@/components/ui/select';
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -18,7 +20,7 @@ type Session = {
 };
 export function CoachingSessions() {
   const { user, isAdmin, isSupport } = useAuth();
-  const { t } = useLocale();
+  const { t,language } = useLocale();
   const [rows, setRows] = useState<Session[]>([]),
     [time, setTime] = useState(""),
     [game, setGame] = useState("valorant"),
@@ -157,25 +159,8 @@ export function CoachingSessions() {
             {t("finish.requestAnotherTime")}
           </summary>
           <form onSubmit={request} className="flex flex-wrap items-end gap-4">
-            <label className="text-sm">
-              {t("experience.preferredTime")}
-              <input
-                type="datetime-local"
-                value={time}
-                onChange={(event) => setTime(event.target.value)}
-                required
-                className="mt-2 block rounded-lg border border-border bg-background p-3"
-              />
-            </label>
-            <select
-              aria-label={t("training.yourGame")}
-              value={game}
-              onChange={(event) => setGame(event.target.value)}
-              className="rounded-lg border border-border bg-background p-3"
-            >
-              <option value="valorant">Valorant</option>
-              <option value="cs2">CS2</option>
-            </select>
+            <CoachingDateTime label={t('experience.preferredTime')} value={time} onChange={setTime} required/>
+            <Select value={game} onValueChange={setGame}><SelectTrigger aria-label={t('training.yourGame')} className="w-full sm:w-48"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="valorant">Valorant</SelectItem><SelectItem value="cs2">CS2</SelectItem></SelectContent></Select>
             <Button disabled={busy}>{t("experience.requestTime")}</Button>
             <span className="text-xs text-muted-foreground">
               30 min · {t("experience.timezone")} · {zone}
@@ -205,7 +190,7 @@ export function CoachingSessions() {
           >
             <span>
               {row.game.toUpperCase()} ·{" "}
-              {new Date(row.requested_at).toLocaleString()}
+              {new Date(row.requested_at).toLocaleString(language==='en'?'en-GB':language)}
               <br />
               <span className="text-xs text-muted-foreground">
                 {t(

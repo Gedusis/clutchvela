@@ -1,3 +1,5 @@
+import {CoachingDateTime} from '@/components/CoachingDateTime';
+import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from '@/components/ui/select';
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
@@ -148,15 +150,7 @@ export function CoachingCalendar({
         </Button>
       )}
       <div className="my-5 flex flex-wrap items-center justify-between gap-3">
-        <select
-          aria-label={t("training.yourGame")}
-          className="rounded-lg border border-border bg-background p-3 text-sm"
-          value={game}
-          onChange={(event) => setGame(event.target.value)}
-        >
-          <option value="valorant">Valorant</option>
-          <option value="cs2">CS2</option>
-        </select>
+        <Select value={game} onValueChange={setGame}><SelectTrigger aria-label={t('training.yourGame')} className="w-full sm:w-48"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="valorant">Valorant</SelectItem><SelectItem value="cs2">CS2</SelectItem></SelectContent></Select>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -179,7 +173,7 @@ export function CoachingCalendar({
             <ChevronLeft size={18} />
           </Button>
           <span className="text-sm">
-            {start.toLocaleDateString(language, {
+            {start.toLocaleDateString(language==='en'?'en-GB':language, {
               month: "short",
               day: "numeric",
             })}
@@ -221,7 +215,7 @@ export function CoachingCalendar({
             className="min-h-16 rounded-lg border border-border p-2 text-sm transition hover:border-accent/50 aria-pressed:border-accent aria-pressed:bg-accent/10"
           >
             <span className="block text-muted-foreground">
-              {day.toLocaleDateString(language, { weekday: "short" })}
+              {day.toLocaleDateString(language==='en'?'en-GB':language, { weekday: "short" })}
             </span>
             <b>{day.getDate()}</b>
             <span className="ml-1 text-xs text-accent">
@@ -298,16 +292,7 @@ export function CoachingCalendar({
           className="mt-6 flex flex-wrap items-end gap-3 border-t border-border pt-5"
           onSubmit={publish}
         >
-          <label className="text-sm">
-            {t("experience.preferredTime")}
-            <input
-              type="datetime-local"
-              required
-              value={time}
-              onChange={(event) => setTime(event.target.value)}
-              className="mt-2 block max-w-full rounded-lg border border-border bg-background p-3"
-            />
-          </label>
+          <CoachingDateTime label={t('experience.preferredTime')} value={time} onChange={setTime} required/>
           <Button disabled={busy}>{t("finish.publishSlot")}</Button>
           <p className="w-full text-sm text-muted-foreground">
             {t("finish.slotNotice")}

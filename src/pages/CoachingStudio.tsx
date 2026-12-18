@@ -1,5 +1,5 @@
 import "./coaching-page.css";
-import {StudioHero,StudioOverview,StudioFaq} from "@/components/StudioOverview";
+
 import "./coaching-studio.css";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { CoachingSessions } from "@/components/CoachingSessions";
@@ -8,7 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { PageShell } from "@/components/sections/PageShell";
+import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocale } from "@/i18n/LocaleContext";
@@ -32,8 +32,9 @@ const db = supabase as SupabaseClient;
 
 function StudioForm() {
   const { user, isAdmin, isSupport } = useAuth();
-  const { t } = useLocale();
+  const { t,language } = useLocale();
   const copy = (key: string) => t("training." + key);
+  const [fileName,setFileName]=useState("");
   const [clips, setClips] = useState<Clip[]>([]);
   const [active, setActive] = useState<Clip | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -51,6 +52,7 @@ function StudioForm() {
     activePath = active?.storage_path;
   const file = useRef<HTMLInputElement>(null),
     video = useRef<HTMLVideoElement>(null);
+  useEffect(()=>{if(file.current&&!file.current.value)setFileName("")},[clips.length]);
   useEffect(() => {
     if (!user) return;
     let current = true;
@@ -249,15 +251,9 @@ function StudioForm() {
     }
   }
   return (
-    <PageShell className="coaching-page studio-coaching-page"
-      eyebrow={copy("eyebrow")}
-      title={copy("studio")}
-      subtitle={copy("studioPitch")}
-      heroAside={<StudioHero/>}
-    >
-      <StudioOverview/>
-      <section id="studio-upload" className="studio-upload-flow" aria-labelledby="studio-upload-title">
-      <h2 id="studio-upload-title" className="mb-6 text-2xl font-bold">{copy("studioUpload")}</h2>
+    <div className="coaching-workspace">
+      <section id="coaching-clip-workspace" className="studio-upload-flow" aria-labelledby="studio-upload-title">
+      <h3 id="studio-upload-title" className="mb-6 text-2xl font-bold">{t("coachingPage.sendClip")}</h3>
       <CoachingSessions />
       {error && (
         <p
@@ -289,19 +285,13 @@ function StudioForm() {
             </label>
             <label className="text-sm">
               {copy("yourGame")}
-              <select
-                value={game}
-                onChange={(e) => setGame(e.target.value)}
-                className="mt-2 block w-full rounded-md border border-input bg-background p-2"
-              >
-                <option value="valorant">Valorant</option>
-                <option value="cs2">CS2</option>
-              </select>
+              <Select value={game} onValueChange={setGame}><SelectTrigger aria-label={copy('yourGame')} className="mt-2"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="valorant">Valorant</SelectItem><SelectItem value="cs2">CS2</SelectItem></SelectContent></Select>
             </label>
-            <label className="text-sm">
-              {copy("fileLimit")}
+            <label className="coaching-dropzone"><strong>{t("coachingPage.chooseFile")}</strong><span>{fileName?t("coachingPage.fileSelected",{name:fileName}):copy("fileLimit")}</span>
               <input
                 ref={file}
+                aria-label={copy("fileLimit")}
+                onChange={event=>setFileName(event.currentTarget.files?.[0]?.name||"")}
                 type="file"
                 accept="video/mp4,video/webm,video/quicktime"
                 required
@@ -346,23 +336,7 @@ function StudioForm() {
                 ).length > 0 && (
                   <label className="mb-4 block text-sm">
                     {t("experience.compareClips")}
-                    <select
-                      value={compareId}
-                      onChange={(event) => setCompareId(event.target.value)}
-                      className="mt-2 block w-full rounded-lg border border-border bg-background p-3"
-                    >
-                      <option value="">—</option>
-                      {clips
-                        .filter(
-                          (clip) =>
-                            clip.id !== active.id && clip.game === active.game,
-                        )
-                        .map((clip) => (
-                          <option key={clip.id} value={clip.id}>
-                            {clip.title}
-                          </option>
-                        ))}
-                    </select>
+                    <Select value={compareId||'none'} onValueChange={value=>setCompareId(value==='none'?'':value)}><SelectTrigger className="mt-2" aria-label={t('experience.compareClips')}><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">—</SelectItem>{clips.filter(clip=>clip.id!==active.id&&clip.game===active.game).map(clip=><SelectItem key={clip.id} value={clip.id}>{clip.title}</SelectItem>)}</SelectContent></Select>
                   </label>
                 )}
                 <div
@@ -457,7 +431,7 @@ function StudioForm() {
                       </button>
                       <p className="whitespace-pre-wrap">{item.message}</p>
                       <time className="mt-2 block text-xs text-muted-foreground">
-                        {new Date(item.created_at).toLocaleString()}
+                        {new Date(item.created_at).toLocaleString(language==='en'?'en-GB':language)}
                       </time>
                     </div>
                   ))}
@@ -468,8 +442,8 @@ function StudioForm() {
         </>
       )}
       </section>
-      <StudioFaq/>
-    </PageShell>
+
+    </div>
   );
 }
 
@@ -477,3 +451,5 @@ export default function CoachingStudio() {
   const { user } = useAuth();
   return <StudioForm key={user?.id || "guest"} />;
 }
+
+export {CoachingStudio as CoachingWorkspace};

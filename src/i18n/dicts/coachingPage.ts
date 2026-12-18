@@ -2,6 +2,7 @@ import type {LangMap} from './types';
 export const coachingPage:LangMap={
   "en": {
     "coachingPage": {
+      "date": "Date","time": "Time",
       "nav": "Coaching",
       "heroTitle": "A coach. A clear plan. Your next step.",
       "heroBody": "Personal lessons for Valorant and CS2: understand what to practise, why it matters and how to approach it.",
@@ -91,6 +92,7 @@ export const coachingPage:LangMap={
   },
   "fr": {
     "coachingPage": {
+      "date": "Date","time": "Heure",
       "nav": "Coaching",
       "heroTitle": "Un coach. Un plan clair. Votre prochaine étape.",
       "heroBody": "Des cours personnels pour Valorant et CS2 : comprendre quoi travailler, pourquoi et comment.",
@@ -180,6 +182,7 @@ export const coachingPage:LangMap={
   },
   "de": {
     "coachingPage": {
+      "date": "Datum","time": "Uhrzeit",
       "nav": "Coaching",
       "heroTitle": "Ein Coach. Ein klarer Plan. Dein nächster Schritt.",
       "heroBody": "Persönliche Einheiten für Valorant und CS2: verstehen, was du übst, warum und wie.",
@@ -269,6 +272,7 @@ export const coachingPage:LangMap={
   },
   "es": {
     "coachingPage": {
+      "date": "Fecha","time": "Hora",
       "nav": "Coaching",
       "heroTitle": "Un coach. Un plan claro. Tu siguiente paso.",
       "heroBody": "Clases personales de Valorant y CS2: entiende qué practicar, por qué importa y cómo hacerlo.",

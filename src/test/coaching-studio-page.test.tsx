@@ -15,21 +15,13 @@ vi.mock('@/integrations/supabase/client',()=>{
 beforeEach(()=>{vi.mocked(useAuth).mockReturnValue({user:null,isAdmin:false,isSupport:false} as ReturnType<typeof useAuth>)});
 afterEach(cleanup);
 function mount(){return render(<LocaleProvider><MemoryRouter><CoachingStudio/></MemoryRouter></LocaleProvider>)}
-it('explains the service without changing the registered-account sign-in destination',()=>{
- mount();expect(screen.getByRole('heading',{name:'Coaching studio',level:1})).toBeInTheDocument();
- expect(screen.getByRole('link',{name:'Sign in to upload a clip'})).toHaveAttribute('href','/auth');
- expect(screen.getByRole('link',{name:'Start with a clip'})).toHaveAttribute('href','#studio-upload');
- expect(screen.getByRole('heading',{name:'What you get'})).toBeInTheDocument();
- expect(screen.getByText(/Clips use private storage and temporary playback links/)).toBeInTheDocument();
- fireEvent.click(screen.getByRole('button',{name:'Which files are supported?'}));expect(screen.getByText(/Upload MP4, WebM or MOV files up to 50 MB/)).toBeVisible();
- fireEvent.click(screen.getByRole('button',{name:'What should I upload?'}));expect(screen.getByRole('button',{name:'Which files are supported?'})).toHaveAttribute('aria-expanded','false');
-});
+it('embeds only the protected clip workspace with the original sign-in destination',()=>{mount();expect(screen.queryByRole('heading',{level:1})).not.toBeInTheDocument();expect(screen.getByRole('heading',{name:'Send your clip'})).toBeInTheDocument();expect(screen.getByRole('link',{name:'Sign in to upload a clip'})).toHaveAttribute('href','/auth');expect(screen.queryByRole('button',{name:'Upload clip'})).not.toBeInTheDocument()});
 it('preserves the existing upload controls for a registered account',()=>{
  vi.mocked(useAuth).mockReturnValue({user:{id:'customer'},isAdmin:false,isSupport:false} as ReturnType<typeof useAuth>);
  mount();expect(screen.queryByRole('link',{name:'Sign in to upload a clip'})).toBeNull();
  expect(screen.getByRole('button',{name:'Upload clip'})).toBeInTheDocument();
  expect(screen.getByLabelText(/MP4, WebM or MOV/)).toHaveAttribute('accept','video/mp4,video/webm,video/quicktime');
- expect(screen.getByRole('checkbox')).not.toBeChecked();
+ expect(screen.getByRole('checkbox')).not.toBeChecked();expect(screen.getByRole('combobox',{name:'Your game'})).toBeInTheDocument();const input=screen.getByLabelText(/MP4, WebM or MOV/);fireEvent.change(input,{target:{files:[new File(['clip'],'review.mp4',{type:'video/mp4'})]}});expect(screen.getByText('Selected: review.mp4')).toBeVisible();
 });
 it('uses the updated footer tagline and FACEIT capitalization in every locale',()=>{
  for(const [language,word] of [['en','reliable'],['fr','fiable'],['de','zuverlässig'],['es','fiable']] as const){
