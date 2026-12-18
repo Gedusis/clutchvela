@@ -21,3 +21,5 @@ src\pages\AimTraining.tsx
 Canvas aimScene targets are gameplay graphics, not UI icons; archived trainer/routine modules remain inactive. No crosshair raster files found or deleted.
 
 Task 1: shared CrosshairIcon and matching target sprite; lucide consumers replaced, no raster deletions. Typecheck and related tests passed. Check 16–56px rendering and reduced motion.
+
+Task 2: one game state, session preference, shared data-boost-game tokens and scoped 300ms theme transitions. Typecheck and page tests passed. Check all accents with CS2 and Valorant.
