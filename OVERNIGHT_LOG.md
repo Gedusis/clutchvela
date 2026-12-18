@@ -92,3 +92,9 @@ Task 2 checks: typecheck and 18 related tests passed. One test run initially exp
 - Byte comparisons confirmed upload, addNote, request/decide, book/publish function bodies unchanged. Storage, schema, auth and booking mutations preserved.
 - Files: CoachingStudio, CoachingSessions, CoachingCalendar, new CoachingDateTime, Coaching page/styles, date labels and workspace/date tests. Typecheck, 17 related tests, lint (23 existing warnings), build passed. A JSX callback typo was corrected on the first retry.
 - Manual checks: signed-out sign-in; real registered upload/MIME/50 MB validation, consent, notes, clip comparison, available slots, booking, alternative time and cancellation. No real backend exercise performed offline.
+
+## Task 5 — consistency and localization
+- Unified Coaching navigation labels in Header/ProductNavigation/Footer/Dashboard; legacy routes remain redirects. Contact hint and landing footer point to /coaching. Sitemap contains /coaching and SEO uses the selected locale's title/description. Existing game-specific FACEIT request links remain valid service shortcuts.
+- New page and date controls translated in en/fr/de/es. Landing card reads the existing language preference and uses matching four-language values; a source comparison confirmed no drift. Lithuanian is not an existing UI locale and was not silently added; the existing latin-ext fonts preserve its characters in free text.
+- Archived dictionaries retained because old components/tests still reference them. No new unused keys removed speculatively. TopBar and announcement translations untouched: owner to verify 100% satisfaction guarantee, <30 min starting time, Live 24/7 support, Orders open 24/7.
+- Files: navigation, Contact hint, Seo, sitemap, landing HTML/JS and log. Typecheck and 19 related tests passed; landing script syntax passed. No browser check in task 5. Check translated navigation, card wrapping and package request language by eye.

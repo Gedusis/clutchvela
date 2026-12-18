@@ -1,3 +1,4 @@
+import {useLocale} from '@/i18n/LocaleContext';
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -11,11 +12,8 @@ interface Meta { title: string; description: string; noindex?: boolean }
 /** Per-route metadata. Dynamic routes fall back to a prefix match. */
 const ROUTE_META: Record<string, Meta> = {
   "/": { title: DEFAULT_TITLE, description: DEFAULT_DESC },
-  "/aim-training": {
-    title: "Aim Training — Sample Routines | ClutchVela",
-    description: "Explore example Aimlabs, CS2 and Valorant routines, training resources and a weekly review plan. Request a personal coaching routine.",
-  },
-  "/coaching-studio": {title:"Coaching Studio | ClutchVela",description:"Private coaching clips, timestamp notes and session requests.",noindex:true},
+  "/aim-training": {title:"Coaching | ClutchVela",description:"Human-led coaching for Valorant and CS2.",noindex:true},
+  "/coaching-studio": {title:"Coaching | ClutchVela",description:"Private coaching clips, timestamp notes and session requests.",noindex:true},
   "/request": {title:"Service Request | ClutchVela",description:"Discuss your goals with ClutchVela support.",noindex:true},
   "/team": {title:"Meet the Team | ClutchVela",description:"Active verified boosters, their games, languages and profiles."},
   "/results": {title:"Verified Order Reviews | ClutchVela",description:"Customer feedback for completed ClutchVela orders, filtered by game and service."},
@@ -84,10 +82,11 @@ const upsert = (selector: string, attrs: Record<string, string>) => {
  *  directives in sync with the current route. */
 export const Seo = () => {
   const { pathname } = useLocation();
+  const {t}=useLocale();
 
   useEffect(() => {
     const meta =
-      ROUTE_META[pathname] ??
+      pathname==='/coaching'?{title:t('coachingPage.nav')+' | ClutchVela',description:t('coachingPage.heroBody')}:ROUTE_META[pathname] ??
       PREFIX_META.find(([p]) => pathname.startsWith(p))?.[1] ??
       { title: DEFAULT_TITLE, description: DEFAULT_DESC };
 
@@ -100,7 +99,7 @@ export const Seo = () => {
     upsert('meta[property="og:url"]', { property: "og:url", content: `${SITE}${pathname}` });
     upsert('meta[name="twitter:title"]', { name: "twitter:title", content: meta.title });
     upsert('meta[name="twitter:description"]', { name: "twitter:description", content: meta.description });
-  }, [pathname]);
+  }, [pathname,t]);
 
   return null;
 };

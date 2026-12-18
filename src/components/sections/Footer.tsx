@@ -30,7 +30,7 @@ export const Footer = () => {
         { labelKey: "footer.wingman",         to: "/configure?game=cs2&service=wingman#calculator" },
         { labelKey: "footer.mapBoost",        to: "/configure?game=cs2&service=map#calculator" },
         { labelKey: "footer.faceit",          to: "/request?game=Counter-Strike+2&topic=FACEIT+coaching" },
-        { labelKey: "footer.coaching",        to: "/request?game=Valorant&topic=Online+coaching" },
+        { labelKey: "coachingPage.nav",        to: "/coaching" },
       ],
     },
     {

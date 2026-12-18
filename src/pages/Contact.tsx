@@ -116,7 +116,7 @@ const ContactForm = ({ search, owner, signedIn }: {search:string;owner:string;si
         </form>}
 
         <aside className="space-y-4">
-          {serviceTicket && /coaching/.test(params.get("topic") || "") && <Link to={"/aim-training?game=" + (game === "Counter-Strike 2" ? "cs2" : "valorant")} className="block rounded-2xl border border-accent/30 bg-accent/5 p-5 text-sm font-semibold text-accent transition-colors hover:bg-accent/10">{t("training.seeExample")} →</Link>}
+          {serviceTicket && /coaching/.test(params.get("topic") || "") && <Link to={"/coaching?game=" + (game === "Counter-Strike 2" ? "cs2" : "valorant")} className="block rounded-2xl border border-accent/30 bg-accent/5 p-5 text-sm font-semibold text-accent transition-colors hover:bg-accent/10">{t("coachingPage.nav")}</Link>}
           {serviceTicket && <div className="rounded-2xl border border-border bg-card/60 p-6">
             <h2 className="text-xl font-bold">{t("supportFlow.prefer")}</h2>
             <p className="mt-3 text-sm text-muted-foreground">{t("supportFlow.discordIntro")}</p>
