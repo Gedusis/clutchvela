@@ -1,0 +1,9 @@
+/* Shared landing/React social glyphs. Official palettes: discord.com/branding,
+ meta.com/brand/resources/instagram, about.x.com/en/who-we-are/brand-toolkit,
+ partnermarketinghub.withgoogle.com/brands/youtube-kids/visual-identity/color-palette/.
+ Glyphs: Simple Icons (CC0), see SOCIAL-ICONS-LICENSE.md. */
+footer .cv-social-link{position:relative;display:inline-grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--cv-border);border-radius:var(--cv-radius-sm);background:var(--cv-surface);color:var(--cv-muted);text-decoration:none;isolation:isolate;transition:transform var(--cv-motion-fast) var(--cv-ease)}
+footer .cv-social-link svg{display:block;width:19px;height:19px;fill:currentColor;pointer-events:none;grid-area:1/1;transition:opacity var(--cv-motion-fast) var(--cv-ease)}
+footer .cv-social-link .cv-social-color{opacity:0}footer .cv-social-link:is(:hover,:focus-visible) .cv-social-color{opacity:1}footer .cv-social-link:is(:hover,:focus-visible) .cv-social-mono{opacity:0}
+footer .cv-social-link:is(:hover,:focus-visible){color:var(--cv-text);border-color:var(--cv-muted);transform:translateY(-2px)}footer .cv-social-link:focus-visible{outline:2px solid var(--cv-text);outline-offset:3px}footer .cv-social-link:disabled{opacity:1;cursor:default}
+@media(prefers-reduced-motion:reduce){footer .cv-social-link,footer .cv-social-link svg{transition:none}footer .cv-social-link:is(:hover,:focus-visible){transform:none}}
