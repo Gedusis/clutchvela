@@ -38,4 +38,33 @@ describe("Discord community counts", () => {
     expect((document.querySelector('[data-presence-total]') as HTMLElement).title).toContain("Last received");
     stop();
   });
+  it.each([false, true])("animates the proof card once on entry (reduced motion: %s)", async reduced => {
+    vi.useFakeTimers();
+    let enter: IntersectionObserverCallback = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: IntersectionObserverCallback) { enter = callback; }
+      observe() {}
+      disconnect = disconnect;
+    });
+    vi.stubGlobal("matchMedia", () => ({ matches: reduced, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ approximate_member_count: 197, approximate_presence_count: 22 }) }));
+    document.body.innerHTML = '<div class="proofStat"><strong data-member-total></strong></div><b data-member-total></b>';
+    const stop = mountDiscordStats(document, "https://discord.gg/example");
+    await vi.advanceTimersByTimeAsync(0);
+    const card = document.querySelector('.proofStat strong')!;
+    const show = () => enter([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+    show();
+    expect(card.textContent).toBe(reduced ? "197" : "0");
+    expect(document.querySelector('b')?.textContent).toBe("197");
+    await vi.advanceTimersByTimeAsync(640);
+    if (!reduced) expect(Number(card.textContent)).toBeGreaterThan(0);
+    await vi.advanceTimersByTimeAsync(640);
+    expect(card.textContent).toBe("197");
+    show();
+    expect(card.textContent).toBe("197");
+    expect(disconnect).toHaveBeenCalled();
+    stop();
+  });
+
 });

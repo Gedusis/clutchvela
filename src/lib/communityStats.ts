@@ -14,9 +14,48 @@ export function mountDiscordStats(root: ParentNode, invite: string) {
   let stopped = false, pending = false, latest: DiscordCounts | null = null;
   let timer: ReturnType<typeof setTimeout>;
   let request: AbortController | undefined;
+  const counter = root.querySelector<HTMLElement>(".proofStat [data-member-total]");
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  let visible = false, played = false, frame = 0, target: number | null = null;
+  const paintCount = (value: number) => {
+    if (counter) counter.textContent = value.toLocaleString("en-US");
+  };
+  const finishCount = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (target !== null) paintCount(target);
+  };
+  const animateCount = () => {
+    if (!counter || !visible || played || target === null) return;
+    played = true;
+    observer?.disconnect();
+    if (reducedMotion?.matches) { finishCount(); return; }
+    const start = performance.now();
+    const tick = (now: number) => {
+      if (stopped) return;
+      const progress = Math.min(1, (now - start) / 1200);
+      paintCount(Math.round(target! * (1 - Math.pow(1 - progress, 3))));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+      else frame = 0;
+    };
+    paintCount(0);
+    frame = requestAnimationFrame(tick);
+  };
+  const observer = counter && typeof IntersectionObserver !== "undefined"
+    ? new IntersectionObserver(entries => {
+      visible = entries.some(entry => entry.isIntersecting);
+      if (visible) animateCount();
+    }, { threshold: 0.5 }) : null;
+  if (counter) observer?.observe(counter);
+  const onMotionChange = () => { if (reducedMotion?.matches) finishCount(); };
+  reducedMotion?.addEventListener("change", onMotionChange);
   const setText = (selector: string, value: string) => root.querySelectorAll(selector).forEach(node => { node.textContent = value; });
   const render = (state: "loading" | "ready" | "retrying") => {
-    setText("[data-member-total]", latest ? latest.members.toLocaleString("en-US") : state === "loading" ? "…" : "N/A");
+    const memberText = latest ? latest.members.toLocaleString("en-US") : state === "loading" ? "…" : "N/A";
+    root.querySelectorAll("[data-member-total]").forEach(node => {
+      if (node !== counter || !frame) node.textContent = memberText;
+    });
+    if (latest) { target = latest.members; animateCount(); }
     setText("[data-presence-total]", latest ? latest.online.toLocaleString("en-US") : state === "loading" ? "…" : "N/A");
     setText("[data-member-caption]", "members");
     setText("[data-presence-caption]", state === "retrying" && !latest ? "reconnecting" : "online");
@@ -57,6 +96,9 @@ export function mountDiscordStats(root: ParentNode, invite: string) {
   void refresh();
   return () => {
     stopped = true;
+    observer?.disconnect();
+    finishCount();
+    reducedMotion?.removeEventListener("change", onMotionChange);
     clearTimeout(timer);
     request?.abort();
     window.removeEventListener("online", resume);
