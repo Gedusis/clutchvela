@@ -36,7 +36,7 @@ function useRankLight(root:React.RefObject<HTMLElement>,game:GameId,mode:string)
         card.mx+=(mx-card.mx)*ease;card.my+=(my-card.my)*ease;
         card.x+=((near?Math.max(-1,Math.min(1,(mx-50)/50)):0)-card.x)*ease;card.y+=((near?Math.max(-1,Math.min(1,(my-50)/50)):0)-card.y)*ease;
         card.card.style.setProperty('--mx',card.mx.toFixed(2)+'%');card.card.style.setProperty('--my',card.my.toFixed(2)+'%');
-        card.light.style.opacity=card.level.toFixed(3);card.light.style.transform='translate('+card.x*3+'px,'+card.y*3+'px) scale(1.04)';
+        card.light.style.opacity=card.level.toFixed(3);card.light.style.transform='translate('+card.x*4.5+'px,'+card.y*4.5+'px) scale(1.055)';
         card.layers.forEach((layer,i)=>{const shift=[3,2,1][i];layer.style.transform='translate('+card.x*shift+'px,'+card.y*shift+'px) scale('+(i===2?1.03:1)+')'});
       });
       if(active)frame=requestAnimationFrame(tick);
@@ -97,7 +97,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
                     {premier&&<PremierRating rating={bundle.fromRating!}/>}
                     </div><span>{premier?'CS Rating':from?.name} {!premier&&from?.tier}</span>
                   </div>
-                  <span className="bundle-path"><svg viewBox="0 0 80 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" focusable="false"><defs><mask id={grainId+'-arrow-'+bundle.id} maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="24"><path d="M2 12h69m-5-4 5 4-5 4" stroke="white" vectorEffect="non-scaling-stroke"/></mask></defs><path className="bundle-energy-base" d="M2 12h69m-5-4 5 4-5 4" vectorEffect="non-scaling-stroke"/><g mask={'url(#'+grainId+'-arrow-'+bundle.id+')'}><g className="bundle-energy-flow"><rect x="-24" width="24" height="24" fill="currentColor" stroke="none"/></g></g></svg></span>
+                  <span className="bundle-path"><svg viewBox="0 0 80 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" focusable="false"><defs><mask id={grainId+'-arrow-'+bundle.id} maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="24"><path d="M5 12h69m-7-6 7 6-7 6" stroke="white" vectorEffect="non-scaling-stroke"/></mask></defs><path className="bundle-energy-base" d="M5 12h69m-7-6 7 6-7 6" vectorEffect="non-scaling-stroke"/><g mask={'url(#'+grainId+'-arrow-'+bundle.id+')'}><g className="bundle-energy-flow"><rect x="-24" width="24" height="24" fill="currentColor" stroke="none"/></g></g></svg></span>
                   <div className="bundle-target">
                     <div className="bundle-reward"><span className="bundle-reward-icon"><RankGlow image={to?.image} premier={premier}/>
                     {to?.image && <img src={to.image} alt="" width={104} height={104} loading="lazy" />}

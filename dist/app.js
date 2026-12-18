@@ -127,6 +127,7 @@ const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
  const finePointer=matchMedia('(hover: hover) and (pointer: fine)');
  const animations=new Set();
  let inView=false,active=false,timer=0,respawnTimer=0,frame=0,lastTime=0,hits=0,cooldown=0;
+ const edge={x:0,y:0,alpha:0,tx:0,ty:0,inside:false};
  let width=0,height=0,point={x:0,y:0},current={x:0,y:0},desired={x:0,y:0};
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  const position=(p,half=16)=>'translate3d('+(p.x-half)+'px,'+(p.y-half)+'px,0)';
@@ -137,6 +138,7 @@ const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
   animation.oncancel=()=>animations.delete(animation);
  }
  function stop(){
+  edge.inside=false;edge.alpha=0;card.style.setProperty('--training-edge-alpha','0');
   clearTimeout(timer);clearTimeout(respawnTimer);timer=respawnTimer=0;cancelAnimationFrame(frame);frame=0;lastTime=0;
   animations.forEach(animation=>animation.cancel());animations.clear();
  }
@@ -144,6 +146,7 @@ const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
   width=scene.clientWidth;height=scene.clientHeight;
   point={x:width*.68,y:height*.4};current={x:width*.38,y:height*.58};desired={...current};
   target.style.transform=position(point);cursor.style.transform=position(current,16);
+
  }
  function spawn(){
   if(!active||cardMotion.matches)return;
@@ -188,7 +191,11 @@ const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const blend=1-Math.exp(-Math.min(48,lastTime?time-lastTime:16)/65);lastTime=time;
   current.x+=(desired.x-current.x)*blend;current.y+=(desired.y-current.y)*blend;
   cursor.style.transform=position(current,16);
-  if(Math.hypot(desired.x-current.x,desired.y-current.y)>.15)frame=requestAnimationFrame(follow);
+  const dt=Math.min(.05,Math.max(.001,(time-(edge.time||time-16))/1000));edge.time=time;
+  const smooth=1-Math.exp(-dt/.1);edge.x+=(edge.tx-edge.x)*smooth;edge.y+=(edge.ty-edge.y)*smooth;
+  edge.alpha+=((edge.inside?1:0)-edge.alpha)*(1-Math.exp(-dt/(edge.inside?.16:.38)));
+  card.style.setProperty('--training-edge-x',edge.x.toFixed(2)+'px');card.style.setProperty('--training-edge-y',edge.y.toFixed(2)+'px');card.style.setProperty('--training-edge-alpha',edge.alpha.toFixed(3));
+  if(Math.hypot(desired.x-current.x,desired.y-current.y)>.15||Math.hypot(edge.tx-edge.x,edge.ty-edge.y)>.15||Math.abs((edge.inside?1:0)-edge.alpha)>.005)frame=requestAnimationFrame(follow);
   else lastTime=0;
  }
  const engage=()=>{card.dataset.engaged='true'};
@@ -196,6 +203,7 @@ const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
  card.addEventListener('pointermove',event=>{
   if(!active||cardMotion.matches||!finePointer.matches||event.pointerType!=='mouse')return;
   hint.textContent='Hit the targets';
+  const border=card.getBoundingClientRect();edge.tx=event.clientX-border.left;edge.ty=event.clientY-border.top;if(!edge.inside&&edge.alpha<.01){edge.x=edge.tx;edge.y=edge.ty;edge.time=performance.now()}edge.inside=true;
   const rect=scene.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
   desired={x:clamp(x,16,width-16),y:clamp(y,16,height-16)};
   if(!frame)frame=requestAnimationFrame(follow);
@@ -212,7 +220,7 @@ const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const rect=scene.getBoundingClientRect();hit(event.clientX-rect.left,event.clientY-rect.top);
   schedule();
  });
- card.addEventListener('pointerleave',()=>{cancelAnimationFrame(frame);frame=0;lastTime=0});
+ card.addEventListener('pointerleave',()=>{edge.inside=false;desired={...current};if(!frame)frame=requestAnimationFrame(follow)});
  const observer='IntersectionObserver' in window?new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;sync()},{threshold:.01}):null;
  if(observer)observer.observe(card);else{inView=true;sync()}
  if('ResizeObserver' in window)new ResizeObserver(()=>{stop();measure();schedule()}).observe(scene);
