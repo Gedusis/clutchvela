@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation, Navigate } from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -19,8 +19,8 @@ const About = lazy(() => import("./pages/About.tsx"));
 const Contact = lazy(() => import("./pages/Contact.tsx"));
 const Team = lazy(() => import("./pages/Team"));
 const CustomerResults = lazy(() => import("./pages/CustomerResults"));
-const CoachingStudio = lazy(() => import("./pages/CoachingStudio"));
-const AimTraining = lazy(() => import("./pages/AimTraining"));
+const Coaching = lazy(() => import("./pages/Coaching"));
+
 const Refund = lazy(() => import("./pages/Refund.tsx"));
 const Protection = lazy(() => import("./pages/Protection.tsx"));
 const Disclaimer = lazy(() => import("./pages/Disclaimer.tsx"));
@@ -139,8 +139,8 @@ const App = () => (
                   <Route path="/about" element={<About />} />
                   <Route path="/contact" element={<Contact />} />
                   <Route path="/request" element={<Contact />} />
-                  <Route path="/aim-training" element={<AimTraining />} />
-                  <Route path="/coaching-studio" element={<CoachingStudio />} />
+                  <Route path="/coaching" element={<Coaching />} /><Route path="/aim-training" element={<Navigate to="/coaching" replace/>} />
+                  <Route path="/coaching-studio" element={<Navigate to="/coaching#send-clip" replace/>} />
                   <Route path="/team" element={<Team />} />
                   <Route path="/results" element={<CustomerResults />} />
                   <Route path="/protection" element={<Protection />} />

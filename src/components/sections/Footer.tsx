@@ -38,7 +38,6 @@ export const Footer = () => {
       links: [
         { labelKey: "experience.teamTitle", to: "/team" },
         { labelKey: "experience.resultsTitle", to: "/results" },
-        { labelKey: "training.studio", to: "/coaching-studio" },
         { labelKey: "footer.about",           to: "/about" },
         { labelKey: "footer.becomeBooster",   to: "/become-a-booster" },
         { labelKey: "footer.contact",         to: "/contact" },

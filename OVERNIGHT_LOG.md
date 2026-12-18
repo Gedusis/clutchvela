@@ -72,3 +72,9 @@ In progress on `codex/coaching-pivot`. Pending commerce work checkpointed as `e4
 - Added keyboard regression coverage for routine tabs and select Arrow/Enter/Escape behavior without changing stored data. Business logic before StudioForm JSX and storage helpers were checked against the base; announcement/backend files remain unchanged.
 - Files: aim-training.css, coaching-page.css, my-routine.test.tsx, OVERNIGHT_LOG.md. Typecheck, 17 related tests, all 322 tests, lint (23 pre-existing warnings), build and git diff --check passed. No browser check in task 9.
 - Check the final responsive layout, link/consent targets and reduced-motion state by eye. Queue complete; stopped without extra work.
+## Task 2 — retire self-serve UX
+- Landing mini-game JS/CSS/Hits removed; feature now links to /coaching. Old public routes redirect; duplicate header/footer studio links removed. Assistant routine shortcuts now describe human coaching rather than a self-serve builder.
+- Trainer/routine/history/download code is no longer reachable through public routes. Archived components, tests and their dictionary keys retained because they still reference each other; no localStorage keys or backend code deleted. Files eligible for later cleanup are listed in the final summary.
+- Files: App, new Coaching page placeholder, landing HTML/CSS/JS, Header/Footer/Dashboard, serviceGuide and its shortcut regression. Check redirects and absence of the old mini-game.
+
+Task 2 checks: typecheck and 18 related tests passed. One test run initially expected retired assistant URLs; assertions updated to the new route, then passed. No browser check.

@@ -21,8 +21,8 @@ describe("Assistant flows",()=>{
   expect(game?.actions[0].href).toContain("Online+coaching");
  });
  it("routes practice, saved quotes and bookings to their actual tools",async()=>{
-  expect((await guideReply("personal routine",{language:"en"}))?.actions[0].href).toBe("/aim-training#routine-builder");
-  expect((await guideReply("training history",{language:"en"}))?.actions[0].href).toBe("/aim-training#training-history");
+  expect((await guideReply("personal routine",{language:"en"}))?.actions[0].href).toBe("/coaching");
+  expect((await guideReply("training history",{language:"en"}))?.actions[0].href).toBe("/coaching");
   expect((await guideReply("saved quotes",{language:"en"}))?.actions[0].href).toBe("/configure#saved-quotes");
   expect((await guideReply("book a coaching session",{language:"en"}))?.text).toContain("must confirm");
  });
@@ -33,7 +33,7 @@ describe("Assistant flows",()=>{
  });
  it('keeps the selected game and boost service in tool shortcuts',async()=>{
   expect((await guideReply('saved quotes',{language:'en',game:'cs2',boostService:'map'}))?.actions[0].href).toBe('/configure?game=cs2&service=map#saved-quotes');
-  expect((await guideReply('CS2 personal routine',{language:'en',game:'valorant'}))?.actions[0].href).toBe('/aim-training?game=cs2#routine-builder');
+  expect((await guideReply('CS2 personal routine',{language:'en',game:'valorant'}))?.actions[0].href).toBe('/coaching?game=cs2');
   expect((await guideReply('continue',{language:'en',game:'cs2',boostService:'wingman'}))?.actions[0].href).toContain('service=wingman');
  });
  it('continues a chosen coaching request without switching back to rank boosting',async()=>{
