@@ -23,3 +23,5 @@ Canvas aimScene targets are gameplay graphics, not UI icons; archived trainer/ro
 Task 1: shared CrosshairIcon and matching target sprite; lucide consumers replaced, no raster deletions. Typecheck and related tests passed. Check 16–56px rendering and reduced motion.
 
 Task 2: one game state, session preference, shared data-boost-game tokens and scoped 300ms theme transitions. Typecheck and page tests passed. Check all accents with CS2 and Valorant.
+
+Task 3: config-driven gauges, one rAF progress clock, synchronized numbers/fills, once-only observer, reduced-motion final state and selected-plan highlight. Typecheck/tests/build passed; lint passed after documenting optional-storage catch. Existing warnings unchanged.
