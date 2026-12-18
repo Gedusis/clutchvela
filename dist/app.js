@@ -133,7 +133,7 @@ function animateGameCard(card,delay=0){
  ]:[{opacity:0,transform:'translate3d(0,68px,0)'},{opacity:.45,transform:'translate3d(0,24px,0)',offset:.42},{opacity:1,transform:'translate3d(0,0,0)'}];
  card.animate(frames,{duration:1100,delay,easing:'cubic-bezier(.2,.6,.2,1)',fill:'backwards'});
 }
-const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#services .trainingSample,#why .center,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .orderReviewsLink,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
+const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#why .center,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .orderReviewsLink,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
 // Animate this disclosure only; preserve the native summary keyboard behavior.
 const orderGuide=$('.orderGuide'),orderPanel=orderGuide.querySelector('.orderGuidePanel'),orderSummary=orderGuide.querySelector('summary');
 let orderExpanded=orderGuide.open,orderTransition=null;
@@ -241,6 +241,7 @@ $('.discordAction').innerHTML=discordGlyph+'<span>Join server</span>'; $('.disco
 document.addEventListener('click',event=>{const b=event.target.closest('[data-review]');if(!b)return;const [id,name,date,quote,kind='match history']=reviews.find(r=>r[0]===b.dataset.review);show('<small>Discord feedback</small><h3>'+name+'</h3><p>'+date+' · “'+quote+'”</p><img src="assets/review-'+id+'.png" alt="'+name+' '+kind+'">')});
 $$('[data-service]').forEach(b=>b.onclick=()=>{const [key,index]=b.dataset.service.split('-'), g=games[key], [title,desc,prompt]=g.services[index];
  const catalogServices={'val-0':['valorant','rank'],'cs-0':['cs2','rank'],'cs-1':['cs2','map']};
+ if(title==='Online coaching'){location.assign('/coaching?'+new URLSearchParams({game:key==='val'?'valorant':'cs2'}));return}
  const selection=catalogServices[b.dataset.service];
  if(selection){location.assign('/configure?'+new URLSearchParams({game:selection[0],service:selection[1]}));return}
  selectGame(key);
@@ -423,8 +424,3 @@ $('.footerMethods').append($('.methodTiles').cloneNode(true));
 
 // HTML images use native lazy loading; logo visibility no longer depends on SVG intersection callbacks.
 $$('.paymentLogo img').forEach(image=>{const fallback=()=>{const mark=image.parentElement;if(!mark)return;mark.classList.add('logoFallback');mark.textContent=mark.getAttribute('aria-label')||'';};image.addEventListener('error',fallback,{once:true});if(image.complete&&image.naturalWidth===0)fallback();});
-
-// The authored landing uses the same four locale values as coachingPage; no React mount needed.
-const coachingLandingCopy={"en":{"label":"HUMAN COACHING","title":"Coaching","body":"A human coach turns your goals into a personal session and a custom plan.","button":"Explore coaching"},"fr":{"label":"COACHING HUMAIN","title":"Coaching","body":"Un coach transforme vos objectifs en séance personnelle et en plan sur mesure.","button":"Découvrir le coaching"},"de":{"label":"PERSÖNLICHES COACHING","title":"Coaching","body":"Ein Coach macht aus deinen Zielen eine persönliche Einheit und einen individuellen Plan.","button":"Coaching entdecken"},"es":{"label":"COACHING PERSONAL","title":"Coaching","body":"Un coach convierte tus objetivos en una sesión personal y un plan a medida.","button":"Explorar coaching"}};
-function localizeCoachingCard(){let lang='en';try{const saved=localStorage.getItem('ekb.language');if(Object.hasOwn(coachingLandingCopy,saved))lang=saved}catch{}const card=document.querySelector('.coachingFeature');if(!card)return;card.lang=lang;for(const [key,value]of Object.entries(coachingLandingCopy[lang])){const node=card.querySelector('[data-coaching-copy="'+key+'"]');if(node)node.textContent=value}}
-localizeCoachingCard();window.addEventListener('storage',event=>{if(event.key==='ekb.language')localizeCoachingCard()});
