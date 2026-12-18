@@ -16,3 +16,6 @@ verify_jwt = true
 enable_anonymous_sign_ins = true
 enable_manual_linking = true
 minimum_password_length = 8
+
+[functions.discord-preview]
+verify_jwt = false

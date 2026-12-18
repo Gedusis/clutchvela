@@ -1,0 +1,80 @@
+import {describe,it,expect,vi} from "vitest";
+import {makePreview,publicChannel} from "../../supabase/functions/discord-preview/model";
+import type {Role,Channel,Member,RawMessage} from "../../supabase/functions/discord-preview/model";
+import {createPreviewHandler} from "../../supabase/functions/discord-preview/handler";
+import {isDiscordPreview} from "../../supabase/functions/discord-preview/schema";
+import {previewConfig} from "../../supabase/functions/discord-preview/config";
+const guild="100", origin="https://clutchvela.com";
+const roles: Role[]=[{id:guild,name:"@everyone",permissions:"66560",position:0,hoist:false,color:0},{id:"200",name:"Support Staff",permissions:"0",position:3,hoist:true,color:0xff5555},{id:"201",name:"Boosters",permissions:"0",position:2,hoist:true,color:0x55ff55},{id:"202",name:"Verified Customers",permissions:"0",position:1,hoist:true,color:0}];
+const channel: Channel={id:"300",name:"welcome",type:0,position:0,nsfw:false,permission_overwrites:[]};
+const member=(id: string,name: string,groups: string[]): Member=>({user:{id,username:name},roles:groups});
+const members=[member("400","Staff",["200","201"]),member("401","Customer",["202"]),member("402","Other",[]),member("403","Mixed",["200","202"])];
+const message=(id: string,content="Welcome"): RawMessage=>({author:members.find(m=>m.user.id===id)!.user,content,timestamp:"2026-12-01T10:00:00.000Z"});
+const req=(method="GET",requestOrigin=origin,path="")=>new Request("https://example.supabase.co/functions/v1/discord-preview"+path,{method,headers:{Origin:requestOrigin}});
+function mockDiscord(){return vi.fn(async (url: string|URL|Request)=>{const path=String(url);return Response.json(path.includes("/roles")?roles:path.includes("/channels")&&!path.includes("/messages")?[channel]:path.includes("/members?")?members:path.includes("/messages")?[message("400")]:{guild:{id:guild},approximate_member_count:197,approximate_presence_count:22});});}
+describe("Discord preview permission and privacy boundary",()=>{
+ it("requires known everyone permissions, public names and readable channel types",()=>{
+  expect(publicChannel(channel,[channel],roles,guild)).toBe(true);
+  for(const patch of [{nsfw:true},{nsfw:undefined},{name:"support-ticket"},{name:"coach-chat"},{type:1},{permission_overwrites:undefined},{parent_id:"missing"}])expect(publicChannel({...channel,...patch},[channel],roles,guild)).toBe(false);
+  expect(publicChannel(channel,[channel],[],guild)).toBe(false);
+  expect(publicChannel(channel,[channel],[{...roles[0],permissions:"invalid"}],guild)).toBe(false);
+ });
+ it("applies base, category and child overwrites conservatively without role escalation",()=>{
+  const category:Channel={...channel,id:"301",type:4,name:"Public",permission_overwrites:[{id:guild,type:0,deny:"1024",allow:"0"}]};
+  const child={...channel,parent_id:"301",permission_overwrites:[{id:guild,type:0,deny:"0",allow:"1024"}]};
+  expect(publicChannel(child,[category,child],roles,guild)).toBe(false);
+  expect(publicChannel({...channel,permission_overwrites:[{id:guild,type:0,deny:"65536",allow:"0"}]},[channel],roles,guild)).toBe(false);
+  expect(publicChannel({...channel,permission_overwrites:[{id:"200",type:0,deny:"0",allow:"66560"}]},[channel],[{...roles[0],permissions:"0"}],guild)).toBe(false);
+  expect(publicChannel({...channel,permission_overwrites:[{id:guild,type:0,deny:"0",allow:"66560"}]},[channel],[{...roles[0],permissions:"0"}],guild)).toBe(true);
+ });
+ it("never allows include overrides to bypass privacy",()=>{
+  previewConfig.includeChannelIds.push(channel.id);
+  try{expect(publicChannel({...channel,name:"private-admin"},[channel],roles,guild)).toBe(false);}finally{previewConfig.includeChannelIds.length=0;}
+ });
+ it("groups only highest staff role, anonymizes customers and filters messages/mentions",()=>{
+  const raw=message("400","Hi <@401> <@400> <@&202> <#300> <#999> test@example.com 192.168.1.1");
+  raw.attachments=[{url:"https://evil.example/file.html",content_type:"text/html"}];
+  const result=makePreview(roles,[channel],members,new Map([[channel.id,[raw,message("401"),message("402"),message("403")]]]),{members:197,online:22},guild,Date.now());
+  expect(result.groups.map(g=>[g.name,g.count])).toEqual([["Support Staff",1]]);
+  expect(result.customersCount).toBe(2);
+  expect(result.categories[0].channels[0].messages).toHaveLength(1);
+  expect(result.categories[0].channels[0].messages[0].content).toBe("Hi @member @Staff @community #welcome #channel [email] [address]");
+  expect(result.categories[0].channels[0].messages[0].image).toBeNull();
+  expect(JSON.stringify(result)).not.toMatch(/Customer|Mixed|Other/);
+  expect(isDiscordPreview(result)).toBe(true);
+  expect(isDiscordPreview({...result,token:"unexpected"})).toBe(false);
+  expect(isDiscordPreview({...result,groups:[{...result.groups[0],members:[{name:"Someone",avatar:null,bot:false,id:"400"}]}]})).toBe(false);
+ });
+ it("allows bots/webhooks only from included channels and retains safe embed/reaction data",()=>{
+  const bot={...message("402"),author:{id:"450",username:"ClutchVela Services",bot:true},embeds:[{title:"Hello",description:"Public",color:0xff0000,fields:[{name:"Info",value:"Details"}]}],attachments:[{url:"https://cdn.discordapp.com/attachments/300/450/preview.png",content_type:"image/png"}],reactions:[{emoji:{name:"✅"},count:420}]};
+  const result=makePreview(roles,[channel],members,new Map([[channel.id,[bot]]]),{members:197,online:22},guild,Date.now());
+  expect(result.categories[0].channels[0].messages[0]).toMatchObject({author:{bot:true},reactions:[{emoji:"✅",count:420}],embeds:[{title:"Hello"}],image:expect.stringContaining("cdn.discordapp.com")});
+ });
+});
+describe("Discord preview HTTP/cache",()=>{
+ it("deduplicates requests, caches for 60s, uses stale data on 5xx and bounds stale age",async()=>{
+  let now=Date.now();const upstream=mockDiscord();const handler=createPreviewHandler({token:crypto.randomUUID(),guild,invite:"invite",origins:[origin]},upstream,()=>now);
+  const [a,b]=await Promise.all([handler(req()),handler(req())]);expect(a.status).toBe(200);expect(await a.json()).toEqual(await b.json());expect(upstream).toHaveBeenCalledTimes(5);
+  expect((await handler(req())).headers.get("Cache-Control")).toContain("s-maxage=60");expect(upstream).toHaveBeenCalledTimes(5);
+  now+=61000;upstream.mockImplementation(async()=>new Response(null,{status:500}));
+  const stale=await handler(req());expect(stale.status).toBe(200);expect(stale.headers.get("Cache-Control")).toBe("no-store");
+  now+=400000;expect((await handler(req())).status).toBe(503);
+ });
+ it("honors 429 cooldown without retry loops and never exposes a secret or logs",async()=>{
+  const token=crypto.randomUUID(),upstream=vi.fn(async()=>Response.json({retry_after:120,details:token},{status:429,headers:{"Retry-After":"120"}}));
+  const log=vi.spyOn(console,"log"),error=vi.spyOn(console,"error");
+  try{const handler=createPreviewHandler({token,guild,invite:"invite",origins:[origin]},upstream);const response=await handler(req());expect(response.status).toBe(503);expect(Number(response.headers.get("Retry-After"))).toBeGreaterThanOrEqual(119);expect(await response.text()).not.toContain(token);await handler(req());expect(upstream).toHaveBeenCalledTimes(1);expect(log).not.toHaveBeenCalled();expect(error).not.toHaveBeenCalled();}finally{log.mockRestore();error.mockRestore();}
+ });
+ it("rejects unknown origins, input and methods without contacting Discord",async()=>{
+  const upstream=mockDiscord(),handler=createPreviewHandler({origins:[origin]},upstream);
+  expect((await handler(req("GET","https://evil.example"))).status).toBe(403);
+  expect((await handler(req("POST"))).status).toBe(405);
+  expect((await handler(req("GET",origin,"?channel=private"))).status).toBe(400);
+  expect((await handler(req("OPTIONS"))).status).toBe(204);
+  expect(upstream).not.toHaveBeenCalled();
+ });
+ it("redacts the configured credential from upstream content",async()=>{
+  const value=crypto.randomUUID();const result=makePreview(roles,[channel],members,new Map([[channel.id,[message("400",value)]]]),{members:197,online:22},guild,Date.now(),[value]);
+  expect(JSON.stringify(result)).not.toContain(value);
+ });
+});
