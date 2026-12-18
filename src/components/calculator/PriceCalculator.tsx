@@ -557,7 +557,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
       </div>
       <SavedQuotes />
       <BoostNextSteps/>
-      {mobileSummary&&createPortal(<aside className="product-mobile-summary" data-boost-game={game} aria-label={t("calculator.orderSummary")} onKeyDown={event=>{if(event.key==="Escape"&&summaryOpen){event.stopPropagation();setSummaryOpen(false);summaryToggle.current?.focus()}}}>
+      {mobileSummary&&createPortal(<aside className="commerce-type product-mobile-summary" data-boost-game={game} aria-label={t("calculator.orderSummary")} onKeyDown={event=>{if(event.key==="Escape"&&summaryOpen){event.stopPropagation();setSummaryOpen(false);summaryToggle.current?.focus()}}}>
         <div id={summaryId} tabIndex={-1} role="region" aria-label={t("calculator.orderSummary")} className="product-expanded-summary" hidden={!summaryOpen}>{summaryContent}</div>
         <div ref={mobileBar} className="product-mobile-bar">
           <div><button ref={summaryToggle} type="button" className="summary-details-toggle" aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);confirmReview();setSummaryOpen(value=>!value)}}>{t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")}<ChevronDown size={14} className={summaryOpen?"rotate-90":""}/></button><strong aria-live="polite" aria-atomic="true"><SummaryPrice value={result.total}/></strong></div>

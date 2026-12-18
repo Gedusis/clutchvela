@@ -1,3 +1,4 @@
+import './commerce-typography.css';
 import { translate, useLocale } from "@/i18n/LocaleContext";
 import { StatePanel } from '@/components/StatePanel';
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -206,7 +207,7 @@ const Checkout = ({owner}:{owner:string}) => {
   const editPath=calculatorReturnPath(params.toString());
 
   return (
-    <div data-boost-game={game} className="min-h-screen bg-background">
+    <div data-boost-game={game} className="commerce-type checkout-page min-h-screen bg-background">
       <Header />
       <main id="main-content" className="container py-10">
         <Link to={editPath} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
