@@ -31,7 +31,7 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
  const clean=(value: unknown,max=800) => {
   let result=typeof value==="string"?value:"";
   for(const secret of secrets)if(secret)result=result.split(secret).join("[redacted]");
-  return result.replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,"[email]").replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,"[address]").replace(/\b[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){3,7}\b/gi,"[address]").replace(/\b\d{17,20}\b/g,"[reference]").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").slice(0,max);
+  return result.replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi,"[email]").replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,"[address]").replace(/\b[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){3,7}\b/gi,"[address]").replace(/\b\d{17,20}\b/g,"[reference]").split("").filter(ch=>ch.charCodeAt(0)>=32||[9,10,13].includes(ch.charCodeAt(0))).join("").slice(0,max);
  };
  const publicRoles=roles.filter(r=>r.hoist&&staff.test(r.name)&&!customer.test(r.name)).sort((a,b)=>b.position-a.position||a.id.localeCompare(b.id));
  const customerIds=new Set(roles.filter(r=>customer.test(r.name)&&r.id!==guild).map(r=>r.id));

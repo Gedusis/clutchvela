@@ -70,6 +70,11 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
 export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
  let stopped=false,visible=typeof IntersectionObserver==="undefined",pending=false,timer:ReturnType<typeof setTimeout>,freshness:ReturnType<typeof setTimeout>,controller:AbortController|undefined;
  let lastLiveAt=0;const frames=new Set<number>();
+ // Own the window counters so the legacy invite refresher cannot overwrite fallback or tween frames.
+ for(const [attribute,key] of [["data-member-total","members"],["data-presence-total","online"]]){
+  const node=canvas.querySelector<HTMLElement>("["+attribute+"]");
+  if(node){node.removeAttribute(attribute);node.dataset.previewCount=key;node.removeAttribute("data-status");node.removeAttribute("title");}
+ }
  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
  const indicator=el("span","dcLiveStatus","Example preview");canvas.querySelector(".dcTitlebar")?.append(indicator);
  const showFreshness=()=>{clearTimeout(freshness);const live=lastLiveAt>0&&Date.now()-lastLiveAt<120000;indicator.textContent=live?"Live":canvas.dataset.previewSource==="fallback"?"Example preview":"Cached preview";indicator.classList.toggle("is-live",live);if(live)freshness=setTimeout(showFreshness,Math.max(1,120000-(Date.now()-lastLiveAt)));};
@@ -78,12 +83,13 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
   const from=Number(node.textContent?.replace(/,/g,""));
   if(reduced.matches||!Number.isFinite(from)||from===value){node.textContent=value.toLocaleString("en-US");return;}
   const start=performance.now();
-  const tick=(now:number)=>{const progress=Math.min(1,(now-start)/650);node.textContent=Math.round(from+(value-from)*(1-Math.pow(1-progress,3))).toLocaleString("en-US");if(progress<1&&!stopped&&!document.hidden&&visible){const id=requestAnimationFrame(t=>{frames.delete(id);tick(t);});frames.add(id);}else node.textContent=value.toLocaleString("en-US");};tick(start);
+  const tick=(now:number)=>{const progress=reduced.matches?1:Math.min(1,(now-start)/650);node.textContent=Math.round(from+(value-from)*(1-Math.pow(1-progress,3))).toLocaleString("en-US");if(progress<1&&!stopped&&!document.hidden&&visible){const id=requestAnimationFrame(t=>{frames.delete(id);tick(t);});frames.add(id);}else node.textContent=value.toLocaleString("en-US");};tick(start);
  };
  const apply=(result:PreviewResult)=>{
+  for(const frame of frames)cancelAnimationFrame(frame);frames.clear();
   renderDiscordPreview(canvas,result.data,result.source);
-  // Public invite counters remain authoritative outside the window. Fallback numbers are examples only.
-  if(result.source!=="fallback"){tween("[data-member-total]",result.data.guild.members);tween("[data-presence-total]",result.data.guild.online);}
+  // Outside counters still use the public invite; this window labels fallback numbers as examples.
+  tween('[data-preview-count="members"]',result.data.guild.members);tween('[data-preview-count="online"]',result.data.guild.online);
   if(result.source==="live")lastLiveAt=Date.parse(result.data.generatedAt);else lastLiveAt=0;
   showFreshness();
  };

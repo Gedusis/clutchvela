@@ -47,3 +47,13 @@ it("disables simulated reactions and typing when live or sample DTO rendering ta
  renderDiscordPreview(canvas,data(),"live");await vi.advanceTimersByTimeAsync(60000);
  expect(canvas.querySelector(".dcVerificationReaction")).toHaveTextContent("420");expect(canvas.querySelector<HTMLElement>(".dcTyping")?.hidden).toBe(true);stop();
 });
+
+it("owns fallback counters without competing with the legacy public-invite updater",async()=>{
+ vi.useFakeTimers();vi.stubGlobal("IntersectionObserver",undefined);vi.stubGlobal("fetch",vi.fn().mockRejectedValue(Error("offline")));
+ const canvas=mount(),stop=mountDiscordPreview(canvas,"https://example.test/preview");await vi.advanceTimersByTimeAsync(700);
+ expect(canvas.querySelector("[data-member-total]")).toBeNull();
+ expect(canvas.querySelector('[data-preview-count="members"]')).toHaveTextContent("197");
+ expect(canvas.querySelector('[data-preview-count="online"]')).toHaveTextContent("22");
+ expect(canvas.querySelector(".dcLiveStatus")).toHaveTextContent("Example preview");
+ expect(document.querySelectorAll("[data-member-total]").length).toBeGreaterThan(0);stop();
+});
