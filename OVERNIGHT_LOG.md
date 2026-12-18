@@ -78,3 +78,10 @@ In progress on `codex/coaching-pivot`. Pending commerce work checkpointed as `e4
 - Files: App, new Coaching page placeholder, landing HTML/CSS/JS, Header/Footer/Dashboard, serviceGuide and its shortcut regression. Check redirects and absence of the old mini-game.
 
 Task 2 checks: typecheck and 18 related tests passed. One test run initially expected retired assistant URLs; assertions updated to the new route, then passed. No browser check.
+
+## Task 3 — human-led Coaching page
+- Added hero/example, game-aware services, StepTimeline and deliverable examples, null-safe package selector/chart/add-ons, click-to-load technique references, empty coach data, FAQ and mobile booking dock. PageShell's optional heroActions affects only this page.
+- One config: coachingPackages.ts. Real base/add-on prices remain null. Demo multiplier .5; suggested weekly 3 / 8% and monthly 12 / 20% need owner confirmation. No coach profiles or CS2 video IDs invented. Three existing Valorant references retained; CS2 renders only coming-soon placeholders.
+- Ordering uses existing Contact request with a safe, length-limited prefilled message carrying selected plan/focus/extras. No payment or entitlement implementation. NEEDS BACKEND/CHECKOUT WORK remains as audited.
+- Files: Coaching.tsx/coaching-sales.css, PageShell, CoachingPreview/video CSS, coachingPackages/coachingVideos/coaches data, coachingPage dictionaries/registration, Contact prefill and new page/config tests.
+- Checks: typecheck, 14 related tests, lint (23 existing warnings), build passed. Initial typed-selector and missing CS2 placeholder issues fixed in one retry. No browser check. SEO/navigation completion is intentionally grouped with task 5. Check pending-price text, package context, keyboard choices and demo dock by eye.

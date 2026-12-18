@@ -1,0 +1,6 @@
+export type CoachingPlan='demo'|'single'|'weekly'|'monthly';
+export type CoachingAddon='voice'|'written';
+// TODO(owner): set real prices and confirm the suggested weekly/monthly counts and discounts.
+export const COACHING_PACKAGES={singleSessionPrice:null as number|null,demoMultiplier:.5,plans:{demo:{sessions:1,discount:0},single:{sessions:1,discount:0},weekly:{sessions:3,discount:.08},monthly:{sessions:12,discount:.20}},addons:{voice:null as number|null,written:null as number|null}};
+export const COACHING_PLANS:CoachingPlan[]=['demo','single','weekly','monthly'];
+export function coachingQuote(plan:CoachingPlan,addons:CoachingAddon[]=[]){const config=COACHING_PACKAGES,entry=config.plans[plan],ratio=plan==='demo'?config.demoMultiplier:1-entry.discount;const valid=(value:number|null):value is number=>typeof value==='number'&&Number.isFinite(value)&&value>=0;const perSession=valid(config.singleSessionPrice)?config.singleSessionPrice*ratio:null;const extras=addons.map(key=>config.addons[key]);const total=perSession===null||extras.some(value=>!valid(value))?null:perSession*entry.sessions+extras.reduce<number>((sum,value)=>sum+(value??0),0);return {sessions:entry.sessions,ratio,perSession,total,saving:plan==='demo'?1-config.demoMultiplier:entry.discount,addonsPending:extras.some(value=>!valid(value))}}
