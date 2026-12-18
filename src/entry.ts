@@ -41,6 +41,13 @@ if (location.pathname !== "/") {
   const script = document.createElement("script");
   script.src = versionedUrl(page.querySelector<HTMLScriptElement>("script[src]")!.src);
   script.onload = () => {
+    const canvas = document.querySelector<HTMLElement>(".dcCanvas");
+    if (canvas) void import("./lib/discordPreview").then(({mountDiscordPreview}) => {
+      const origin = import.meta.env.VITE_SUPABASE_URL;
+      const stop = mountDiscordPreview(canvas, origin ? origin.replace(/\/$/, "") + "/functions/v1/discord-preview" : "");
+      window.addEventListener("pagehide", stop, {once:true});
+      if (import.meta.hot) import.meta.hot.dispose(stop);
+    });
     const target = document.getElementById(location.hash.slice(1));
     if (target) target.scrollIntoView();
   };

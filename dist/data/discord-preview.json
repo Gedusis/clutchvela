@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "guild": {
+    "name": "ClutchVela",
+    "members": 197,
+    "online": 22
+  },
+  "categories": [
+    {
+      "name": "ClutchVela",
+      "channels": [
+        {
+          "id": "sample-verify",
+          "name": "verify",
+          "kind": "text",
+          "messages": [
+            {
+              "author": {
+                "name": "ClutchVela Services",
+                "avatar": null,
+                "bot": true
+              },
+              "content": "Welcome to ClutchVela! Verify in Discord to access the server, meet the team, and open your order or support ticket.",
+              "timestamp": "2026-01-01T12:00:00.000Z",
+              "embeds": [
+                {
+                  "title": "Welcome to ClutchVela",
+                  "description": "Complete verification in Discord to unlock the channels.",
+                  "color": "#5865f2",
+                  "fields": []
+                }
+              ],
+              "image": null,
+              "reactions": [
+                {
+                  "emoji": "✅",
+                  "count": 420
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sample-tiktok",
+          "name": "tiktok",
+          "kind": "text",
+          "messages": []
+        },
+        {
+          "id": "sample-instagram",
+          "name": "instagram",
+          "kind": "text",
+          "messages": []
+        },
+        {
+          "id": "sample-feedback",
+          "name": "feedback",
+          "kind": "text",
+          "messages": []
+        },
+        {
+          "id": "sample-welcome",
+          "name": "welcome",
+          "kind": "text",
+          "messages": []
+        },
+        {
+          "id": "sample-boost-prices",
+          "name": "boost-prices",
+          "kind": "text",
+          "messages": []
+        },
+        {
+          "id": "sample-faq",
+          "name": "faq",
+          "kind": "text",
+          "messages": []
+        },
+        {
+          "id": "sample-announcements",
+          "name": "announcements",
+          "kind": "text",
+          "messages": []
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "Example staff",
+      "color": "#91bcf3",
+      "count": 2,
+      "members": [
+        {
+          "name": "Guide.One",
+          "avatar": null,
+          "bot": false
+        },
+        {
+          "name": "Help.Desk",
+          "avatar": null,
+          "bot": false
+        }
+      ]
+    }
+  ],
+  "customersCount": 0
+}

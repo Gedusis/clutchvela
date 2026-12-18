@@ -369,13 +369,13 @@ function mountPreviewActivity(canvas,reduced){
  syncReaction();
  function pause(){clearInterval(reactionTimer);clearInterval(typingTimer);clearTimeout(typingHide);typing.hidden=true;pop?.cancel()}
  function sync(){
-  pause();if(!visible||document.hidden||reduced.matches)return;
+  pause();if(canvas.dataset.previewSource||!visible||document.hidden||reduced.matches)return;
   reactionTimer=setInterval(()=>{increments++;syncReaction();pop?.cancel();if(count.parentElement.animate)pop=count.parentElement.animate([{transform:'scale(1)',opacity:.8},{transform:'scale(1.12)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:260,easing:'ease-out'})},18000);
   typingTimer=setInterval(()=>{typing.hidden=false;typingHide=setTimeout(()=>{typing.hidden=true},4200)},30000);
  }
  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{visible=entries.some(entry=>entry.isIntersecting);sync()});
- observer?.observe(canvas);reduced.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);sync();
- return()=>{pause();observer?.disconnect();reduced.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)};
+ observer?.observe(canvas);canvas.addEventListener('discord-preview-data',sync);reduced.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);sync();
+ return()=>{pause();observer?.disconnect();canvas.removeEventListener('discord-preview-data',sync);reduced.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)};
 }
 const previewMotion=matchMedia('(prefers-reduced-motion: reduce)'),previewPointer=matchMedia('(hover: hover) and (pointer: fine)');
 const stopPreviewActivity=mountPreviewActivity(inlineDiscord,previewMotion);

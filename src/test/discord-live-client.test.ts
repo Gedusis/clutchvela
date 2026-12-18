@@ -1,0 +1,49 @@
+import {afterEach,it,expect,vi} from "vitest";
+import {readFileSync} from "node:fs";
+import fixture from "../../dist/data/discord-preview.json";
+import {getPreviewData,mountDiscordPreview,renderDiscordPreview} from "../lib/discordPreview";
+import type {DiscordPreview} from "../../supabase/functions/discord-preview/schema";
+const html=readFileSync("dist/index.html","utf8"),script=readFileSync("dist/app.js","utf8");
+const data=():DiscordPreview=>({...structuredClone(fixture),generatedAt:new Date().toISOString()}) as DiscordPreview;
+const mount=()=>{document.body.innerHTML=html;return document.querySelector<HTMLElement>(".dcCanvas")!;};
+afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();document.body.innerHTML="";});
+it("silently uses the bundled sample on HTTP or schema failure",async()=>{
+ const request=vi.fn().mockResolvedValueOnce(new Response(null,{status:503})).mockResolvedValueOnce(Response.json({...data(),privateUser:"leak"}));
+ expect((await getPreviewData("https://example.test/preview",undefined,request)).source).toBe("fallback");
+ const result=await getPreviewData("https://example.test/preview",undefined,request);expect(result.source).toBe("fallback");expect(result.data.guild.name).toBe("ClutchVela");
+});
+it("distinguishes fresh and cached snapshots and rejects expired data",async()=>{
+ const value=data(),request=vi.fn().mockResolvedValueOnce(Response.json(value));expect((await getPreviewData("https://example.test",undefined,request)).source).toBe("live");
+ value.generatedAt=new Date(Date.now()-180000).toISOString();request.mockResolvedValueOnce(Response.json(value));expect((await getPreviewData("https://example.test",undefined,request)).source).toBe("cached");
+ value.generatedAt=new Date(Date.now()-400000).toISOString();request.mockResolvedValueOnce(Response.json(value));expect((await getPreviewData("https://example.test",undefined,request)).source).toBe("fallback");
+});
+it("times out after four seconds without retrying",async()=>{
+ vi.useFakeTimers();const request=vi.fn((_url,init:RequestInit)=>new Promise<Response>((_resolve,reject)=>init.signal?.addEventListener("abort",()=>reject(Error("aborted")))));
+ const result=getPreviewData("https://example.test",undefined,request);await vi.advanceTimersByTimeAsync(4000);expect((await result).source).toBe("fallback");expect(request).toHaveBeenCalledTimes(1);expect(vi.getTimerCount()).toBe(0);
+});
+it("renders real text safely, supports native channel buttons and preserves selection",()=>{
+ const canvas=mount(),value=data();value.categories[0].channels[0].messages[0].content='<script>window.injected=true</script>';
+ renderDiscordPreview(canvas,value,"live");expect(canvas).not.toHaveAttribute("aria-hidden");expect(canvas.querySelector("script")).toBeNull();expect(canvas.querySelector(".dcMessages")).toHaveTextContent("<script>");
+ const button=canvas.querySelectorAll<HTMLButtonElement>(".dcChannel")[1];button.click();expect(button).toHaveAttribute("aria-pressed","true");expect(canvas.dataset.channel).toBe(button.dataset.channel);
+ renderDiscordPreview(canvas,value,"live");expect(canvas.querySelector<HTMLButtonElement>('.dcChannel[aria-pressed="true"]')?.dataset.channel).toBe(button.dataset.channel);
+ expect(canvas.querySelector("[data-preview-reactions]")).toBeNull();expect(canvas.querySelector(".dcRoleGroup")).toHaveTextContent("Example staff");
+});
+it("polls only when onscreen, hides stale Live status and cleans up",async()=>{
+ vi.useFakeTimers();let intersect:IntersectionObserverCallback=()=>{};
+ vi.stubGlobal("IntersectionObserver",class{constructor(callback:IntersectionObserverCallback){intersect=callback;}observe(){}disconnect(){}});
+ const request=vi.fn(async()=>Response.json(data()));vi.stubGlobal("fetch",request);
+ const canvas=mount(),stop=mountDiscordPreview(canvas,"https://example.test/preview");
+ expect(request).not.toHaveBeenCalled();intersect([{isIntersecting:true} as IntersectionObserverEntry],{} as IntersectionObserver);await vi.advanceTimersByTimeAsync(0);
+ expect(request).toHaveBeenCalledTimes(1);expect(canvas.querySelector(".dcLiveStatus")).toHaveTextContent("Live");
+ intersect([{isIntersecting:false} as IntersectionObserverEntry],{} as IntersectionObserver);await vi.advanceTimersByTimeAsync(121000);expect(request).toHaveBeenCalledTimes(1);expect(canvas.querySelector(".dcLiveStatus")).toHaveTextContent("Cached preview");
+ intersect([{isIntersecting:true} as IntersectionObserverEntry],{} as IntersectionObserver);await vi.advanceTimersByTimeAsync(0);expect(request).toHaveBeenCalledTimes(2);
+ stop();await vi.advanceTimersByTimeAsync(121000);expect(request).toHaveBeenCalledTimes(2);expect(vi.getTimerCount()).toBe(0);
+});
+it("disables simulated reactions and typing when live or sample DTO rendering takes over",async()=>{
+ vi.useFakeTimers();vi.stubGlobal("IntersectionObserver",undefined);const canvas=mount();
+ const start=script.indexOf("function mountPreviewActivity("),end=script.indexOf("const previewMotion=",start);
+ const install=new Function(script.slice(start,end)+";return mountPreviewActivity")();
+ const stop=install(canvas,{matches:false,addEventListener(){},removeEventListener(){}});
+ renderDiscordPreview(canvas,data(),"live");await vi.advanceTimersByTimeAsync(60000);
+ expect(canvas.querySelector(".dcVerificationReaction")).toHaveTextContent("420");expect(canvas.querySelector<HTMLElement>(".dcTyping")?.hidden).toBe(true);stop();
+});
