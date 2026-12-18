@@ -11,7 +11,7 @@ import "./boost-controls.css";
 export function BoostAddOnCard({option,checked,onChange,price}:{option:AddOn;checked:boolean;onChange:()=>void;price:string}){
   const {t,language}=useLocale();const id=useId();const label=t(option.labelKey);
   return <article className="boost-addon-card" data-selected={checked}>
-    <label className="boost-addon-main"><span><input type="checkbox" checked={checked} onChange={onChange} aria-label={label} aria-describedby={`${id}-description ${id}-price`}/>{label}</span><span id={`${id}-description`} className="boost-addon-description">{t(option.descriptionKey)}</span><span id={`${id}-price`} className="boost-addon-price">+{price}</span></label>
+    <label className="boost-addon-main"><span><input type="checkbox" checked={checked} onChange={onChange} aria-label={label} aria-describedby={`${id}-description ${id}-price`}/>{label}</span><span id={`${id}-description`} className="sr-only">{t(option.descriptionKey)}</span><span id={`${id}-price`} className="boost-addon-price">+{price}</span></label>
     <Popover><PopoverTrigger asChild><button type="button" className="boost-addon-info" aria-label={t("boostControls.about",{name:label})} title={t("boostControls.about",{name:label})}><Info size={16} aria-hidden="true"/></button></PopoverTrigger>
       <PopoverContent className="w-72 max-w-[calc(100vw-2rem)] rounded-xl border-border bg-popover p-4" aria-labelledby={`${id}-info`}>
         <h3 id={`${id}-info`} className="pr-6 text-sm font-bold">{label}</h3><p className="mt-2 text-sm text-muted-foreground">{t(option.descriptionKey)}</p><p className="mt-3 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">{t("boostControls.addOnMath",{percent:(ADDON_MULTIPLIER*100).toLocaleString(language)})}</p>

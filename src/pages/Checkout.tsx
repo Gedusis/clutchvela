@@ -1,4 +1,7 @@
 import './commerce-typography.css';
+import {PriceInformation,SummaryPrice} from '@/components/calculator/BoostSummaryDetails';
+import {Popover,PopoverTrigger,PopoverContent,PopoverClose} from '@/components/ui/popover';
+import {Info,X,ChevronDown} from '@/components/icons/ClutchIcon';
 import { translate, useLocale } from "@/i18n/LocaleContext";
 import { StatePanel } from '@/components/StatePanel';
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -51,6 +54,11 @@ const schema = z.object({
 const fieldIds={contact_email:'email',discord_handle:'discord',account_username:'accUser',account_password:'accPass',notes:'notes',country:'country'} as const;
 type DetailField=keyof typeof fieldIds;
 function FieldError({field,error}:{field:DetailField;error?:string}){return error?<p id={'checkout-error-'+field} className="mt-2 text-sm text-destructive">{error}</p>:null;}
+
+function CheckoutHelp({label,children}:{label:string;children:React.ReactNode}){
+ const {t}=useLocale();
+ return <Popover><PopoverTrigger asChild><button type="button" className="price-info-trigger" aria-label={t('boostControls.about',{name:label})}><Info size={16} aria-hidden="true"/></button></PopoverTrigger><PopoverContent className="commerce-type price-info-popover" aria-label={label}><p>{children}</p><PopoverClose className="price-info-close" aria-label={t('boostControls.close')}><X size={16} aria-hidden="true"/></PopoverClose></PopoverContent></Popover>;
+}
 
 const Checkout = ({owner}:{owner:string}) => {
   useLocale(); // Re-render translated labels and prices when the locale changes.
@@ -217,7 +225,7 @@ const Checkout = ({owner}:{owner:string}) => {
         <section aria-labelledby="checkout-review-title" className="mb-6 rounded-2xl border border-accent/30 bg-card/70 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="checkout-review-title" className="text-xl font-bold">{translate('polish.review')}</h2><p className="mt-1 text-sm text-muted-foreground">{translate('polish.reviewHint')}</p></div><Button asChild variant="outline" size="sm"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button></div>
           <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3"><div><dt className="text-muted-foreground">{game==='cs2'?'Counter-Strike 2':'Valorant'}</dt><dd className="mt-1 font-semibold">{translate('experience.service'+service)} · {region} · {mode}</dd></div><div><dt className="text-muted-foreground">{selection.from}</dt><dd className="mt-1 font-semibold">→ {selection.to}</dd></div><div><dt className="text-muted-foreground">{translate('polish.addons')}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{addOns.map(id=>translate(ADDONS.find(addon=>addon.id===id)!.labelKey)).join(' · ')||translate('polish.none')}{priority?' · '+translate('calculator.priorityOrder'):''}</dd></div></dl>
-          <div className="mt-4 border-t border-border pt-4 text-right text-xl font-bold text-accent">{formatEUR(breakdown.total)}</div>
+          <div className="mt-4 border-t border-border pt-4 text-right text-accent"><SummaryPrice className="checkout-total" value={breakdown.total}/></div>
         </section>
         <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* LEFT: details + payment */}
@@ -387,12 +395,7 @@ const Checkout = ({owner}:{owner:string}) => {
                 </a>
               </div>
 
-              <div className="rounded-xl border border-border bg-background/40 p-4 text-sm">
-                <div className="font-bold text-foreground">{translate('payment.secureCardPaymentTitle')}</div>
-                <p className="mt-1 text-muted-foreground">
-                  {translate('payment.secureCardPaymentDesc')}
-                </p>
-              </div>
+              <details className="checkout-explanation"><summary><CreditCard size={16} aria-hidden="true"/><span>{translate('payment.secureCardPaymentTitle')}</span><ChevronDown size={16} aria-hidden="true"/></summary><p>{translate('payment.secureCardPaymentDesc')}</p></details>
 
               <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
                 <div className="flex items-start gap-3">
@@ -407,15 +410,12 @@ const Checkout = ({owner}:{owner:string}) => {
               </div>
 
               <div>
-                <Label htmlFor="country">{translate('checkoutLabels.country')}</Label>
+                <div className="checkout-field-heading"><Label htmlFor="country">{translate('checkoutLabels.country')}</Label><CheckoutHelp label={translate('checkoutLabels.country')}>{translate("finish.countryHelp")}</CheckoutHelp></div>
                 <Select value={country} onValueChange={value=>{setCountry(value);clearFieldError('country');}} required>
                   <SelectTrigger id="country" {...errorProps('country')} className="min-h-12"><SelectValue/></SelectTrigger>
                   <SelectContent>{COUNTRIES.map(c=><SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                 </Select>
                 <FieldError field="country" error={fieldErrors.country}/>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {translate("finish.countryHelp")}
-                </p>
               </div>
 
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background/40 p-4 text-sm">
@@ -467,7 +467,7 @@ const Checkout = ({owner}:{owner:string}) => {
           {/* RIGHT: order summary */}
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
-              <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{translate('calculator.orderSummary')}</div>
+              <div className="checkout-summary-heading"><h2>{translate('calculator.orderSummary')}</h2><PriceInformation/></div>
               <div className="mt-3 text-sm">
                 <div className="font-semibold capitalize text-foreground">{game === "cs2" ? "Counter-Strike 2" : game}</div>
                 <div className="text-muted-foreground">
@@ -485,7 +485,7 @@ const Checkout = ({owner}:{owner:string}) => {
                   {region} · {translate(mode==='duo'?'calculator.duo':'calculator.solo')}{addOns.length ? ' · '+translate('checkoutLabels.addons',undefined,{count:addOns.length}) : ''}{priority ? ' · '+translate('calculator.priorityOrder') : ''}
                 </div>
               </div>
-              <ul className="mt-4 space-y-2 text-sm">
+              <ul className="checkout-line-items">
                 {result.breakdown.map((b) => (
                   <li key={b.label} className="flex justify-between gap-3 text-muted-foreground">
                     <span>{b.label==='Base price'?translate('boostSummary.base'):b.label.startsWith('Region ')?translate('calculator.region')+' · '+region:b.label.startsWith('Duo boost')?translate('calculator.duo'):b.label.startsWith('Add-ons')?translate('checkoutLabels.addons',undefined,{count:addOns.length}):b.label==='Priority order'?translate('calculator.priorityOrder'):b.label}</span>
@@ -518,13 +518,13 @@ const Checkout = ({owner}:{owner:string}) => {
                 )}
               </ul>
               <div className="my-5 h-px bg-border" />
-              <div className="flex items-end justify-between">
+              <div className="checkout-total-row">
                 <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{translate('checkout.total')}</div>
                 <div className="text-right">
                   {breakdown.savings + breakdown.creditsApplied > 0 && (
                     <div className="text-sm text-muted-foreground line-through">{formatEUR(result.total)}</div>
                   )}
-                  <div className="text-3xl font-extrabold text-success">{formatEUR(breakdown.total)}</div>
+                  <SummaryPrice className="checkout-total text-success" value={breakdown.total} announce/>
                 </div>
               </div>
               {(breakdown.savings + breakdown.creditsApplied) > 0 && (

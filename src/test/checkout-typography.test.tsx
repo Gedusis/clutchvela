@@ -1,0 +1,31 @@
+import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+const api=vi.hoisted(()=>({invoke:vi.fn()}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{functions:{invoke:api.invoke}}}));
+vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:{id:'guest',is_anonymous:true},loading:false})}));
+vi.mock('@/hooks/useMembership',()=>({useMembership:()=>({isMember:false,membershipTier:null,creditBalance:0,priorityRemaining:0,loading:false,error:null,refresh:vi.fn()})}));
+vi.mock('@/hooks/useCheckoutFriendCode',()=>({useCheckoutFriendCode:()=>({code:'',setCode:vi.fn(),status:null,checking:false,error:null,apply:vi.fn()})}));
+vi.mock('@/hooks/use-toast',()=>({useToast:()=>({toast:vi.fn()})}));
+vi.mock('@/components/sections/Header',()=>({Header:()=>null}));
+vi.mock('@/components/BoostersOnline',()=>({useBoostersOnline:()=>null}));
+vi.mock('@/components/MembershipUpsell',()=>({MembershipUpsell:()=>null}));
+import Checkout from '@/pages/Checkout';
+import {LocaleProvider,translate,useLocale} from '@/i18n/LocaleContext';
+function Languages(){const {setLanguage}=useLocale();return <>{(['en','fr','de','es'] as const).map(lang=><button key={lang} onClick={()=>setLanguage(lang)}>{lang}</button>)}</>}
+beforeEach(()=>{localStorage.clear();sessionStorage.clear();vi.clearAllMocks()});afterEach(cleanup);
+it.each(['valorant','cs2'])('keeps entered %s checkout details and correct placement copy through all language switches',game=>{
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game='+game+'&service=placement&region=EU&mode=solo']}><Languages/><Checkout/></MemoryRouter></LocaleProvider>);
+ const email=screen.getByLabelText(translate('checkout.contactEmail'));
+ const discord=screen.getByLabelText(translate('checkout.discordHandle'));
+ const notes=screen.getByLabelText(translate('checkout.notesLabel'));
+ const country=screen.getByRole('combobox',{name:translate('checkoutLabels.country')});const initialCountry=country.textContent;
+ fireEvent.change(email,{target:{value:'player@example.invalid'}});fireEvent.change(discord,{target:{value:'player.test'}});fireEvent.change(notes,{target:{value:'ą č ę ė į š ų ū ž — session notes'}});
+ for(const lang of ['fr','de','es','en'] as const){
+  fireEvent.click(screen.getByRole('button',{name:lang}));expect(email).toHaveValue('player@example.invalid');expect(discord).toHaveValue('player.test');expect(notes).toHaveValue('ą č ę ė į š ų ū ž — session notes');expect(country).toHaveTextContent(initialCountry!);
+  const summary=within(container.querySelector('aside')!);expect(summary.getAllByText(translate(game==='cs2'?'calculator.service.premierPlacements':'calculator.service.placementGames',lang),{exact:false}).length).toBeGreaterThan(0);
+  expect(screen.getByLabelText(translate('checkout.contactEmail',lang))).toBe(email);
+  const details=screen.getByText(translate('payment.secureCardPaymentTitle',lang)).closest('details')!;expect(details).toBeTruthy();expect(details).not.toHaveAttribute('open');
+ }
+ expect(api.invoke).not.toHaveBeenCalled();
+});
