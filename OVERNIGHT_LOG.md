@@ -28,6 +28,9 @@ Accounts, catalogFilters, catalog.test, Contact, App, Header, ProductNavigation,
 ## 5. Detail
 Accounts, AccountListing, Seo, catalog.css, accountGallery.test. Typecheck and keyboard test passed. Check zoom, touch swipes, email and optional warranty, similar inventory, mobile contact and sold states. Reserved is unavailable for new purchases. Draft/unknown pages stay noindex.
 
+## Account polish • fields
+AccountAdmin, accountFacts, catalog types, market dictionaries and accountFacts tests. Typecheck and 11 tests passed. Check auto titles, manual photo selection and per-photo approval. Explicit links use skin names appended to the photo caption so editing the caption can change auto matching. No private fields or database changes.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 

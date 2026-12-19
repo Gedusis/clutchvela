@@ -5,7 +5,7 @@ export type Skin = {name:string;weapon:string;collection:string;tier:string|null
 export type Photo = {storage_path:string;alt:string;is_cover:boolean;sort_order:number;file?:Blob;local?:string};
 export const numeric = ["level","agents_owned","skins_count","vp_balance","rp_balance","peak_rr","warranty_days"] as const;
 export type Listing = Record<typeof numeric[number],number|null> & {
- id:string;slug:string;title:string;region:string;rank:string;peak_rank:string;last_act_rank:string;
+ agents?:string[];sold_at?:string|null;delivery_method?:string;full_access?:boolean;id:string;slug:string;title:string;region:string;rank:string;peak_rank:string;last_act_rank:string;
  price_cents:number;status:typeof states[number];highlights:string[];description:string;
  email_access_included:boolean;created_at:string;updated_at:string|null;images:Photo[];skins:Skin[];
 };
