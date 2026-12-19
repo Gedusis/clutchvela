@@ -46,6 +46,9 @@ AccountAdmin, market dictionaries, accountFacts, catalog and Accounts. Test draf
 ## Account polish 2 — listing UI
 AccountListing, AccountAdmin, Accounts, catalog.css and market dictionaries. Test grouping and search over 12 skins, keyboard lightbox, sticky box and offer handoff. Mobile retains fixed action. TODO confirm buyer-only delivery and what is verified before listing. Copy asks buyers to confirm instead of making unverified guarantees. Previous stray DEMO came from the local screenshot overlay, omitted this run.
 
+## Account polish 2 — checks
+src/test/accountPolish2.test.tsx. Typecheck, 25 related tests, 550 total tests, lint (24 existing warnings) and build passed. Offline mocked catalog and listing in Chrome at 360 and 1440, no horizontal overflow. Screenshots .openai/polish2-*.png. Server stopped. Manually check live admin thumbnail save/reload and publication controls on a draft. No backend changes or deploy.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 
