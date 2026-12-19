@@ -8,7 +8,7 @@ import {SegmentedControl} from "@/components/calculator/SegmentedControl";
 import {StepTimeline} from "@/components/StepTimeline";
 import {Count} from "@/components/MarketCount";
 import {useLocale} from "@/i18n/LocaleContext";
-import {levelGoal,levelLimit,type LevelGame} from "@/lib/levelGoal";
+import {plannerLevels,levelGoal,levelLimit,type LevelGame} from "@/lib/levelGoal";
 import "@/styles/leveling.css";
 
 function Emblem({level,progress}:{level:number;progress:number}){
@@ -58,7 +58,11 @@ export default function Leveling(){
  const {t}=useLocale();
  const [params,change]=useSearchParams();
  const game:LevelGame=params.get("game")==="cs2"?"cs2":"valorant";
- const [plans,setPlans]=useState({valorant:{from:"1",to:"20"},cs2:{from:"1",to:"10"}});
+ const [plans,setPlans]=useState(()=>{
+  const defaults={valorant:{from:"1",to:"20"},cs2:{from:"1",to:"10"}};
+  defaults[game]=plannerLevels(game,params)??defaults[game];
+  return defaults;
+ });
  const plan=plans[game],limit=levelLimit(game);
  const update=(patch:Partial<typeof plan>)=>setPlans({...plans,[game]:{...plan,...patch}});
  const goal=levelGoal(game,plan.from,plan.to);

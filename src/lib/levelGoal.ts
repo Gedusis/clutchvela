@@ -1,11 +1,9 @@
-export type LevelGame="valorant"|"cs2";
+import {levelGoal,type LevelGame} from "../../supabase/functions/_shared/levelGoal";
+export {levelGoal,levelLimit,type LevelGame} from "../../supabase/functions/_shared/levelGoal";
 
-export const levelLimit=(game:LevelGame)=>game==="cs2"?40:9999;
-
-export function levelGoal(game:LevelGame,start:string,end:string){
- if(!/^\d{1,4}$/.test(start)||!/^\d{1,4}$/.test(end))return null;
- const from=Number(start),to=Number(end);
- return from>=1&&to>from&&to<=levelLimit(game)?{from,to,gain:to-from}:null;
+export function plannerLevels(game:LevelGame,params:URLSearchParams){
+ const goal=levelGoal(game,params.get("from")??"",params.get("to")??"");
+ return goal?{from:String(goal.from),to:String(goal.to)}:null;
 }
 
 export function requestedLevels(params:URLSearchParams){

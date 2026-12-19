@@ -1,5 +1,5 @@
 import {it,expect} from "vitest";
-import {levelGoal,requestedLevels} from "@/lib/levelGoal";
+import {levelGoal,requestedLevels,plannerLevels} from "@/lib/levelGoal";
 
 it("calculates level differences and keeps the games separate",()=>{
  expect(levelGoal("valorant","542","600")).toEqual({from:542,to:600,gain:58});
@@ -14,4 +14,10 @@ it("only accepts planner fields for a leveling request",()=>{
  expect(requestedLevels(params)?.gain).toBe(10);
  params.set("topic","Other");
  expect(requestedLevels(params)).toBeNull();
+});
+
+it("restores only validated level fields from a return link",()=>{
+ const params=new URLSearchParams("game=valorant&from=12&to=60&price=1");
+ expect(plannerLevels("valorant",params)).toEqual({from:"12",to:"60"});
+ expect(plannerLevels("cs2",params)).toBeNull();
 });
