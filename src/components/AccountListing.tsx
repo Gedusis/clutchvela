@@ -7,7 +7,7 @@ import {useEffect,useRef,useState,type CSSProperties,type ReactNode} from "react
 import {Link} from "react-router-dom";
 import {supabase} from "@/integrations/supabase/client";
 import {useLocale} from "@/i18n/LocaleContext";
-import {label,request,type Listing,type Photo,type Skin} from "@/lib/catalog";
+import {isDemo,label,request,type Listing,type Photo,type Skin} from "@/lib/catalog";
 import {Button} from "@/components/ui/button";
 import {Dialog,DialogContent,DialogTitle,DialogTrigger} from "@/components/ui/dialog";
 import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from "@/components/ui/select";
@@ -87,7 +87,7 @@ function ZoomPhoto({photo,step}:{photo:Photo;step:(d:number)=>void}){
  </button>
 }
 
-export function Gallery({images,quick=false,skins=[],children}:{images:Photo[];quick?:boolean;skins?:Skin[];children?:(show:(i:number)=>void)=>ReactNode}){
+export function Gallery({images,demo=false,quick=false,skins=[],children}:{images:Photo[];demo?:boolean;quick?:boolean;skins?:Skin[];children?:(show:(i:number)=>void)=>ReactNode}){
  const m=useMarket();
  const strip=useRef<HTMLDivElement>(null),returnTo=useRef<HTMLElement|null>(null);
  const start=useRef(0);
@@ -113,7 +113,7 @@ export function Gallery({images,quick=false,skins=[],children}:{images:Photo[];q
   <button type="button" className="mk-main" aria-label={m("preview")} onKeyDown={keys}
    onTouchStart={e=>{start.current=e.touches[0].clientX}}
    onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>50)step(dx<0?1:-1)}}>
-   <Picture key={current.storage_path} photo={current}/>
+   {demo&&<Ribbon/>}<Picture key={current.storage_path} photo={current}/>
   </button>}
  </DialogTrigger>
  {!quick&&<>
@@ -141,39 +141,57 @@ function Highlight({text,query}:{text:string;query:string}){
 
 export function Collection({item,show}:{item:Listing;show:(i:number)=>void}){
  const m=useMarket(),{t}=useLocale();
- const [query,search]=useState(""),[all,expand]=useState(false),[by,group]=useState<"tier"|"weapon">("weapon");
- const skins=matching(item.skins,query);
+ const [query,search]=useState(""),[all,expand]=useState(false),[by,group]=useState<"tier"|"weapon">("tier");
+ const order=["exclusive","ultra","premium","deluxe","select","standard"];
+ const priority=(s:Skin)=>s.tier&&order.includes(s.tier)?order.indexOf(s.tier):order.length;
+ const skins=matching(item.skins,query).sort((a,b)=>
+  (by==="weapon"?(a.weapon||"").localeCompare(b.weapon||""):0)||priority(a)-priority(b));
  const groups=new Map<string,Skin[]>();
  for(const skin of skins.slice(0,all?undefined:12)){
-  const key=skin[by]||m("other");
+  const key=by==="tier"?"":skin.weapon||m("other");
   groups.set(key,[...(groups.get(key)??[]),skin]);
  }
  if(!item.skins.length)return null;
  return <section className="mk-col">
  <div className="mk-line"><h2>{m("collection")}</h2><span aria-live="polite">{skins.length} {m("skins_count")}</span></div>
  <div className="mk-line"><input type="search" aria-label={m("name")} placeholder={m("name")} value={query} onChange={e=>{search(e.target.value);expand(false)}}/>
- <div>{(["weapon","tier"] as const).map(x=><Button type="button" key={x} variant={by===x?"secondary":"ghost"} aria-pressed={by===x} onClick={()=>group(x)}>{m(x)}</Button>)}</div></div>
+ {item.skins.length>12&&<div>{(["tier","weapon"] as const).map(x=><Button type="button" key={x} variant={by===x?"secondary":"ghost"} aria-pressed={by===x} onClick={()=>group(x)}>{m(x)}</Button>)}</div>}</div>
  {!skins.length&&<p role="status">{m("noSkins")}</p>}
  <div className="mk-groups">{[...groups].map(([key,rows])=><div key={key} className="mk-col">
- <h3><Highlight text={key} query={query.trim()}/></h3>
- <div className="mk-grid">{rows.map(s=>{
+ {key&&<h3><Highlight text={key} query={query.trim()}/></h3>}
+ <div className="mk-skins">{rows.map(s=>{
   const index=photoIndex(s,item.images);
-  const info=[s.weapon,s.tier,s.collection].filter(Boolean).join(" · ");
-  const content=<>{info&&<small><Highlight text={info} query={query.trim()}/></small>}<b><Highlight text={s.name} query={query.trim()}/></b></>;
-  return index<0?<div key={s.name} className="mk-skin" data-tier={s.tier}>{content}</div>:
-   <button type="button" key={s.name} className="mk-skin" data-tier={s.tier} onClick={()=>show(index)}>{content}<Eye size={16}/></button>;
+  const photo=item.images[index];
+  const focus=photo&&s.focus?.path===photo.storage_path?s.focus:null;
+  const thumb=s.thumbnail||(focus&&photo);
+  const pos=focus&&!s.thumbnail?focus.x+"% "+focus.y+"%":undefined;
+  const weapon=s.weapon||m("other");
+  return <button type="button" key={s.name} className="mk-skin" data-tier={s.tier}
+   aria-disabled={index<0} aria-label={index<0?s.name:t("market.showSkin",{skin:s.name})} onClick={()=>{if(index>=0)show(index)}}>
+   <span className="mk-art" style={pos?{"--crop":pos} as CSSProperties:undefined} data-crop={!!pos}>
+    {thumb?<Picture photo={thumb}/>:<small><Highlight text={weapon} query={query.trim()}/></small>}
+    {index>=0&&<Eye size={18}/>}
+   </span>
+   <b><Highlight text={s.name} query={query.trim()}/></b>
+   <span className="mk-meta">{thumb&&s.weapon&&<small><Highlight text={weapon} query={query.trim()}/></small>}
+   {s.tier&&<small className="mk-grade"><Highlight text={s.tier} query={query.trim()}/></small>}</span>
+   {query.trim()&&s.collection?.toLowerCase().includes(query.trim().toLowerCase())&&<small><Highlight text={s.collection} query={query.trim()}/></small>}
+  </button>;
  })}</div></div>)}</div>
- {!all&&skins.length>12&&<Button variant="outline" onClick={()=>expand(true)}>{t("market.moreSkins",{count:skins.length})}</Button>}
+ {!all&&skins.length>12&&<Button type="button" variant="outline" onClick={()=>expand(true)}>{t("market.moreSkins",{count:skins.length})}</Button>}
  </section>
 }
 const facts=["rank","last_act_rank","level","region","skins_count","agents_owned","vp_balance","rp_balance","peak_rank","peak_rr"] as const;
 const icons=["rank","trophy","progress","globe","target","duo","card","bolt","trophy","rank"] as const;
-function Stats({item,full=false}:{item:Listing;full?:boolean}){
+export function Stats({item,full=false}:{item:Listing;full?:boolean}){
  const m=useMarket();
  return <dl className={"mk-stats"+(full?" mk-tiles":"")}>{facts.map((k,i)=>{
   if(!full&&!["region","level","skins_count","agents_owned"].includes(k))return null;
   if(item[k]==null||!String(item[k]).trim())return null;
-  return <div key={k}><dt>{full&&<ClutchIcon name={icons[i]} size={18}/>}{m(k)}</dt><dd>{item[k]}</dd></div>;
+  if(k==="peak_rr"&&item.peak_rank?.trim())return null;
+  const parts=String(item[k]).match(/^(.+?)\s*\((\d+\s*RR)\)$/i);
+  const sub=k==="peak_rank"&&item.peak_rr!=null?item.peak_rr+" RR":parts?.[2];
+  return <div key={k}><dt>{full&&<ClutchIcon name={icons[i]} size={18}/>}{m(k)}</dt><dd>{parts?.[1]??item[k]}{sub&&<small>{sub}</small>}</dd></div>;
  })}</dl>
 }
 function rankOf(rank:string){
@@ -185,12 +203,16 @@ function RankIcon({rank}:{rank:string}){
  return entry?.image?<img className="mk-rank" alt="" src={entry.image}/>:<ClutchIcon name="rank"/>;
 }
 
+function Ribbon(){
+ const m=useMarket();
+ return <span className="mk-ribbon">{m("demo")}</span>;
+}
 export function Card({item:raw,preview=false}:{item:Listing;preview?:boolean}){
  const m=useMarket(),{formatPrice}=useLocale();
  const item=withCounts(raw),sold=item.status==="sold";
  const cover=item.images.find(i=>i.is_cover)??item.images[0];
  const title=sold?m("sold"):titleFor(item,m("level"));
- const body=<><div className="mk-cover">{cover&&!sold&&<Picture photo={cover}/>}<span className="mk-status">{m(item.status)}</span>
+ const body=<><div className="mk-cover">{preview&&isDemo(item)&&<Ribbon/>}{cover&&!sold&&<Picture photo={cover}/>}<span className="mk-status">{m(item.status)}</span>
  {item.rank&&!sold&&<strong><RankIcon rank={item.rank}/>{item.rank}</strong>}</div>
  <div className="mk-pad"><div className="mk-line"><h3>{title}</h3><b className="mk-price">{formatPrice(item.price_cents/100)}</b></div>
  {!sold&&<><Stats item={item}/><div className="mk-tags">{item.skins.filter(s=>s.is_featured).slice(0,4).map(s=><span key={s.name}>{s.weapon&&s.name.toLowerCase().includes(s.weapon.toLowerCase())?s.name:[s.weapon,s.name].filter(Boolean).join(" · ")}</span>)}</div></>}</div></>;
@@ -206,10 +228,34 @@ function Price({cents}:{cents:number}){
  useEffect(()=>{set(cents/100)},[cents]);
  return <SummaryPrice className="mk-price" value={amount}/>;
 }
+function Primary({item,preview=false}:{item:Listing;preview?:boolean}){
+ const m=useMarket();
+ const buy=item.status==="available";
+ if(preview)return <Button disabled>{m("buy")}</Button>;
+ const text=m(buy?"buy":"ask");
+ return <Button asChild><Link to={request(text+" · "+item.slug)}>{text}{buy&&<ArrowRight/>}</Link></Button>;
+}
+export function FinalOffer({item}:{item:Listing}){
+ const m=useMarket(),{formatPrice}=useLocale();
+ const band=useRef<HTMLElement>(null);
+ const [visible,setVisible]=useState(false);
+ useEffect(()=>{
+  const box=band.current?.closest("main")?.querySelector(".mk-layout .mk-box");
+  if(!box||typeof IntersectionObserver==="undefined")return;
+  const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{rootMargin:"-96px 0px 0px"});
+  observer.observe(box);
+  return ()=>observer.disconnect();
+ },[item.slug]);
+ return <section ref={band} className="mk-panel mk-line mk-end" hidden={visible}>
+  <strong className="mk-price">{formatPrice(item.price_cents/100)}</strong><span className="mk-pill">{m(item.status)}</span>
+  <div className="mk-actions"><Primary item={item}/>
+  {item.status==="available"&&<Button asChild variant="outline"><Link to={request(m("ask")+" · "+item.slug)}>{m("ask")}</Link></Button>}</div>
+ </section>;
+}
 function BuyBox({item:a,preview}:{item:Listing;preview:boolean}){
  const m=useMarket(),{formatPrice,language}=useLocale();
  const sold=a.status==="sold",contact=(key:string)=>request(m(key)+" · "+a.slug);
- const included=[a.skins.length?m("collection")+" · "+a.skins.length:undefined,a.email_access_included&&m("email_access_included"),a.warranty_days?m("warranty_days")+" · "+a.warranty_days:null,
+ const included=[a.skins_count?m("collection")+" · "+a.skins_count:undefined,a.email_access_included&&m("email_access_included"),a.warranty_days?m("warranty_days")+" · "+a.warranty_days:null,
   a.delivery_method?.trim()&&m("method")+" · "+a.delivery_method,a.full_access&&m("access")].filter(Boolean);
  const facts=[a.region,a.rank,a.level&&m("level")+" "+a.level,a.skins_count!=null&&a.skins_count+" "+m("skins_count"),a.agents_owned!=null&&a.agents_owned+" "+m("agents_owned")].filter(Boolean);
  return <aside className={"mk-panel mk-box"+(sold?" mk-sold":"")}>
@@ -222,7 +268,7 @@ function BuyBox({item:a,preview}:{item:Listing;preview:boolean}){
  <small>{m("verify")}</small>
  <div className={preview?"mk-actions":"mk-actions mk-fixed"}>
  {!preview&&<b className="mk-mobile">{formatPrice(a.price_cents/100)}</b>}
- {preview?<Button disabled>{m("buy")}</Button>:a.status==="available"?<Button asChild><Link to={contact("buy")}>{m("buy")} <ArrowRight/></Link></Button>:<Button asChild><Link to={contact("ask")}>{m("ask")}</Link></Button>}
+ <Primary item={a} preview={preview}/>
  </div>
  {!preview&&a.status==="available"&&<Button asChild variant="outline"><Link to={contact("ask")}>{m("ask")}</Link></Button>}
  <a className="mk-trust" href={discord}><ClutchIcon name="chat" size={18}/>{m("support")}</a></>}
@@ -231,16 +277,16 @@ function BuyBox({item:a,preview}:{item:Listing;preview:boolean}){
 
 function Safety({item:a}:{item:Listing}){
  const m=useMarket(),{t}=useLocale();
- // TODO Confirm payment protections, private delivery terms, warranty and refund eligibility before promising them.
+ // TODO Confirm buyer-only delivery and specific checks before promising either.
  const questions=[["includes",[a.title,a.email_access_included&&m("email_access_included"),a.warranty_days&&m("warranty_days")+" · "+a.warranty_days].filter(Boolean).join(" · ")],
  ["delivery",a.delivery_method||m("receiveBody")],["problem",m("help")]];
  return <>
  <h2>{m("how")}</h2><StepTimeline steps={["choose","pay","receive","secure"].map(k=>({title:m(k),body:m(k+"Body")}))}/>
  <h2>{t("market.trust")}</h2>
- <div className="mk-grid">{(["card","chat","shield"] as const).map((icon,i)=><div className="mk-panel" key={icon}><ClutchIcon name={icon}/><h3>{m(["pay","support","secure"][i])}</h3><small>{m(["payBody","help","secureBody"][i])}</small></div>)}</div>
+ <div className="mk-grid">{(["card","chat","shield"] as const).map((icon,i)=><div className="mk-panel" key={icon}><ClutchIcon name={icon}/><h3>{m(["privateTitle","support","checks"][i])}</h3><small>{m(["privateBody","help","checksBody"][i])}</small></div>)}</div>
  <section><h2>{m("faq")}</h2>
  <Accordion type="single" collapsible>{questions.map(([q,answer])=><AccordionItem value={q} key={q}><AccordionTrigger>{m(q)}</AccordionTrigger><AccordionContent>{answer}</AccordionContent></AccordionItem>)}
- <AccordionItem value="refund"><AccordionTrigger>{t("footer.refundPolicy")}</AccordionTrigger><AccordionContent><Link className="mk-back" to="/refund-policy">{t("footer.refundPolicy")} <ArrowRight/></Link></AccordionContent></AccordionItem></Accordion></section>
+ </Accordion><Link className="mk-back flex items-center gap-2" to="/refund-policy">{t("footer.refundPolicy")} <ArrowRight/></Link></section>
  </>
 }
 
@@ -253,7 +299,7 @@ export function Details({item:raw,preview=false}:{item:Listing;preview?:boolean}
  <Heading className="mk-title">{item.rank&&!sold&&<RankIcon rank={item.rank}/>}{title}</Heading>
  {sold?<BuyBox item={item} preview={preview}/>:<>
  <div className="mk-layout">
- <div className="mk-col"><Gallery images={item.images} skins={item.skins}>{show=><>
+ <div className="mk-col"><Gallery demo={preview&&isDemo(item)} images={item.images} skins={item.skins}>{show=><>
  <Stats item={item} full/>
  {item.highlights.some(x=>x.trim())&&<div className="mk-tags">{item.highlights.filter(x=>x.trim()).map((x,i)=><span key={i}><ClutchIcon name="trophy" size={16}/>{x}</span>)}</div>}
  {item.description?.trim()&&<p className="whitespace-pre-line">{item.description}</p>}

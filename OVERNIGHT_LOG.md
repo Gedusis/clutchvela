@@ -43,6 +43,9 @@ One offline browser check at 360 and 1440, with simulated availability, EU, rank
 ## Account polish 2 — admin and catalog
 AccountAdmin, market dictionaries, accountFacts, catalog and Accounts. Test draft reload, click/arrow cropping, privacy confirmation and blocked demo publication. Optional crop metadata uses a versioned collection field, thumbs use existing photo rows. Guard is in the editor and public UI, not a database constraint. Static sitemap has no listing entries.
 
+## Account polish 2 — listing UI
+AccountListing, AccountAdmin, Accounts, catalog.css and market dictionaries. Test grouping and search over 12 skins, keyboard lightbox, sticky box and offer handoff. Mobile retains fixed action. TODO confirm buyer-only delivery and what is verified before listing. Copy asks buyers to confirm instead of making unverified guarantees. Previous stray DEMO came from the local screenshot overlay, omitted this run.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 

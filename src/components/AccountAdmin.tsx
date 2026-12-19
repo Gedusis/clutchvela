@@ -22,7 +22,7 @@ async function encode(file:File,thumb=false):Promise<Photo>{
   ctx.fillStyle="#10151c";
   ctx.fillRect(canvas.width*.396,canvas.height*.58,canvas.width*.17,canvas.height*.047);
  }
- const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/webp",thumb?.8:.9));
+ const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/webp",thumb ? .8 : .9));
  if(!blob||blob.type!=="image/webp"||blob.size>(thumb?200000:5242880))throw Error();
  return {file:blob,storage_path:crypto.randomUUID()+".webp",local:URL.createObjectURL(blob),sort_order:0,is_cover:false,alt:""};
 }
@@ -60,7 +60,8 @@ export function AccountAdmin(){
    const images=[...a.images];
    const manifest=list.find(f=>f.name==="listing.json");
    let draft:Partial<Listing>={};
-   if(manifest&&!a.updated_at){
+   if(manifest&&a.updated_at)throw Error();
+   if(manifest){
     const data=JSON.parse(await manifest.text());
     const demo=isDemo(a)||isDemo(data)||data.is_demo===true||data.isDemo===true;
     draft={title:"",demo,slug:(demo&&!/^demo-/i.test(data.slug)?"demo-":"")+String(data.slug),price_cents:Number(data.price_cents),level:Number(data.level),
@@ -127,7 +128,7 @@ export function AccountAdmin(){
  <label>{m("photo")}<select className="bg-background w-full min-h-11" disabled={!s.name.trim()} value={a.images.find(p=>p.alt.split(" · ").slice(1).includes(s.name))?.storage_path??""} onChange={e=>patch({images:linkPhoto(a.images,s.name,e.target.value),skins:a.skins.map(x=>x===s?{...x,focus:undefined}:x)})}><option value="">{m("auto")}</option>{a.images.map((p,j)=><option key={p.storage_path} value={p.storage_path}>{j+1} {p.alt}</option>)}</select></label>
  <div className="mk-editor">
  {photo&&!s.thumbnail&&<label>{m("focusPhoto")}
- <button type="button" className="mk-focus" aria-label={m("focusPhoto")} onClick={e=>{
+ <button type="button" className="mk-focus" disabled={busy} aria-label={m("focusPhoto")} onClick={e=>{
   const rect=e.currentTarget.getBoundingClientRect();
   const coord=(d:number)=>Math.max(0,Math.min(100,Math.round(d*100)));
   media({focus:{path:photo.storage_path,x:e.detail?coord((e.clientX-rect.left)/rect.width):50,y:e.detail?coord((e.clientY-rect.top)/rect.height):50}});

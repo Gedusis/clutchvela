@@ -5,7 +5,7 @@ import {Header} from "@/components/sections/Header";
 import {Footer} from "@/components/sections/Footer";
 import {Button} from "@/components/ui/button";
 import {Sheet,SheetClose,SheetContent,SheetTitle,SheetTrigger} from "@/components/ui/sheet";
-import {Card,Choice,Details,useMarket} from "@/components/AccountListing";
+import {FinalOffer,Card,Choice,Details,useMarket} from "@/components/AccountListing";
 
 import {useLocale} from "@/i18n/LocaleContext";
 import {motionReduced} from "@/lib/productMotion";
@@ -130,6 +130,6 @@ export default function Accounts(){
  :!items?<div className="mk-cards" aria-busy="true">{[1,2,3].map(i=><div key={i} className="mk-skeleton"/>)}</div>
  :!slug?<Catalog items={items}/>:item?<><Details key={slug} item={item}/>
  {!!similar?.length&&<><h2>{m("similar")}</h2><div className="mk-cards">{similar.map(x=><Card key={x.slug} item={x}/>)}</div></>}
- {item.status!=="sold"&&<section className="mk-panel mk-line mk-end"><h2>{m("interested")}</h2><Button asChild><Link to={request(m("ask")+" · "+item.slug)}>{m("ask")}</Link></Button></section>}</>:<h1>{m("missing")}</h1>}
+ {item.status!=="sold"&&<FinalOffer item={item}/>}</>:<h1>{m("missing")}</h1>}
  </main><Footer/></>
 }
