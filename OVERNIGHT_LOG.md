@@ -31,6 +31,9 @@ Accounts, AccountListing, Seo, catalog.css, accountGallery.test. Typecheck and k
 ## Account polish • fields
 AccountAdmin, accountFacts, catalog types, market dictionaries and accountFacts tests. Typecheck and 11 tests passed. Check auto titles, manual photo selection and per-photo approval. Explicit links use skin names appended to the photo caption so editing the caption can change auto matching. No private fields or database changes.
 
+## Account polish • browsing and detail
+AccountListing, market dictionaries, Accounts, catalog.css. Typecheck and 16 related tests passed. Check sticky price, bottom action, gallery swipe, keyboard zoom and pan, sold links, grouped skins, FAQ and the final contact band. TODO confirm payment protections, delivery method and timing, full access, refund eligibility and warranty. No claims are shown without facts. Public view does not yet expose sold dates, agent roster or delivery/access flags. Skin fallback counts listed entries only. Discord notification link opens Discord without creating a subscription.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 

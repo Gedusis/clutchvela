@@ -1,3 +1,4 @@
+import {titleFor,withCounts} from "@/lib/accountFacts";
 import {useEffect,useState} from "react";
 import {Link,useParams,useSearchParams} from "react-router-dom";
 import {Header} from "@/components/sections/Header";
@@ -59,7 +60,7 @@ function Catalog({items}:{items:Listing[]}){
  <header className="mk-hero"><div><p className="mk-kicker">{m("stock")}</p>
  <h1>{m("heading")}<em>.</em></h1><p>{m("intro")}</p></div>
  <div className="mk-count"><Count value={results.filter(a=>a.status==="available").length}/>{m("available")}</div></header>
- <div className="mk-line mk-strip"><span><ClutchIcon name="info" size={18}/>{m("legal")}</span>
+ <div className="mk-line mk-strip"><ClutchIcon name="info" size={18}/>
  <Link to={request(m("sell"))}>{m("sell")}</Link></div>
  <div className="mk-browse">
  <aside className="mk-panel mk-filter"><h2>{m("filters")}</h2>{controls}</aside>
@@ -75,10 +76,10 @@ function Catalog({items}:{items:Listing[]}){
 
 function ListingMeta({item}:{item?:Listing}){
  const m=useMarket();
- const heading=m("heading"),intro=m("intro"),sold=m("sold");
+ const level=m("level"),heading=m("heading"),intro=m("intro"),sold=m("sold");
  useEffect(()=>{
   if(!item)return;
-  const title=[item.title||sold,item.slug,heading,"ClutchVela"].join(" · ");
+  const title=[item.status==="sold"?sold:titleFor(item,level),item.slug,heading,"ClutchVela"].join(" · ");
   const description=[item.title||sold,item.region,item.rank,item.description||intro].filter(Boolean).join(" · ").slice(0,160);
   const url=location.origin+"/accounts/"+item.slug;
   document.title=title;
@@ -94,7 +95,7 @@ function ListingMeta({item}:{item?:Listing}){
    availability:"https://schema.org/"+(item.status==="available"?"InStock":"OutOfStock")}});
   document.head.append(ld);
   return ()=>ld.remove();
- },[item,heading,intro,sold]);
+ },[item,heading,intro,sold,level]);
  return null;
 }
 
@@ -112,7 +113,7 @@ export default function Accounts(){
       .range(rows.length,rows.length+99).abortSignal(controller.signal);
     if(!active)return;
     if(error){fail(true);return}
-    rows.push(...data.map(publicRow));
+    rows.push(...data.map(row=>withCounts(publicRow(row))));
     if(data.length<100)break;
    }
    set(rows);
@@ -121,14 +122,14 @@ export default function Accounts(){
   return ()=>{active=false;controller.abort()};
  },[retry,slug]);
  const item=items?.find(a=>a.slug===slug);
- const similar=item&&item.status!=="sold"?items?.filter(x=>x.slug!==slug&&x.status==="available"&&(x.rank===item.rank||x.region===item.region)).slice(0,3):[];
+ const similar=item&&item.status!=="sold"?items?.filter(x=>x.slug!==slug&&x.status==="available"&&((item.rank&&x.rank===item.rank)||(item.region&&x.region===item.region))).slice(0,4):[];
  return <><Header/><main className="market mk-page">
  {slug&&<ListingMeta item={item}/>}
- {slug&&<Link className="mk-back" to="/accounts">‹ {m("heading")}</Link>}
+ {slug&&!item&&<Link className="mk-back" to="/accounts">‹ {m("heading")}</Link>}
  {error?<div role="alert">{m("error")} <Button onClick={()=>reload(retry+1)}>{m("retry")}</Button></div>
  :!items?<div className="mk-cards" aria-busy="true">{[1,2,3].map(i=><div key={i} className="mk-skeleton"/>)}</div>
  :!slug?<Catalog items={items}/>:item?<><Details key={slug} item={item}/>
  {!!similar?.length&&<><h2>{m("similar")}</h2><div className="mk-cards">{similar.map(x=><Card key={x.slug} item={x}/>)}</div></>}
- <small>{m("legal")}</small></>:<h1>{m("missing")}</h1>}
+ {item.status!=="sold"&&<section className="mk-panel mk-line mk-end"><h2>{m("interested")}</h2><Button asChild><Link to={request(m("ask")+" · "+item.slug)}>{m("ask")}</Link></Button></section>}</>:<h1>{m("missing")}</h1>}
  </main><Footer/></>
 }
