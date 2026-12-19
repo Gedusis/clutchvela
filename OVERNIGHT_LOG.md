@@ -55,6 +55,9 @@ Extracted RankGlow and CSS from Bundles. Reused the Accounts counter in MarketCo
 ## Accounts effects — gallery and navigation
 AccountListing, MarketCount, marketMotion, catalog.css and market-effects.css. Check desktop magnifier, keyboard zoom, exit focus, grouping, thumbnail indicator, phone swipe and footer. Uses a blurred rank-color placeholder while images load. Reduced motion skips spatial effects.
 
+## Accounts effects — validation
+marketMotion.test.tsx. Typecheck, 31 focused tests, 564 total tests, lint and build passed. Full lint 26 warnings including two subsequently fixed and rechecked with focused lint. Offline Chrome, 360 and 1440, catalog and listing in .openai/effects-*.png. No overflow. Filter, lightbox, Escape and reduced-motion lens checked. Preview stopped. At 4x CPU, 1/85 phone and 5/85 desktop frames exceeded 50ms. Desktop long tasks 56 and 59ms. Reduced scroll reads and corrected offscreen price after this check. No second browser run or Lighthouse measurement.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 
