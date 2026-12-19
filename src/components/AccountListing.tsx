@@ -31,7 +31,7 @@ export function Choice({title,value,options,change,raw=false}:{title:string;valu
  <SelectContent className="z-[75]">{options.map(x=><SelectItem key={x} value={x}>{raw&&x!=="any"?x:m(x)}</SelectItem>)}</SelectContent></Select></label>;
 }
 
-export function Picture({photo,eager=false,onReady}:{photo:Photo;eager?:boolean;onReady?:(src:string)=>void}){
+export function Picture({photo,eager=false,onReady}:{photo:Photo;eager?:boolean;onReady?:()=>void}){
  const ref=useRef<HTMLSpanElement>(null);
  const [url,setUrl]=useState("");
  const path=photo.storage_path;
@@ -50,22 +50,21 @@ export function Picture({photo,eager=false,onReady}:{photo:Photo;eager?:boolean;
   return ()=>{active=false;observer.disconnect();if(src)URL.revokeObjectURL(src)};
  },[path,photo.local,eager]);
  const src=photo.local||url;
- return <span className="mk-photo" ref={ref}>{src&&<img loading={eager?"eager":"lazy"} src={src} alt={photo.alt} onLoad={e=>{e.currentTarget.dataset.ready="";onReady?.(src)}}/>}</span>;
+ return <span className="mk-photo" ref={ref}>{src&&<img loading={eager?"eager":"lazy"} src={src} alt={photo.alt} onLoad={e=>{e.currentTarget.dataset.ready="";onReady?.()}}/>}</span>;
 }
 // Retain the last decoded layer until its successor has finished fading in.
 function MainPhoto({photo}:{photo:Photo}){
  const [shown,setShown]=useState<Photo|null>(null);
- const [ready,setReady]=useState({path:"",src:""});
+ const [ready,setReady]=useState("");
  const path=photo.storage_path;
  useEffect(()=>{
-  if(ready.path!==path)return;
+  if(ready!==path)return;
   const timer=setTimeout(()=>setShown(photo),260);
   return ()=>clearTimeout(timer);
  },[path,photo,ready]);
  const layers=shown&&shown.storage_path!==path?[shown,photo]:[photo];
  return <>
- {layers.map(p=><Picture key={p.storage_path} photo={p} onReady={p===photo?src=>setReady({path,src}):undefined}/>)}
- {ready.path===path&&<span className="mk-lens" aria-hidden="true"><img src={ready.src} alt=""/></span>}
+ {layers.map(p=><Picture key={p.storage_path} photo={p} onReady={p===photo?()=>setReady(path):undefined}/>)}
  </>;
 }
 
@@ -278,7 +277,7 @@ function CoverLink({slug,children}:{slug:string;children:ReactNode}){
     next.style.viewTransitionName="market-cover";
     // A temporary decoded cover avoids waiting on another storage download.
     next.style.backgroundImage="url("+JSON.stringify(img.src)+")";
-    next.style.backgroundSize="contain";
+    next.style.backgroundSize="cover";
     next.style.backgroundPosition="center";
     next.style.backgroundRepeat="no-repeat";
    }

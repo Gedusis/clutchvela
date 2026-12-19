@@ -1,7 +1,7 @@
 import {afterEach,expect,it,vi} from "vitest";
 import {cleanup,render} from "@testing-library/react";
 import {Count} from "@/components/MarketCount";
-import {canPoint,lensBound,rankAccent} from "@/lib/marketMotion";
+import {canPoint,rankAccent} from "@/lib/marketMotion";
 
 afterEach(()=>{cleanup();vi.unstubAllGlobals()});
 
@@ -12,10 +12,6 @@ it.each([
  ["","var(--cv-accent)"],
 ])("uses the rank palette for %s",(name,color)=>expect(rankAccent(name)).toBe(color));
 
-it("contains the lens at either edge and centers it inside",()=>{
- expect([-1,50,175,300,450].map(p=>lensBound(p,300,100))).toEqual([0,0,125,200,200]);
- expect(lensBound(0,0,120)).toBe(0);
-});
 
 it("does not restart a settled number after a rerender",()=>{
  const raf=vi.fn();

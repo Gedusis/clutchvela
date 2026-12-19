@@ -23,6 +23,9 @@ it("opens the matched skin image and supports keyboard zoom",()=>{
  const images=["Oni Phantom","Gaia"].map((alt,i)=>({alt,storage_path:String(i),sort_order:i,is_cover:!i,local:"local"}));
  const a={...blank(),images,skins:parseSkins("Oni Phantom\nGaia")};
  render(<Gallery images={images}>{show=><Collection item={a} show={show}/>}</Gallery>);
+ const preview=screen.getByRole("button",{name:"market.preview"});
+ fireEvent.load(preview.querySelector("img")!);
+ expect(preview.querySelectorAll("img")).toHaveLength(1);
  const search=screen.getByRole("searchbox");
  fireEvent.change(search,{target:{value:"nothing"}});
  expect(screen.getByText("market.noSkins")).toBeVisible();

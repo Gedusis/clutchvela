@@ -21,7 +21,6 @@ export function rankOf(rank:string){
  return getRanks("valorant").find(r=>r.id===key||r.name.toLowerCase()+"-"+r.tier?.toLowerCase()===key||r.name.toLowerCase()===key);
 }
 export const rankAccent=(rank:string)=>rankOf(rank)?.color||"var(--cv-accent)";
-export const lensBound=(point:number,size:number,diameter:number)=>Math.max(0,Math.min(size-diameter,point-diameter/2));
 export const canPoint=(fine=matchMedia("(hover:hover) and (pointer:fine)").matches,reduced=motionReduced())=>fine&&!reduced;
 
 const selector=".mk-card,.mk-skin,.mk-tiles>div,.mk-main,.mk-title,.mk-box .mk-actions>a,.mk-end .mk-actions>a:first-child";
@@ -107,24 +106,17 @@ export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefine
    if(px<b.left||px>b.right||py<b.top||py>b.bottom||!b.width||!b.height){clear();return}
    x+=(px-x)*.24;y+=(py-y)*.24;
    const u=x-b.left,v=y-b.top,dx=Math.max(-1,Math.min(1,u/b.width*2-1)),dy=Math.max(-1,Math.min(1,v/b.height*2-1));
-   const lens=el.querySelector<HTMLElement>(".mk-lens"),icon=el.querySelector<HTMLElement>(".bundle-silhouette");
+   const icon=el.querySelector<HTMLElement>(".bundle-silhouette");
    const bounds=icon?.getBoundingClientRect();
-   const diameter=lens?.offsetWidth??0;
    el.dataset.point="";
    const set=(key:string,value:string)=>el.style.setProperty(key,value);
    set("--px",u+"px");set("--py",v+"px");
    set("--rx",-dy*3.5+"deg");set("--ry",dx*3.5+"deg");
    set("--dx",dx*3+"px");set("--dy",dy*3+"px");
-   if(title&&lens){title.style.setProperty("--dx",dx*8+"px");title.style.setProperty("--dy",dy*8+"px")}
+   if(title&&el.matches(".mk-main")){title.style.setProperty("--dx",dx*8+"px");title.style.setProperty("--dy",dy*8+"px")}
    if(bounds&&icon){
     icon.style.setProperty("--mx",Math.min(120,Math.max(-20,(x-bounds.left)/bounds.width*100))+"%");
     icon.style.setProperty("--my",Math.min(120,Math.max(-20,(y-bounds.top)/bounds.height*100))+"%");
-   }
-   if(lens){
-    const left=lensBound(u,b.width,diameter),top=lensBound(v,b.height,diameter);
-    lens.style.transform="translate("+left+"px,"+top+"px)";
-    const img=lens.querySelector("img");
-    if(img)img.style.transform="translate("+(diameter/2-u*2)+"px,"+(diameter/2-v*2)+"px)";
    }
    if(Math.abs(x-px)+Math.abs(y-py)>.3)schedule();
   }
