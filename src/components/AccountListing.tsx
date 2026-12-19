@@ -154,7 +154,7 @@ export function Collection({item,show}:{item:Listing;show:(i:number)=>void}){
  <div className="mk-line"><input type="search" aria-label={m("name")} placeholder={m("name")} value={query} onChange={e=>{search(e.target.value);expand(false)}}/>
  <div>{(["weapon","tier"] as const).map(x=><Button type="button" key={x} variant={by===x?"secondary":"ghost"} aria-pressed={by===x} onClick={()=>group(x)}>{m(x)}</Button>)}</div></div>
  {!skins.length&&<p role="status">{m("noSkins")}</p>}
- {[...groups].map(([key,rows])=><div key={key} className="mk-col">
+ <div className="mk-groups">{[...groups].map(([key,rows])=><div key={key} className="mk-col">
  <h3><Highlight text={key} query={query.trim()}/></h3>
  <div className="mk-grid">{rows.map(s=>{
   const index=photoIndex(s,item.images);
@@ -162,7 +162,7 @@ export function Collection({item,show}:{item:Listing;show:(i:number)=>void}){
   const content=<>{info&&<small><Highlight text={info} query={query.trim()}/></small>}<b><Highlight text={s.name} query={query.trim()}/></b></>;
   return index<0?<div key={s.name} className="mk-skin" data-tier={s.tier}>{content}</div>:
    <button type="button" key={s.name} className="mk-skin" data-tier={s.tier} onClick={()=>show(index)}>{content}<Eye size={16}/></button>;
- })}</div></div>)}
+ })}</div></div>)}</div>
  {!all&&skins.length>12&&<Button variant="outline" onClick={()=>expand(true)}>{t("market.moreSkins",{count:skins.length})}</Button>}
  </section>
 }
@@ -193,7 +193,7 @@ export function Card({item:raw,preview=false}:{item:Listing;preview?:boolean}){
  const body=<><div className="mk-cover">{cover&&!sold&&<Picture photo={cover}/>}<span className="mk-status">{m(item.status)}</span>
  {item.rank&&!sold&&<strong><RankIcon rank={item.rank}/>{item.rank}</strong>}</div>
  <div className="mk-pad"><div className="mk-line"><h3>{title}</h3><b className="mk-price">{formatPrice(item.price_cents/100)}</b></div>
- {!sold&&<><Stats item={item}/><div className="mk-tags">{item.skins.filter(s=>s.is_featured).slice(0,4).map(s=><span key={s.name}>{[s.weapon,s.name].filter(Boolean).join(" · ")}</span>)}</div></>}</div></>;
+ {!sold&&<><Stats item={item}/><div className="mk-tags">{item.skins.filter(s=>s.is_featured).slice(0,4).map(s=><span key={s.name}>{s.weapon&&s.name.toLowerCase().includes(s.weapon.toLowerCase())?s.name:[s.weapon,s.name].filter(Boolean).join(" · ")}</span>)}</div></>}</div></>;
  return <article className="mk-card" style={{"--tier":rankOf(item.rank)?.color||"var(--cv-accent)"} as CSSProperties}>
  {preview?body:<Link to={"/accounts/"+item.slug}>{body}</Link>}
  {!sold&&cover&&<Gallery images={item.images} skins={item.skins} quick/>}
@@ -209,7 +209,7 @@ function Price({cents}:{cents:number}){
 function BuyBox({item:a,preview}:{item:Listing;preview:boolean}){
  const m=useMarket(),{formatPrice,language}=useLocale();
  const sold=a.status==="sold",contact=(key:string)=>request(m(key)+" · "+a.slug);
- const included=[a.email_access_included&&m("email_access_included"),a.warranty_days?m("warranty_days")+" · "+a.warranty_days:null,
+ const included=[a.skins.length?m("collection")+" · "+a.skins.length:undefined,a.email_access_included&&m("email_access_included"),a.warranty_days?m("warranty_days")+" · "+a.warranty_days:null,
   a.delivery_method?.trim()&&m("method")+" · "+a.delivery_method,a.full_access&&m("access")].filter(Boolean);
  const facts=[a.region,a.rank,a.level&&m("level")+" "+a.level,a.skins_count!=null&&a.skins_count+" "+m("skins_count"),a.agents_owned!=null&&a.agents_owned+" "+m("agents_owned")].filter(Boolean);
  return <aside className={"mk-panel mk-box"+(sold?" mk-sold":"")}>
