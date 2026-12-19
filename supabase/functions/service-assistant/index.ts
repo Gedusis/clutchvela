@@ -1,7 +1,7 @@
+import {protect} from "../_shared/httpPolicy.ts";
 import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 const headers = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
   "Content-Type": "application/json",
@@ -9,7 +9,7 @@ const headers = {
 };
 const result = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers });
-Deno.serve(async (req) => {
+Deno.serve(protect(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return result({}, 405);
   const apiKey = Deno.env.get("LOVABLE_API_KEY"),
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
       ? result({ answer: answer.slice(0, 2000) })
       : result({}, 503);
   } catch (error) {
-    if (error instanceof RequestBodyError) return result({error:error.message}, error.status);
+    if (error instanceof RequestBodyError) return result({error:"Invalid request"}, error.status);
     return result({}, 503);
   }
-});
+}, "browser", key => Deno.env.get(key)));

@@ -1,6 +1,7 @@
+import {protect} from "../_shared/httpPolicy.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-Deno.serve(async (req) => {
+Deno.serve(protect(async (req) => {
   if (req.method !== "POST")
     return new Response("Method not allowed", { status: 405 });
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -73,4 +74,4 @@ Deno.serve(async (req) => {
     else failed++;
   }
   return Response.json({ sent, failed });
-});
+}, "server", key => Deno.env.get(key)));

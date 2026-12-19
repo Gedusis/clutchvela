@@ -1,3 +1,4 @@
+import {protect} from "../_shared/httpPolicy.ts";
 // Stripe webhook handler. Verifies signature and marks the matching order
 // as paid when a Checkout Session completes.
 // Configure the webhook in Stripe Dashboard pointing at this function's URL,
@@ -5,7 +6,7 @@
 import Stripe from "npm:stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-Deno.serve(async (req) => {
+Deno.serve(protect(async (req) => {
   if (req.method !== "POST")
     return new Response("Method not allowed", { status: 405 });
 
@@ -27,9 +28,9 @@ Deno.serve(async (req) => {
       signature,
       webhookSecret,
     );
-  } catch (err) {
+  } catch {
     return new Response(
-      `Bad signature: ${err instanceof Error ? err.message : "unknown"}`,
+      "Invalid request",
       { status: 400 },
     );
   }
@@ -132,4 +133,4 @@ Deno.serve(async (req) => {
   return new Response(JSON.stringify({ received: true }), {
     headers: { "Content-Type": "application/json" },
   });
-});
+}, "server", key => Deno.env.get(key)));

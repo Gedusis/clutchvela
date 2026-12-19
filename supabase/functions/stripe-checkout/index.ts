@@ -1,3 +1,4 @@
+import {protect} from "../_shared/httpPolicy.ts";
 import {takeActionSlot} from "../_shared/actionLimit.ts";
 import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
 import { checkoutOrigin } from "../_shared/checkoutOrigin.ts";
@@ -9,7 +10,6 @@ import { MIN_BOOST_PRICE, PRIORITY_FEE } from "../_shared/pricing.ts";
 import { z } from "https://esm.sh/zod@4.6.7";
 
 const headers = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
   "Content-Type": "application/json",
@@ -34,7 +34,7 @@ const requestSchema = z.object({
     account_password: z.string().max(200).optional(),
   }),
 });
-Deno.serve(async (req) => {
+Deno.serve(protect(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return reply({}, 405);
   try {
@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
       .throwOnError();
     return reply({ url: session.url });
   } catch (error) {
-    if (error instanceof RequestBodyError) return reply({error:error.message}, error.status);
+    if (error instanceof RequestBodyError) return reply({error:"Invalid request"}, error.status);
     return reply(
       {
         error:
@@ -195,4 +195,4 @@ Deno.serve(async (req) => {
       503,
     );
   }
-});
+}, "browser", key => Deno.env.get(key)));

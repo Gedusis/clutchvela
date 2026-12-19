@@ -1,15 +1,15 @@
+import {protect} from "../_shared/httpPolicy.ts";
 import {takeActionSlot} from "../_shared/actionLimit.ts";
 // Owner role recovery: signed-in user with allow-listed email gets granted
 // the owner role and receives the current month's owner code.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
 
-Deno.serve(async (req) => {
+Deno.serve(protect(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({error:"Method not allowed"}, 405);
 
@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     return json({ error: "Request could not be completed" }, 500);
   }
-});
+}, "browser", key => Deno.env.get(key)));
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

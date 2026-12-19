@@ -1,4 +1,4 @@
-import {it, expect, vi} from "vitest";
+import {beforeEach,afterEach,it, expect, vi} from "vitest";
 import {execFileSync} from "node:child_process";
 import {edgeHandler} from "../../supabase/tests/edge-handler.mjs";
 import * as selection from "../../supabase/functions/_shared/selection";
@@ -10,6 +10,10 @@ import * as body from "../../supabase/functions/_shared/requestBody";
 import {applyMembershipDiscounts} from "@/lib/membership";
 import {BUNDLES, CS2_MAPS, WINS_OPTIONS, getRanks, getAddOns, valorantRRRange,
   PRIORITY_FEE, MIN_BOOST_PRICE} from "@/data/pricing";
+
+// Expected rejected quotes log a correlation ID per fixture.
+beforeEach(()=>{vi.spyOn(console,"warn").mockImplementation(()=>{});});
+afterEach(()=>{vi.restoreAllMocks();});
 
 const buyer = crypto.randomUUID();
 const profile = {is_member:false, membership_tier:0, priority_boosts_remaining:0, credit_balance:0};
@@ -134,7 +138,7 @@ it.each([
     }),
   }));
   expect(response.status).toBe(400);
-  expect(await response.json()).toEqual({error:"Invalid boost selection"});
+  expect(await response.json()).toEqual({error:"Invalid request"});
   expect(create).not.toHaveBeenCalled();
   expect(reserve).not.toHaveBeenCalled();
 });

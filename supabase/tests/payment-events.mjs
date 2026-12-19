@@ -34,12 +34,13 @@ async function reserve(extra={}) {
   return {id:session,metadata:{kind:"clutchvela_order",order_id:id,user_id:buyer},
     amount_total:1000,currency:"eur",payment_status:"paid",payment_intent:"pi_"+id};
 }
-async function deliver(session,type="completed",signature="accepted") {
+async function deliver(session,type="completed",signature="accepted",expectedStatus=signature==="accepted"?200:400) {
   expectedBody=JSON.stringify({id:"evt_"+session.id+"_"+type,type:"checkout.session."+type,data:{object:session}},null,2)+"\n";
   const response=await webhook(new Request("https://example.invalid",{
     method:"POST",headers:signature?{"stripe-signature":signature}:{},body:expectedBody,
   }));
-  assert.equal(response.status,signature==="accepted"?200:400);
+  assert.equal(response.status,expectedStatus);
+  if(expectedStatus===500) assert.deepEqual(await response.json(),{error:"Service unavailable"});
 }
 async function state(session,status="pending") {
   const paid=status==="paid"?1:0;
@@ -69,7 +70,7 @@ try {
   await state(order);
   for(const patch of [{amount_total:999},{currency:"usd"},{id:"cs_other"},
     {metadata:{...order.metadata,user_id:other}}]){
-    await assert.rejects(deliver({...order,...patch}),/Checkout mismatch/);
+    await deliver({...order,...patch},"completed","accepted",500);
     await state(order);
   }
   await deliver(order);

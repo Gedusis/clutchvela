@@ -1,8 +1,9 @@
+import {protect} from "../_shared/httpPolicy.ts";
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import {operationalConfiguration} from '../_shared/operational.ts';
-const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+const cors={'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
-Deno.serve(async req=>{
+Deno.serve(protect(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  try{
@@ -14,4 +15,4 @@ Deno.serve(async req=>{
   if(!roles.data?.length)return json({error:'Administrator access required'},403);
   return json({backend:true,...operationalConfiguration(name=>Deno.env.get(name)),checkedAt:new Date().toISOString()});
  }catch{return json({error:'Status unavailable'},503);}
-});
+}, "browser", key => Deno.env.get(key)));

@@ -1,3 +1,4 @@
+import {protect} from "../functions/_shared/httpPolicy.ts";
 import fs from "node:fs";
 import ts from "typescript";
 import { z } from "zod";
@@ -5,6 +6,7 @@ import { z } from "zod";
 // Run the actual Deno handler offline. Only injected modules can be resolved.
 export function edgeHandler(name, Stripe, db, shared = {}) {
   const modules = {
+    "../_shared/httpPolicy.ts": {protect},
     "npm:stripe@14.21.0": {default: Stripe},
     "https://esm.sh/@supabase/supabase-js@2.45.0": {createClient: () => db},
     "https://esm.sh/zod@4.6.7": {z},
@@ -17,7 +19,7 @@ export function edgeHandler(name, Stripe, db, shared = {}) {
   let handle;
   const deno = {
     serve(fn) { handle = fn; },
-    env: {get: key => key === "SITE_URL" ? "https://example.invalid" : key === "CHECKOUT_ALLOWED_ORIGINS" ? "" : "fixture"},
+    env: {get: key => ["SITE_URL","DISCORD_PREVIEW_ALLOWED_ORIGINS"].includes(key) ? "https://example.invalid" : key === "CHECKOUT_ALLOWED_ORIGINS" ? "" : "fixture"},
   };
   new Function("require", "exports", "Deno", "fetch", outputText)(id => {
     if (!Object.hasOwn(modules,id)) throw Error("Unexpected import " + id);

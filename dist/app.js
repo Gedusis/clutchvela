@@ -45,13 +45,14 @@ const faq=[
  ['Where can I see player results?','Open a screenshot in Customer reviews to see the player’s match history alongside their original feedback.']
 ];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const avatar=id=>'<img alt="" src="assets/avatar-'+id+'.png">';
+const escapeMarkup=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+const avatar=id=>'<img alt="" src="assets/avatar-'+escapeMarkup(id)+'.png">';
 document.querySelector(".proofCount").textContent=reviews.length+" Discord reviews";
 const people=['immortal-300','blixy-diamond','quinn','clark-gold'].map(avatar).join('');
 $$('.avatars').forEach(el=>el.innerHTML=people);
 const discordGlyph='<svg width="17" height="14" viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M5 2 9 1l.6 1.4a15 15 0 0 1 4.8 0L15 1l4 1c2.7 3.6 4 7.7 4 11.6a16 16 0 0 1-5.8 3l-1.3-2 2-1.1-.5-.4a14.5 14.5 0 0 1-10.8 0l-.5.4 2 1.1-1.3 2a16 16 0 0 1-5.8-3C1 9.7 2.3 5.6 5 2Z"/><g fill="#12131a"><ellipse cx="8.5" cy="9.3" rx="1.5" ry="1.9"/><ellipse cx="15.5" cy="9.3" rx="1.5" ry="1.9"/></g></svg>';
 function reviewCard([id,name,date,quote]){
- return '<button class="rvCard" data-review="'+id+'"><span class="rvStars" aria-hidden="true" title="Decorative stars">★★★★★</span><span class="rvQuote">“'+quote+'”</span><span class="rvBy">'+avatar(id)+'<span><b>'+name+'</b><time>'+date+'</time></span>'+discordGlyph+'</span></button>';
+ return '<button class="rvCard" data-review="'+escapeMarkup(id)+'"><span class="rvStars" aria-hidden="true" title="Decorative stars">★★★★★</span><span class="rvQuote">“'+escapeMarkup(quote)+'”</span><span class="rvBy">'+avatar(id)+'<span><b>'+escapeMarkup(name)+'</b><time>'+escapeMarkup(date)+'</time></span>'+discordGlyph+'</span></button>';
 }
 const rail=$('.rvRail'),library=$('#all-reviews'),openReviews=$('.rvAll');
 const track=document.createElement('div');
@@ -238,7 +239,7 @@ dialog.addEventListener('click',event=>{
 const discordNote=config.discordInvite?'Open the server and choose #ticket-for-order.':'The public invite is coming soon. Existing members can use #ticket-for-order in the server.';
 function discord(){if(config.discordInvite){window.open(config.discordInvite,'_blank','noopener');return}show('<small>Community</small><h3>Discord server invite</h3><p>'+discordNote+'</p>')}
 $('.discordAction').innerHTML=discordGlyph+'<span>Join server</span>'; $('.discordAction').onclick=discord;
-document.addEventListener('click',event=>{const b=event.target.closest('[data-review]');if(!b)return;const [id,name,date,quote,kind='match history']=reviews.find(r=>r[0]===b.dataset.review);show('<small>Discord feedback</small><h3>'+name+'</h3><p>'+date+' · “'+quote+'”</p><img src="assets/review-'+id+'.png" alt="'+name+' '+kind+'">')});
+document.addEventListener('click',event=>{const b=event.target.closest('[data-review]');if(!b)return;const [id,name,date,quote,kind='match history']=reviews.find(r=>r[0]===b.dataset.review);show('<small>Discord feedback</small><h3>'+escapeMarkup(name)+'</h3><p>'+escapeMarkup(date)+' · “'+escapeMarkup(quote)+'”</p><img src="assets/review-'+escapeMarkup(id)+'.png" alt="'+escapeMarkup(name)+' '+escapeMarkup(kind)+'">')});
 $$('[data-service]').forEach(b=>b.onclick=()=>{const [key,index]=b.dataset.service.split('-'), g=games[key], [title,desc,prompt]=g.services[index];
  const catalogServices={'val-0':['valorant','rank'],'cs-0':['cs2','rank'],'cs-1':['cs2','map']};
  if(title==='Online coaching'){location.assign('/coaching?'+new URLSearchParams({game:key==='val'?'valorant':'cs2'}));return}

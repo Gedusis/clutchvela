@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import {protect} from "../../supabase/functions/_shared/httpPolicy";
 import {it,expect,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -11,7 +12,7 @@ async function invoke(user:unknown,available=true,token='untrusted-token') {
  const fetch=vi.fn(async()=>new Response(JSON.stringify({choices:[{message:{content:'Help'}}]})));
  const source=readFileSync('supabase/functions/service-assistant/index.ts','utf8');
  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- vm.runInNewContext(js,{exports:{},require:(name:string)=>name.includes('requestBody')?{readJsonBody,RequestBodyError}:{createClient:()=>({rpc,auth:{getUser}})},Deno:{serve:(fn:typeof handler)=>{handler=fn},env:{get:()=> 'configured'}},Response,Request,AbortSignal,fetch});
+ vm.runInNewContext(js,{exports:{},require:(name:string)=>name.includes("httpPolicy")?{protect}:name.includes('requestBody')?{readJsonBody,RequestBodyError}:{createClient:()=>({rpc,auth:{getUser}})},Deno:{serve:(fn:typeof handler)=>{handler=fn},env:{get:()=> 'configured'}},Response,Request,AbortSignal,fetch});
  const response=await handler!(new Request('https://example.invalid',{method:'POST',headers:token?{authorization:'Bearer '+token}:{},body:JSON.stringify({question:'Hello',_actor:'forged-user-id'})}));
  return {response,rpc,getUser,fetch};
 }

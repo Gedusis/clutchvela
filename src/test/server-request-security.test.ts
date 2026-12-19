@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import {protect} from "../../supabase/functions/_shared/httpPolicy";
 import {describe,it,expect,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -30,7 +31,7 @@ describe('privileged endpoint method guards',()=>{
      const dependency=vi.fn(()=>{throw Error('Dependency must not execute');});
      const source=readFileSync('supabase/functions/'+name+'/index.ts','utf8');
      const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-     vm.runInNewContext(js,{exports:{},require:()=>new Proxy({},{get:()=>dependency}),Deno:{serve:(fn:typeof handler)=>{handler=fn;},env:{get:dependency}},Response,Request});
+     vm.runInNewContext(js,{exports:{},require:(key:string)=>key.includes("httpPolicy")?{protect}:new Proxy({},{get:()=>dependency}),Deno:{serve:(fn:typeof handler)=>{handler=fn;},env:{get:dependency}},Response,Request});
      for(const method of ['GET','PUT','DELETE'])expect((await handler!(new Request('https://example.invalid',{method}))).status).toBe(405);
      expect((await handler!(new Request('https://example.invalid',{method:'OPTIONS'}))).status).toBe(200);
      expect(dependency).not.toHaveBeenCalled();

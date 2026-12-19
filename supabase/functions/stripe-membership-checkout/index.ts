@@ -1,3 +1,4 @@
+import {protect} from "../_shared/httpPolicy.ts";
 import {takeActionSlot} from "../_shared/actionLimit.ts";
 import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
 import { checkoutOrigin } from "../_shared/checkoutOrigin.ts";
@@ -9,7 +10,6 @@ import Stripe from "npm:stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
@@ -19,13 +19,13 @@ const TIER_PRICES: Record<number, { amount: number; name: string }> = {
   3: { amount: 999, name: "Elite Membership" },
 };
 
-Deno.serve(async (req) => {
+Deno.serve(protect(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({error:"Method not allowed"}, 405);
 
   try {
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeKey) return json({ error: "STRIPE_SECRET_KEY is not configured" }, 500);
+    if (!stripeKey) return json({ error: "Service unavailable" }, 500);
 
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) return json({ error: "Sign in required" }, 401);
@@ -114,10 +114,10 @@ Deno.serve(async (req) => {
 
     return json({ url: session.url, id: session.id });
   } catch (e) {
-    if (e instanceof RequestBodyError) return json({error:e.message}, e.status);
+    if (e instanceof RequestBodyError) return json({error:"Invalid request"}, e.status);
     return json({ error: "Request could not be completed" }, 500);
   }
-});
+}, "browser", key => Deno.env.get(key)));
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

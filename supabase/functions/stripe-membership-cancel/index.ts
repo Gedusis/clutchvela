@@ -1,3 +1,4 @@
+import {protect} from "../_shared/httpPolicy.ts";
 import {takeActionSlot} from "../_shared/actionLimit.ts";
 // Cancels the signed-in user's membership subscription IMMEDIATELY and strips
 // all membership benefits right away. The user can re-subscribe instantly.
@@ -5,17 +6,16 @@ import Stripe from "npm:stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-Deno.serve(async (req) => {
+Deno.serve(protect(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({error:"Method not allowed"}, 405);
 
   try {
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeKey) return json({ error: "STRIPE_SECRET_KEY is not configured" }, 500);
+    if (!stripeKey) return json({ error: "Service unavailable" }, 500);
 
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) return json({ error: "Sign in required" }, 401);
@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     return json({ error: "Request could not be completed" }, 500);
   }
-});
+}, "browser", key => Deno.env.get(key)));
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
