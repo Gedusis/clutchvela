@@ -1,6 +1,20 @@
-import {useEffect,type RefObject} from "react";
+import {useEffect,useRef,useState,type RefObject} from "react";
 import {getRanks} from "@/data/pricing";
 import {motionReduced,productMotion} from "@/lib/productMotion";
+
+export function useSeen(){
+ const ref=useRef<HTMLSpanElement>(null);
+ const [seen,set]=useState(false);
+ useEffect(()=>{
+  if(!ref.current||typeof IntersectionObserver==="undefined"||motionReduced()){set(true);return}
+  const observer=new IntersectionObserver(([entry])=>{
+   if(entry.isIntersecting){set(true);observer.disconnect()}
+  });
+  observer.observe(ref.current);
+  return ()=>observer.disconnect();
+ },[]);
+ return {ref,seen};
+}
 
 export function rankOf(rank:string){
  const key=rank?.trim().toLowerCase().replace(/\s+/g,"-");
@@ -8,7 +22,7 @@ export function rankOf(rank:string){
 }
 export const rankAccent=(rank:string)=>rankOf(rank)?.color||"var(--cv-accent)";
 export const lensBound=(point:number,size:number,diameter:number)=>Math.max(0,Math.min(size-diameter,point-diameter/2));
-export const canPoint=()=>!motionReduced()&&matchMedia("(hover:hover) and (pointer:fine)").matches;
+export const canPoint=(fine=matchMedia("(hover:hover) and (pointer:fine)").matches,reduced=motionReduced())=>fine&&!reduced;
 
 const selector=".mk-card,.mk-skin,.mk-tiles>div,.mk-main,.mk-title,.mk-box .mk-actions>a,.mk-end .mk-actions>a:first-child";
 export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefined,ready:boolean){
@@ -18,10 +32,11 @@ export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefine
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const fine=matchMedia("(hover:hover) and (pointer:fine)");
   const title=root.querySelector<HTMLElement>(".mk-title"),bar=root.querySelector<HTMLElement>(".mk-fixed");
-  const progress=root.querySelector<HTMLElement>(".mk-progress");
+  const progress=window.CSS?.supports("animation-timeline:scroll()")?null:root.querySelector<HTMLElement>(".mk-progress");
   const box=root.querySelector<HTMLElement>(".mk-layout .mk-box");
   const {ease,reveal}=productMotion(root);
   const known=new WeakSet<Element>();
+  const running=new Set<Animation>();
   let frame=0,dirty=true,px=0,py=0,x=0,y=0,pinned=false;
   let active:HTMLElement|null=null;
   function clear(){
@@ -42,10 +57,12 @@ export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefine
     if(el.matches(".mk-skin,.mk-card,.mk-main,.mk-title,.mk-end,.mk-actions"))el.toggleAttribute("data-view",entry.isIntersecting);
     if(!entry.isIntersecting||known.has(el))continue;
     known.add(el);
-    if(reduced.matches||!el.animate)continue;
+    if(reduced.matches||!el.animate||running.size>=14||el.contains(document.activeElement))continue;
     const stagger=el.matches(".mk-tags span,.mk-tiles>div,.mk-skin")?Math.min(11,Array.from(el.parentElement!.children).indexOf(el)):0;
-    el.animate([{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"none"}],
+    const animation=el.animate([{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"none"}],
       {duration:el.matches(".mk-skin")?150:reveal,delay:stagger*60,easing:ease,fill:"backwards"});
+    running.add(animation);
+    animation.onfinish=animation.oncancel=()=>running.delete(animation);
    }
   });
   function observe(node:HTMLElement){
@@ -74,10 +91,11 @@ export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefine
    if(document.hidden)return;
    if(dirty){
     dirty=false;
-    const rect=box?.getBoundingClientRect();
+    const mobile=innerWidth<=850;
+    const rect=mobile?null:box?.getBoundingClientRect();
     const pin=!!rect&&Math.abs(rect.top-96)<1&&innerWidth>850;
-    const distance=document.documentElement.scrollHeight-innerHeight;
-    const show=title&&title.getBoundingClientRect().bottom<68&&root.getBoundingClientRect().bottom>innerHeight+8;
+    const distance=progress?document.documentElement.scrollHeight-innerHeight:0;
+    const show=mobile&&title&&title.getBoundingClientRect().bottom<68&&root.getBoundingClientRect().bottom>innerHeight+8;
     if(pin&&!pinned&&!reduced.matches)box?.animate?.([{transform:"translateY(6px)"},{transform:"translateY(0)"}],{duration:220,easing:ease});
     pinned=pin;
     bar?.toggleAttribute("data-show",!!show);
@@ -115,7 +133,7 @@ export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefine
   }
   function wake(){dirty=true;schedule()}
   function move(e:PointerEvent){
-   if(!fine.matches||reduced.matches||e.pointerType==="touch")return;
+   if(!canPoint(fine.matches,reduced.matches)||e.pointerType==="touch")return;
    const node=(e.target as Element).closest<HTMLElement>(selector);
    if(active!==node){
     clear();pointerObserver.disconnect();
@@ -124,7 +142,7 @@ export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefine
    if(active){px=e.clientX;py=e.clientY;schedule()}
   }
   function reset(){
-   clear();cancelAnimationFrame(frame);frame=0;wake();
+   running.forEach(a=>a.cancel());clear();cancelAnimationFrame(frame);frame=0;wake();
   }
   function interact(e:Event){
    (e.target as Element).closest(".mk-actions")?.setAttribute("data-used","");
@@ -133,10 +151,10 @@ export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefine
   root.addEventListener("pointermove",move,opts);
   root.addEventListener("pointerleave",clear,opts);
   for(const event of ["pointerover","focusin","pointerdown"])root.addEventListener(event,interact,opts);
-  window.addEventListener("resize",wake,opts);window.addEventListener("scroll",wake,opts);
+  window.addEventListener("resize",wake,opts);if(title||bar||progress)window.addEventListener("scroll",wake,opts);
   document.addEventListener("visibilitychange",reset,opts);
   fine.addEventListener("change",reset,opts);reduced.addEventListener("change",reset,opts);
   wake();
-  return ()=>{abort.abort();clear();cancelAnimationFrame(frame);changes.disconnect();pointerObserver.disconnect();revealObserver.disconnect()};
+  return ()=>{abort.abort();running.forEach(a=>a.cancel());clear();cancelAnimationFrame(frame);changes.disconnect();pointerObserver.disconnect();revealObserver.disconnect()};
  },[ref,slug,ready]);
 }

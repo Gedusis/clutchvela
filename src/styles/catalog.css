@@ -26,7 +26,9 @@
 .mk-nav button,.mk-light button{min-width:44px;font-size:1.4rem}
 .mk-thumbs{display:flex;gap:8px;overflow-x:auto;padding:5px}
 .mk-thumbs button{flex:none;width:96px;height:72px;border-radius:8px;overflow:hidden;opacity:.65}
-.mk-thumbs [aria-pressed=true]{opacity:1;outline:2px solid var(--cv-accent)}
+.mk-thumbs [aria-pressed=true]{opacity:1}
+.mk-thumbs::after{content:"";position:absolute;top:3px;left:-2px;width:100px;height:76px;border:2px solid var(--tier,var(--cv-accent));border-radius:10px;transform:translateX(var(--active-x,5px));pointer-events:none}
+.mk-thumbs{mask-image:linear-gradient(to right,transparent,black 6px,black calc(100% - 6px),transparent)}
 .mk-card{padding:0;overflow:hidden;height:100%;background:linear-gradient(160deg,var(--cv-surface-raised),var(--cv-surface) 75%);transition:transform .24s}
 .mk-cover{overflow:hidden;aspect-ratio:1.65;position:relative;background:radial-gradient(ellipse at bottom,color-mix(in srgb,var(--tier) 28%,transparent),#090b10);isolation:isolate}
 .mk-cover .mk-photo{position:absolute;inset:0;z-index:-2}

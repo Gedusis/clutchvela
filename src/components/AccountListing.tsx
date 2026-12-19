@@ -1,13 +1,15 @@
 import {HighlightIcon,ValorantFactIcon} from "./ValorantFactIcon";
 import {Eye} from "lucide-react";
-import {rankOf,rankAccent} from "@/lib/marketMotion";
-import {Count,useSeen} from "./MarketCount";
+import {useSeen,rankOf,rankAccent} from "@/lib/marketMotion";
+import {Count} from "./MarketCount";
 import {RankGlow} from "./RankGlow";
 import {SummaryPrice} from "@/components/calculator/SummaryPrice";
 import {Accordion,AccordionContent,AccordionItem,AccordionTrigger} from "@/components/ui/accordion";
 import {matching,photoIndex,titleFor,withCounts} from "@/lib/accountFacts";
 import {useEffect,useRef,useState,type CSSProperties,type ReactNode} from "react";
-import {Link} from "react-router-dom";
+import {Link,useNavigate} from "react-router-dom";
+import {flushSync} from "react-dom";
+import {motionReduced} from "@/lib/productMotion";
 import {supabase} from "@/integrations/supabase/client";
 import {useLocale} from "@/i18n/LocaleContext";
 import {isDemo,label,request,type Listing,type Photo,type Skin} from "@/lib/catalog";
@@ -29,7 +31,7 @@ export function Choice({title,value,options,change,raw=false}:{title:string;valu
  <SelectContent className="z-[75]">{options.map(x=><SelectItem key={x} value={x}>{raw&&x!=="any"?x:m(x)}</SelectItem>)}</SelectContent></Select></label>;
 }
 
-export function Picture({photo,eager=false}:{photo:Photo;eager?:boolean}){
+export function Picture({photo,eager=false,onReady}:{photo:Photo;eager?:boolean;onReady?:(src:string)=>void}){
  const ref=useRef<HTMLSpanElement>(null);
  const [url,setUrl]=useState("");
  const path=photo.storage_path;
@@ -48,8 +50,25 @@ export function Picture({photo,eager=false}:{photo:Photo;eager?:boolean}){
   return ()=>{active=false;observer.disconnect();if(src)URL.revokeObjectURL(src)};
  },[path,photo.local,eager]);
  const src=photo.local||url;
- return <span className="mk-photo" ref={ref}>{src&&<img loading={eager?"eager":"lazy"} src={src} alt={photo.alt}/>}</span>;
+ return <span className="mk-photo" ref={ref}>{src&&<img loading={eager?"eager":"lazy"} src={src} alt={photo.alt} onLoad={e=>{e.currentTarget.dataset.ready="";onReady?.(src)}}/>}</span>;
 }
+// Retain the last decoded layer until its successor has finished fading in.
+function MainPhoto({photo}:{photo:Photo}){
+ const [shown,setShown]=useState<Photo|null>(null);
+ const [ready,setReady]=useState({path:"",src:""});
+ const path=photo.storage_path;
+ useEffect(()=>{
+  if(ready.path!==path)return;
+  const timer=setTimeout(()=>setShown(photo),260);
+  return ()=>clearTimeout(timer);
+ },[path,photo,ready]);
+ const layers=shown&&shown.storage_path!==path?[shown,photo]:[photo];
+ return <>
+ {layers.map(p=><Picture key={p.storage_path} photo={p} onReady={p===photo?src=>setReady({path,src}):undefined}/>)}
+ {ready.path===path&&<span className="mk-lens" aria-hidden="true"><img src={ready.src} alt=""/></span>}
+ </>;
+}
+
 function ZoomPhoto({photo,step}:{photo:Photo;step:(d:number)=>void}){
  const m=useMarket();
  const [scale,zoom]=useState(1);
@@ -94,15 +113,26 @@ function ZoomPhoto({photo,step}:{photo:Photo;step:(d:number)=>void}){
 export function Gallery({images,demo=false,quick=false,skins=[],children}:{images:Photo[];demo?:boolean;quick?:boolean;skins?:Skin[];children?:(show:(i:number)=>void)=>ReactNode}){
  const m=useMarket();
  const strip=useRef<HTMLDivElement>(null),returnTo=useRef<HTMLElement|null>(null);
- const start=useRef(0);
+ const start=useRef(0),direction=useRef(0),trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
+ function origin(){
+  const target=returnTo.current??trigger.current;
+  const dialog=panel.current;
+  if(!target||!dialog||motionReduced())return;
+  const rect=target.getBoundingClientRect();
+  const dx=rect.left+rect.width/2-innerWidth/2,dy=rect.top+rect.height/2-innerHeight/2;
+  dialog.style.setProperty("--origin","translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px)) scale("+rect.width/dialog.offsetWidth+","+rect.height/dialog.offsetHeight+")");
+ }
  const [idx,select]=useState(Math.max(0,images.findIndex(x=>x.is_cover)));
  const [open,setOpen]=useState(false);
- const step=(d:number)=>select(i=>(i+images.length+d)%images.length);
+ const step=(d:number)=>{direction.current=d;select(i=>(i+images.length+d)%images.length)};
  const current=images[idx]??images[0];
  const next=images[(idx+1)%images.length];
  useEffect(()=>{
   const node=strip.current,button=node?.children[idx] as HTMLElement|undefined;
-  if(node&&button)node.scrollLeft=button.offsetLeft-(node.clientWidth-button.clientWidth)/2;
+  if(node&&button){
+   node.style.setProperty("--active-x",button.offsetLeft+"px");
+   node.scrollLeft=button.offsetLeft-(node.clientWidth-button.clientWidth)/2;
+  }
  },[idx]);
  if(!current)return <>{children?.(()=>{})}</>;
  const caption=skins.find(s=>photoIndex(s,images)===idx)?.name||current.alt;
@@ -110,14 +140,14 @@ export function Gallery({images,demo=false,quick=false,skins=[],children}:{image
  const nav=<div className="mk-nav"><Button type="button" variant="outline" aria-label={m("prev")} onClick={()=>step(-1)}>‹</Button>
  <span aria-live="polite">{idx+1} / {images.length}</span><Button type="button" variant="outline" aria-label={m("next")} onClick={()=>step(1)}>›</Button></div>;
  return <>
- <Dialog open={open} onOpenChange={setOpen}>
+ <Dialog open={open} onOpenChange={value=>{if(!value)origin();direction.current=0;setOpen(value)}}>
  <div className={quick?"mk-quick":"mk-gallery"}>
  <DialogTrigger asChild>{quick?
-  <button type="button" aria-label={m("preview")}><Eye size={20}/></button>:
-  <button type="button" className="mk-main" aria-label={m("preview")} onKeyDown={keys}
+  <button ref={trigger} type="button" aria-label={m("preview")}><Eye size={20}/></button>:
+  <button ref={trigger} type="button" className="mk-main" aria-label={m("preview")} onKeyDown={keys}
    onTouchStart={e=>{start.current=e.touches[0].clientX}}
    onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>50)step(dx<0?1:-1)}}>
-   {demo&&<Ribbon/>}<Picture key={current.storage_path} photo={current}/>
+   {demo&&<Ribbon/>}<MainPhoto photo={current}/>
   </button>}
  </DialogTrigger>
  {!quick&&<>
@@ -127,13 +157,13 @@ export function Gallery({images,demo=false,quick=false,skins=[],children}:{image
  <div ref={strip} className="mk-thumbs">{images.map((p,i)=><button type="button" key={p.storage_path} aria-label={p.alt} aria-pressed={i===idx} onClick={()=>select(i)}><Picture photo={p}/></button>)}</div>
  </div></>}
  </div>
- <DialogContent aria-describedby={undefined} className="mk-light" onKeyDown={keys} onCloseAutoFocus={e=>{
+ <DialogContent ref={panel} onOpenAutoFocus={origin} aria-describedby={undefined} className="mk-light" onKeyDown={keys} onCloseAutoFocus={e=>{
   if(returnTo.current){e.preventDefault();returnTo.current.focus();returnTo.current=null}
  }}>
- <DialogTitle>{caption}</DialogTitle><ZoomPhoto key={current.storage_path} photo={current} step={step}/>{nav}
+ <DialogTitle>{caption}</DialogTitle><div className="mk-slide" key={current.storage_path} style={{"--start":direction.current*32+"px"} as CSSProperties}><ZoomPhoto photo={current} step={step}/></div>{nav}
  </DialogContent></Dialog>
  {next!==current&&(!quick||open)&&<div className="mk-preload" aria-hidden="true"><Picture key={next.storage_path} photo={next} eager/></div>}
- {children?.(i=>{returnTo.current=document.activeElement as HTMLElement;select(i);setOpen(true)})}
+ {children?.(i=>{returnTo.current=document.activeElement as HTMLElement;direction.current=0;select(i);setOpen(true)})}
  </>
 }
 
@@ -148,6 +178,21 @@ export function Collection({item,show}:{item:Listing;show:(i:number)=>void}){
  const [query,search]=useState(""),[all,expand]=useState(false),[by,group]=useState<"tier"|"weapon">("tier");
  const order=["exclusive","ultra","premium","deluxe","select","standard"];
  const priority=(s:Skin)=>s.tier&&order.includes(s.tier)?order.indexOf(s.tier):order.length;
+ const grid=useRef<HTMLDivElement>(null),pending=useRef<Animation|null>(null);
+ useEffect(()=>()=>pending.current?.cancel(),[]);
+ function swap(update:()=>void){
+  const node=grid.current;
+  pending.current?.cancel();
+  if(!node?.animate||motionReduced()){update();return}
+  const out=node.animate([{opacity:1},{opacity:0,transform:"translateY(3px)"}],{duration:75});
+  pending.current=out;
+  out.onfinish=()=>{
+   if(pending.current!==out)return;
+   update();
+   node.animate([{opacity:0,transform:"translateY(3px)"},{opacity:1}],{duration:75});
+  };
+ }
+ const [input,write]=useState("");
  const skins=matching(item.skins,query).sort((a,b)=>
   (by==="weapon"?(a.weapon||"").localeCompare(b.weapon||""):0)||priority(a)-priority(b));
  const groups=new Map<string,Skin[]>();
@@ -158,10 +203,10 @@ export function Collection({item,show}:{item:Listing;show:(i:number)=>void}){
  if(!item.skins.length)return null;
  return <section className="mk-col">
  <div className="mk-line"><h2>{m("collection")}</h2><span aria-live="polite">{m("skinsShown")} · <Count value={skins.length}/></span></div>
- <div className="mk-line"><input type="search" aria-label={m("name")} placeholder={m("name")} value={query} onChange={e=>{search(e.target.value);expand(false)}}/>
- {item.skins.length>12&&<div>{(["tier","weapon"] as const).map(x=><Button type="button" key={x} variant={by===x?"secondary":"ghost"} aria-pressed={by===x} onClick={()=>group(x)}>{m(x)}</Button>)}</div>}</div>
+ <div className="mk-line"><input type="search" aria-label={m("name")} placeholder={m("name")} value={input} onChange={e=>{const value=e.target.value;write(value);swap(()=>{search(value);expand(false)})}}/>
+ {item.skins.length>12&&<div>{(["tier","weapon"] as const).map(x=><Button type="button" key={x} variant={by===x?"secondary":"ghost"} aria-pressed={by===x} onClick={()=>swap(()=>{search(input);group(x)})}>{m(x)}</Button>)}</div>}</div>
  {!skins.length&&<p role="status">{m("noSkins")}</p>}
- <div className="mk-groups">{[...groups].map(([key,rows])=><div key={key} className="mk-col">
+ <div ref={grid} className="mk-groups">{[...groups].map(([key,rows])=><div key={key} className="mk-col">
  {key&&<h3><Highlight text={key} query={query.trim()}/></h3>}
  <div className="mk-skins">{rows.map(s=>{
   const index=photoIndex(s,item.images);
@@ -209,6 +254,43 @@ function Ribbon(){
  const m=useMarket();
  return <span className="mk-ribbon">{m("demo")}</span>;
 }
+function CoverLink({slug,children}:{slug:string;children:ReactNode}){
+ const navigate=useNavigate();
+ const to="/accounts/"+slug;
+ return <Link to={to} onClick={e=>{
+  if(!document.startViewTransition||motionReduced()||e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+  const img=e.currentTarget.querySelector<HTMLImageElement>(".mk-cover .mk-photo img");
+  if(!img?.naturalWidth)return;
+  e.preventDefault();
+  img.style.viewTransitionName="market-cover";
+  let next:HTMLElement|null=null;
+  const transition=document.startViewTransition(async()=>{
+   flushSync(()=>navigate(to));
+   // BrowserRouter may defer its React commit until the next frame.
+   if(!document.querySelector(".mk-page .mk-main"))await new Promise<void>(resolve=>{
+    const observer=new MutationObserver(()=>{if(document.querySelector(".mk-page .mk-main"))done()});
+    const timeout=setTimeout(done,350);
+    function done(){clearTimeout(timeout);observer.disconnect();resolve()}
+    observer.observe(document.body,{childList:true,subtree:true});
+   });
+   next=document.querySelector<HTMLElement>(".mk-page .mk-main");
+   if(next){
+    next.style.viewTransitionName="market-cover";
+    // A temporary decoded cover avoids waiting on another storage download.
+    next.style.backgroundImage="url("+JSON.stringify(img.src)+")";
+    next.style.backgroundSize="contain";
+    next.style.backgroundPosition="center";
+    next.style.backgroundRepeat="no-repeat";
+   }
+  });
+  const clean=()=>{
+   img.style.removeProperty("view-transition-name");
+   next?.style.removeProperty("view-transition-name");
+   next?.style.removeProperty("background-image");
+  };
+  void transition.finished.then(clean,clean);
+ }}>{children}</Link>;
+}
 export function Card({item:raw,preview=false}:{item:Listing;preview?:boolean}){
  const m=useMarket(),{formatPrice}=useLocale();
  const item=withCounts(raw),sold=item.status==="sold";
@@ -219,7 +301,7 @@ export function Card({item:raw,preview=false}:{item:Listing;preview?:boolean}){
  <div className="mk-pad"><div className="mk-line"><h3>{title}</h3><b className="mk-price">{formatPrice(item.price_cents/100)}</b></div>
  {!sold&&<><Stats item={item}/><div className="mk-tags">{item.skins.filter(s=>s.is_featured).slice(0,4).map(s=><span key={s.name}>{s.weapon&&s.name.toLowerCase().includes(s.weapon.toLowerCase())?s.name:[s.weapon,s.name].filter(Boolean).join(" · ")}</span>)}</div></>}</div></>;
  return <article className="mk-card" data-sold={sold} style={{"--tier":rankAccent(item.rank)} as CSSProperties}>
- {preview?body:<Link to={"/accounts/"+item.slug}>{body}</Link>}
+ {preview?body:<CoverLink slug={item.slug}>{body}</CoverLink>}
  {!sold&&cover&&<Gallery images={item.images} skins={item.skins} quick/>}
  </article>
 }
@@ -227,7 +309,9 @@ export function Card({item:raw,preview=false}:{item:Listing;preview?:boolean}){
 const discord="https://discord.gg/N4J4NG8EW";
 function Price({cents}:{cents:number}){
  const {ref,seen}=useSeen();
- return <span ref={ref}><SummaryPrice className="mk-price" value={seen?cents/100:0}/></span>;
+ const {formatPrice}=useLocale();
+ return <span ref={ref}><SummaryPrice className="mk-price" value={seen?cents/100:0}
+  formatted={seen?undefined:formatPrice(cents/100)}/></span>;
 }
 function Primary({item,preview=false}:{item:Listing;preview?:boolean}){
  const m=useMarket();
@@ -285,7 +369,7 @@ function Safety({item:a}:{item:Listing}){
  <h2>{m("how")}</h2><StepTimeline steps={["choose","pay","receive","secure"].map(k=>({title:m(k),body:m(k+"Body")}))}/>
  <h2>{t("market.trust")}</h2>
  <div className="mk-grid">{(["card","chat","shield"] as const).map((icon,i)=><div className="mk-panel" key={icon}><ClutchIcon name={icon}/><h3>{m(["privateTitle","support","checks"][i])}</h3><small>{m(["privateBody","help","checksBody"][i])}</small></div>)}</div>
- <section><h2>{m("faq")}</h2>
+ <section className="mk-faq"><h2>{m("faq")}</h2>
  <Accordion type="single" collapsible>{questions.map(([q,answer])=><AccordionItem value={q} key={q}><AccordionTrigger>{m(q)}</AccordionTrigger><AccordionContent>{answer}</AccordionContent></AccordionItem>)}
  </Accordion><Link className="mk-back flex items-center gap-2" to="/refund-policy">{t("footer.refundPolicy")} <ArrowRight/></Link></section>
  </>

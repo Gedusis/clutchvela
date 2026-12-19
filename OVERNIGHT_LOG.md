@@ -52,6 +52,9 @@ src/test/accountPolish2.test.tsx. Typecheck, 25 related tests, 550 total tests, 
 ## Accounts effects — atmosphere and controls
 Extracted RankGlow and CSS from Bundles. Reused the Accounts counter in MarketCount. AccountListing, Accounts, catalog.css, market-effects.css and marketMotion handle scoped effects. Check rank tint, sticky actions, tile and chip reveals, reduced motion. Typecheck and 10 focused tests passed.
 
+## Accounts effects — gallery and navigation
+AccountListing, MarketCount, marketMotion, catalog.css and market-effects.css. Check desktop magnifier, keyboard zoom, exit focus, grouping, thumbnail indicator, phone swipe and footer. Uses a blurred rank-color placeholder while images load. Reduced motion skips spatial effects.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 
