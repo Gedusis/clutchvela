@@ -26,6 +26,12 @@ it("sorts, limits and searches the grid, with a fallback and a focus crop",()=>{
  expect(cards()).toHaveLength(1);
  expect(container.querySelector("mark")).toHaveTextContent("Oni");
 });
+it("uses the linked photo when no custom crop or upload exists",()=>{
+ const sheriff={...item.skins[0],name:"Singularity Sheriff",weapon:"Sheriff"};
+ const {container}=render(<Collection item={{...item,skins:[sheriff],images:[{...photo,alt:sheriff.name}]}} show={vi.fn()}/>);
+ expect(container.querySelector(".mk-art img")).toHaveAttribute("alt",sheriff.name);
+ expect(container.querySelector(".mk-art")).toHaveAttribute("data-crop","false");
+});
 it("round-trips optional media without adding thumbnails to the gallery",()=>{
  const thumbnail={...photo,is_cover:false,storage_path:"thumb"};
  const data=packMedia({...item,skins:[{...item.skins[0],thumbnail,focus:{path:"cover",x:0,y:90}}]});

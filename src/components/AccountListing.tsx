@@ -211,7 +211,7 @@ export function Collection({item,show}:{item:Listing;show:(i:number)=>void}){
   const index=photoIndex(s,item.images);
   const photo=item.images[index];
   const focus=photo&&s.focus?.path===photo.storage_path?s.focus:null;
-  const thumb=s.thumbnail||(focus&&photo);
+  const thumb=s.thumbnail??photo;
   const pos=focus&&!s.thumbnail?focus.x+"% "+focus.y+"%":undefined;
   const weapon=s.weapon||m("other");
   return <button type="button" key={s.name} className="mk-skin" data-tier={s.tier}

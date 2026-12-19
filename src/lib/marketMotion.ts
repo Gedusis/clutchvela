@@ -32,11 +32,11 @@ export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefine
   const fine=matchMedia("(hover:hover) and (pointer:fine)");
   const title=root.querySelector<HTMLElement>(".mk-title"),bar=root.querySelector<HTMLElement>(".mk-fixed");
   const progress=window.CSS?.supports("animation-timeline:scroll()")?null:root.querySelector<HTMLElement>(".mk-progress");
-  const box=root.querySelector<HTMLElement>(".mk-layout .mk-box");
+  const narrow=matchMedia("(max-width:850px)");
   const {ease,reveal}=productMotion(root);
   const known=new WeakSet<Element>();
   const running=new Set<Animation>();
-  let frame=0,dirty=true,px=0,py=0,x=0,y=0,pinned=false;
+  let frame=0,dirty=true,px=0,py=0,x=0,y=0;
   let active:HTMLElement|null=null;
   function clear(){
    if(active){
@@ -90,13 +90,8 @@ export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefine
    if(document.hidden)return;
    if(dirty){
     dirty=false;
-    const mobile=innerWidth<=850;
-    const rect=mobile?null:box?.getBoundingClientRect();
-    const pin=!!rect&&Math.abs(rect.top-96)<1&&innerWidth>850;
     const distance=progress?document.documentElement.scrollHeight-innerHeight:0;
-    const show=mobile&&title&&title.getBoundingClientRect().bottom<68&&root.getBoundingClientRect().bottom>innerHeight+8;
-    if(pin&&!pinned&&!reduced.matches)box?.animate?.([{transform:"translateY(6px)"},{transform:"translateY(0)"}],{duration:220,easing:ease});
-    pinned=pin;
+    const show=narrow.matches&&title&&title.getBoundingClientRect().bottom<68&&root.getBoundingClientRect().bottom>innerHeight+8;
     bar?.toggleAttribute("data-show",!!show);
     if(progress)progress.style.transform="scaleX("+Math.max(0,Math.min(1,scrollY/Math.max(1,distance)))+")";
    }
@@ -142,8 +137,17 @@ export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefine
   const abort=new AbortController(),opts={signal:abort.signal,passive:true};
   root.addEventListener("pointermove",move,opts);
   root.addEventListener("pointerleave",clear,opts);
+  root.addEventListener("pointerout",e=>{if(active&&!active.contains(e.relatedTarget as Node|null))clear()},opts);
   for(const event of ["pointerover","focusin","pointerdown"])root.addEventListener(event,interact,opts);
-  window.addEventListener("resize",wake,opts);if(title||bar||progress)window.addEventListener("scroll",wake,opts);
+  // Native sticky positioning owns the desktop buy box. Never measure its animated position.
+  function syncScroll(){
+   window.removeEventListener("scroll",wake);
+   if(progress||(bar&&narrow.matches))window.addEventListener("scroll",wake,opts);
+   wake();
+  }
+  window.addEventListener("resize",wake,opts);
+  narrow.addEventListener("change",syncScroll,opts);
+  syncScroll();
   document.addEventListener("visibilitychange",reset,opts);
   fine.addEventListener("change",reset,opts);reduced.addEventListener("change",reset,opts);
   wake();
