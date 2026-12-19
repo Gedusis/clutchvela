@@ -67,5 +67,7 @@
 .mk-cards:has(>a:only-child){grid-template-columns:minmax(0,640px)}
 .mk-skeleton{height:320px;background:var(--cv-surface);border-radius:16px}
 .mk-mobile{display:none}
+.mk-actions.mk-fixed b{align-self:center}
+@media(prefers-reduced-motion:reduce){.mk-light,.mk-drawer{animation:none!important;transition:none!important}}
 .mk-drawer{max-height:90svh;overflow:auto;gap:8px}
 @media(max-width:850px){.mk-filter{display:none}.mk-browse{grid-template-columns:minmax(0,1fr)}.mk-mobile{display:inline-flex}.mk-page{padding-top:32px}.mk-count{display:flex;gap:10px;padding:0;align-items:center}.mk-count b{font-size:2rem}}

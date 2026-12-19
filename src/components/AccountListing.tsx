@@ -97,7 +97,9 @@ export function Details({item,preview=false}:{item:Listing;preview?:boolean}){
  <h2>{m("get")}</h2><p>Valorant · {item.region} · {item.rank}</p>
  {item.email_access_included&&<p>{m("email_access_included")}</p>}
  {item.warranty_days!=null&&<p>{m("warranty_days")} · {item.warranty_days}</p>}
+ {/* TODO Confirm delivery timing and warranty terms before publishing any commitments. */}
  <div className={preview?"mk-actions":"mk-actions mk-fixed"}>
+ {!preview&&<b className="mk-mobile">{formatPrice(item.price_cents/100)}</b>}
  {item.status==="available"&&!preview&&<Button asChild><Link to={contact("buy")}>{m("buy")} <ArrowRight/></Link></Button>}
  {preview?<Button disabled>{m("buy")}</Button>:<Button asChild variant="outline"><Link to={contact("ask")}>{m("ask")}</Link></Button>}</div>
  <small>{m("verify")}</small></aside></div>

@@ -73,6 +73,31 @@ function Catalog({items}:{items:Listing[]}){
  </section></div></>
 }
 
+function ListingMeta({item}:{item?:Listing}){
+ const m=useMarket();
+ const heading=m("heading"),intro=m("intro"),sold=m("sold");
+ useEffect(()=>{
+  if(!item)return;
+  const title=[item.title||sold,item.slug,heading,"ClutchVela"].join(" · ");
+  const description=[item.title||sold,item.region,item.rank,item.description||intro].filter(Boolean).join(" · ").slice(0,160);
+  const url=location.origin+"/accounts/"+item.slug;
+  document.title=title;
+  document.querySelector('meta[name="robots"]')?.setAttribute("content","index, follow");
+  document.querySelector('link[rel="canonical"]')?.setAttribute("href",url);
+  for(const name of ["description","twitter:description","og:description","twitter:title","og:title"]){
+   document.querySelector('meta[name="'+name+'"],meta[property="'+name+'"]')?.setAttribute("content",name.endsWith("title")?title:description);
+  }
+  const ld=document.createElement("script");
+  ld.type="application/ld+json";
+  ld.textContent=JSON.stringify({"@context":"https://schema.org","@type":"Product",name:item.title||heading,
+   description,sku:item.slug,offers:{"@type":"Offer",url,priceCurrency:"EUR",price:(item.price_cents/100).toFixed(2),
+   availability:"https://schema.org/"+(item.status==="available"?"InStock":"OutOfStock")}});
+  document.head.append(ld);
+  return ()=>ld.remove();
+ },[item,heading,intro,sold]);
+ return null;
+}
+
 export default function Accounts(){
  const {slug}=useParams(),m=useMarket();
  const [items,set]=useState<Listing[]|null>(null),[error,fail]=useState(false),[retry,reload]=useState(0);
@@ -98,6 +123,7 @@ export default function Accounts(){
  const item=items?.find(a=>a.slug===slug);
  const similar=item&&item.status!=="sold"?items?.filter(x=>x.slug!==slug&&x.status==="available"&&(x.rank===item.rank||x.region===item.region)).slice(0,3):[];
  return <><Header/><main className="market mk-page">
+ {slug&&<ListingMeta item={item}/>}
  {slug&&<Link className="mk-back" to="/accounts">‹ {m("heading")}</Link>}
  {error?<div role="alert">{m("error")} <Button onClick={()=>reload(retry+1)}>{m("retry")}</Button></div>
  :!items?<div className="mk-cards" aria-busy="true">{[1,2,3].map(i=><div key={i} className="mk-skeleton"/>)}</div>

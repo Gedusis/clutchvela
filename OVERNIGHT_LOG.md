@@ -11,6 +11,9 @@ AccountAdmin, AccountListing, catalog.ts/css, Admin, database types, market tran
 ## 4. Browse
 Accounts, catalogFilters, catalog.test, Contact, App, Header, ProductNavigation, Footer, landing, sitemap and catalog.css. Typecheck and 4 tests passed. Check filter history, mobile sheet, currency, one-off availability and inquiry subject. Count uses a local integer tween because SummaryPrice formats currency.
 
+## 5. Detail
+Accounts, AccountListing, Seo, catalog.css, accountGallery.test. Typecheck and keyboard test passed. Check zoom, touch swipes, email and optional warranty, similar inventory, mobile contact and sold states. Reserved is unavailable for new purchases. Draft/unknown pages stay noindex.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 

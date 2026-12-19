@@ -86,6 +86,7 @@ export const Seo = () => {
 
   useEffect(() => {
     const meta =
+      pathname==='/accounts'||pathname.startsWith('/accounts/')?{title:t("market.heading")+" | ClutchVela",description:t("market.intro"),noindex:pathname!=="/accounts"}:
       pathname==='/coaching'?{title:t('coachingPage.nav')+' | ClutchVela',description:t('coachingPage.heroBody')}:ROUTE_META[pathname] ??
       PREFIX_META.find(([p]) => pathname.startsWith(p))?.[1] ??
       { title: DEFAULT_TITLE, description: DEFAULT_DESC };
