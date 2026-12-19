@@ -14,6 +14,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
 const Checkout = lazy(() => import("./pages/Checkout.tsx"));
 const OrderDetail = lazy(() => import("./pages/OrderDetail.tsx"));
 const Admin = lazy(() => import("./pages/Admin.tsx"));
+const Leveling = lazy(() => import("./pages/Leveling.tsx"));
 const Accounts = lazy(() => import("./pages/Accounts.tsx"));
 const Membership = lazy(() => import("./pages/Membership.tsx"));
 const About = lazy(() => import("./pages/About.tsx"));
@@ -136,6 +137,7 @@ const App = () => (
                   <Route path="/auth" element={<Auth />} />
                   <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
                   <Route path="/reset-password" element={<ResetPassword />} />
+                  <Route path="/account-leveling" element={<Leveling />} />
                   <Route path="/accounts/:slug?" element={<Accounts />} />
                   <Route path="/membership" element={<Membership />} />
                   <Route path="/about" element={<About />} />

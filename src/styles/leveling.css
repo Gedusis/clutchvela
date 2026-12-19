@@ -1,0 +1,78 @@
+.lv-page {
+ --tone:hsl(var(--accent));
+ color:var(--cv-text);
+ font-family:var(--cv-font-body);
+ background:radial-gradient(ellipse 75% 540px at 75% 15%,hsl(var(--accent)/.1),transparent),var(--cv-background);
+}
+.lv-wrap{width:min(1120px,100% - 40px);margin:auto;padding:clamp(36px,6vw,84px) 0}
+.lv-stage{display:grid;grid-template-columns:1.13fr 1fr;align-items:center;gap:clamp(36px,6vw,92px)}
+.lv-stage>*{min-width:0}
+.lv-label,.lv-art>span{display:flex;align-items:center;gap:10px;font:700 .75rem/1.5 var(--cv-font-heading);letter-spacing:.13em;text-transform:uppercase;color:var(--tone)}
+.lv-form h1{font:800 italic clamp(3rem,5.6vw,5.3rem)/.97 var(--cv-font-display);text-transform:uppercase;letter-spacing:-.04em;margin:16px 0;overflow-wrap:anywhere;text-wrap:balance}
+.lv-wrap em{color:var(--tone)}
+.lv-form>p:not(.lv-label),.lv-summary small{color:var(--cv-muted);line-height:1.6}
+.lv-form h1+p{font-size:1rem;max-width:48ch;margin-bottom:28px}
+.lv-page .boost-segmented{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+.lv-page .boost-segmented button{min-height:48px;white-space:normal;line-height:1.2}
+.lv-fields{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:end;gap:12px;margin:26px 0 14px}
+.lv-fields>svg{margin-bottom:20px;color:var(--tone)}
+.lv-input>span{display:block;color:var(--cv-muted);margin-bottom:9px;font:600 .85rem var(--cv-font-heading)}
+.lv-input>div{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:var(--cv-surface);border:1px solid var(--cv-border);border-radius:14px}
+.lv-input:last-child>div{background:linear-gradient(120deg,hsl(var(--accent)/.08),transparent),var(--cv-surface);border-color:hsl(var(--accent)/.45)}
+.lv-input input{appearance:textfield;min-width:0;background:transparent;color:inherit;text-align:center;font:700 1.65rem var(--cv-font-heading);font-variant-numeric:tabular-nums;padding:0}
+.lv-input input::-webkit-inner-spin-button,.lv-input input::-webkit-outer-spin-button{appearance:none}
+.lv-input button{height:60px;color:var(--cv-muted);font-size:1.3rem}
+.lv-presets{display:flex;justify-content:flex-end;gap:8px}
+.lv-presets button{min-width:54px;min-height:44px;background:var(--cv-surface);border:1px solid var(--cv-border);border-radius:10px;font:600 .9rem var(--cv-font-heading)}
+.lv-presets [aria-pressed=true],.lv-presets button:enabled:hover,.lv-input button:enabled:hover{border-color:var(--tone);color:var(--tone)}
+.lv-wrap button:disabled{opacity:.42;cursor:not-allowed}
+.lv-wrap :focus-visible{outline:2px solid var(--tone);outline-offset:3px;border-radius:8px}
+.lv-info{display:flex;align-items:flex-start;gap:8px;font-size:.85rem;margin-top:18px}
+.lv-info svg{flex:none;margin-top:2px}
+.lv-form p.lv-info[data-error=true]{color:var(--tone)}
+.lv-result{border-radius:22px;border:1px solid var(--cv-border);background:var(--cv-surface);overflow:hidden;box-shadow:0 24px 70px hsl(0 0% 0%/.32)}
+.lv-art{position:relative;isolation:isolate;display:grid;justify-items:center;gap:4px;padding-top:24px;overflow:hidden}
+.lv-art>img,.lv-art::before,.lv-art::after{position:absolute;inset:0;height:100%;width:100%;object-fit:cover;z-index:-3}
+.lv-art::before,.lv-art::after{content:"";z-index:-2}
+.lv-art::before{background:linear-gradient(180deg,hsl(0 0% 0%/.84),hsl(0 0% 0%/.4) 45%,var(--cv-surface)),radial-gradient(ellipse,hsl(var(--accent)/.5),transparent 72%)}
+.lv-art::after{background:repeating-linear-gradient(115deg,transparent 0 14px,hsl(0 0% 100%/.065) 15px,transparent 16px);mask-image:linear-gradient(black,transparent)}
+.lv-art>span{color:var(--cv-text);font-size:.68rem;letter-spacing:.12em;text-align:center}
+.lv-emblem{display:grid;place-items:center;width:min(94%,400px);color:var(--tone)}
+.lv-emblem>*{grid-area:1/1}
+.lv-emblem svg{width:100%;filter:drop-shadow(0 0 14px hsl(var(--accent)/.38))}
+.lv-ticks{transform-origin:180px 135px}
+.lv-emblem strong{position:relative;color:white;font:800 clamp(2.6rem,6vw,4.7rem)/1 var(--cv-font-heading);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.lv-emblem strong[data-digits="3"]{font-size:clamp(2rem,4vw,3.35rem)}
+.lv-emblem strong[data-digits="4"]{font-size:clamp(1.5rem,3vw,2.4rem)}
+.lv-summary{padding:10px clamp(20px,3vw,34px) 24px;display:grid;gap:14px}
+.lv-summary>div{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 1rem var(--cv-font-heading);border-top:1px solid var(--cv-border);padding-top:16px}
+.lv-summary strong{font:800 2rem var(--cv-font-heading);color:var(--tone);white-space:nowrap}
+.lv-summary :is(a,button){min-height:54px;height:auto;white-space:normal;text-align:center;gap:12px;background:var(--tone);color:var(--cv-background);font:700 .98rem var(--cv-font-heading);border-radius:12px;box-shadow:0 8px 26px hsl(var(--accent)/.16)}
+.lv-summary small{text-align:center;font-size:.81rem}
+.lv-steps{margin-top:clamp(48px,7vw,88px);border-top:1px solid var(--cv-border);padding-top:36px}
+.lv-steps h2{font:700 clamp(1.8rem,3.2vw,2.6rem)/1.15 var(--cv-font-heading);letter-spacing:-.04em}
+@keyframes lv-spin{to{transform:rotate(360deg)}}
+@keyframes lv-in{from{transform:translateY(6px) scale(.96);opacity:.2}}
+@media(prefers-reduced-motion:no-preference){
+ .lv-ticks{animation:lv-spin 90s linear infinite}
+ .lv-art,.lv-emblem strong{animation:lv-in var(--cv-motion-base) var(--cv-ease)}
+ .lv-summary a,.lv-presets button{transition:transform .18s ease-out}
+ .lv-summary a:hover{transform:translateY(-2px)}
+ .lv-summary a:active,.lv-presets button:active{transform:scale(.98)}
+}
+@media(max-width:900px){
+ .lv-stage{grid-template-columns:1fr;gap:24px}
+ .lv-wrap{max-width:620px}
+ .lv-emblem{max-width:310px}
+ .lv-form h1{font-size:clamp(2.4rem,10vw,4.5rem)}
+}
+@media(max-width:520px){
+ .lv-wrap{width:calc(100% - 32px);padding-top:32px}
+ .lv-fields{gap:6px;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}
+ .lv-fields>svg{width:16px}
+ .lv-input input{width:100%;font-size:clamp(.85rem,4.5vw,1.1rem)}
+ .lv-input>span{font-size:.78rem}
+ .lv-emblem{max-width:255px}
+ .lv-page .boost-segmented button{font-size:.81rem;padding-inline:5px}
+ .lv-label{font-size:.68rem}
+}

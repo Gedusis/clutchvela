@@ -1,3 +1,4 @@
+import {requestedLevels} from "@/lib/levelGoal";
 import { PageShell } from "@/components/sections/PageShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,12 +21,18 @@ const ContactForm = ({ search, owner, signedIn }: {search:string;owner:string;si
   const assistantHandoff = params.get("source") === "assistant";
   const topics = ["Account leveling","Online coaching",...(game === "Valorant" ? [] : ["FACEIT coaching"]),"Order question","Other"];
   const serviceTicket = game === "Valorant" || game === "Counter-Strike 2";
-  const draftKey = contactStateKey(owner,game,params.get("topic"));
+  const goal=requestedLevels(params);
+  const draftKey = contactStateKey(owner,game,goal?"Account leveling "+goal.from+"-"+goal.to:params.get("topic"));
   const receiptKey = draftKey + ":receipt";
   const [confirmation,setConfirmation] = useState(() => readContactReceipt(receiptKey));
   const [draft,setDraft] = useState<ContactDraft>(() => {
     try {
       const stored = readContactDraft(draftKey);
+      if(goal)return {...stored,subject:stored.subject??"Account leveling",msg:stored.msg??[
+        t("leveling.current")+" · "+goal.from,
+        t("leveling.target")+" · "+goal.to,
+        t("calculator.region")+" · "
+      ].join("\n")};
       if(params.get("source")==="catalog") return {...stored,subject:stored.subject||params.get("topic")?.slice(0,200)};
       const incoming = params.get("coaching")==="1" ? (params.get("details")||"").slice(0,2000) : assistantHandoff ? readSession("cv-assistant-handoff") : params.get("source") === "training-plan" ? readSession("cv-training-request") : "";
       return incoming&&(stored.msg===undefined||params.get("coaching")==="1") ? {...stored,subject:params.get("topic") || "Assistant support request",msg:incoming} : stored;
@@ -76,7 +83,7 @@ const ContactForm = ({ search, owner, signedIn }: {search:string;owner:string;si
   return (
     <PageShell
       eyebrow={serviceTicket ? game! + " / " + t("supportFlow.personal") : t("contact.eyebrow")}
-      title={serviceTicket ? params.get("topic") || t("supportFlow.plan") : t("contact.title")}
+      title={goal?t("productFlow.leveling"):serviceTicket ? params.get("topic") || t("supportFlow.plan") : t("contact.title")}
       subtitle={serviceTicket ? t("supportFlow.intro") : t("contact.subtitle")}
     >
       <div data-boost-game={game === "Counter-Strike 2" ? "cs2" : "valorant"} className="grid gap-8 lg:grid-cols-[1fr_360px]">

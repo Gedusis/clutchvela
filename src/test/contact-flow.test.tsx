@@ -38,3 +38,16 @@ it("blocks duplicate submissions while the first request is pending",async()=>{
  let finish:(value:unknown)=>void=()=>{};api.rpc.mockReturnValue(new Promise(resolve=>{finish=resolve}));mount();fill();const form=screen.getByRole("button",{name:"Request a personal quote"}).closest("form")!;
  fireEvent.submit(form);fireEvent.submit(form);expect(api.rpc).toHaveBeenCalledTimes(1);finish({data:crypto.randomUUID(),error:null});await waitFor(()=>expect(screen.getByRole("heading",{name:"Your request is saved"})).toBeInTheDocument());
 });
+
+it("prefills a leveling request without submitting or replacing a different goal draft",()=>{
+ const open=(to:number)=>render(<LocaleProvider><MemoryRouter initialEntries={["/request?game=cs2&source=leveling&topic=Account+leveling&from=3&to="+to]}><Contact/></MemoryRouter></LocaleProvider>);
+ open(12);
+ const msg=screen.getByLabelText("Message") as HTMLTextAreaElement;
+ expect(msg.value).toMatch(/Current level .*3\nTarget level .*12/);
+ fireEvent.change(msg,{target:{value:"Private timing preference"}});
+ cleanup();open(20);
+ expect((screen.getByLabelText("Message") as HTMLTextAreaElement).value).toContain("20");
+ cleanup();open(12);
+ expect(screen.getByLabelText("Message")).toHaveValue("Private timing preference");
+ expect(api.rpc).not.toHaveBeenCalled();
+});

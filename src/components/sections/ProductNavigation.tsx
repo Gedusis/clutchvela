@@ -33,7 +33,7 @@ export function ProductNavigation({ account, game }: { account: ReactNode; game:
         <div className="flex items-center gap-2 px-2 py-2 text-xs font-bold"><img src={key==="cs2"?"/assets/cs2.webp":"/assets/valorant.webp"} alt="" width={32} height={24} className="h-6 w-8 rounded object-cover"/>{t(`calculator.game.${key}`)}</div>
         <DropdownMenuItem asChild><Link to={`/configure?game=${key}&service=rank#calculator`} onClick={()=>setOpen(false)}>{t(key==="cs2"?"calculator.service.premierBoost":"calculator.service.rankBoost")}</Link></DropdownMenuItem>
         {key==="cs2"&&<DropdownMenuItem asChild><Link to="/configure?game=cs2&service=map#calculator" onClick={()=>setOpen(false)}>{t("calculator.service.mapRank")}</Link></DropdownMenuItem>}
-        <DropdownMenuItem asChild><Link to={"/request?"+new URLSearchParams({game:key==="cs2"?"Counter-Strike 2":"Valorant",topic:"Account leveling"})} onClick={()=>setOpen(false)}>{t("productFlow.leveling")}</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to={"/account-leveling?game="+key} onClick={()=>setOpen(false)}>{t("productFlow.leveling")}</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link to={"/coaching?game="+key} onClick={()=>setOpen(false)}>{t("coachingPage.nav")}</Link></DropdownMenuItem>
         {key==="cs2"&&<DropdownMenuItem asChild><Link to="/request?game=Counter-Strike+2&topic=FACEIT+coaching" onClick={()=>setOpen(false)}>{t("productFlow.faceit")}</Link></DropdownMenuItem>}
       </div>)}

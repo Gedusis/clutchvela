@@ -1,7 +1,3 @@
-.mk-number{display:inline-grid;font-weight:inherit;font-variant-numeric:tabular-nums}
-.mk-number span{grid-area:1/1}
-.mk-number span:first-child{opacity:0}
-.mk-number span+span::before{content:attr(data-frame)}
 .mk-emblem{display:grid;position:relative;flex:none;--rank-color:var(--tier);--bundle-icon-size:1.55em}
 .mk-emblem .mk-rank{grid-area:1/1;position:relative}
 .mk-emblem .bundle-silhouette-light{transform:translate(var(--dx,0),var(--dy,0)) scale(1.05);transition:opacity .2s}

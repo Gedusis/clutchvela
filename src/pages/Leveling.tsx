@@ -1,0 +1,108 @@
+import {useState} from "react";
+import {Link,useSearchParams} from "react-router-dom";
+import {Header} from "@/components/sections/Header";
+import {Footer} from "@/components/sections/Footer";
+import {Button} from "@/components/ui/button";
+import {ArrowRight,ClutchIcon} from "@/components/icons/ClutchIcon";
+import {SegmentedControl} from "@/components/calculator/SegmentedControl";
+import {StepTimeline} from "@/components/StepTimeline";
+import {Count} from "@/components/MarketCount";
+import {useLocale} from "@/i18n/LocaleContext";
+import {levelGoal,levelLimit,type LevelGame} from "@/lib/levelGoal";
+import "@/styles/leveling.css";
+
+function Emblem({level,progress}:{level:number;progress:number}){
+ return <div className="lv-emblem" aria-hidden="true">
+  <svg viewBox="0 0 360 270" fill="none">
+   <defs>
+    <linearGradient id="lv-metal" x2="0" y2="1">
+     <stop stopColor="white"/><stop offset=".48" stopColor="currentColor"/><stop offset="1" stopColor="currentColor" stopOpacity=".24"/>
+    </linearGradient>
+    <linearGradient id="lv-glass" x2=".3" y2="1">
+     <stop stopColor="currentColor" stopOpacity=".38"/><stop offset="1" stopColor="currentColor" stopOpacity=".04"/>
+    </linearGradient>
+   </defs>
+   <g transform="translate(180 135)">
+    <circle r="124" stroke="currentColor" strokeOpacity=".44" strokeDasharray="1 6" strokeWidth="5" className="lv-ticks"/>
+    <circle r="114" stroke="white" strokeOpacity=".15" strokeWidth="2"/>
+    <circle r="114" pathLength="100" stroke="currentColor" strokeWidth="3" transform="rotate(-90)" strokeDasharray={progress+" 100"}/>
+   </g>
+   {[false,true].map(flip=><g key={String(flip)} transform={flip?"translate(360 0) scale(-1 1)":undefined}>
+    <path d="M7 86h90l19 35H52zM42 129h70l8 26H76zM81 164h42l7 25h-19z" fill="url(#lv-metal)" />
+    <path d="M7 86h90l5 8H17zM42 129h70l2 5H49z" fill="white" opacity=".55"/>
+   </g>)}
+   <path d="M180 31 268 81v99l-88 59-88-59V81z" fill="var(--cv-background)" stroke="url(#lv-metal)" strokeWidth="4"/>
+   <path d="M180 41 259 87v87l-79 54-79-54V87z" fill="url(#lv-glass)" stroke="currentColor" strokeOpacity=".66"/>
+   <path d="m148 83 32-19 32 19-32-8zM142 189l38 12 38-12-38 27z" fill="url(#lv-metal)"/>
+   <path d="m180 19 10 12-10 12-10-12z" fill="currentColor" stroke="white"/>
+  </svg>
+  <strong key={level} data-digits={String(level).length}>{level||"–"}</strong>
+ </div>;
+}
+
+function LevelInput({label,value,set,max}:{label:string;value:string;set:(v:string)=>void;max:number}){
+ const {t}=useLocale();
+ const n=Number(value);
+ return <div className="lv-input">
+  <span>{label}</span>
+  <div>
+   <button type="button" aria-label={t("leveling.less")+" · "+label} disabled={n<=1} onClick={()=>set(String(n-1))}>−</button>
+   <input type="number" aria-label={label} inputMode="numeric" min={1} max={max} step={1} required value={value}
+    onChange={e=>{if(/^\d{0,4}$/.test(e.target.value))set(e.target.value)}}/>
+   <button type="button" aria-label={t("leveling.more")+" · "+label} disabled={n>=max} onClick={()=>set(String(n+1))}>+</button>
+  </div>
+ </div>;
+}
+
+export default function Leveling(){
+ const {t}=useLocale();
+ const [params,change]=useSearchParams();
+ const game:LevelGame=params.get("game")==="cs2"?"cs2":"valorant";
+ const [plans,setPlans]=useState({valorant:{from:"1",to:"20"},cs2:{from:"1",to:"10"}});
+ const plan=plans[game],limit=levelLimit(game);
+ const update=(patch:Partial<typeof plan>)=>setPlans({...plans,[game]:{...plan,...patch}});
+ const goal=levelGoal(game,plan.from,plan.to);
+ const m=(key:string)=>t("leveling."+key);
+ const target=Number(plan.to);
+ const query=new URLSearchParams({game,topic:"Account leveling",source:"leveling",from:plan.from,to:plan.to});
+ return <div className="lv-page" data-boost-game={game}>
+  <Header variant="product" game={game}/>
+  <main id="main-content" className="lv-wrap">
+   <section className="lv-stage">
+    <div className="lv-form">
+     <p className="lv-label"><ClutchIcon name="progress" size={18}/>{m("planner")}</p>
+     <h1>{t("productFlow.leveling")}<em>.</em></h1>
+     <p>{m("intro")}</p>
+     <SegmentedControl<LevelGame> label={t("productFlow.game")} value={game}
+      onChange={id=>change({game:id},{replace:true,preventScrollReset:true})}
+      options={([ "valorant","cs2" ] as const).map(id=>({value:id,label:t("calculator.game."+id),
+       icon:<span className="boost-game-icon" data-game={id}><img alt="" width="22" height="22" src={id==="valorant"?"/games/valorant.svg":"/games/counterstrike.svg"}/></span>}))}/>
+     <div className="lv-fields">
+      <LevelInput label={m("current")} value={plan.from} max={limit-1} set={from=>update({from})}/>
+      <ArrowRight size={22}/>
+      <LevelInput label={m("target")} value={plan.to} max={limit} set={to=>update({to})}/>
+     </div>
+     <div className="lv-presets">{[5,10,20].map(n=><button type="button" key={n} aria-pressed={goal?.gain===n}
+      disabled={!Number(plan.from)||Number(plan.from)+n>limit} onClick={()=>update({to:String(Number(plan.from)+n)})}>+{n}</button>)}</div>
+     <p className="lv-info" role="status" data-error={!goal}><ClutchIcon name="info" size={17}/>{!goal?m(game==="cs2"&&(target>limit||Number(plan.from)>=limit)?"cap":"invalid"):m(game)}</p>
+    </div>
+    <aside className="lv-result">
+     <div className="lv-art" key={game}>
+      <img src={"/assets/"+game+".webp"} alt=""/>
+      <span>{t("calculator.game."+game)} · {m("target")}</span>
+      <Emblem level={goal?.to??0} progress={goal?100*goal.from/goal.to:0}/>
+     </div>
+     <div className="lv-summary">
+      <div aria-live="polite"><span>{m("gain")}</span><strong>{goal?<><span>+</span><Count value={goal.gain}/></>:"–"}</strong></div>
+      {goal?<Button asChild><Link to={"/request?"+query}>{m("quote")} <ArrowRight size={20}/></Link></Button>:<Button disabled>{m("quote")}</Button>}
+      <small>{m("note")}</small>
+     </div>
+    </aside>
+   </section>
+   <section className="lv-steps"><h2>{m("how")}<em>.</em></h2>
+    <StepTimeline steps={["choose","details","review"].map(k=>({title:m(k),body:m(k+"Body")}))}/>
+   </section>
+  </main>
+  <Footer/>
+ </div>;
+}

@@ -35,8 +35,9 @@ import {checkoutLabels} from "./dicts/checkoutLabels";
 import {rankPicker} from "./dicts/rankPicker";
 import {productFlow} from "./dicts/productFlow";
 
+import {leveling} from "./dicts/leveling";
 import {market} from "./dicts/market";
-const SLICES: LangMap[] = [market,coachingPage,core, marketing, pages, account, checkout, training, experience, finish, authFlow, supportFlow, orderFlow, orderTools, accountSettings, fileFlow, coachingPreview,inboxTools,polish,workflow,bundleOffers,checkoutContinuity,checkoutFeedback,receiptDesign,productFlow,rankPicker,boostControls,boostSummary,checkoutLabels];
+const SLICES: LangMap[] = [leveling,market,coachingPage,core, marketing, pages, account, checkout, training, experience, finish, authFlow, supportFlow, orderFlow, orderTools, accountSettings, fileFlow, coachingPreview,inboxTools,polish,workflow,bundleOffers,checkoutContinuity,checkoutFeedback,receiptDesign,productFlow,rankPicker,boostControls,boostSummary,checkoutLabels];
 
 function deepMerge(target: DictNode, source: DictNode): DictNode {
   for (const [k, v] of Object.entries(source)) {

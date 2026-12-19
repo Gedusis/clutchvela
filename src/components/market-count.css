@@ -1,0 +1,4 @@
+.mk-number{display:inline-grid;font-weight:inherit;font-variant-numeric:tabular-nums}
+.mk-number span{grid-area:1/1}
+.mk-number span:first-child{opacity:0}
+.mk-number span+span::before{content:attr(data-frame)}

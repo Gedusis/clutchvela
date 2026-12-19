@@ -242,6 +242,7 @@ $('.discordAction').innerHTML=discordGlyph+'<span>Join server</span>'; $('.disco
 document.addEventListener('click',event=>{const b=event.target.closest('[data-review]');if(!b)return;const [id,name,date,quote,kind='match history']=reviews.find(r=>r[0]===b.dataset.review);show('<small>Discord feedback</small><h3>'+escapeMarkup(name)+'</h3><p>'+escapeMarkup(date)+' · “'+escapeMarkup(quote)+'”</p><img src="assets/review-'+escapeMarkup(id)+'.png" alt="'+escapeMarkup(name)+' '+escapeMarkup(kind)+'">')});
 $$('[data-service]').forEach(b=>b.onclick=()=>{const [key,index]=b.dataset.service.split('-'), g=games[key], [title,desc,prompt]=g.services[index];
  const catalogServices={'val-0':['valorant','rank'],'cs-0':['cs2','rank'],'cs-1':['cs2','map']};
+ if(title==='Account leveling'){location.assign('/account-leveling?game='+(key==='val'?'valorant':'cs2'));return}
  if(title==='Online coaching'){location.assign('/coaching?'+new URLSearchParams({game:key==='val'?'valorant':'cs2'}));return}
  const selection=catalogServices[b.dataset.service];
  if(selection){location.assign('/configure?'+new URLSearchParams({game:selection[0],service:selection[1]}));return}

@@ -1,3 +1,4 @@
+import "./market-count.css";
 import {useEffect,useRef} from "react";
 import {useSeen} from "@/lib/marketMotion";
 import {motionReduced} from "@/lib/productMotion";
