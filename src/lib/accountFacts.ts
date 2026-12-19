@@ -1,3 +1,4 @@
+import {isDemo} from "./catalog";
 import type {Listing,Photo,Skin} from "./catalog";
 
 export function generatedTitle(a:Listing,level:string){
@@ -15,7 +16,7 @@ export function withCounts(a:Listing){
   agents_owned:a.agents_owned??(new Set(a.agents?.filter(Boolean)).size||null)};
 }
 export function publishable(a:Listing,checked:string[]){
- return Boolean(a.rank?.trim()&&a.region?.trim()&&a.level&&a.price_cents>0&&a.images.some(p=>p.is_cover)
+ return Boolean(!isDemo(a)&&a.rank?.trim()&&a.region?.trim()&&a.level&&a.price_cents>0&&a.images.some(p=>p.is_cover)
   &&a.images.every(p=>p.alt.trim()&&checked.includes(p.storage_path)));
 }
 const normalize=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"");

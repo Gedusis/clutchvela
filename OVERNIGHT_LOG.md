@@ -40,6 +40,9 @@ StepTimeline and step-timeline.css use the number of badges. Four steps wrap 2 b
 ## Account polish • final QA
 One offline browser check at 360 and 1440, with simulated availability, EU, rank and tiers. Screenshots .openai/polish-{listing,catalog}-{360,1440}.png. No horizontal overflow. Tested opening quick view and gallery with arrow and Escape. Closed preview. Adjusted right inset for the mobile support bubble, badge spacing, grouped weapon cards and the collection checklist after screenshots. Typecheck, final build and 16 related tests passed. Before visual corrections 545 full suite passed, lint 0 errors and 24 existing warnings. No repeat browser run. Manually check the final 360px bar, photo approvals, long translated buttons, keyboard zoom, sold states and the 768px timeline before deployment. No push or deploy.
 
+## Account polish 2 — admin and catalog
+AccountAdmin, market dictionaries, accountFacts, catalog and Accounts. Test draft reload, click/arrow cropping, privacy confirmation and blocked demo publication. Optional crop metadata uses a versioned collection field, thumbs use existing photo rows. Guard is in the editor and public UI, not a database constraint. Static sitemap has no listing entries.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 

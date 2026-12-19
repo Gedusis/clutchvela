@@ -2,6 +2,15 @@ import type { LangMap } from "./types";
 export const market: LangMap = {
   "en": {
     "market": {
+      "demo": "Demo",
+      "demoBlock": "Demo listings must stay in draft or hidden. Publishing is disabled.",
+      "thumb": "Thumbnail",
+      "focusPhoto": "Select the weapon to frame the thumbnail",
+      "showSkin": "Show photo of {skin}",
+      "privateTitle": "Private delivery",
+      "privateBody": "Keep login details private. Never share them in a public channel.",
+      "checks": "Pre-listing checks",
+      "checksBody": "Ask support which details were checked for this listing.",
       "nav": "Accounts",
       "heading": "Valorant accounts",
       "intro": "Find your rank, compare collections and ask us about a listing.",
@@ -107,6 +116,15 @@ export const market: LangMap = {
   },
   "fr": {
     "market": {
+      "demo": "Démo",
+      "demoBlock": "Les démos doivent rester en brouillon ou masquées. Publication désactivée.",
+      "thumb": "Miniature",
+      "focusPhoto": "Sélectionnez l’arme pour cadrer la miniature",
+      "showSkin": "Voir la photo de {skin}",
+      "privateTitle": "Livraison privée",
+      "privateBody": "Gardez vos identifiants privés. Ne les publiez jamais dans un salon public.",
+      "checks": "Contrôles avant publication",
+      "checksBody": "Demandez à l’assistance quels éléments ont été vérifiés.",
       "nav": "Comptes",
       "heading": "Comptes Valorant",
       "intro": "Comparez les rangs et collections et contactez-nous.",
@@ -212,6 +230,15 @@ export const market: LangMap = {
   },
   "de": {
     "market": {
+      "demo": "Demo",
+      "demoBlock": "Demos müssen Entwürfe bleiben oder ausgeblendet sein. Veröffentlichung gesperrt.",
+      "thumb": "Vorschaubild",
+      "focusPhoto": "Waffe für den Bildausschnitt auswählen",
+      "showSkin": "Foto von {skin} anzeigen",
+      "privateTitle": "Private Übergabe",
+      "privateBody": "Zugangsdaten geheim halten und niemals öffentlich teilen.",
+      "checks": "Prüfung vor Veröffentlichung",
+      "checksBody": "Frag den Support, welche Angaben geprüft wurden.",
       "nav": "Konten",
       "heading": "Valorant-Konten",
       "intro": "Vergleiche Ränge und Sammlungen und frag uns direkt.",
@@ -317,6 +344,15 @@ export const market: LangMap = {
   },
   "es": {
     "market": {
+      "demo": "Demo",
+      "demoBlock": "Las demos deben quedar en borrador u ocultas. Publicación desactivada.",
+      "thumb": "Miniatura",
+      "focusPhoto": "Selecciona el arma para encuadrar la miniatura",
+      "showSkin": "Mostrar foto de {skin}",
+      "privateTitle": "Entrega privada",
+      "privateBody": "Mantén tus datos de acceso en privado. Nunca los publiques.",
+      "checks": "Revisión previa",
+      "checksBody": "Pregunta a soporte qué datos se han comprobado.",
       "nav": "Cuentas",
       "heading": "Cuentas de Valorant",
       "intro": "Compara rangos y colecciones y consúltanos.",

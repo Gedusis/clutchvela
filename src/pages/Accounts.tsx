@@ -9,7 +9,7 @@ import {Card,Choice,Details,useMarket} from "@/components/AccountListing";
 
 import {useLocale} from "@/i18n/LocaleContext";
 import {motionReduced} from "@/lib/productMotion";
-import {ranks,publicRow,request,type Listing} from "@/lib/catalog";
+import {isDemo,ranks,publicRow,request,type Listing} from "@/lib/catalog";
 import {filters,catalogResults} from "@/lib/catalogFilters";
 import {supabase} from "@/integrations/supabase/client";
 
@@ -116,7 +116,7 @@ export default function Accounts(){
     rows.push(...data.map(row=>withCounts(publicRow(row))));
     if(data.length<100)break;
    }
-   set(rows);
+   set(rows.filter(row=>!isDemo(row)));
   }
   void fetchRows().catch(()=>{if(active)fail(true)});
   return ()=>{active=false;controller.abort()};
