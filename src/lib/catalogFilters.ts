@@ -1,5 +1,9 @@
 import {ranks,type Listing} from "./catalog";
 
+export function catalogRegions(items:Listing[]){
+ return ["any",...new Set(["EU","NA",...items.map(a=>a.region).filter(Boolean)])];
+}
+
 export function filters(q:URLSearchParams){
  const values:Record<string,string>={};
  for(const k of ["min","max"]){

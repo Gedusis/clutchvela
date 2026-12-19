@@ -1,6 +1,6 @@
 import {it,expect} from "vitest";
 import {blank,publicRow,parseSkins,priceCents,type Listing} from "@/lib/catalog";
-import {catalogResults,filters} from "@/lib/catalogFilters";
+import {catalogResults,catalogRegions,filters} from "@/lib/catalogFilters";
 import {formatPrice} from "@/i18n/LocaleContext";
 
 it("parses cents and renders account prices in the active currency",()=>{
@@ -28,4 +28,13 @@ it("applies shared URL filters and keeps sold results last",()=>{
  expect(filters(legacy)).toEqual({});
  expect(catalogResults(items,legacy)).toEqual([row,items[2]]);
  expect(filters(new URLSearchParams("from=fake&max=-1&level=NaN"))).toEqual({});
+});
+it("offers NA before stock arrives and filters it separately from EU",()=>{
+ const eu:Listing={...blank(),region:"EU",status:"available"};
+ const na={...eu,region:"NA"};
+ const query=new URLSearchParams("region=NA");
+ expect(catalogRegions([eu])).toContain("NA");
+ expect(catalogResults([eu],query)).toEqual([]);
+ expect(catalogRegions([eu,na])).toEqual(["any","EU","NA"]);
+ expect(catalogResults([eu,na],query)).toEqual([na]);
 });

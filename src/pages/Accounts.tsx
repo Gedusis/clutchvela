@@ -13,7 +13,7 @@ import {FinalOffer,Card,Choice,Details,useMarket} from "@/components/AccountList
 import {useLocale} from "@/i18n/LocaleContext";
 import {Count} from "@/components/MarketCount";
 import {isDemo,ranks,publicRow,request,type Listing} from "@/lib/catalog";
-import {filters,catalogResults} from "@/lib/catalogFilters";
+import {filters,catalogResults,catalogRegions} from "@/lib/catalogFilters";
 import {supabase} from "@/integrations/supabase/client";
 
 function Catalog({items}:{items:Listing[]}){
@@ -31,7 +31,7 @@ function Catalog({items}:{items:Listing[]}){
  };
  const reset=<Button variant="outline" onClick={()=>set({})}>{m("reset")}</Button>;
  const controls=<div className="mk-controls">
- <Choice raw title={m("region")} value={f.region} options={["any",...new Set(items.map(a=>a.region).filter(Boolean))]} change={v=>change("region",v)}/>
+ <Choice raw title={m("region")} value={f.region} options={catalogRegions(items)} change={v=>change("region",v)}/>
  <fieldset><legend>{m("rank")}</legend><div className="mk-pair">{["from","to"].map((k,i)=><Choice key={k} raw title={m(i?"max":"min")} value={f[k]} options={["any",...ranks]} change={v=>change(k,v)}/>)}</div></fieldset>
  <fieldset className="mk-price-filter"><legend>{m("price")}</legend>
  {["min","max"].map((k,i)=>{
