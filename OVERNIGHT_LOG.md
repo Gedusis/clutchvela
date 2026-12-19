@@ -5,6 +5,9 @@ Clean start from codex/refund-safety-net. Admin lives in src/pages/Admin.tsx beh
 
 ## 2. Database\n20261219000100_account_catalog.sql and supabase/tests/catalog.sql. PGlite passed. Verify sold images disappear with anonymous access.
 
+## 3. Admin and shared previews
+AccountAdmin, AccountListing, catalog.ts/css, Admin, database types, market translations and registration. Check ordering, cover selection and keyboard preview. Typecheck and 8 parity tests passed. Review every photo before upload. The standard lobby band safeguard is not general ID detection. Removed photos remain private until storage cleanup.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 

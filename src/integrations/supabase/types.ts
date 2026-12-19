@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_listings: {
+        Row: Omit<import("@/lib/catalog").Listing,"images"|"skins"> & {game:string;currency:string;sold_at:string|null}
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       admin_invite_codes: {
         Row: {
           code: string
@@ -819,6 +825,10 @@ export type Database = {
       }
     }
     Views: {
+      account_listings_public: {
+        Row: {slug:string;status:import("@/lib/catalog").Listing["status"];price_cents:number;created_at:string;details:Json;game:string;currency:string}
+        Relationships: []
+      }
       order_payment_issues: {
         Row: {
           hold_id: string | null
@@ -849,6 +859,7 @@ export type Database = {
       }
     }
     Functions: {
+      save_account_listing: {Args: {payload:Json}; Returns: undefined}
       review_payment_hold: {
         Args: { hold_id: string; decision: string; review_note: string }
         Returns: undefined

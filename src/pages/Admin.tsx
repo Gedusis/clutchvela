@@ -22,6 +22,7 @@ import {useLocale} from '@/i18n/LocaleContext';
 import {StatePanel} from '@/components/StatePanel';
 import {boundedRead} from '@/lib/boundedRead';
 
+import { AccountAdmin } from "@/components/AccountAdmin";
 import { PaymentIssues } from "@/components/PaymentIssues";
 
 const STATUSES = ["pending", "paid", "in_progress", "completed", "cancelled", "refunded"] as const;
@@ -217,6 +218,7 @@ const Admin = () => {
             <StatCard icon={ShieldCheck} label={t('adminDesign.paid')} value={formatEUR(totalRevenue)} accent="text-success" />
           </div>
           <PaymentIssues refresh={load} />
+          <AccountAdmin />
           <OrderWorkflow orders={orders}/>
         </>}
 
