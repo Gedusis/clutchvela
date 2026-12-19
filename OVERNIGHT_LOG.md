@@ -3,6 +3,8 @@
 ## 1. Audit
 Clean start from codex/refund-safety-net. Admin lives in src/pages/Admin.tsx behind the App route guard. SQL has_role is authoritative. CoachingStudio uses a UUID object path and storage.upload. No existing account inventory. Keep orders and order_private_credentials separate and untouched. App.tsx lazy routes, Header/ProductNavigation/Footer and authored dist/index.html need links. public/sitemap.xml substitutes __PUBLIC_ORIGIN__. src/test/i18n-parity.test.ts compares flattened keys across en/fr/de/es. No Lithuanian locale is registered.
 
+## 2. Database\n20261219000100_account_catalog.sql and supabase/tests/catalog.sql. PGlite passed. Verify sold images disappear with anonymous access.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 
