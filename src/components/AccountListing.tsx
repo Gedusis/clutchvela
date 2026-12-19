@@ -1,6 +1,8 @@
 import {HighlightIcon,ValorantFactIcon} from "./ValorantFactIcon";
 import {Eye} from "lucide-react";
-import {getRanks} from "@/data/pricing";
+import {rankOf,rankAccent} from "@/lib/marketMotion";
+import {Count,useSeen} from "./MarketCount";
+import {RankGlow} from "./RankGlow";
 import {SummaryPrice} from "@/components/calculator/SummaryPrice";
 import {Accordion,AccordionContent,AccordionItem,AccordionTrigger} from "@/components/ui/accordion";
 import {matching,photoIndex,titleFor,withCounts} from "@/lib/accountFacts";
@@ -15,6 +17,7 @@ import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from "@/compo
 import {ClutchIcon,ArrowRight} from "@/components/icons/ClutchIcon";
 import {StepTimeline} from "@/components/StepTimeline";
 import "@/styles/catalog.css";
+import "@/styles/market-effects.css";
 
 export function useMarket(){
  const {t}=useLocale();
@@ -154,7 +157,7 @@ export function Collection({item,show}:{item:Listing;show:(i:number)=>void}){
  }
  if(!item.skins.length)return null;
  return <section className="mk-col">
- <div className="mk-line"><h2>{m("collection")}</h2><span aria-live="polite">{m("skinsShown")} · {skins.length}</span></div>
+ <div className="mk-line"><h2>{m("collection")}</h2><span aria-live="polite">{m("skinsShown")} · <Count value={skins.length}/></span></div>
  <div className="mk-line"><input type="search" aria-label={m("name")} placeholder={m("name")} value={query} onChange={e=>{search(e.target.value);expand(false)}}/>
  {item.skins.length>12&&<div>{(["tier","weapon"] as const).map(x=><Button type="button" key={x} variant={by===x?"secondary":"ghost"} aria-pressed={by===x} onClick={()=>group(x)}>{m(x)}</Button>)}</div>}</div>
  {!skins.length&&<p role="status">{m("noSkins")}</p>}
@@ -193,15 +196,12 @@ export function Stats({item,full=false}:{item:Listing;full?:boolean}){
   const parts=String(item[k]).match(/^(.+?)\s*\((\d+\s*RR)\)$/i);
   const sub=k==="peak_rank"&&item.peak_rr!=null?item.peak_rr+" RR":parts?.[2];
   const badge=icons[i]==="act"?rankOf(parts?.[1]??String(item[k]))?.image:null;
-  return <div key={k}><dt>{full&&(badge?<img width="22" height="22" alt="" src={badge}/>:<ValorantFactIcon name={icons[i]}/>)}{m(k)}</dt><dd>{parts?.[1]??item[k]}{sub&&<small>{sub}</small>}</dd></div>;
+  return <div key={k}><dt>{full&&(badge?<img width="22" height="22" alt="" src={badge}/>:<ValorantFactIcon name={icons[i]}/>)}{m(k)}</dt><dd>{full&&typeof item[k]==="number"?<Count value={item[k] as number}/>:parts?.[1]??item[k]}{sub&&<small>{sub}</small>}</dd></div>;
  })}</dl>
 }
-function rankOf(rank:string){
- const key=rank?.trim().toLowerCase().replace(/\s+/g,"-");
- return getRanks("valorant").find(r=>r.id===key||r.name.toLowerCase()+"-"+r.tier?.toLowerCase()===key||r.name.toLowerCase()===key);
-}
-function RankIcon({rank}:{rank:string}){
+function RankIcon({rank,glow=false}:{rank:string;glow?:boolean}){
  const entry=rankOf(rank);
+ if(glow&&entry?.image)return <span className="mk-emblem" aria-hidden="true"><RankGlow image={entry.image} premier={false}/><img className="mk-rank" alt="" src={entry.image}/></span>;
  return entry?.image?<img className="mk-rank" alt="" src={entry.image}/>:<ClutchIcon name="rank"/>;
 }
 
@@ -214,11 +214,11 @@ export function Card({item:raw,preview=false}:{item:Listing;preview?:boolean}){
  const item=withCounts(raw),sold=item.status==="sold";
  const cover=item.images.find(i=>i.is_cover)??item.images[0];
  const title=sold?m("sold"):titleFor(item,m("level"));
- const body=<><div className="mk-cover">{preview&&isDemo(item)&&<Ribbon/>}{cover&&!sold&&<Picture photo={cover}/>}<span className="mk-status">{m(item.status)}</span>
+ const body=<><div className="mk-cover">{preview&&isDemo(item)&&<Ribbon/>}{cover&&!sold&&<Picture photo={cover}/>}<span className="mk-status" data-available={item.status==="available"}>{m(item.status)}</span>
  {item.rank&&!sold&&<strong><RankIcon rank={item.rank}/>{item.rank}</strong>}</div>
  <div className="mk-pad"><div className="mk-line"><h3>{title}</h3><b className="mk-price">{formatPrice(item.price_cents/100)}</b></div>
  {!sold&&<><Stats item={item}/><div className="mk-tags">{item.skins.filter(s=>s.is_featured).slice(0,4).map(s=><span key={s.name}>{s.weapon&&s.name.toLowerCase().includes(s.weapon.toLowerCase())?s.name:[s.weapon,s.name].filter(Boolean).join(" · ")}</span>)}</div></>}</div></>;
- return <article className="mk-card" style={{"--tier":rankOf(item.rank)?.color||"var(--cv-accent)"} as CSSProperties}>
+ return <article className="mk-card" data-sold={sold} style={{"--tier":rankAccent(item.rank)} as CSSProperties}>
  {preview?body:<Link to={"/accounts/"+item.slug}>{body}</Link>}
  {!sold&&cover&&<Gallery images={item.images} skins={item.skins} quick/>}
  </article>
@@ -226,9 +226,8 @@ export function Card({item:raw,preview=false}:{item:Listing;preview?:boolean}){
 
 const discord="https://discord.gg/N4J4NG8EW";
 function Price({cents}:{cents:number}){
- const [amount,set]=useState(0);
- useEffect(()=>{set(cents/100)},[cents]);
- return <SummaryPrice className="mk-price" value={amount}/>;
+ const {ref,seen}=useSeen();
+ return <span ref={ref}><SummaryPrice className="mk-price" value={seen?cents/100:0}/></span>;
 }
 function Primary({item,preview=false}:{item:Listing;preview?:boolean}){
  const m=useMarket();
@@ -249,7 +248,7 @@ export function FinalOffer({item}:{item:Listing}){
   return ()=>observer.disconnect();
  },[item.slug]);
  return <section ref={band} className="mk-panel mk-line mk-end" hidden={visible}>
-  <strong className="mk-price">{formatPrice(item.price_cents/100)}</strong><span className="mk-pill">{m(item.status)}</span>
+  <strong className="mk-price">{formatPrice(item.price_cents/100)}</strong><span className="mk-pill" data-available={item.status==="available"}>{m(item.status)}</span>
   <div className="mk-actions"><Primary item={item}/>
   {item.status==="available"&&<Button asChild variant="outline"><Link to={request(m("ask")+" · "+item.slug)}>{m("ask")}</Link></Button>}</div>
  </section>;
@@ -261,7 +260,7 @@ function BuyBox({item:a,preview}:{item:Listing;preview:boolean}){
   a.delivery_method?.trim()&&m("method")+" · "+a.delivery_method,a.full_access&&m("access")].filter(Boolean);
  const facts=[a.region,a.rank,a.level&&m("level")+" "+a.level,a.skins_count!=null&&a.skins_count+" "+m("skins_count"),a.agents_owned!=null&&a.agents_owned+" "+m("agents_owned")].filter(Boolean);
  return <aside className={"mk-panel mk-box"+(sold?" mk-sold":"")}>
- <div className="mk-line"><Price cents={a.price_cents}/><span className="mk-pill">{m(a.status)}</span></div>
+ <div className="mk-line"><Price cents={a.price_cents}/><span className="mk-pill" data-available={a.status==="available"}>{m(a.status)}</span></div>
  {sold?<>{a.sold_at&&<time dateTime={a.sold_at}>{new Date(a.sold_at).toLocaleDateString(language)}</time>}
  <Button asChild><Link to="/accounts?hide=1">{m("browse")}</Link></Button>
  <Button variant="outline" asChild><a href={discord}>{m("notify")}</a></Button></>:<>
@@ -298,7 +297,7 @@ export function Details({item:raw,preview=false}:{item:Listing;preview?:boolean}
  const title=sold?m("sold"):titleFor(item,m("level"));
  return <>
  <nav className="mk-line mk-crumb"><Link to="/accounts">{m("heading")}</Link> / <span aria-current="page">{title}</span></nav>
- <Heading className="mk-title">{item.rank&&!sold&&<RankIcon rank={item.rank}/>}{title}</Heading>
+ <Heading className="mk-title"><span className="mk-sky" aria-hidden="true"><i/></span>{item.rank&&!sold&&<RankIcon rank={item.rank} glow/>}{title}</Heading>
  {sold?<BuyBox item={item} preview={preview}/>:<>
  <div className="mk-layout">
  <div className="mk-col"><Gallery demo={preview&&isDemo(item)} images={item.images} skins={item.skins}>{show=><>

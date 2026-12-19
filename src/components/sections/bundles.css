@@ -42,19 +42,10 @@
 .bundle-card[data-game=valorant] .bundle-reward-icon{transform:perspective(600px) rotateX(10deg) rotateY(-16deg) rotateZ(-2deg)}
 .bundle-card[data-game=valorant]:is(:hover,:focus-visible) .bundle-reward-icon{transform:perspective(600px) rotateX(5deg) rotateY(-7deg) rotateZ(-1deg) scale(1.06)}
 .bundle-card[data-game=valorant] .bundle-silhouette-backing{transform:translate(3px,4px) scale(var(--bundle-backing-scale))}
-.bundle-silhouette{position:relative;grid-area:1/1;width:min(var(--bundle-icon-size,112px),100%);height:var(--bundle-icon-size,112px);pointer-events:none;--mx:inherit;--my:inherit}
-.bundle-silhouette>i{position:absolute;inset:0;display:block}
-.bundle-silhouette b{display:block;width:100%;height:100%;background:var(--rank-color);-webkit-mask:var(--rank-mask) center/contain no-repeat;mask:var(--rank-mask) center/contain no-repeat}
-.bundle-silhouette-layer-0{filter:blur(30px);opacity:var(--bundle-haze,.45)}.bundle-silhouette-layer-1{filter:blur(12px);opacity:var(--bundle-soft-glow,.65)}.bundle-silhouette-layer-2{filter:blur(3.5px);opacity:var(--bundle-rim,.7);transform:scale(1.03)}
-.bundle-silhouette-layer-2 b{background:hsl(var(--foreground));animation:bundle-rim-breathe 6s ease-in-out infinite}
-.bundle-silhouette-light{filter:blur(3px) drop-shadow(0 0 7px var(--rank-color));opacity:0;transform:scale(1.04)}
-.bundle-silhouette-light b{background:color-mix(in srgb,hsl(var(--foreground)) 95%,var(--rank-color));-webkit-mask-image:radial-gradient(ellipse 75% 75% at var(--mx,50%) var(--my,50%),black,transparent 85%),var(--rank-mask);-webkit-mask-size:100% 100%,contain;-webkit-mask-position:center;-webkit-mask-repeat:no-repeat;-webkit-mask-composite:source-in;mask-image:radial-gradient(ellipse 75% 75% at var(--mx,50%) var(--my,50%),black,transparent 85%),var(--rank-mask);mask-size:100% 100%,contain;mask-position:center;mask-repeat:no-repeat;mask-composite:intersect}
-.bundle-silhouette-backing{transform:scale(var(--bundle-backing-scale,1.065))}.bundle-silhouette-backing b{background:hsl(var(--background))}
 .bundle-silhouette-plate{width:100%;height:clamp(48px,18cqw,64px)}
 .bundle-silhouette-plate b{clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);-webkit-mask:none;mask:none}
 .bundle-silhouette-plate .bundle-silhouette-light b{-webkit-mask:radial-gradient(ellipse 75% 75% at var(--mx,50%) var(--my,50%),black,transparent 85%);mask:radial-gradient(ellipse 75% 75% at var(--mx,50%) var(--my,50%),black,transparent 85%)}
 .bundle-card[data-game=cs2] .bundle-silhouette:not(.bundle-silhouette-plate){height:56px}
-@keyframes bundle-rim-breathe{0%,100%{opacity:.55}50%{opacity:1}}
 @media(hover:none),(pointer:coarse){.bundle-silhouette-light{opacity:.6}}
 .bundle-from>span,.bundle-target>span{align-self:start;max-width:100%;font:700 10px/1.5 var(--cv-font-label);letter-spacing:.06em;text-align:center;text-transform:uppercase;color:hsl(var(--foreground)/.78)}
 .bundle-target>span{color:hsl(var(--foreground));text-shadow:0 0 12px color-mix(in srgb,var(--rank-color) 35%,transparent)}

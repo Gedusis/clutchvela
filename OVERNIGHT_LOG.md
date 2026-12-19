@@ -49,6 +49,9 @@ AccountListing, AccountAdmin, Accounts, catalog.css and market dictionaries. Tes
 ## Account polish 2 — checks
 src/test/accountPolish2.test.tsx. Typecheck, 25 related tests, 550 total tests, lint (24 existing warnings) and build passed. Offline mocked catalog and listing in Chrome at 360 and 1440, no horizontal overflow. Screenshots .openai/polish2-*.png. Server stopped. Manually check live admin thumbnail save/reload and publication controls on a draft. No backend changes or deploy.
 
+## Accounts effects — atmosphere and controls
+Extracted RankGlow and CSS from Bundles. Reused the Accounts counter in MarketCount. AccountListing, Accounts, catalog.css, market-effects.css and marketMotion handle scoped effects. Check rank tint, sticky actions, tile and chip reveals, reduced motion. Typecheck and 10 focused tests passed.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 

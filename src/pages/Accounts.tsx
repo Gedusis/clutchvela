@@ -1,3 +1,5 @@
+import {useMarketEffects,rankAccent} from "@/lib/marketMotion";
+import {useRef,type CSSProperties} from "react";
 import {titleFor,withCounts} from "@/lib/accountFacts";
 import {useEffect,useState} from "react";
 import {Link,useParams,useSearchParams} from "react-router-dom";
@@ -8,27 +10,10 @@ import {Sheet,SheetClose,SheetContent,SheetTitle,SheetTrigger} from "@/component
 import {FinalOffer,Card,Choice,Details,useMarket} from "@/components/AccountListing";
 
 import {useLocale} from "@/i18n/LocaleContext";
-import {motionReduced} from "@/lib/productMotion";
+import {Count} from "@/components/MarketCount";
 import {isDemo,ranks,publicRow,request,type Listing} from "@/lib/catalog";
 import {filters,catalogResults} from "@/lib/catalogFilters";
 import {supabase} from "@/integrations/supabase/client";
-
-function Count({value}:{value:number}){
- const [n,set]=useState(0);
- useEffect(()=>{
-  if(motionReduced()){set(value);return}
-  const start=performance.now();
-  let frame=0;
-  function tick(time:number){
-   const f=Math.min(1,Math.max(0,(time-start)/260));
-   set(Math.round(value*(1-(1-f)**3)));
-   if(f<1)frame=requestAnimationFrame(tick);
-  }
-  frame=requestAnimationFrame(tick);
-  return ()=>cancelAnimationFrame(frame);
- },[value]);
- return <b>{n}</b>
-}
 
 function Catalog({items}:{items:Listing[]}){
  const m=useMarket(),{formatPrice}=useLocale();
@@ -121,9 +106,12 @@ export default function Accounts(){
   void fetchRows().catch(()=>{if(active)fail(true)});
   return ()=>{active=false;controller.abort()};
  },[retry,slug]);
+ const root=useRef<HTMLElement>(null);
+ useMarketEffects(root,slug,!!items);
  const item=items?.find(a=>a.slug===slug);
  const similar=item&&item.status!=="sold"?items?.filter(x=>x.slug!==slug&&x.status==="available"&&((item.rank&&x.rank===item.rank)||(item.region&&x.region===item.region))).slice(0,4):[];
- return <><Header/><main className="market mk-page">
+ return <><Header/><main ref={root} className="market mk-page" style={item?{"--tier":rankAccent(item.rank)} as CSSProperties:undefined}>
+ {item&&<span className="mk-progress" aria-hidden="true"/>}
  {slug&&<ListingMeta item={item}/>}
  {slug&&!item&&<Link className="mk-back" to="/accounts">‹ {m("heading")}</Link>}
  {error?<div role="alert">{m("error")} <Button onClick={()=>reload(retry+1)}>{m("retry")}</Button></div>

@@ -51,7 +51,6 @@
 .mk-focus>span:last-child:not(.mk-photo){position:absolute;width:18px;height:18px;border:2px solid white;box-shadow:0 0 0 2px var(--cv-accent);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
 .mk-skin[data-tier=exclusive]{--shade:#ffa453}.mk-skin[data-tier=premium]{--shade:#fb578c}.mk-skin[data-tier=deluxe]{--shade:#49ded8}.mk-skin[data-tier=ultra]{--shade:#ffdf53}.mk-skin[data-tier=select]{--shade:#599cff}.mk-skin[data-tier=standard]{--shade:#acafc1}
 @media(hover:hover) and (pointer:fine){.market .mk-card:hover{box-shadow:0 0 32px color-mix(in srgb,var(--tier) 15%,transparent);border-color:var(--tier)}}
-@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.market .mk-card:hover{transform:translateY(-3px)}}
 @media(max-width:850px){.mk-layout{grid-template-columns:minmax(0,1fr)}.mk-layout>aside{position:static;max-height:none;overflow:visible}.mk-fixed{position:fixed;bottom:0;left:0;right:0;background:var(--cv-surface);padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:var(--line);z-index:45}}
 
 .mk-page{max-width:1280px;width:calc(100% - 40px);margin:0 auto;padding:56px 0 96px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px;min-height:65vh;align-content:start}
@@ -98,7 +97,7 @@
 .mk-price .summary-price-visual:before{content:attr(data-price-frame)}
 .mk-end[hidden]{display:none}
 .mk-end .mk-actions>*{white-space:nowrap;flex:auto}
-.mk-end{display:flex;background:linear-gradient(110deg,#ff57431a,transparent),var(--cv-surface)}
+.mk-end{display:flex;background:var(--cv-surface)}
 .mk-tiles{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
 .mk-tiles div{padding:14px;border:var(--line);border-radius:12px;background:var(--cv-surface)}
 .mk-tiles dd{margin-top:8px;font-size:clamp(.94rem,1.3vw,1.12rem);text-wrap:balance}
@@ -130,7 +129,7 @@
 .mk-skin .mk-grade{color:var(--shade);padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--shade) 11%,transparent)}
 .mk-skin[aria-disabled=true]{cursor:default}
 .mk-skin[aria-disabled=false]:hover{border-color:var(--shade)}
-@media(prefers-reduced-motion:no-preference){.mk-skin{transition:transform .18s ease-out}.mk-skin[aria-disabled=false]:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:no-preference){.mk-skin{transition:transform .18s ease-out}}
 .market mark{background:#ffbf78;color:#171015;border-radius:3px}
 .mk-card{position:relative}
 .mk-card>a{display:block;height:100%}

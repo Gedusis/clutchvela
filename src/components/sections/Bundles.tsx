@@ -1,3 +1,4 @@
+import {RankGlow} from "../RankGlow";
 import { Fragment, useEffect, useRef, useId, type CSSProperties } from "react";
 import { BUNDLES, getRanks, CS2_MAPS, type GameId, type ServiceType, formatEUR } from "@/data/pricing";
 
@@ -9,12 +10,6 @@ import {MapSelect} from "../calculator/MapSelect";
 import {SegmentedControl} from "../calculator/SegmentedControl";
 import {PremierRating,premierRatingColor} from './PremierRating';
 
-
-// The existing icon alpha (or the rating plate clip) supplies every glow silhouette.
-const RankGlow = ({image,premier}:{image?:string;premier:boolean}) => <span className={'bundle-silhouette'+(premier?' bundle-silhouette-plate':'')} style={{'--rank-mask':image?'url('+JSON.stringify(image)+')':'none'} as CSSProperties}>
-  {[0,1,2].map(index=><i key={index} className={'bundle-silhouette-layer bundle-silhouette-layer-'+index}><b/></i>)}
-  <i className="bundle-silhouette-light"><b/></i><i className="bundle-silhouette-backing"><b/></i>
-</span>;
 
 function useRankLight(root:React.RefObject<HTMLElement>,game:GameId,mode:string){
   useEffect(()=>{
