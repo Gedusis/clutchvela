@@ -17,7 +17,7 @@ export function useMarket(){
 export function Choice({title,value,options,change,raw=false}:{title:string;value:string;options:readonly string[];change:(v:string)=>void;raw?:boolean}){
  const m=useMarket();
  return <label>{title}<Select value={value||"any"} onValueChange={change}><SelectTrigger aria-label={title}><SelectValue/></SelectTrigger>
- <SelectContent>{options.map(x=><SelectItem key={x} value={x}>{raw&&x!=="any"?x:m(x)}</SelectItem>)}</SelectContent></Select></label>;
+ <SelectContent className="z-[75]">{options.map(x=><SelectItem key={x} value={x}>{raw&&x!=="any"?x:m(x)}</SelectItem>)}</SelectContent></Select></label>;
 }
 
 export function Picture({photo}:{photo:Photo}){

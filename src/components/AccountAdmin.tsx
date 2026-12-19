@@ -13,8 +13,11 @@ async function encode(file:File):Promise<Photo>{
  ctx.drawImage(img,0,0,canvas.width,canvas.height);
  img.close();
  // Standard lobby name band. Permanently suppress the pixels before encoding.
- const [,g,b]=ctx.getImageData(Math.floor(canvas.width*.48),Math.floor(canvas.height*.5755),1,1).data;
- if(g>140&&b>100&&Math.abs(canvas.width/canvas.height-4/3)<0.02){
+ const lobbyBand=[.41,.45,.48,.52,.55].every(x=>{
+  const [r,g,b]=ctx.getImageData(Math.floor(canvas.width*x),Math.floor(canvas.height*.5755),1,1).data;
+  return r<100&&g>140&&b>100;
+ });
+ if(lobbyBand&&Math.abs(canvas.width/canvas.height-4/3)<0.02){
   ctx.fillStyle="#10151c";
   ctx.fillRect(canvas.width*.396,canvas.height*.58,canvas.width*.17,canvas.height*.047);
  }
@@ -62,7 +65,9 @@ export function AccountAdmin(){
       vp_balance:Number(data.vp_balance),rp_balance:Number(data.rp_balance),last_act_rank:String(data.last_act_rank),
       highlights:data.highlights.map(String),skins:parseSkins(data.skins.join("\n")),status:"draft"};
    }
-   for(const f of list.filter(x=>x!==manifest)){
+   const photos=list.filter(x=>x!==manifest);
+   if(manifest)photos.sort((a,b)=>a.name.localeCompare(b.name));
+   for(const f of photos){
     const p=await encode(f);urls.current.push(p.local!);
     images.push({...p,alt:manifest?f.name.replace(/^\d+-|\.webp$/g,"").replace(/-/g," "):"",storage_path:a.id+"/"+p.storage_path,is_cover:!images.length});
    }

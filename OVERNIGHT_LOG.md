@@ -1,9 +1,23 @@
 # Valorant catalog
 
+## Final summary
+Finished audit, database, admin, catalog, details and offline QA. Nothing reverted. No deployment, network calls to providers, push or live listing. Apply supabase/migrations/20261219000100_account_catalog.sql before publishing the frontend. Review account transfer restrictions, terms, delivery process and warranty first. TODO confirm any trust claims and warranty terms. No guarantee or automatic payment flow added.
+
+### First draft and manual review
+On this computer only, open Admin > New listing > Photos and select listing.json plus all 11 WebPs together from .openai/valorant-542. Save as draft, check the cover, alt text and each full-size image. The local package is intentionally ignored by Git. Original files were never copied into the repo. The lobby name pixels were replaced permanently before encoding. The optional CLI importer was skipped in favor of local multi-file import. For future images always redact IDs yourself before upload. Automatic masking only recognizes a standard lobby layout.
+
+Price EUR 300, level 542, 130 VP, 830 RP. Confirm region, current rank, actual peak RR and rank, total agents and skins, email access, warranty and price. V26 Act V Immortal 3 badge differs from the Immortal 1 finish (9 RR). Neither establishes lifetime peak RR. Eight suggested skins need verification. Check the names, tiers, weapons and featured choices. No skin totals inferred from locked tiles.
+
+### 6. QA
+PGlite role tests, typecheck, 538 tests and production build passed. ESLint raced Vite replacing release assets, then passed separately with 23 prior warnings plus one Fast Refresh warning for useMarket in AccountListing. One Chrome pass with external requests intercepted and demo-only mock responses at 360 and 1440. See .openai/catalog-{360,1440}.png, listing-{360,1440}.png and filters.png. Preview stopped. Cookie banner overlaid the drawer. Raised the drawer, lightbox and select layers in catalog.css and AccountListing, adjusted mobile actions and improved photo ordering and lobby detection in AccountAdmin. Reran typecheck, 13 targeted tests and build. NOT RUN after changes: repeat browser pass, full suite. NOT RUN on hosted Supabase: upload, role enforcement and live end-to-end.
+Check filters with cookie prompt, touch swipe and keyboard zoom, contact subject, hide/sold access including old photo links, admin-only saving, redaction and mobile CTA. Apply changes to staging first.
+
+
 ## 1. Audit
 Clean start from codex/refund-safety-net. Admin lives in src/pages/Admin.tsx behind the App route guard. SQL has_role is authoritative. CoachingStudio uses a UUID object path and storage.upload. No existing account inventory. Keep orders and order_private_credentials separate and untouched. App.tsx lazy routes, Header/ProductNavigation/Footer and authored dist/index.html need links. public/sitemap.xml substitutes __PUBLIC_ORIGIN__. src/test/i18n-parity.test.ts compares flattened keys across en/fr/de/es. No Lithuanian locale is registered.
 
-## 2. Database\n20261219000100_account_catalog.sql and supabase/tests/catalog.sql. PGlite passed. Verify sold images disappear with anonymous access.
+## 2. Database
+20261219000100_account_catalog.sql and supabase/tests/catalog.sql. PGlite passed. Verify sold images disappear with anonymous access.
 
 ## 3. Admin and shared previews
 AccountAdmin, AccountListing, catalog.ts/css, Admin, database types, market translations and registration. Check ordering, cover selection and keyboard preview. Typecheck and 8 parity tests passed. Review every photo before upload. The standard lobby band safeguard is not general ID detection. Removed photos remain private until storage cleanup.

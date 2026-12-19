@@ -69,5 +69,10 @@
 .mk-mobile{display:none}
 .mk-actions.mk-fixed b{align-self:center}
 @media(prefers-reduced-motion:reduce){.mk-light,.mk-drawer{animation:none!important;transition:none!important}}
+.mk-light[role=dialog],.mk-drawer[role=dialog]{z-index:70}
+.mk-drawer[role=dialog] button.absolute{min-width:44px;display:grid;place-items:center;top:6px;right:6px}
+.mk-layout>aside .mk-actions:not(.mk-fixed){display:grid}
+@media(min-width:851px){.mk-layout>aside .mk-fixed{display:grid}}
+@media(max-width:850px){.mk-fixed{padding-right:76px}.mk-fixed b{flex-basis:100%}.mk-fixed a{min-width:108px;padding-inline:8px;font-size:.8rem}}
 .mk-drawer{max-height:90svh;overflow:auto;gap:8px}
 @media(max-width:850px){.mk-filter{display:none}.mk-browse{grid-template-columns:minmax(0,1fr)}.mk-mobile{display:inline-flex}.mk-page{padding-top:32px}.mk-count{display:flex;gap:10px;padding:0;align-items:center}.mk-count b{font-size:2rem}}
