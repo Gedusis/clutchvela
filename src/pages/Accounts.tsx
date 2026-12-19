@@ -1,4 +1,4 @@
-import {Search,SlidersHorizontal} from "lucide-react";
+import {SlidersHorizontal} from "lucide-react";
 import {useMarketEffects,rankAccent} from "@/lib/marketMotion";
 import {useRef,type CSSProperties} from "react";
 import {titleFor,withCounts} from "@/lib/accountFacts";
@@ -31,7 +31,6 @@ function Catalog({items}:{items:Listing[]}){
  };
  const reset=<Button variant="outline" onClick={()=>set({})}>{m("reset")}</Button>;
  const controls=<div className="mk-controls">
- <label>{m("name")}<span className="mk-search"><Search aria-hidden="true" size={16}/><input type="search" value={q.get("name")??""} maxLength={100} onChange={e=>change("name",e.target.value,true)}/></span></label>
  <Choice raw title={m("region")} value={f.region} options={["any",...new Set(items.map(a=>a.region).filter(Boolean))]} change={v=>change("region",v)}/>
  <fieldset><legend>{m("rank")}</legend><div className="mk-pair">{["from","to"].map((k,i)=><Choice key={k} raw title={m(i?"max":"min")} value={f[k]} options={["any",...ranks]} change={v=>change(k,v)}/>)}</div></fieldset>
  <fieldset className="mk-price-filter"><legend>{m("price")}</legend>
@@ -39,9 +38,7 @@ function Catalog({items}:{items:Listing[]}){
   const v=Number(f[k]??(i?max:0));
   return <label key={k}><span>{m(k)}<b>{formatPrice(v/100)}</b></span><input type="range" style={{"--fill":Math.min(100,100*v/max)+"%"} as CSSProperties} aria-valuetext={formatPrice(v/100)} min={0} step={1} max={max} value={v} onChange={e=>change(k,Number(e.target.value)===(i?max:0)?"":e.target.value,true)}/></label>
  })}</fieldset>
- <div className="mk-trio">{["level","skins_count","agents_owned"].map(k=><label key={k}>{m(k)} ≥<input type="number" min={0} value={f[k]??""} onChange={e=>change(k,e.target.value,true)}/></label>)}</div>
- <div className="mk-checks">{["email_access_included","hide"].map(k=><label key={k}><input type="checkbox" checked={!!f[k]} onChange={e=>change(k,e.target.checked?"1":"")}/>{m(k)}</label>)}
- </div>{reset}</div>;
+ {reset}</div>;
  const sort=q.get("sort")??"newest";
  return <>
  <header className="mk-hero"><div><p className="mk-kicker">{m("stock")}</p>

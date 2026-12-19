@@ -345,7 +345,7 @@ function BuyBox({item:a,preview}:{item:Listing;preview:boolean}){
  return <aside className={"mk-panel mk-box"+(sold?" mk-sold":"")}>
  <div className="mk-line"><Price cents={a.price_cents}/><span className="mk-pill" data-available={a.status==="available"}>{m(a.status)}</span></div>
  {sold?<>{a.sold_at&&<time dateTime={a.sold_at}>{new Date(a.sold_at).toLocaleDateString(language)}</time>}
- <Button asChild><Link to="/accounts?hide=1">{m("browse")}</Link></Button>
+ <Button asChild><Link to="/accounts">{m("browse")}</Link></Button>
  <Button variant="outline" asChild><a href={discord}>{m("notify")}</a></Button></>:<>
  {!!facts.length&&<p>{facts.join(" · ")}</p>}
  {!!included.length&&<><h2>{m("get")}</h2><ul>{included.map(v=><li key={String(v)}><ClutchIcon name="check" size={16}/>{v}</li>)}</ul></>}

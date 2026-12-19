@@ -20,9 +20,12 @@ it("redacts sold listings even if a stale server returns details",()=>{
 it("applies shared URL filters and keeps sold results last",()=>{
  const row:Listing={...blank(),rank:"Gold 2",level:542,region:"EU",skins_count:4,agents_owned:9,skins:parseSkins("Oni Phantom"),email_access_included:true,price_cents:30000,status:"available"};
  const items:Listing[]=[row,{...row,status:"draft"},{...row,status:"sold",price_cents:100}];
- const q=new URLSearchParams("region=EU&from=Gold&to=Diamond&name=oni&level=500&skins_count=3&agents_owned=8&min=30000&max=30000&email_access_included=1&hide=1");
+ const q=new URLSearchParams("region=EU&from=Gold&to=Diamond&min=30000&max=30000");
  expect(catalogResults(items,q)).toEqual([row]);
  q.set("max","29999");expect(catalogResults(items,q)).toEqual([]);
  expect(catalogResults(items,new URLSearchParams("sort=low")).map(x=>x.status)).toEqual(["available","sold"]);
+ const legacy=new URLSearchParams("name=other&level=999&skins_count=500&agents_owned=50&email_access_included=1&hide=1");
+ expect(filters(legacy)).toEqual({});
+ expect(catalogResults(items,legacy)).toEqual([row,items[2]]);
  expect(filters(new URLSearchParams("from=fake&max=-1&level=NaN"))).toEqual({});
 });
