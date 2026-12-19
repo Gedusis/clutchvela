@@ -15,7 +15,8 @@ it("omits missing facts and prefers an override",()=>{
  expect(titleFor({...a,title:"Custom"},"Level")).toBe("Custom");
  expect(withCounts(a).agents_owned).toBeNull();
  expect(withCounts({...a,agents:["X","X","Y"]}).agents_owned).toBe(2);
- expect(withCounts(a).skins_count).toBe(2);
+ expect(withCounts(a).skins_count).toBeNull();
+ expect(withCounts({...a,skins_count:47}).skins_count).toBe(47);
 });
 it("searches live and resolves explicit captions ahead of auto matching",()=>{
  expect(matching(skins," PHAN ")).toEqual([skins[0]]);

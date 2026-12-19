@@ -1,3 +1,4 @@
+import {HighlightIcon,ValorantFactIcon} from "./ValorantFactIcon";
 import {Eye} from "lucide-react";
 import {getRanks} from "@/data/pricing";
 import {SummaryPrice} from "@/components/calculator/SummaryPrice";
@@ -153,7 +154,7 @@ export function Collection({item,show}:{item:Listing;show:(i:number)=>void}){
  }
  if(!item.skins.length)return null;
  return <section className="mk-col">
- <div className="mk-line"><h2>{m("collection")}</h2><span aria-live="polite">{skins.length} {m("skins_count")}</span></div>
+ <div className="mk-line"><h2>{m("collection")}</h2><span aria-live="polite">{m("skinsShown")} · {skins.length}</span></div>
  <div className="mk-line"><input type="search" aria-label={m("name")} placeholder={m("name")} value={query} onChange={e=>{search(e.target.value);expand(false)}}/>
  {item.skins.length>12&&<div>{(["tier","weapon"] as const).map(x=><Button type="button" key={x} variant={by===x?"secondary":"ghost"} aria-pressed={by===x} onClick={()=>group(x)}>{m(x)}</Button>)}</div>}</div>
  {!skins.length&&<p role="status">{m("noSkins")}</p>}
@@ -182,7 +183,7 @@ export function Collection({item,show}:{item:Listing;show:(i:number)=>void}){
  </section>
 }
 const facts=["rank","last_act_rank","level","region","skins_count","agents_owned","vp_balance","rp_balance","peak_rank","peak_rr"] as const;
-const icons=["rank","trophy","progress","globe","target","duo","card","bolt","trophy","rank"] as const;
+const icons=["act","act","level","region","weapon","agents","vp","rp","act","rr"] as const;
 export function Stats({item,full=false}:{item:Listing;full?:boolean}){
  const m=useMarket();
  return <dl className={"mk-stats"+(full?" mk-tiles":"")}>{facts.map((k,i)=>{
@@ -191,7 +192,8 @@ export function Stats({item,full=false}:{item:Listing;full?:boolean}){
   if(k==="peak_rr"&&item.peak_rank?.trim())return null;
   const parts=String(item[k]).match(/^(.+?)\s*\((\d+\s*RR)\)$/i);
   const sub=k==="peak_rank"&&item.peak_rr!=null?item.peak_rr+" RR":parts?.[2];
-  return <div key={k}><dt>{full&&<ClutchIcon name={icons[i]} size={18}/>}{m(k)}</dt><dd>{parts?.[1]??item[k]}{sub&&<small>{sub}</small>}</dd></div>;
+  const badge=icons[i]==="act"?rankOf(parts?.[1]??String(item[k]))?.image:null;
+  return <div key={k}><dt>{full&&(badge?<img width="22" height="22" alt="" src={badge}/>:<ValorantFactIcon name={icons[i]}/>)}{m(k)}</dt><dd>{parts?.[1]??item[k]}{sub&&<small>{sub}</small>}</dd></div>;
  })}</dl>
 }
 function rankOf(rank:string){
@@ -301,7 +303,7 @@ export function Details({item:raw,preview=false}:{item:Listing;preview?:boolean}
  <div className="mk-layout">
  <div className="mk-col"><Gallery demo={preview&&isDemo(item)} images={item.images} skins={item.skins}>{show=><>
  <Stats item={item} full/>
- {item.highlights.some(x=>x.trim())&&<div className="mk-tags">{item.highlights.filter(x=>x.trim()).map((x,i)=><span key={i}><ClutchIcon name="trophy" size={16}/>{x}</span>)}</div>}
+ {item.highlights.some(x=>x.trim())&&<div className="mk-tags">{item.highlights.filter(x=>x.trim()).map((x,i)=><span key={i}><HighlightIcon text={x}/>{x}</span>)}</div>}
  {item.description?.trim()&&<p className="whitespace-pre-line">{item.description}</p>}
  <Collection item={item} show={show}/>
  </>}</Gallery></div>

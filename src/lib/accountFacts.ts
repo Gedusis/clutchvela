@@ -12,7 +12,8 @@ export function titleFor(a:Listing,level:string){
 }
 export function withCounts(a:Listing){
  if(a.status==="sold")return a;
- return {...a,skins_count:a.skins_count??(a.skins.length||null),
+ // Gallery entries are a selection. Only the admin can supply the inventory total.
+ return {...a,
   agents_owned:a.agents_owned??(new Set(a.agents?.filter(Boolean)).size||null)};
 }
 export function publishable(a:Listing,checked:string[]){

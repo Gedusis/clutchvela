@@ -104,7 +104,9 @@
 .mk-tiles dd{margin-top:8px;font-size:clamp(.94rem,1.3vw,1.12rem);text-wrap:balance}
 .mk-tiles dd small{display:block;font-weight:500}
 .mk-tiles dt{letter-spacing:.04em;text-wrap:pretty}
-.mk-tiles svg{flex:none}
+.mk-tiles :is(svg,img),.mk-tags svg{flex:none}
+.mk-tiles img{width:22px;height:22px;object-fit:contain}
+.mk-tags svg{width:16px;height:16px}
 @media(min-width:851px){
  .mk-tiles div:last-child:nth-child(4n+1){grid-column:span 4}
  .mk-tiles div:last-child:nth-child(4n+2){grid-column:span 3}
