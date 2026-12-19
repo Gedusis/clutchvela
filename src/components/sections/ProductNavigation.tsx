@@ -26,6 +26,7 @@ export function ProductNavigation({ account, game }: { account: ReactNode; game:
   const services=()=> <DropdownMenu>
     <DropdownMenuTrigger asChild><button type="button" className="product-nav-link is-active" aria-current="page">{t("productFlow.services")}<ChevronDown size={12}/></button></DropdownMenuTrigger>
     <DropdownMenuContent align="start" className="w-72 max-h-[65dvh] overflow-y-auto rounded-xl border-border bg-card p-2">
+      <DropdownMenuItem asChild><Link to="/accounts" onClick={()=>setOpen(false)}>{t("market.heading")}</Link></DropdownMenuItem>
       <DropdownMenuItem asChild><Link to="/#services" onClick={()=>setOpen(false)}>{t("productFlow.services")}<ArrowRight/></Link></DropdownMenuItem>
       {(["valorant","cs2"] as const).map(key=><div key={key}>
         <DropdownMenuSeparator/>

@@ -8,6 +8,9 @@ Clean start from codex/refund-safety-net. Admin lives in src/pages/Admin.tsx beh
 ## 3. Admin and shared previews
 AccountAdmin, AccountListing, catalog.ts/css, Admin, database types, market translations and registration. Check ordering, cover selection and keyboard preview. Typecheck and 8 parity tests passed. Review every photo before upload. The standard lobby band safeguard is not general ID detection. Removed photos remain private until storage cleanup.
 
+## 4. Browse
+Accounts, catalogFilters, catalog.test, Contact, App, Header, ProductNavigation, Footer, landing, sitemap and catalog.css. Typecheck and 4 tests passed. Check filter history, mobile sheet, currency, one-off availability and inquiry subject. Count uses a local integer tween because SummaryPrice formats currency.
+
 <!-- earlier work -->
 # Discord live sync — completed offline
 

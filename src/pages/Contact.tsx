@@ -26,6 +26,7 @@ const ContactForm = ({ search, owner, signedIn }: {search:string;owner:string;si
   const [draft,setDraft] = useState<ContactDraft>(() => {
     try {
       const stored = readContactDraft(draftKey);
+      if(params.get("source")==="catalog") return {...stored,subject:stored.subject||params.get("topic")?.slice(0,200)};
       const incoming = params.get("coaching")==="1" ? (params.get("details")||"").slice(0,2000) : assistantHandoff ? readSession("cv-assistant-handoff") : params.get("source") === "training-plan" ? readSession("cv-training-request") : "";
       return incoming&&(stored.msg===undefined||params.get("coaching")==="1") ? {...stored,subject:params.get("topic") || "Assistant support request",msg:incoming} : stored;
     } catch { return {}; }

@@ -17,6 +17,7 @@ export const Footer = () => {
     {
       titleKey: "footer.colGames",
       links: [
+        { labelKey: "market.heading", to: "/accounts" },
         { labelKey: "footer.valorant", to: "/configure?game=valorant&service=rank#calculator" },
         { labelKey: "footer.cs2",      to: "/configure?game=cs2&service=rank#calculator" },
       ],

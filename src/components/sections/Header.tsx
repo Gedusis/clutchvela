@@ -102,6 +102,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
                 <Link to="/configure?game=cs2&service=rank#calculator">CS2</Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator/>
+              <DropdownMenuItem asChild><Link to="/accounts">{t("market.nav")}</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to="/coaching">{t("coachingPage.nav")}</Link></DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -131,6 +132,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
       {open && (
         <div className="border-t border-border/40 bg-card xl:hidden">
           <nav id="mobile-navigation" className="mobile-navigation container flex flex-col overflow-auto overscroll-contain py-3">
+            <Link to="/accounts" onClick={()=>setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("market.nav")}</Link>
             <Link to="/coaching" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("coachingPage.nav")}</Link>
             {NAV.map((n) => (
               <Link key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground">
