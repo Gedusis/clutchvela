@@ -1,3 +1,4 @@
+import {levelLimit} from "./levelGoal.ts";
 import {
   getAddOns,
   BUNDLES,
@@ -36,7 +37,7 @@ export function readSelection(query: string) {
     !["cs2", "valorant"].includes(game) ||
     !["EU", "NA"].includes(region) ||
     !["solo", "duo"].includes(mode) ||
-    !["rank", "map", "wingman", "placement", "wins"].includes(service) ||
+    !["rank", "map", "wingman", "placement", "wins", "leveling"].includes(service) ||
     (game !== "cs2" && ["wingman", "map"].includes(service)) ||
     addOns.some((key) => !getAddOns(game).some((item) => item.id === key)) ||
     new Set(addOns).size !== addOns.length
@@ -53,7 +54,18 @@ export function readSelection(query: string) {
   const ranks = getRanks(game, service);
   let from = "Pre-placement",
     to = "Placement set";
-  if (service === "wins") {
+  if (service === "leveling") {
+    const allowed=["game","service","region","mode","from","to","addons","priority"];
+    params.forEach((_,key)=>{
+      if(!allowed.includes(key)||params.getAll(key).length!==1)throw Error("Invalid leveling selection");
+    });
+    if(addOns.some(id=>id!=="stream"&&id!=="specific-agent")||
+      (params.has("priority")&&!["0","1"].includes(params.get("priority")!)))throw Error("Invalid leveling options");
+    input.fromIndex=integer("from",1,levelLimit(game)-1);
+    input.toIndex=integer("to",input.fromIndex+1,levelLimit(game));
+    from="Level "+input.fromIndex;
+    to="Level "+input.toIndex;
+  } else if (service === "wins") {
     input.wins = integer("wins", 1, 20);
     if (!WINS_OPTIONS.includes(input.wins)) throw Error("Invalid wins");
     if (game === "valorant") {

@@ -1,3 +1,4 @@
+import {levelGoal,levelLimit} from "./levelGoal.ts";
 // ClutchVela pricing data — edit values here to update site-wide
 
 // Rank emblem images — per-tier where available, falls back to tier-family image.
@@ -51,7 +52,7 @@ const cs18 = "/ranks/cs2-real/18.svg";
 export type Region = "EU" | "NA";
 export type BoostMode = "solo" | "duo";
 export type GameId = "valorant" | "cs2";
-export type ServiceType = "rank" | "wingman" | "map" | "wins" | "placement" | "coaching" | "faceit";
+export type ServiceType = "leveling" | "rank" | "wingman" | "map" | "wins" | "placement" | "coaching" | "faceit";
 
 /** Placement games — a single one-time flat payment (no bundle pricing). */
 export const PLACEMENT_FLAT_PRICE = 30;
@@ -424,12 +425,59 @@ export function getStepPrices(game: GameId, service: ServiceType = "rank"): numb
   return game === "valorant" ? VALORANT_STEP_PRICES : CS2_STEP_PRICES;
 }
 
+
+// Prices are in euro cents. Interpolate the package totals so buying one
+// more level never makes the order cheaper. Keep the final volume rate.
+export const LEVEL_EXTRAS = {self:60,agents:15,priority:25,streamCents:699} as const;
+const levelPackages = [[1,349],[5,1599],[10,2999],[19,4999]] as const;
+export function levelBaseCents(game: GameId, count:number){
+ if(!Number.isSafeInteger(count)||count<1||count>=levelLimit(game))throw Error("Invalid level count");
+ if(game==="cs2")return count*299;
+ for(let i=1;i<levelPackages.length;i++){
+  const [end,price]=levelPackages[i], [start,previous]=levelPackages[i-1];
+  if(count<=end)return previous+Math.round((count-start)*(price-previous)/(end-start));
+ }
+ const [levels,cents]=levelPackages[levelPackages.length-1];
+ return Math.round(count*cents/levels);
+}
+
+export function levelPrice(input:CalcInput){
+ const goal=levelGoal(input.game,String(input.fromIndex),String(input.toIndex));
+ if(!goal||input.addOns.some(id=>id!=="stream"&&!(id==="specific-agent"&&input.game==="valorant")))
+  throw Error("Invalid leveling options");
+ const base=levelBaseCents(input.game,goal.gain);
+ const regular=levelBaseCents(input.game,1)*goal.gain;
+ const breakdown:{label:string;amount:number}[]=[];
+ let total=0;
+ function add(label:string,cents:number){
+  if(!cents)return;
+  total+=cents;
+  breakdown.push({label,amount:cents/100});
+ }
+ add("base",regular);
+ add("volume",base-regular);
+ if(input.mode==="duo")add("self",Math.round(base*LEVEL_EXTRAS.self/100));
+ if(input.addOns.includes("specific-agent"))add("agents",Math.round(base*LEVEL_EXTRAS.agents/100));
+ if(input.addOns.includes("stream"))add("stream",LEVEL_EXTRAS.streamCents);
+ if(input.priority)add("priority",Math.round(base*LEVEL_EXTRAS.priority/100));
+ add("minimum",Math.max(0,MIN_BOOST_PRICE*100-total));
+ return {base:base/100,total:total/100,breakdown};
+}
+
+export function priorityAmount(input:CalcInput){
+ if(!input.priority)return 0;
+ return input.service==="leveling"
+  ?Math.round(levelBaseCents(input.game,Number(input.toIndex)-Number(input.fromIndex))*LEVEL_EXTRAS.priority/100)/100
+  :PRIORITY_FEE;
+}
+
 export function calcBoostPrice(input: CalcInput): {
   base: number;
   total: number;
   breakdown: { label: string; amount: number }[];
 } {
   const service: ServiceType = input.service ?? "rank";
+  if(service==="leveling")return levelPrice(input);
   let base = 0;
 
   if (service === "wins") {

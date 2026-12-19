@@ -1,3 +1,4 @@
+import {calculatorReturnPath} from "@/lib/checkoutReturn";
 import {it,expect} from "vitest";
 import {levelGoal,requestedLevels,plannerLevels} from "@/lib/levelGoal";
 
@@ -20,4 +21,9 @@ it("restores only validated level fields from a return link",()=>{
  const params=new URLSearchParams("game=valorant&from=12&to=60&price=1");
  expect(plannerLevels("valorant",params)).toEqual({from:"12",to:"60"});
  expect(plannerLevels("cs2",params)).toBeNull();
+});
+
+it("restores leveling options on return from checkout",()=>{
+ const query="game=valorant&service=leveling&region=NA&mode=duo&addons=stream&priority=1&from=19&to=20";
+ expect(calculatorReturnPath(query)).toBe("/account-leveling?"+query);
 });

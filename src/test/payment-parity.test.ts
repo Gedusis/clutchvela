@@ -1,4 +1,4 @@
-import {beforeEach,afterEach,it, expect, vi} from "vitest";
+import {beforeEach,afterEach,describe,it, expect, vi} from "vitest";
 import {execFileSync} from "node:child_process";
 import {edgeHandler} from "../../supabase/tests/edge-handler.mjs";
 import * as selection from "../../supabase/functions/_shared/selection";
@@ -9,7 +9,7 @@ import * as origin from "../../supabase/functions/_shared/checkoutOrigin";
 import * as body from "../../supabase/functions/_shared/requestBody";
 import {applyMembershipDiscounts} from "@/lib/membership";
 import {BUNDLES, CS2_MAPS, WINS_OPTIONS, getRanks, getAddOns, valorantRRRange,
-  PRIORITY_FEE, MIN_BOOST_PRICE} from "@/data/pricing";
+  MIN_BOOST_PRICE} from "@/data/pricing";
 
 // Expected rejected quotes log a correlation ID per fixture.
 beforeEach(()=>{vi.spyOn(console,"warn").mockImplementation(()=>{});});
@@ -80,7 +80,7 @@ async function check(query:string,tier=0,slots=0,credits=0,friend=false){
   const quote=selection.selectionPrice(parsed,charged);
   const discount=applyMembershipDiscounts({subtotal:quote.total,isMember:tier>0,membershipTier:tier,
     friendCodeDiscountPct:friend?10:0,creditsRequested:credits,creditBalance:7,
-    usePriorityCredit:waived,prioritySurcharge:0,flatFee:charged?PRIORITY_FEE:0});
+    usePriorityCredit:waived,prioritySurcharge:0,flatFee:charged?pricing.priorityAmount(parsed.input):0});
   const cents=Math.round(discount.total*100);
   if(parsed.bundle) expect(quote.total).toBe(parsed.bundle.bundlePrice);
   const send=(expectedCents:number)=>checkout(new Request("https://example.invalid",{
@@ -142,4 +142,28 @@ it.each([
   expect(await response.json()).toEqual({error:"Invalid request"});
   expect(create).not.toHaveBeenCalled();
   expect(reserve).not.toHaveBeenCalled();
+});
+
+describe("leveling checkout",()=>{
+ const val="game=valorant&service=leveling&from=1&to=";
+ const cs="game=cs2&service=leveling&from=1&to=";
+ it.each([
+  [val+"2",349],[val+"6",1599],[val+"11",2999],[val+"20",4999],[val+"39",9998],
+  [val+"20&region=NA&mode=duo&priority=1&addons=specific-agent,stream",10697],
+  [cs+"2",300],[cs+"40",11661],[cs+"11&mode=duo&priority=1&addons=stream",6231],
+ ] as const)("verifies %s against the package rates",async (query,cents)=>{
+  const order=selection.readSelection(query);
+  expect(Math.round(selection.selectionPrice(order,order.input.priority).total*100)).toBe(cents);
+  await check(query);
+ });
+ it("keeps priority separate from membership discounts and waives it with a credit",async()=>{
+  const query=val+"20&priority=1";
+  expect(pricing.priorityAmount(selection.readSelection(query).input)).toBe(12.5);
+  await check(query,1,0);
+  await check(query,1,1);
+ });
+ it.each([val+"1",cs+"41",val+"2&from=0",cs+"4&addons=specific-agent",val+"3&amount=1",
+  val+"7&addons=stream,stream",val+"10&bundle=1",val+"4.5"])("rejects %s",query=>{
+  expect(()=>selection.readSelection(query)).toThrow();
+ });
 });

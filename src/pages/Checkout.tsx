@@ -32,7 +32,7 @@ import {
   getRanks,
   calcBoostPrice,
   formatEUR,
-  PRIORITY_FEE,
+  priorityAmount,
   MIN_BOOST_PRICE,
   winsWithBonus,
   freeWins,
@@ -96,6 +96,8 @@ const Checkout = ({owner}:{owner:string}) => {
   const priorityIsCharged = priority && !(isMember && usePriorityCredit && priorityRemaining > 0);
 
   // Recalculate base price honouring waived priority fee
+  const priorityFee=selection?priorityAmount(selection.input):0;
+  const modeLabel=service==="leveling"?translate(mode==="duo"?"leveling.self":"leveling.pilot"):translate(mode==="duo"?"calculator.duo":"calculator.solo");
   const result = selection ? selectionPrice(selection, priorityIsCharged) : {base:0,total:0,breakdown:[]};
 
   const breakdown = applyMembershipDiscounts({
@@ -107,7 +109,7 @@ const Checkout = ({owner}:{owner:string}) => {
     creditBalance,
     usePriorityCredit: priority && isMember && usePriorityCredit && priorityRemaining > 0,
     prioritySurcharge: 0, // already excluded from result above
-    flatFee: priorityIsCharged ? PRIORITY_FEE : 0, // €5 priority is never discounted
+    flatFee: priorityIsCharged ? priorityFee : 0,
   });
 
   // ---- Form fields ----
@@ -224,13 +226,13 @@ const Checkout = ({owner}:{owner:string}) => {
 
         <section aria-labelledby="checkout-review-title" className="mb-6 rounded-2xl border border-accent/30 bg-card/70 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="checkout-review-title" className="text-xl font-bold">{translate('polish.review')}</h2><p className="mt-1 text-sm text-muted-foreground">{translate('polish.reviewHint')}</p></div><Button asChild variant="outline" size="sm"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button></div>
-          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3"><div><dt className="text-muted-foreground">{game==='cs2'?'Counter-Strike 2':'Valorant'}</dt><dd className="mt-1 font-semibold">{translate('experience.service'+service)} · {region} · {mode}</dd></div><div><dt className="text-muted-foreground">{selection.from}</dt><dd className="mt-1 font-semibold">→ {selection.to}</dd></div><div><dt className="text-muted-foreground">{translate('polish.addons')}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{addOns.map(id=>translate(ADDONS.find(addon=>addon.id===id)!.labelKey)).join(' · ')||translate('polish.none')}{priority?' · '+translate('calculator.priorityOrder'):''}</dd></div></dl>
+          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3"><div><dt className="text-muted-foreground">{game==='cs2'?'Counter-Strike 2':'Valorant'}</dt><dd className="mt-1 font-semibold">{translate('experience.service'+service)} · {region} · {service==="leveling"?modeLabel:mode}</dd></div><div><dt className="text-muted-foreground">{service==="leveling"?translate("leveling.level")+" "+fromIndex:selection.from}</dt><dd className="mt-1 font-semibold">→ {service==="leveling"?translate("leveling.level")+" "+toIndex:selection.to}</dd></div><div><dt className="text-muted-foreground">{translate('polish.addons')}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{addOns.map(id=>translate(ADDONS.find(addon=>addon.id===id)!.labelKey)).join(' · ')||translate('polish.none')}{priority?' · '+translate('calculator.priorityOrder'):''}</dd></div></dl>
           <div className="mt-4 border-t border-border pt-4 text-right text-accent"><SummaryPrice className="checkout-total" value={breakdown.total}/></div>
         </section>
         <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           {/* LEFT: details + payment */}
           <form ref={formRef} noValidate onSubmit={handleSubmit} className="min-w-0 space-y-6">
-            {benefitsLoading?<p role="status" className="rounded-2xl border border-border bg-card/60 p-5 text-sm text-muted-foreground">{translate('checkoutContinuity.benefitsLoading')}</p>:benefitsError?<div role="alert" className="rounded-2xl border border-destructive/40 bg-card/60 p-5"><p className="text-sm">{translate('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refreshMembership()}>{translate('common.tryAgain')}</Button></div>:!isMember&&<MembershipUpsell subtotal={result.total} flatFee={priorityIsCharged?PRIORITY_FEE:0}/>}
+            {benefitsLoading?<p role="status" className="rounded-2xl border border-border bg-card/60 p-5 text-sm text-muted-foreground">{translate('checkoutContinuity.benefitsLoading')}</p>:benefitsError?<div role="alert" className="rounded-2xl border border-destructive/40 bg-card/60 p-5"><p className="text-sm">{translate('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refreshMembership()}>{translate('common.tryAgain')}</Button></div>:!isMember&&<MembershipUpsell subtotal={result.total} flatFee={priorityIsCharged?priorityFee:0}/>}
 
             <div className="space-y-6 rounded-2xl border border-border bg-card/60 p-6">
               <h1 className="text-2xl font-bold">{translate('checkout.placeYourOrder')}</h1>
@@ -275,6 +277,7 @@ const Checkout = ({owner}:{owner:string}) => {
               )}
 
               <div>
+                {service==="leveling"&&addOns.includes("specific-agent")&&<p className="text-sm text-muted-foreground">{translate("leveling.agentHint")}</p>}
                 <Label htmlFor="notes">{translate('checkout.notesLabel')}</Label>
                 <Textarea id="notes" {...errorProps('notes')} value={notes} onChange={(e) => {setNotes(e.target.value);clearFieldError('notes');}} placeholder={translate(game==='cs2'?'checkoutContinuity.notesCs2':'checkoutContinuity.notesValorant')} maxLength={1000} rows={3} />
                 <FieldError field="notes" error={fieldErrors.notes}/>
@@ -303,7 +306,7 @@ const Checkout = ({owner}:{owner:string}) => {
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {priorityRemaining > 0
-                          ? `Skip the queue free — saves ${formatEUR(PRIORITY_FEE)}. ${priorityRemaining} left this month.`
+                          ? `Skip the queue free — saves ${formatEUR(priorityFee)}. ${priorityRemaining} left this month.`
                           : "You've used both priority slots this month."}
                       </div>
                     </div>
@@ -471,7 +474,7 @@ const Checkout = ({owner}:{owner:string}) => {
               <div className="mt-3 text-sm">
                 <div className="font-semibold capitalize text-foreground">{game === "cs2" ? "Counter-Strike 2" : game}</div>
                 <div className="text-muted-foreground">
-                  {service === "wins"
+                  {service === "leveling" ? `${translate("productFlow.leveling")} · ${fromIndex} → ${toIndex}` : service === "wins"
                     ? `${wins} ${translate(wins>1?'calculator.winsLabel':'calculator.winLabel')}${freeWins(wins)>0?' '+translate('calculator.freeSuffix',undefined,{value:freeWins(wins)}):''}`
                     : service === "placement"
                       ? `${translate(game==='cs2'?'calculator.cs2PlacementFlat':'calculator.valorantPlacementFlat')} · ${formatEUR(PLACEMENT_FLAT_PRICE)}`
@@ -482,13 +485,13 @@ const Checkout = ({owner}:{owner:string}) => {
                   {service === "map" && translate('calculator.mapPrefix',undefined,{value:mapName})+' · '}
                   {service === "wins" && translate('calculator.service.winBoost')+' · '}
                   {service === "placement" && translate(game==='cs2'?'calculator.service.premierPlacements':'calculator.service.placementGames')+' · '}
-                  {region} · {translate(mode==='duo'?'calculator.duo':'calculator.solo')}{addOns.length ? ' · '+translate('checkoutLabels.addons',undefined,{count:addOns.length}) : ''}{priority ? ' · '+translate('calculator.priorityOrder') : ''}
+                  {region} · {modeLabel}{addOns.length ? ' · '+translate('checkoutLabels.addons',undefined,{count:addOns.length}) : ''}{priority ? ' · '+translate('calculator.priorityOrder') : ''}
                 </div>
               </div>
               <ul className="checkout-line-items">
                 {result.breakdown.map((b) => (
                   <li key={b.label} className="flex justify-between gap-3 text-muted-foreground">
-                    <span>{b.label==='Base price'?translate('boostSummary.base'):b.label.startsWith('Region ')?translate('calculator.region')+' · '+region:b.label.startsWith('Duo boost')?translate('calculator.duo'):b.label.startsWith('Add-ons')?translate('checkoutLabels.addons',undefined,{count:addOns.length}):b.label==='Priority order'?translate('calculator.priorityOrder'):b.label}</span>
+                    <span>{service==="leveling"?translate("leveling."+b.label):b.label==='Base price'?translate('boostSummary.base'):b.label.startsWith('Region ')?translate('calculator.region')+' · '+region:b.label.startsWith('Duo boost')?translate('calculator.duo'):b.label.startsWith('Add-ons')?translate('checkoutLabels.addons',undefined,{count:addOns.length}):b.label==='Priority order'?translate('calculator.priorityOrder'):b.label}</span>
                     <span className="font-mono text-foreground">{formatEUR(b.amount)}</span>
                   </li>
                 ))}

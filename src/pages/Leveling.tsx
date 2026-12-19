@@ -1,3 +1,6 @@
+import * as Slider from "@radix-ui/react-slider";
+import {LEVEL_EXTRAS} from "@/data/pricing";
+import {readSelection,selectionPrice} from "../../supabase/functions/_shared/selection";
 import {useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import {Header} from "@/components/sections/Header";
@@ -55,7 +58,7 @@ function LevelInput({label,value,set,max}:{label:string;value:string;set:(v:stri
 }
 
 export default function Leveling(){
- const {t}=useLocale();
+ const {t,formatPrice}=useLocale();
  const [params,change]=useSearchParams();
  const game:LevelGame=params.get("game")==="cs2"?"cs2":"valorant";
  const [plans,setPlans]=useState(()=>{
@@ -68,7 +71,18 @@ export default function Leveling(){
  const goal=levelGoal(game,plan.from,plan.to);
  const m=(key:string)=>t("leveling."+key);
  const target=Number(plan.to);
- const query=new URLSearchParams({game,topic:"Account leveling",source:"leveling",from:plan.from,to:plan.to});
+ const [region,setRegion]=useState(params.get("region")==="NA"?"NA":"EU");
+ const [mode,setMode]=useState(params.get("mode")==="duo"?"duo":"solo");
+ const [priority,setPriority]=useState(params.get("priority")==="1");
+ const [stream,setStream]=useState(params.get("addons")?.split(",").includes("stream")??false);
+ const [agents,setAgents]=useState(game==="valorant"&&!!params.get("addons")?.split(",").includes("specific-agent"));
+ const addons=[...(agents&&game==="valorant"?["specific-agent"]:[]),...(stream?["stream"]:[])];
+ const query=new URLSearchParams({game,service:"leveling",from:plan.from,to:plan.to,region,mode,
+  priority:priority?"1":"0",addons:addons.join(",")});
+ const quote=goal?selectionPrice(readSelection(query.toString()),priority):null;
+ const sliderMax=Math.min(limit,Math.max(500,Number(plan.from)+1,target));
+ const low=Math.min(sliderMax-1,Math.max(1,Number(plan.from)));
+ const high=Math.min(sliderMax,Math.max(low+1,target));
  return <div className="lv-page" data-boost-game={game}>
   <Header variant="product" game={game}/>
   <main id="main-content" className="lv-wrap">
@@ -86,9 +100,29 @@ export default function Leveling(){
       <ArrowRight size={22}/>
       <LevelInput label={m("target")} value={plan.to} max={limit} set={to=>update({to})}/>
      </div>
+     <Slider.Root className="lv-slider" value={[low,high]} min={1} max={sliderMax} minStepsBetweenThumbs={1}
+      onValueChange={([from,to])=>update({from:String(from),to:String(to)})}>
+      <Slider.Track className="lv-track"><Slider.Range/></Slider.Track>
+      <Slider.Thumb aria-label={m("current")} className="lv-thumb"/>
+      <Slider.Thumb aria-label={m("target")} className="lv-thumb"/>
+     </Slider.Root>
      <div className="lv-presets">{[5,10,20].map(n=><button type="button" key={n} aria-pressed={goal?.gain===n}
       disabled={!Number(plan.from)||Number(plan.from)+n>limit} onClick={()=>update({to:String(Number(plan.from)+n)})}>+{n}</button>)}</div>
      <p className="lv-info" role="status" data-error={!goal}><ClutchIcon name="info" size={17}/>{!goal?m(game==="cs2"&&(target>limit||Number(plan.from)>=limit)?"cap":"invalid"):m(game)}</p>
+     <div className="lv-options">
+      <span>{t("calculator.region")}</span>
+      <SegmentedControl label={t("calculator.region")} value={region} onChange={setRegion}
+       options={["EU","NA"].map(value=>({value,label:value}))}/>
+      <span>{m("method")}</span>
+      <SegmentedControl label={m("method")} value={mode} onChange={setMode}
+       options={[{value:"solo",label:m("pilot")},{value:"duo",label:m("self")+" +"+LEVEL_EXTRAS.self+"%"}]}/>
+      <fieldset>
+       <legend>{t("polish.addons")}</legend>
+       {game==="valorant"&&<label><input type="checkbox" checked={agents} onChange={e=>setAgents(e.target.checked)}/>{m("agents")}<b>+{LEVEL_EXTRAS.agents}%</b></label>}
+       <label><input type="checkbox" checked={priority} onChange={e=>setPriority(e.target.checked)}/>{m("priority")}<b>+{LEVEL_EXTRAS.priority}%</b></label>
+       <label><input type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)}/>{m("stream")}<b>+{formatPrice(LEVEL_EXTRAS.streamCents/100)}</b></label>
+      </fieldset>
+     </div>
     </div>
     <aside className="lv-result">
      <div className="lv-art" key={game}>
@@ -98,7 +132,11 @@ export default function Leveling(){
      </div>
      <div className="lv-summary">
       <div aria-live="polite"><span>{m("gain")}</span><strong>{goal?<><span>+</span><Count value={goal.gain}/></>:"–"}</strong></div>
-      {goal?<Button asChild><Link to={"/request?"+query}>{m("quote")} <ArrowRight size={20}/></Link></Button>:<Button disabled>{m("quote")}</Button>}
+      {quote&&<dl className="lv-lines">{quote.breakdown.map(line=><div key={line.label} data-saving={line.amount<0}>
+       <dt>{m(line.label)}</dt><dd>{formatPrice(line.amount)}</dd>
+      </div>)}</dl>}
+      <div aria-live="polite"><span>{m("total")}</span><strong>{quote?formatPrice(quote.total):"–"}</strong></div>
+      {quote?<Button asChild><Link to={"/checkout?"+query}>{m("quote")} <ArrowRight size={20}/></Link></Button>:<Button disabled>{m("quote")}</Button>}
       <small>{m("note")}</small>
      </div>
     </aside>

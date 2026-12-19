@@ -6,7 +6,7 @@ import Stripe from "npm:stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { readSelection, selectionPrice } from "../_shared/selection.ts";
 import { applyMembershipDiscounts } from "../_shared/membership.ts";
-import { MIN_BOOST_PRICE, PRIORITY_FEE } from "../_shared/pricing.ts";
+import { MIN_BOOST_PRICE, priorityAmount } from "../_shared/pricing.ts";
 import { z } from "https://esm.sh/zod@4.6.7";
 
 const headers = {
@@ -115,7 +115,7 @@ Deno.serve(protect(async (req) => {
       friendCodeDiscountPct: pct,
       creditBalance: p.credit_balance,
       creditsRequested: b.credits,
-      flatFee: chargedPriority ? PRIORITY_FEE : 0,
+      flatFee: chargedPriority ? priorityAmount(input) : 0,
     });
     const cents = Math.round(discount.total * 100);
     if (discount.total < MIN_BOOST_PRICE)

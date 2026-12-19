@@ -16,6 +16,7 @@ function cleanSelection(query:string|null|undefined){
 }
 export function calculatorReturnPath(query: string | null | undefined) {
   const clean=cleanSelection(query);if(!clean)return '/configure#calculator';
+  if(clean.selection.input.service==="leveling")return "/account-leveling?"+clean.params.toString();
   if(clean.selection.bundle)return '/bundles/'+clean.selection.bundle.id+(clean.selection.input.service==='map'?'?map='+encodeURIComponent(clean.params.get('map')!):'');
   return '/configure?'+clean.params.toString()+'#calculator';
 }
