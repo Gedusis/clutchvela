@@ -6,7 +6,7 @@ import {Footer} from "@/components/sections/Footer";
 import {Button} from "@/components/ui/button";
 import {Sheet,SheetClose,SheetContent,SheetTitle,SheetTrigger} from "@/components/ui/sheet";
 import {Card,Choice,Details,useMarket} from "@/components/AccountListing";
-import {ClutchIcon} from "@/components/icons/ClutchIcon";
+
 import {useLocale} from "@/i18n/LocaleContext";
 import {motionReduced} from "@/lib/productMotion";
 import {ranks,publicRow,request,type Listing} from "@/lib/catalog";
@@ -60,7 +60,7 @@ function Catalog({items}:{items:Listing[]}){
  <header className="mk-hero"><div><p className="mk-kicker">{m("stock")}</p>
  <h1>{m("heading")}<em>.</em></h1><p>{m("intro")}</p></div>
  <div className="mk-count"><Count value={results.filter(a=>a.status==="available").length}/>{m("available")}</div></header>
- <div className="mk-line mk-strip"><ClutchIcon name="info" size={18}/>
+ <div className="mk-line mk-strip"><b>Valorant</b>
  <Link to={request(m("sell"))}>{m("sell")}</Link></div>
  <div className="mk-browse">
  <aside className="mk-panel mk-filter"><h2>{m("filters")}</h2>{controls}</aside>
