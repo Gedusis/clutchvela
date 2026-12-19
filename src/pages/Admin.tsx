@@ -22,6 +22,8 @@ import {useLocale} from '@/i18n/LocaleContext';
 import {StatePanel} from '@/components/StatePanel';
 import {boundedRead} from '@/lib/boundedRead';
 
+import { PaymentIssues } from "@/components/PaymentIssues";
+
 const STATUSES = ["pending", "paid", "in_progress", "completed", "cancelled", "refunded"] as const;
 
 interface BoosterRow {
@@ -214,6 +216,7 @@ const Admin = () => {
             <StatCard icon={Users} label={t('adminDesign.verified')} value={`${verifiedBoosters}/${boosters.length}`} />
             <StatCard icon={ShieldCheck} label={t('adminDesign.paid')} value={formatEUR(totalRevenue)} accent="text-success" />
           </div>
+          <PaymentIssues refresh={load} />
           <OrderWorkflow orders={orders}/>
         </>}
 

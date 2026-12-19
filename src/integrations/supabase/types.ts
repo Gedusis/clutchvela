@@ -819,6 +819,23 @@ export type Database = {
       }
     }
     Views: {
+      order_payment_issues: {
+        Row: {
+          hold_id: string | null
+          order_id: string | null
+          buyer_id: string | null
+          work_status: string | null
+          captured_cents: number | null
+          amount_cents: number | null
+          currency: string | null
+          reason: string
+          action: string
+          deadline: string | null
+          object_id: string
+          updated_at: string
+        }
+        Relationships: []
+      }
       public_stats: {
         Row: {
           active_boosters: number | null
@@ -832,6 +849,10 @@ export type Database = {
       }
     }
     Functions: {
+      review_payment_hold: {
+        Args: { hold_id: string; decision: string; review_note: string }
+        Returns: undefined
+      }
       activate_membership:
         | { Args: { _user_id: string }; Returns: undefined }
         | { Args: { _tier?: number; _user_id: string }; Returns: undefined }

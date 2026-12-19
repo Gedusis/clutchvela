@@ -40,6 +40,28 @@ Deno.serve(protect(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
+  // Forward signed payment facts only. Matching and deduplication are atomic in SQL.
+  if (event.type === "charge.refunded" || event.type === "charge.dispute.created" ||
+      event.type === "charge.dispute.updated" || event.type === "charge.dispute.closed") {
+    const obj = event.data.object as Stripe.Charge | Stripe.Dispute;
+    const id = (value: string | {id: string} | null) =>
+      typeof value === "string" ? value : value?.id;
+    const mode = stripeKey.match(/^(?:sk|rk)_(live|test)_/)?.[1];
+    const refund = obj.object === "charge";
+    await admin.rpc("record_payment_issue", {p: {
+      live: event.livemode, event: event.id, type: event.type, created: event.created,
+      eligible: mode === (event.livemode ? "live" : "test") &&
+        obj.livemode === event.livemode && !event.account &&
+        (refund ? !obj.invoice : typeof obj.charge === "string" || !obj.charge.invoice),
+      object: obj.id, intent: id(obj.payment_intent),
+      charge: refund ? obj.id : id(obj.charge),
+      amount: refund ? obj.amount_refunded : obj.amount,
+      captured: refund ? obj.amount_captured : undefined,
+      currency: obj.currency, status: obj.status,
+      due: refund ? undefined : obj.evidence_details?.due_by,
+    }}).throwOnError();
+  }
+
   if (
     [
       "checkout.session.completed",

@@ -3,6 +3,20 @@ import type { LangMap } from "./types";
 export const finish: LangMap = {
   en: {
     finish: {
+      paymentIssues: "Payment issues",
+      refreshIssues: "Refresh",
+      issueFailed: "Review failed. Refresh and try again.",
+      evidenceDue: "Evidence due",
+      releaseHold: "Release hold",
+      cancelHeld: "Cancel order",
+      releaseNote: "Release this hold without changing work status? Enter a private note.",
+      cancelNote: "Cancel work and keep the payout hold? Enter a private note.",
+      refundAlert: "Refund on {id} · {amount} {currency}. Review the hold.",
+      disputeAlert: "Dispute on {id} · {amount} {currency}. Evidence due {deadline}.",
+      lossAlert: "Dispute lost on {id}. Review payout and rewards.",
+      unmatchedAlert: "Unmatched Stripe event {id}. Review in Stripe.",
+      buyerPaused: "Your order is paused. Support will contact you.",
+      boosterPaused: "Your assigned order is on hold. Stop work.",
       skipContent: "Skip to content",
       paymentIntro:
         "Choose your available payment method on Stripe's secure checkout.",
@@ -91,6 +105,20 @@ export const finish: LangMap = {
   },
   fr: {
     finish: {
+      paymentIssues: "Incidents de paiement",
+      refreshIssues: "Actualiser",
+      issueFailed: "Échec. Actualisez et réessayez.",
+      evidenceDue: "Preuves avant le",
+      releaseHold: "Lever le blocage",
+      cancelHeld: "Annuler la commande",
+      releaseNote: "Lever ce blocage sans changer le statut ? Note privée requise.",
+      cancelNote: "Annuler et maintenir le blocage du versement ? Note privée requise.",
+      refundAlert: "Remboursement {id} · {amount} {currency}. Vérifiez le blocage.",
+      disputeAlert: "Litige {id} · {amount} {currency}. Preuves avant le {deadline}.",
+      lossAlert: "Litige perdu {id}. Vérifiez le versement et les récompenses.",
+      unmatchedAlert: "Événement Stripe sans correspondance {id}. Vérifiez dans Stripe.",
+      buyerPaused: "Commande en pause. Le support vous contactera.",
+      boosterPaused: "Commande bloquée. Arrêtez le travail.",
       skipContent: "Aller au contenu",
       paymentIntro:
         "Choisissez un moyen de paiement disponible sur la page sécurisée Stripe.",
@@ -181,6 +209,20 @@ export const finish: LangMap = {
   },
   de: {
     finish: {
+      paymentIssues: "Zahlungsprobleme",
+      refreshIssues: "Aktualisieren",
+      issueFailed: "Fehler. Aktualisieren und erneut versuchen.",
+      evidenceDue: "Nachweisfrist",
+      releaseHold: "Sperre aufheben",
+      cancelHeld: "Auftrag stornieren",
+      releaseNote: "Sperre ohne Statusänderung aufheben? Private Notiz eingeben.",
+      cancelNote: "Auftrag stornieren und Auszahlung sperren? Private Notiz eingeben.",
+      refundAlert: "Erstattung {id} · {amount} {currency}. Sperre prüfen.",
+      disputeAlert: "Zahlungsstreit {id} · {amount} {currency}. Nachweise bis {deadline}.",
+      lossAlert: "Zahlungsstreit verloren {id}. Auszahlung und Prämien prüfen.",
+      unmatchedAlert: "Unbekanntes Stripe-Ereignis {id}. In Stripe prüfen.",
+      buyerPaused: "Dein Auftrag pausiert. Der Support meldet sich.",
+      boosterPaused: "Auftrag gesperrt. Bitte Arbeit einstellen.",
       skipContent: "Zum Inhalt springen",
       paymentIntro:
         "Wähle eine verfügbare Zahlungsmethode im sicheren Stripe-Checkout.",
@@ -270,6 +312,20 @@ export const finish: LangMap = {
   },
   es: {
     finish: {
+      paymentIssues: "Incidencias de pago",
+      refreshIssues: "Actualizar",
+      issueFailed: "Error. Actualiza e inténtalo otra vez.",
+      evidenceDue: "Plazo para pruebas",
+      releaseHold: "Quitar bloqueo",
+      cancelHeld: "Cancelar pedido",
+      releaseNote: "¿Quitar este bloqueo sin cambiar el estado? Escribe una nota privada.",
+      cancelNote: "¿Cancelar el pedido y mantener el pago retenido? Escribe una nota privada.",
+      refundAlert: "Reembolso {id} · {amount} {currency}. Revisa el bloqueo.",
+      disputeAlert: "Disputa {id} · {amount} {currency}. Pruebas hasta {deadline}.",
+      lossAlert: "Disputa perdida {id}. Revisa el pago y los premios.",
+      unmatchedAlert: "Evento de Stripe sin vincular {id}. Revisa Stripe.",
+      buyerPaused: "Tu pedido está en pausa. Soporte te contactará.",
+      boosterPaused: "Tu pedido asignado está bloqueado. Detén el trabajo.",
       skipContent: "Saltar al contenido",
       paymentIntro: "Elige un método disponible en el pago seguro de Stripe.",
       paymentTitle: "Pago seguro",

@@ -118,6 +118,7 @@ it.each([1,2,3])("applies tier %i benefits and caps discounts",async tier=>{
 
 // Node provides the native WebAssembly environment for the disposable Postgres instance.
 it("settles verified webhook deliveries and enforces order authority in PostgreSQL",()=>{
+  execFileSync(process.execPath,["supabase/tests/payment-holds.mjs"],{stdio:"inherit"});
   execFileSync(process.execPath,["supabase/tests/payment-events.mjs"],{stdio:"inherit"});
 },60000);
 
