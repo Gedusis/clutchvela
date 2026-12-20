@@ -103,3 +103,11 @@ it("keeps a guide with live counts when no channels are public, without sample p
  expect(canvas.querySelector(".dcMessages")).toHaveTextContent("Read player feedback");
  expect(value.categories).toEqual([]);
 });
+
+it("opens public announcements first when there are posts",()=>{
+ const canvas=mount(),value=data();
+ const first=value.categories[0].channels[0];
+ value.categories[0].channels.push({...first,id:"999",name:"📢 ┋ announcements"});
+ renderDiscordPreview(canvas,value,"live");
+ expect(canvas.dataset.channel).toBe("999");
+});

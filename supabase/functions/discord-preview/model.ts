@@ -73,6 +73,29 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
    if(count)groups.push({name,color:hex(role.color),count,members:[]});
   }
  }
+ // Explicit website opt-in affects the roster only, never message or channel access.
+ const optIn=roles.filter(r=>r.name==="Website Preview");
+ if(optIn.length===1){
+  const featured=members.filter(m=>!m.user.bot&&m.roles.includes(optIn[0].id)&&!staffById.has(m.user.id));
+  const teamRoles=["Owner","Co-Owner","EloKing","Support Staff"].map(name=>roles.find(r=>r.name===name));
+  const directory=new Map<Role|undefined,Member[]>();
+  for(const m of featured){
+   const role=teamRoles.find(r=>r&&m.roles.includes(r.id));
+   if(!directory.has(role))directory.set(role,[]);
+   directory.get(role)!.push(m);
+  }
+  for(const [role,people] of directory){
+   const name=role?.name??"Community members";
+   let group=groups.find(g=>g.name===name);
+   if(!group){
+    group={name,color:hex(role?.color||optIn[0].color),count:people.length,members:[]};
+    groups.push(group);
+   }else if(group.members.length){
+    group.count+=people.length;
+   }
+   for(const m of people.slice(0,24-group.members.length))group.members.push(person(m.user,m.nick));
+  }
+ }
  const data: DiscordPreview={version:1,generatedAt:new Date(now).toISOString(),guild:{name:"ClutchVela",...counts},categories,groups,customersCount:members.filter(isCustomer).length};
  if(!isDiscordPreview(data))throw Error("Invalid preview");
  return data;

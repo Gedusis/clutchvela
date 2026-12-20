@@ -72,7 +72,13 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
   messages.replaceChildren();
   const welcome=el("div","dcWelcome");
   if(guide){
-   welcome.append(el("span","dcWelcomeMark","#"),el("h3","",channel.name),el("p","","Channel guide · Messages are available in Discord."));
+   welcome.append(el("span","dcWelcomeMark","#"),el("h3","",channel.name),el("p","","Channel guide"));
+   const panel=el("div","dcLiveEmbed dcGuide");
+   panel.append(el("b","","EloKingsBoosting"),el("p","",channelHints[channel.name]??"Join Discord to view this channel."));
+   const counts=el("div","dcGuideStats");
+   counts.append(el("span","",data.guild.members.toLocaleString()+" members"),el("span","",data.guild.online.toLocaleString()+" online"));
+   panel.append(counts);
+   welcome.append(panel);
   }else if(channel.id==="sample-verify"){
    welcome.append(el("h3","","Welcome to ClutchVela"),el("p","","This is the beginning of this server."));
   }else{
@@ -80,7 +86,7 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
   }
   messages.append(welcome);
   messages.scrollTop=0;
-  if(!channel.messages.length)messages.append(el("p","",channel.kind==="voice"?"Voice channel · join the server to participate.":decorated?(channelHints[channel.name]??"Join Discord to view this channel."):"Join the server to view more in this channel."));
+  if(!guide&&!channel.messages.length)messages.append(el("p","",channel.kind==="voice"?"Voice channel · join the server to participate.":decorated?(channelHints[channel.name]??"Join Discord to view this channel."):"Join the server to view more in this channel."));
   for(const message of channel.messages){
    const post=el("article","dcVerificationPost"),body=el("div"),author=el("div","dcPostAuthor",message.author.name);
    post.append(avatar(message.author),body);
@@ -111,7 +117,7 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
   for(const member of group.members){const row=el("div","dcMember"),name=el("b","",member.name);name.style.color=group.color==="#000000"?"var(--dc-text)":group.color;const text=el("span");text.append(name);if(member.bot)text.append(el("small","","APP"));row.append(avatar(member),text);roster.append(row);}
  }
  if(data.customersCount)roster.append(el("div","dcRoleGroup","Community — "+data.customersCount.toLocaleString()));
- const selected=channels.find(c=>c.id===previous)||channels.find(c=>/verify|welcome/i.test(c.name))||channels[0];
+ const selected=channels.find(c=>c.id===previous)||channels.find(c=>c.messages.length&&/announcements/i.test(c.name))||channels.find(c=>c.messages.length)||channels.find(c=>/verify|welcome/i.test(c.name))||channels[0];
  if(selected)choose(selected);else{messages.replaceChildren(el("p","","No public preview channels. Join the server to view channels."));const title=canvas.querySelector(".dcChannelTitle b");if(title)title.textContent="ClutchVela";}
 }
 /** Poll only while visible, with one request at a time; the browser never receives a bot credential. */

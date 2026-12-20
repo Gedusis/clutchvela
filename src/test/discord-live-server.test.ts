@@ -88,3 +88,15 @@ it("counts the server's mixed roles without publishing identities or unlocking p
  expect(result.categories[0].channels[0].messages).toEqual([]);
  expect(isDiscordPreview(result)).toBe(true);
 });
+
+it("shows consenting members in the directory only, without giving them post access",()=>{
+ const opt={...roles[1],id:"888",name:"Website Preview",hoist:false};
+ const opted=member("403","Visible",["888","202","200"]);
+ const build=(list:Role[])=>makePreview(list,[channel],[opted,member("401","Hidden",["202"]),member("402","Guest",["888","202"])],new Map([[channel.id,[message("403","private text")]]]),{members:3,online:1},guild,Date.now());
+ const result=build([...roles,opt]);
+ expect(isDiscordPreview(result)).toBe(true);
+ expect(result.groups.map(g=>[g.name,g.count,g.members[0].name])).toEqual([["Support Staff",1,"Visible"],["Community members",1,"Guest"]]);
+ expect(JSON.stringify(result)).not.toMatch(/Hidden|private text/);
+ expect(JSON.stringify(build(roles))).not.toMatch(/Visible|Guest/);
+ expect(JSON.stringify(build([...roles,opt,{...opt,id:"889"}]))).not.toMatch(/Visible|Guest/);
+});

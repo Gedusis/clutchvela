@@ -50,6 +50,12 @@ No DMs, private channel messages, customer names/avatars, raw user/role ID field
 
 If no channels qualify, the website displays a local channel guide with live counts. The guide uses the bundled category and channel labels only. No sample posts or reactions are shown in this mode. If no public staff profiles qualify, the function counts non-bot members of Owner, Co-Owner, EloKing and Support Staff separately without exposing profiles. A member can hold more than one role. These counts do not grant message access.
 
+## Optional public roster
+
+Create one Discord role named **Website Preview** with no permissions, separate from verification and purchase roles. Explain that opting in publishes the Discord display name, avatar and applicable team role on the public homepage. Assign it only to people who request this. Remove it on withdrawal. The normal cache and polling interval apply. Duplicate role names disable this feature. This role grants no post access. Existing public staff rules are independent.
+
+Public announcement posts need a public channel and public parent category with View Channel and Read Message History for @everyone. Keep existing restricted channels private. A separate public announcements channel can serve this purpose. Only eligible staff, bot or webhook posts appear.
+
 ## Manual checks after deployment
 
 At 360/768/1024/1440px, check clipping, the two responsive sidebar/member breakpoints and enlargement. Click and Tab/Enter through channels; check long names, images and embed text. Confirm mobile shows the main message pane cleanly. Verify visible-only polling, hidden-tab pause, stale Live expiry, network-failure fallback and reduced motion. Compare public channel visibility and staff/customer anonymization against Discord. No payment or other account flow needs testing for this task.
