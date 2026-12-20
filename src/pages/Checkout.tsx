@@ -80,7 +80,7 @@ const Checkout = ({owner}:{owner:string}) => {
   const coaching = selection?.input.coaching;
   const course = coaching && coachingQuote(coaching.plan);
   const coachingLabel = translate(service==="faceit"?"productFlow.faceit":"coachingPage.nav");
-  const focusLabel = coaching && translate("coachingPage."+coaching.focus);
+  const focusLabel = coaching && translate("coachingPage."+(game==="cs2"&&coaching.focus==="sense"?"utility":coaching.focus));
   const planLabel = coaching && course && translate("coachingPage."+coaching.plan)+" · "+course.sessions+" × "+course.minutes+" min";
   const addOns = (params.get("addons") || "").split(",").filter(Boolean);
   const priorityFromUrl = params.get("priority") === "1";
