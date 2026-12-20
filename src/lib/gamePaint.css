@@ -9,24 +9,23 @@
   --light: var(--cv-game-cs2-glow);
 }
 .cv-game-paint[data-ink="valorant"] {
-  transform: scaleX(-1);
   --ink: var(--cv-game-valorant-primary);
   --light: var(--cv-game-valorant-glow);
 }
 .cv-game-paint::before {
   content: "";
   position: absolute;
-  inset: -2% auto -2% 0;
-  width: max(45%, 32vh);
-  background: linear-gradient(90deg, transparent, hsl(var(--ink) / .12) 48%,
+  inset: 0 -2% auto;
+  height: max(45%, 32vw);
+  background: linear-gradient(180deg, transparent, hsl(var(--ink) / .12) 48%,
     hsl(var(--ink) / .36) 72%, hsl(var(--light) / .72) 85%, hsl(var(--light)));
   mask: url("./game-brush.svg") center / 100% 100% no-repeat;
   animation: cv-game-sweep 560ms cubic-bezier(.36,.08,.28,1) both;
 }
 @keyframes cv-game-sweep {
-  from { transform: translateX(-105%) skewX(-9deg); opacity: 0 }
+  from { transform: translateY(-105%) skewY(5deg); opacity: 0 }
   20%, 72% { opacity: 1 }
-  to { transform: translateX(112vw) skewX(-9deg); opacity: 0 }
+  to { transform: translateY(calc(100dvh + 6vw)) skewY(5deg); opacity: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
   .cv-game-paint { display: none }
