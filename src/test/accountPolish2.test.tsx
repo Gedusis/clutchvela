@@ -17,7 +17,7 @@ it("sorts, limits and searches the grid, with a fallback and a focus crop",()=>{
  const cards=()=>container.querySelectorAll(".mk-skin");
  expect(cards()).toHaveLength(12);
  expect(cards()[0]).toHaveAccessibleName("Oni");
- expect(cards()[0].querySelector(".mk-art")).toHaveStyle("--crop: 60% 40%");
+ expect(cards()[0].querySelector(".mk-art")).toHaveStyle("--crop: 60% 40%; --focus-x: 60%");
  expect(cards()[1]).toHaveAttribute("data-tier","ultra");
  expect(cards()[1].querySelector(".mk-art")).toHaveTextContent("Phantom");
  fireEvent.click(cards()[0]);expect(show).toHaveBeenCalledWith(0);

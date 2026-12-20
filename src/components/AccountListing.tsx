@@ -216,7 +216,7 @@ export function Collection({item,show}:{item:Listing;show:(i:number)=>void}){
   const weapon=s.weapon||m("other");
   return <button type="button" key={s.name} className="mk-skin" data-tier={s.tier}
    aria-disabled={index<0} aria-label={index<0?s.name:t("market.showSkin",{skin:s.name})} onClick={()=>{if(index>=0)show(index)}}>
-   <span className="mk-art" style={pos?{"--crop":pos} as CSSProperties:undefined} data-crop={!!pos}>
+   <span className="mk-art" style={pos?{"--crop":pos,"--focus-x":focus?.x+"%"} as CSSProperties:undefined} data-crop={!!pos}>
     {thumb?<Picture photo={thumb}/>:<small><Highlight text={weapon} query={query.trim()}/></small>}
     {index>=0&&<Eye size={18}/>}
    </span>
