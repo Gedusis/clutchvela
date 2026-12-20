@@ -103,7 +103,7 @@ it("shows consenting members in the directory only, without giving them post acc
 
 it("lists the exact guild's Customer roster once without publishing unapproved channels",async()=>{
  const server="1300551510991700118";
- const localRoles=[{...roles[0],id:server},roles[1],{...roles[3],name:"Customer"}];
+ const localRoles=[{...roles[0],id:server},roles[1],{...roles[3],name:"Customer",hoist:true}];
  const people=Array.from({length:160},(_,i)=>member(String(500+i),"Player"+i,["202"]));
  people[0].roles.push("200");
  const users=[...people,member("777","Unrelated",[])];
@@ -156,4 +156,29 @@ it("mirrors only approved channel/category pairs, including feedback from custom
  expect(result.categories[0].channels[0].messages[0].content).toBe("Thanks! [email]");
  expect(result.categories[1].channels[0].messages).toEqual([]);
  expect(calls.some(p=>p.includes("/322/messages"))).toBe(false);
+});
+
+it("uses the highest colored role independently from the displayed group",()=>{
+ const team=[{...roles[1],name:"Support Staff"},{...roles[2],name:"Co-Owner",position:5,hoist:false,color:0xff9900}];
+ const data=makePreview(team,[],[member("400","Staff",["200","201"])],new Map(),{members:1,online:1},"1300551510991700118",Date.now());
+ expect(data.groups[0].name).toBe("Support Staff");
+ expect(data.groups[0].members[0].color).toBe("#ff9900");
+});
+it("paginates only approved channels and leaves the latest snapshot intact",async()=>{
+ const server="1300551510991700118";
+ const info={...channel,id:"310",type:4,name:"Server Information"};
+ const faq={...channel,id:"320",parent_id:"310",name:"faq"};
+ const request=vi.fn(async(url:string|URL|Request)=>{
+  const path=String(url);
+  if(path.includes("/messages"))return Response.json([{...message("401"),id:path.includes("before=500")?"499":"500"}]);
+  return Response.json(path.endsWith("/roles")?roles:path.endsWith("/channels")?[info,faq]:path.includes("/members?")?members:{guild:{id:server},approximate_member_count:4,approximate_presence_count:2});
+ });
+ const handler=createPreviewHandler({token:crypto.randomUUID(),guild:server,invite:"invite",origins:[origin]},request);
+ const page=(id:string)=>handler(req("GET",origin,"?channel="+id+"&before=500"));
+ expect((await page("321")).status).toBe(400);
+ expect((await (await page("320")).json())[0].id).toBe("499");
+ const current=req();current.headers.set("Accept","application/vnd.clutchvela.history+json");
+ expect((await (await handler(current)).json()).categories[0].channels[0].messages[0].id).toBe("500");
+ expect((await (await handler(req())).json()).categories[0].channels[0].messages[0].id).toBeUndefined();
+ expect(request.mock.calls.some(([url])=>String(url).includes("/321/messages"))).toBe(false);
 });

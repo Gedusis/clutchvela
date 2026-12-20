@@ -126,3 +126,21 @@ it("keeps the mobile member toggle through a live update and returns to chat on 
  expect(toggle).toHaveAttribute("aria-expanded","false");
  expect(toggle).toHaveTextContent("Members");
 });
+
+it("loads older messages before the oldest post, with independent author and roster colors",async()=>{
+ const canvas=mount(),value=data();
+ const source=value.categories[0].channels[0].messages[0];
+ source.author.color="#cc9900";
+ value.groups[0].members[0].color="#cc9900";
+ value.categories=[{name:"Reviews",channels:[{id:"320",name:"feedback",kind:"text",messages:Array.from({length:5},(_,i)=>({...source,id:String(i+500)}))}]}];
+ const request=vi.fn().mockResolvedValue(Response.json([{...source,id:"499",content:"Older feedback"}]));
+ vi.stubGlobal("fetch",request);
+ renderDiscordPreview(canvas,value,"live","https://example.test/preview");
+ canvas.querySelector<HTMLButtonElement>(".dcOlder")!.click();
+ await vi.waitFor(()=>expect(canvas.querySelectorAll(".dcVerificationPost")).toHaveLength(6));
+ expect(request.mock.calls[0][0].toString()).toContain("?channel=320&before=500");
+ expect(canvas.querySelector(".dcVerificationPost")).toHaveTextContent("Older feedback");
+ expect(canvas.querySelector(".dcOlder")).toBeNull();
+ expect(canvas.querySelector(".dcMember b")).toHaveStyle({color:"#cc9900"});
+ expect(canvas.querySelector(".dcPostAuthor")).toHaveStyle({color:"#cc9900"});
+});

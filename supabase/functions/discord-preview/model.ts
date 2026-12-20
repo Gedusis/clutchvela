@@ -1,11 +1,11 @@
 import type {DiscordPreview, PreviewChannel, PreviewMessage, PreviewPerson} from "./schema.ts";
-import {discordImage, isDiscordPreview} from "./schema.ts";
+import {historyPageSize,discordImage, isDiscordPreview} from "./schema.ts";
 import {mirrorChannels,mirrorGuild,previewConfig} from "./config.ts";
 export interface Role {id: string; name: string; permissions: string; position: number; hoist: boolean; color: number}
 export interface Overwrite {id: string; type: number; allow: string; deny: string}
 export interface Channel {id: string; name: string; type: number; position: number; parent_id?: string | null; nsfw?: boolean; permission_overwrites?: Overwrite[]}
 export interface Member {nick?: string | null; roles: string[]; user: {id: string; username: string; global_name?: string | null; avatar?: string | null; bot?: boolean}}
-export interface RawMessage {author: Member["user"]; webhook_id?: string; content?: string; timestamp: string; embeds?: {title?: string; description?: string; color?: number; fields?: {name: string; value: string}[]; image?: {url?: string}}[]; attachments?: {url: string; content_type?: string}[]; reactions?: {emoji: {name?: string}; count: number}[]}
+export interface RawMessage {id?:string;author: Member["user"]; webhook_id?: string; content?: string; timestamp: string; embeds?: {title?: string; description?: string; color?: number; fields?: {name: string; value: string}[]; image?: {url?: string}}[]; attachments?: {url: string; content_type?: string}[]; reactions?: {emoji: {name?: string}; count: number}[]}
 const VIEW=1024n, HISTORY=65536n, ADMIN=8n;
 const excluded=/ticket|support|staff|admin|mod|log|private|transcript|booster-chat|coach-chat/i;
 const customer=/customer|client|buyer|member|verified|server.?boost|^boost$|everyone/i;
@@ -55,22 +55,27 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
  const staffById=new Map(staffMembers.map(m=>[m.user.id,m]));
  const publicChannels=channels.filter(c=>publicChannel(c,channels,roles,guild)).sort((a,b)=>a.position-b.position||a.id.localeCompare(b.id));
  const mentionText=(value: unknown,max=800)=>clean((typeof value==="string"?value:"").replace(/<@!?(\d+)>/g,(_match,id)=>{const m=staffById.get(id);return m?"@"+(m.nick||m.user.global_name||m.user.username):"@member"}).replace(/<@&(\d+)>/g,(_match,id)=>{const role=publicRoles.find(r=>r.id===id);return role?"@"+role.name:"@community"}).replace(/<#(\d+)>/g,(_match,id)=>{const channel=publicChannels.find(c=>c.id===id);return channel?"#"+channel.name:"#channel"}).replace(/<a?:([\w-]+):\d+>/g,":$1:"),max);
+ // Discord hoists a role independently of the first role with a color.
+ const ordered=[...roles].sort((a,b)=>b.position-a.position||a.id.localeCompare(b.id));
+ const byUser=new Map(members.map(m=>[m.user.id,m]));
  const person=(user: Member["user"],nick?: string|null): PreviewPerson=>{
   const avatar=user.avatar&&/^[a-zA-Z0-9_]+$/.test(user.avatar)&&/^\d+$/.test(user.id)?"https://cdn.discordapp.com/avatars/"+user.id+"/"+user.avatar+".png?size=64":null;
-  return {name:clean(nick||user.global_name||user.username,100),avatar,bot:!!user.bot};
+  const profile=byUser.get(user.id);
+  const colored=ordered.find(r=>r.color!==0&&profile?.roles.includes(r.id));
+  return {...(guild===mirrorGuild?{color:hex(colored?.color??0)}:{}),name:clean(nick||profile?.nick||user.global_name||user.username,100),avatar,bot:!!user.bot};
  };
  const hex=(color: number)=>"#"+Math.max(0,Math.min(0xffffff,color||0)).toString(16).padStart(6,"0");
  const mapMessage=(raw: RawMessage,mirrored:boolean): PreviewMessage | null=>{
   const member=staffById.get(raw.author.id);
   if(!mirrored&&!raw.author.bot&&!raw.webhook_id&&!member)return null;
   const images=[...(raw.attachments||[]).filter(a=>a.content_type?.startsWith("image/")).map(a=>a.url),...(raw.embeds||[]).map(e=>e.image?.url)];
-  return {author:person(raw.author,member?.nick),content:mentionText(raw.content),timestamp:raw.timestamp,embeds:(raw.embeds||[]).slice(0,3).map(e=>({title:mentionText(e.title,256),description:mentionText(e.description),color:hex(e.color||0),fields:(e.fields||[]).slice(0,8).map(f=>({name:mentionText(f.name,100),value:mentionText(f.value,400)}))})),image:images.find(discordImage)||null,reactions:(raw.reactions||[]).slice(0,8).map(r=>({emoji:clean(r.emoji.name||"✓",48),count:r.count}))};
+  return {...(raw.id?{id:raw.id}:{}),author:person(raw.author,member?.nick),content:mentionText(raw.content),timestamp:raw.timestamp,embeds:(raw.embeds||[]).slice(0,3).map(e=>({title:mentionText(e.title,256),description:mentionText(e.description),color:hex(e.color||0),fields:(e.fields||[]).slice(0,8).map(f=>({name:mentionText(f.name,100),value:mentionText(f.value,400)}))})),image:images.find(discordImage)||null,reactions:(raw.reactions||[]).slice(0,8).map(r=>({emoji:clean(r.emoji.name||"✓",48),count:r.count}))};
  };
  const categories: DiscordPreview["categories"]=[];
  const parents=[...channels.filter(c=>c.type===4).sort((a,b)=>a.position-b.position),{id:"",name:"",position:-1}];
  parents.sort((a,b)=>a.position-b.position);
  for(const parent of parents){
-  const rows=publicChannels.filter(c=>(c.parent_id||"")===parent.id).map((c): PreviewChannel=>({id:c.id,name:clean(c.name,100),kind:c.type===2?"voice":c.type===5?"announcement":"text",messages:c.type===2?[]:(messages.get(c.id)||[]).slice(0,5).map(raw=>mapMessage(raw,guild===mirrorGuild)).filter((m): m is PreviewMessage=>!!m).reverse()}));
+  const rows=publicChannels.filter(c=>(c.parent_id||"")===parent.id).map((c): PreviewChannel=>({id:c.id,name:clean(c.name,100),kind:c.type===2?"voice":c.type===5?"announcement":"text",messages:c.type===2?[]:(messages.get(c.id)||[]).slice(0,historyPageSize).map(raw=>mapMessage(raw,guild===mirrorGuild)).filter((m): m is PreviewMessage=>!!m).reverse()}));
   if(rows.length)categories.push({name:clean(parent.name,100),channels:rows});
  }
  const groups=publicRoles.map(role=>{
@@ -79,7 +84,7 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
  }).filter(g=>g.count>0);
  // When the public roster is empty, show only aggregate role totals.
  // These totals never grant message visibility.
- if(!groups.length){
+ if(guild!==mirrorGuild&&!groups.length){
   for(const name of ["Owner","Co-Owner","EloKing","Support Staff"]){
    const role=roles.find(r=>r.name===name);
    if(!role)continue;
@@ -92,15 +97,12 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
  const customerRoles=roles.filter(r=>r.name==="Customer");
  const listedRole=guild===mirrorGuild&&customerRoles.length===1?customerRoles[0]:undefined;
  const optIn=roles.filter(r=>r.name==="Website Preview");
- if(optIn.length===1||listedRole){
-  const featured=members.filter(m=>!m.user.bot&&!staffById.has(m.user.id)&&(
-   (optIn.length===1&&m.roles.includes(optIn[0].id))||
-   (listedRole&&m.roles.includes(listedRole.id))
-  ));
+ if(guild!==mirrorGuild&&optIn.length===1){
+  const featured=members.filter(m=>!m.user.bot&&!staffById.has(m.user.id)&&m.roles.includes(optIn[0].id));
   const teamRoles=["Owner","Co-Owner","EloKing","Support Staff"].map(name=>roles.find(r=>r.name===name));
   const directory=new Map<Role|undefined,Member[]>();
   for(const m of featured){
-   const role=teamRoles.find(r=>r&&m.roles.includes(r.id))??(listedRole&&m.roles.includes(listedRole.id)?listedRole:undefined);
+   const role=teamRoles.find(r=>r&&m.roles.includes(r.id));
    if(!directory.has(role))directory.set(role,[]);
    directory.get(role)!.push(m);
   }
@@ -113,7 +115,22 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
    }else if(group.members.length){
     group.count+=people.length;
    }
-   for(const m of people.slice(0,(role===listedRole&&listedRole?1000:24)-group.members.length))group.members.push(person(m.user,m.nick));
+   for(const m of people.slice(0,24-group.members.length))group.members.push(person(m.user,m.nick));
+  }
+ }
+ if(guild===mirrorGuild){
+  const featuredRole=optIn.length===1?optIn[0]:undefined;
+  const roster=members.filter(m=>m.user.bot?roles.some(r=>r.name==="Bots"&&m.roles.includes(r.id)):
+   staffById.has(m.user.id)||(listedRole&&m.roles.includes(listedRole.id))||(featuredRole&&m.roles.includes(featuredRole.id)));
+  const headings=ordered.filter(r=>r.hoist&&["Owner","Co-Owner","EloKing","Support Staff","Bots","Customer"].includes(r.name));
+  groups.length=0;
+  const seen=new Set<string>();
+  for(const heading of [...headings,undefined]){
+   const people=roster.filter(m=>!seen.has(m.user.id)&&(!heading||m.roles.includes(heading.id)));
+   if(!people.length)continue;
+   for(const m of people)seen.add(m.user.id);
+   const entries=people.map(m=>person(m.user,m.nick)).sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base"}));
+   groups.push({name:heading?.name??"Community members",color:hex(heading?.color??0),count:people.length,members:entries.slice(0,heading?.name==="Customer"?1000:24)});
   }
  }
  const data: DiscordPreview={version:1,generatedAt:new Date(now).toISOString(),guild:{name:"ClutchVela",...counts},categories,groups,customersCount:listedRole?0:members.filter(isCustomer).length};

@@ -41,7 +41,10 @@
 .dcPreview .dcMessages{padding-bottom:110px}
 .dcPreview :is(.dcComposer,.dcTyping,.dcSearch){display:none}
 .dcPreview .dcLiveEmbed{background:rgb(255 255 255 / .045)}
-.dcPreview .dcRoleGroup{font-size:10px;font-weight:700;letter-spacing:.065em;text-transform:uppercase}
+.dcPreview .dcRoleGroup{font-size:11px;font-weight:500;letter-spacing:normal;text-transform:none}
+.dcOlder{display:block;width:100%;margin-top:12px;padding:12px 6px;min-height:44px;background:var(--dc-raised);color:var(--dc-text);border:0;border-radius:6px;cursor:pointer;font:600 12px system-ui}
+.dcOlder:focus-visible{outline:2px solid var(--dc-brand)}
+.dcOlder:disabled{opacity:.7;cursor:progress}
 .dcPreview .dcMember b{font-size:12px}
 .dcPreview .dcWindowMark{font-size:0;width:20px;height:20px;background:center/contain no-repeat url(/clutchvela.svg)}
 .dcPreview .dcPicker{background:var(--cv-bg,#101114)}

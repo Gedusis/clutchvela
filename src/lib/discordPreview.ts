@@ -1,6 +1,6 @@
 import fallback from "../../dist/data/discord-preview.json";
-import {discordImage,isDiscordPreview} from "../../supabase/functions/discord-preview/schema";
-import type {DiscordPreview,PreviewPerson,PreviewChannel} from "../../supabase/functions/discord-preview/schema";
+import {historyPageSize,discordImage,isDiscordPreview,isPreviewMessage} from "../../supabase/functions/discord-preview/schema";
+import type {DiscordPreview,PreviewPerson,PreviewChannel,PreviewMessage} from "../../supabase/functions/discord-preview/schema";
 export type PreviewResult={data:DiscordPreview;source:"live"|"cached"|"fallback"};
 export async function getPreviewData(endpoint: string, signal?: AbortSignal, request: typeof fetch=fetch): Promise<PreviewResult> {
  if(!isDiscordPreview(fallback))throw Error("Invalid bundled preview");
@@ -9,7 +9,7 @@ export async function getPreviewData(endpoint: string, signal?: AbortSignal, req
  try{
   if(signal?.aborted)throw Error("Stopped");
   if(!endpoint)throw Error("Not configured");
-  const response=await request(endpoint,{method:"GET",headers:{Accept:"application/vnd.clutchvela.roster+json"},credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal,cache:"no-store"});
+  const response=await request(endpoint,{method:"GET",headers:{Accept:"application/vnd.clutchvela.history+json"},credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal,cache:"no-store"});
   if(!response.ok||Number(response.headers.get("Content-Length"))>500000)throw Error("Unavailable");
   const data:unknown=await response.json();
   if(!isDiscordPreview(data))throw Error("Invalid preview");
@@ -37,7 +37,7 @@ const channelHints:Record<string,string>={
  faq:"Read the FAQ below or join Discord to ask the team.",
  announcements:"Join Discord for the latest server announcements."
 };
-export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,source:PreviewResult["source"]){
+export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,source:PreviewResult["source"],endpoint=""){
  const previous=canvas.dataset.channel;
  const sidebar=canvas.querySelector<HTMLElement>(".dcChannels")!,roster=canvas.querySelector<HTMLElement>(".dcMembers")!,messages=canvas.querySelector<HTMLElement>(".dcMessages")!;
  canvas.removeAttribute("aria-hidden");canvas.setAttribute("role","region");canvas.setAttribute("aria-label","ClutchVela Discord preview");
@@ -82,9 +82,12 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
  if(channels.length)toolbar?.prepend(picker);
  picker.addEventListener("change",()=>{
   const selected=channels.find(channel=>channel.id===picker.value);
-  if(selected)choose(selected);
+  if(selected)choose(selected,true);
  });
- const choose=(channel:PreviewChannel)=>{
+ const choose=(channel:PreviewChannel,refresh=false)=>{
+  const keepReading=refresh&&previous===channel.id&&messages.scrollHeight-messages.clientHeight-messages.scrollTop>50;
+  if(keepReading)return;
+  messages.onscroll=null;
   picker.value=channel.id;
   canvas.dataset.channel=channel.id;
   for(const button of sidebar.querySelectorAll<HTMLButtonElement>("button")){const active=button.dataset.channel===channel.id;button.classList.toggle("is-selected",active);button.setAttribute("aria-pressed",String(active));}
@@ -109,8 +112,9 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
   messages.append(welcome);
   messages.scrollTop=0;
   if(!guide&&!channel.messages.length)messages.append(el("p","",channel.kind==="voice"?"Voice channel · join the server to participate.":decorated?(channelHints[channel.name]??"Join Discord to view this channel."):"Join the server to view more in this channel."));
-  for(const message of channel.messages){
+  const postFor=(message:PreviewMessage)=>{
    const post=el("article","dcVerificationPost"),body=el("div"),author=el("div","dcPostAuthor",message.author.name);
+   if(message.author.color&&message.author.color!=="#000000")author.style.color=message.author.color;
    post.append(avatar(message.author),body);
    if(message.author.bot)author.append(el("small","","APP"));
    const date=el("time","",new Intl.DateTimeFormat(document.documentElement.lang||"en",{dateStyle:"medium",timeStyle:"short"}).format(new Date(message.timestamp)));date.dateTime=message.timestamp;if(source!=="fallback")author.append(date);body.append(author);
@@ -118,8 +122,51 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
    for(const embed of message.embeds){const box=el("div","dcLiveEmbed");box.style.borderLeftColor=embed.color;if(embed.title)box.append(el("b","",embed.title));if(embed.description)box.append(el("p","",embed.description));for(const field of embed.fields){box.append(el("b","",field.name),el("p","",field.value));}body.append(box);}
    if(message.image){const img=el("img","dcMessageImage");img.src=message.image;img.alt="Discord message image";img.loading="lazy";img.referrerPolicy="no-referrer";body.append(img);}
    for(const reaction of message.reactions){const pill=el("span","dcVerificationReaction");pill.append(el("span","",reaction.emoji),el("b","",reaction.count.toLocaleString()));body.append(pill);}
-   messages.append(post);
-  }
+   return post;
+  };
+  messages.append(...channel.messages.map(postFor));
+  if(!endpoint||source==="fallback"||!channel.messages[0]?.id)return;
+  const older=el("button","dcOlder","Load older messages");
+  older.type="button";
+  let before=channel.messages[0].id;
+  if(channel.messages.length===5)welcome.after(older);
+  const load=async()=>{
+   if(older.disabled||!messages.contains(older))return;
+   older.disabled=true;
+   older.textContent="Loading…";
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),10000);
+   try{
+    const url=new URL(endpoint,location.href);
+    url.searchParams.set("channel",channel.id);
+    url.searchParams.set("before",before);
+    const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal});
+    if(!response.ok)throw Error();
+    const page:unknown=await response.json();
+    if(!Array.isArray(page)||page.length>historyPageSize||!page.every(m=>isPreviewMessage(m)&&m.id&&BigInt(m.id)<BigInt(before)))throw Error();
+    if(!messages.contains(older))return;
+    const anchor=older.nextElementSibling;
+    const top=anchor?.getBoundingClientRect().top??0;
+    older.after(...page.map(postFor));
+    if(page.length<historyPageSize)older.remove();
+    else before=page[0].id;
+    older.textContent="Load older messages";
+    if(anchor)messages.scrollTop+=anchor.getBoundingClientRect().top-top;
+   }catch{
+    older.textContent="Retry older messages";
+   }finally{
+    clearTimeout(timeout);
+    older.disabled=false;
+   }
+  };
+  older.onclick=()=>void load();
+  messages.scrollTop=messages.scrollHeight;
+  let lastTop=messages.scrollTop;
+  messages.onscroll=()=>{
+   const top=messages.scrollTop;
+   if(top<lastTop&&top<110&&older.textContent==="Load older messages")void load();
+   lastTop=top;
+  };
  };
  for(const category of categories){
   if(category.name)sidebar.append(el("div","dcCategory","⌄ "+category.name));
@@ -136,7 +183,7 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
    heading.style.setProperty("--role-color",group.color==="#000000"?"var(--dc-muted)":group.color);
   }
   roster.append(heading);
-  for(const member of group.members){const row=el("div","dcMember"),name=el("b","",member.name);name.style.color=group.color==="#000000"?"var(--dc-text)":group.color;const text=el("span");text.append(name);if(member.bot)text.append(el("small","","APP"));row.append(avatar(member),text);roster.append(row);}
+  for(const member of group.members){const row=el("div","dcMember"),name=el("b","",member.name);const tint=member.color??group.color;name.style.color=tint==="#000000"?"var(--dc-text)":tint;const text=el("span");text.append(name);if(member.bot)text.append(el("small","","APP"));row.append(avatar(member),text);roster.append(row);}
  }
  if(data.customersCount)roster.append(el("div","dcRoleGroup","Community — "+data.customersCount.toLocaleString()));
  const selected=channels.find(c=>c.id===previous)||channels.find(c=>c.messages.length&&/announcements/i.test(c.name))||channels.find(c=>c.messages.length)||channels.find(c=>/verify|welcome/i.test(c.name))||channels[0];
@@ -176,7 +223,7 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
   if(result.source!=="fallback"&&canvas.dataset.previewSource===result.source&&canvas.dataset.snapshot===result.data.generatedAt)return;
   canvas.dataset.snapshot=result.data.generatedAt;
   for(const frame of frames)cancelAnimationFrame(frame);frames.clear();
-  renderDiscordPreview(canvas,result.data,result.source);
+  renderDiscordPreview(canvas,result.data,result.source,endpoint);
   if(result.source==="fallback"&&canvas.dataset.inviteMembers!==undefined)syncInvite();
   else {
    tween('[data-preview-count="members"]',result.data.guild.members);tween('[data-preview-count="online"]',result.data.guild.online);

@@ -1,15 +1,23 @@
+import {mirrorGuild} from "./config.ts";
 import {makePreview, publicChannel} from "./model.ts";
 import type {Role, Channel, Member, RawMessage} from "./model.ts";
-import type {DiscordPreview} from "./schema.ts";
+import {historyPageSize,type DiscordPreview,type PreviewMessage} from "./schema.ts";
 interface Settings { token?: string; guild?: string; invite?: string; origins: string[] }
 const validId=(x: unknown): x is string=>typeof x==="string"&&/^\d{1,20}$/.test(x);
 /** One cache/in-flight request per edge isolate. No credentials in DTOs or error responses. */
 export function createPreviewHandler(settings: Settings, request: typeof fetch=fetch, clock: ()=>number=Date.now) {
  let last: DiscordPreview|null=null, saved=0, retryAt=0, pending: Promise<DiscordPreview>|null=null;
+ let history:((channel:string,before:string)=>Promise<PreviewMessage[]>)|undefined;
+ const pages=new Map<string,Promise<PreviewMessage[]>>();
+ let historyRetry=0;
  async function discord(path: string, authorized=true): Promise<unknown> {
   const response=await request("https://discord.com/api/v10/"+path,{headers:authorized?{Authorization:"Bot "+settings.token}:{},redirect:"error",signal:AbortSignal.timeout(6000)});
   if(!response.ok){
    if((response.status===403||response.status===404)&&path.endsWith("/messages?limit=5"))return [];
+   if(path.includes("&before=")){
+    if(response.status===429)historyRetry=clock()+Math.max(30,Number(response.headers.get("Retry-After"))||0)*1000;
+    throw Error("History unavailable");
+   }
    let delay=30;
    if(response.status===429){
     const header=Number(response.headers.get("Retry-After"));
@@ -48,34 +56,70 @@ export function createPreviewHandler(settings: Settings, request: typeof fetch=f
   for(let i=0;i<readable.length;i+=3){
    await Promise.all(readable.slice(i,i+3).map(async channel=>{
     const batch=await discord("channels/"+channel.id+"/messages?limit=5") as RawMessage[];
-    if(!Array.isArray(batch)||batch.some(m=>!m.author||!validId(m.author.id)||typeof m.author.username!=="string"))throw Error("Unavailable");
+    if(!Array.isArray(batch)||batch.length>5||batch.some(m=>!m.author||!validId(m.author.id)||typeof m.author.username!=="string"))throw Error("Unavailable");
     messages.set(channel.id,batch);
    }));
   }
   const invite=await discord("invites/"+encodeURIComponent(settings.invite)+"?with_counts=true",false) as {guild?:{id?:string};approximate_member_count?:number;approximate_presence_count?:number};
   if(invite.guild?.id!==guild||!Number.isSafeInteger(invite.approximate_member_count)||!Number.isSafeInteger(invite.approximate_presence_count)||invite.approximate_member_count!<0||invite.approximate_presence_count!<0)throw Error("Unavailable");
-  return makePreview(roles,channels,members,messages,{members:invite.approximate_member_count!,online:invite.approximate_presence_count!},guild,clock(),[settings.token]);
+  const preview=makePreview(roles,channels,members,messages,{members:invite.approximate_member_count!,online:invite.approximate_presence_count!},guild,clock(),[settings.token]);
+  const token=settings.token;
+  pages.clear();
+  history=async(channel,before)=>{
+   const batch=await discord("channels/"+channel+"/messages?limit="+historyPageSize+"&before="+before) as RawMessage[];
+   if(!Array.isArray(batch)||batch.length>historyPageSize||batch.some(m=>!validId(m.id)||BigInt(m.id)>=BigInt(before)||!validId(m.author?.id)))throw Error("Invalid page");
+   const result=makePreview(roles,channels,members,new Map([[channel,batch]]),preview.guild,guild,clock(),[token]);
+   return result.categories.flatMap(c=>c.channels).find(c=>c.id===channel)?.messages??[];
+  };
+  return preview;
  }
  return async (req: Request): Promise<Response>=>{
   const origin=req.headers.get("origin")||"";
   // Already-published clients reject groups larger than 24.
   const snapshot=()=>{
-   if(!last||req.headers.get("Accept")==="application/vnd.clutchvela.roster+json")return last;
-   return {...last,groups:last.groups.map(g=>({...g,members:g.members.slice(0,24)}))};
+   const accept=req.headers.get("Accept");
+   if(!last||accept==="application/vnd.clutchvela.history+json")return last;
+   const limit=accept==="application/vnd.clutchvela.roster+json"?1000:24;
+   // Old clients validate exact keys, including on nested authors.
+   const legacyPerson=({name,avatar,bot}:PreviewMessage["author"])=>({name,avatar,bot});
+   return {...last,
+    groups:last.groups.map(g=>({...g,members:g.members.slice(0,limit).map(legacyPerson)})),
+    categories:last.categories.map(c=>({...c,channels:c.channels.map(ch=>({...ch,
+     messages:ch.messages.map(m=>{
+      const copy={...m,author:legacyPerson(m.author)};
+      delete copy.id;
+      return copy;
+     })
+    }))}))
+   };
   };
   const cors={"Vary":"Origin, Accept","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","X-Content-Type-Options":"nosniff"};
   if(!origin||!settings.origins.includes(origin))return new Response(null,{status:403,headers:{"Vary":"Origin","Cache-Control":"no-store"}});
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
-  if(req.method!=="GET"||new URL(req.url).search)return new Response(null,{status:req.method!=="GET"?405:400,headers:{...cors,"Cache-Control":"no-store"}});
+  const params=new URL(req.url).searchParams;
+  const channel=params.get("channel"),before=params.get("before");
+  const invalid=()=>new Response(null,{status:400,headers:{...cors,"Cache-Control":"no-store"}});
+  if(params.toString()&&(settings.guild!==mirrorGuild||Array.from(params).length!==2||!validId(channel)||!validId(before)))return invalid();
+  if(req.method!=="GET")return new Response(null,{status:req.method!=="GET"?405:400,headers:{...cors,"Cache-Control":"no-store"}});
   try{
    if(!last||clock()-saved>=60000){
     if(clock()<retryAt)throw Error("Unavailable");
     if(!pending)pending=load().then(data=>{last=data;saved=clock();return data;}).catch(()=>{retryAt=Math.max(retryAt,clock()+30000);throw Error("Unavailable");}).finally(()=>{pending=null;});
     await pending;
    }
+   if(channel&&before){
+    // Only the latest approved snapshot can authorize upstream history reads.
+    if(!history||!last?.categories.some(c=>c.channels.some(ch=>ch.id===channel)))return invalid();
+    const key=channel+":"+before;
+    if(!pages.has(key)){
+     if(clock()<historyRetry||pages.size>=60)return Response.json({error:"Please retry later"},{status:429,headers:cors});
+     pages.set(key,history(channel,before).catch(error=>{pages.delete(key);throw error;}));
+    }
+    return Response.json(await pages.get(key),{headers:{...cors,"Cache-Control":"no-store"}});
+   }
    return Response.json(snapshot(),{headers:{...cors,"Cache-Control":"public, max-age=0, s-maxage=60, stale-while-revalidate=300"}});
   }catch{
-   if(last&&clock()-saved<=360000)return Response.json(snapshot(),{headers:{...cors,"Cache-Control":"no-store"}});
+   if(!channel&&last&&clock()-saved<=360000)return Response.json(snapshot(),{headers:{...cors,"Cache-Control":"no-store"}});
    return Response.json({error:"Preview unavailable"},{status:503,headers:{...cors,"Cache-Control":"no-store","Retry-After":String(Math.max(1,Math.ceil((retryAt-clock())/1000)))}});
   }
  };
