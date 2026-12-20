@@ -1,7 +1,7 @@
 import { readSelection } from "../../supabase/functions/_shared/selection";
 import { readSessionValue, writeSessionValue } from "./supportState";
 
-const fields = ["game", "service", "region", "mode", "addons", "priority", "wins", "winRank", "winRR", "winRating", "fromRating", "toRating", "from", "to", "map", "bundle"];
+const fields = ["game", "service", "focus", "plan", "region", "mode", "addons", "priority", "wins", "winRank", "winRR", "winRating", "fromRating", "toRating", "from", "to", "map", "bundle"];
 export const isOrderId = (id: string | null | undefined): id is string => Boolean(id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
 
 /** Restore product options only. Never copy checkout contact details or credentials. */
@@ -16,6 +16,7 @@ function cleanSelection(query:string|null|undefined){
 }
 export function calculatorReturnPath(query: string | null | undefined) {
   const clean=cleanSelection(query);if(!clean)return '/configure#calculator';
+  if(clean.selection.input.coaching)return "/coaching?"+clean.params.toString()+"#coaching-packages";
   if(clean.selection.input.service==="leveling")return "/account-leveling?"+clean.params.toString();
   if(clean.selection.bundle)return '/bundles/'+clean.selection.bundle.id+(clean.selection.input.service==='map'?'?map='+encodeURIComponent(clean.params.get('map')!):'');
   return '/configure?'+clean.params.toString()+'#calculator';

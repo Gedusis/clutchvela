@@ -53,6 +53,8 @@ Deno.serve(protect(async (req) => {
     let selected;
     try {
       selected = readSelection(b.selection);
+      if(selected.input.coaching && (b.details.account_username || b.details.account_password))
+        throw Error("Coaching never requires account access");
     } catch {
       return reply({ error: "Invalid boost selection" }, 400);
     }

@@ -5,5 +5,12 @@ vi.mock('@/components/sections/PageShell',()=>({PageShell:({title,subtitle,heroA
 import Coaching from '@/pages/Coaching';
 import {LocaleProvider} from '@/i18n/LocaleContext';
 afterEach(()=>{cleanup();localStorage.clear()});
-it('sells human coaching with pending prices and no self-serve trainer',()=>{render(<LocaleProvider><MemoryRouter><Coaching/></MemoryRouter></LocaleProvider>);expect(screen.getAllByRole('heading',{level:1})).toHaveLength(1);expect(screen.queryByText('Try the drill')).not.toBeInTheDocument();expect(screen.queryByText('My routine')).not.toBeInTheDocument();expect(screen.getAllByText('Price confirmed when you order').length).toBeGreaterThan(0);fireEvent.click(screen.getByRole('button',{name:'Monthly'}));expect(screen.getAllByText('12 sessions').length).toBeGreaterThan(0);const link=screen.getByRole('link',{name:'Request this plan'});expect(link.getAttribute('href')).toContain('details=');expect(decodeURIComponent(link.getAttribute('href')!.replace(/\+/g,' '))).toContain('Monthly')});
+it('sends the configured FACEIT package to checkout',()=>{
+ render(<LocaleProvider><MemoryRouter initialEntries={['/coaching?game=cs2&service=faceit&focus=analysis&plan=weekly&region=NA&addons=voice']}><Coaching/></MemoryRouter></LocaleProvider>);
+ expect(screen.getAllByRole('heading',{level:1})).toHaveLength(1);
+ expect(screen.queryByText('Try the drill')).not.toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Monthly'}));
+ const link=screen.getByRole('link',{name:/Continue to checkout/});
+ expect(link.getAttribute('href')).toBe('/checkout?game=cs2&service=faceit&focus=analysis&plan=monthly&region=NA&addons=voice');
+});
 it('does not embed CS2 TODO references',()=>{const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/coaching?game=cs2']}><Coaching/></MemoryRouter></LocaleProvider>);expect(screen.getByText('CS2 references coming soon')).toBeVisible();expect(container.querySelector('iframe')).toBeNull();expect(container.querySelector('img[src*="ytimg"]')).toBeNull()});

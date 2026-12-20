@@ -17,14 +17,14 @@ describe("Assistant flows",()=>{
  it("keeps coaching when the game is selected next",async()=>{
   const first=await guideReply("coaching",{language:"en"});
   const game=await guideReply("CS2",first!.context);
-  expect(game?.actions[0].href).toContain("/request?");
-  expect(game?.actions[0].href).toContain("Online+coaching");
+  expect(game?.actions[0].href).toContain("/coaching?");
+  expect(game?.actions[0].href).toContain("service=coaching");
  });
  it("routes practice, saved quotes and bookings to their actual tools",async()=>{
   expect((await guideReply("personal routine",{language:"en"}))?.actions[0].href).toBe("/coaching");
   expect((await guideReply("training history",{language:"en"}))?.actions[0].href).toBe("/coaching");
   expect((await guideReply("saved quotes",{language:"en"}))?.actions[0].href).toBe("/configure#saved-quotes");
-  expect((await guideReply("book a coaching session",{language:"en"}))?.text).toContain("must confirm");
+  expect((await guideReply("book a coaching session",{language:"en"}))?.actions[0].href).toBe("/coaching#coaching-packages");
  });
  it("does not fetch orders before sign-in",async()=>{
   api.getUser.mockResolvedValue({data:{user:null},error:null});
@@ -37,7 +37,7 @@ describe("Assistant flows",()=>{
   expect((await guideReply('continue',{language:'en',game:'cs2',boostService:'wingman'}))?.actions[0].href).toContain('service=wingman');
  });
  it('continues a chosen coaching request without switching back to rank boosting',async()=>{
-  expect((await guideReply('continue',{language:'en',game:'cs2',service:'FACEIT coaching'}))?.actions[0].href).toContain('topic=FACEIT+coaching');
+  expect((await guideReply('continue',{language:'en',game:'cs2',service:'FACEIT coaching'}))?.actions[0].href).toContain('service=faceit');
  });
  it("limits order lookup to the signed-in user",async()=>{
   api.getUser.mockResolvedValue({data:{user:{id:"customer"}},error:null});

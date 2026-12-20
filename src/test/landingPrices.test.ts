@@ -6,7 +6,7 @@ import { calcBoostPrice, MIN_BOOST_PRICE } from "@/data/pricing";
 const script = readFileSync("dist/app.js","utf8");
 const html = readFileSync("dist/index.html","utf8");
 
-it("shows the purchasable starting prices and separates coaching quotes",()=>{
+it("shows the purchasable starting prices including coaching",()=>{
  const root=document.createElement("div");
  root.innerHTML='<section id="catalog"></section>';
  const games=script.slice(script.indexOf("const games ="),script.indexOf("const reviews ="));
@@ -14,7 +14,7 @@ it("shows the purchasable starting prices and separates coaching quotes",()=>{
  new Function("$",games+catalog)((selector:string)=>root.querySelector(selector));
  showLandingPrices(root);
  const labels=Array.from(root.querySelectorAll(".servicePrice"),node=>node.textContent);
- expect(labels).toEqual(["From €3.30","From €3.49","Get a quote","From €3.00","From €3.60","Get a quote","Get a quote","From €3.00"]);
+ expect(labels).toEqual(["From €3.30","From €3.49","From €7.50","From €3.00","From €3.60","From €7.50","From €7.50","From €3.00"]);
  const premier=calcBoostPrice({game:"cs2",service:"rank",mode:"solo",region:"EU",fromRating:1000,toRating:1667,priority:false,addOns:[]});
  expect(premier.total).toBeGreaterThanOrEqual(MIN_BOOST_PRICE);
  expect(premier.total.toFixed(2)).toBe("3.00");

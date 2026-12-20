@@ -1,3 +1,4 @@
+import {COACHING_FOCUS,COACHING_PLANS,coachingQuote} from "./coaching.ts";
 import {levelLimit} from "./levelGoal.ts";
 import {
   getAddOns,
@@ -33,6 +34,22 @@ export function readSelection(query: string) {
   const region = params.get("region") || "EU";
   const mode = params.get("mode") || "solo";
   const addOns = (params.get("addons") || "").split(",").filter(Boolean);
+  if(service==="coaching"||service==="faceit"){
+    const allowed=["game","service","region","focus","plan","addons"];
+    params.forEach((_,key)=>{
+      if(!allowed.includes(key)||params.getAll(key).length!==1)throw Error("Invalid coaching selection");
+    });
+    const plan=COACHING_PLANS.find(key=>key===params.get("plan"));
+    const focus=COACHING_FOCUS.find(key=>key===params.get("focus"));
+    if(!plan||!focus||(game!=="cs2"&&game!=="valorant")||(game!=="cs2"&&service==="faceit")||
+       (region!=="EU"&&region!=="NA")||addOns.join(",")!==(params.get("addons")??""))throw Error("Invalid coaching plan");
+    const {sessions,minutes}=coachingQuote(plan,addOns);
+    // Existing order schema uses duo for sessions where the player keeps account control.
+    const input:CalcInput={game,service,region,mode:"duo",priority:false,addOns,coaching:{plan,focus}};
+    const from=(service==="faceit"?"FACEIT coaching":"Online coaching")+" · "+
+      ({aim:"Aim",sense:"Game sense",analysis:"Game analysis",live:"Live 1-on-1"})[focus];
+    return {input,from,to:plan+" · "+sessions+" × "+minutes+" min",bundle:undefined};
+  }
   if (
     !["cs2", "valorant"].includes(game) ||
     !["EU", "NA"].includes(region) ||

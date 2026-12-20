@@ -39,7 +39,7 @@ const reviews = [
 ];
 const faq=[
  ['Which payment methods do you accept?','Pay by card through Stripe. You’ll see the total before confirming payment.'],
- ['How do I request a price?','Choose your game and target rank or level to see the total. Starting prices are for EU solo orders before extras. For coaching, request a quote from the team.'],
+ ['How do I request a price?','Choose your game and target rank or level to see the total. Starting prices are for EU solo orders before extras. Choose a coaching plan to see its total before payment.'],
  ['What can I work on in coaching?','Choose Valorant or CS2 online coaching for individual feedback on positioning, mechanics, utility, or a specific match. For FACEIT games, select FACEIT coaching.'],
  ['How long will my order take?','Timing depends on the game, region, starting point, and target. Include your availability in the ticket so the team can agree a schedule with you.'],
  ['Where can I see player results?','Open a screenshot in Customer reviews to see the player’s match history alongside their original feedback.']
@@ -250,7 +250,10 @@ document.addEventListener('click',event=>{const b=event.target.closest('[data-re
 $$('[data-service]').forEach(b=>b.onclick=()=>{const [key,index]=b.dataset.service.split('-'), g=games[key], [title,desc,prompt]=g.services[index];
  const catalogServices={'val-0':['valorant','rank'],'cs-0':['cs2','rank'],'cs-1':['cs2','map']};
  if(title==='Account leveling'){location.assign('/account-leveling?game='+(key==='val'?'valorant':'cs2'));return}
- if(title==='Online coaching'){location.assign('/coaching?'+new URLSearchParams({game:key==='val'?'valorant':'cs2'}));return}
+ if(title==='Online coaching'||title==='FACEIT coaching'){
+  location.assign('/coaching?'+new URLSearchParams({game:key==='val'?'valorant':'cs2',service:title==='FACEIT coaching'?'faceit':'coaching'})+'#coaching-packages');
+  return
+ }
  const selection=catalogServices[b.dataset.service];
  if(selection){location.assign('/configure?'+new URLSearchParams({game:selection[0],service:selection[1]}));return}
  selectGame(key);
@@ -289,7 +292,7 @@ document.addEventListener('click',event=>{
 $$('.navlinks a').forEach(a=>a.onclick=()=>{$('.navlinks').classList.remove('open');$('.menu').setAttribute('aria-expanded','false')});
 function toggleChat(open){$('.chat').hidden=!open;$('.launcher').setAttribute('aria-expanded',String(open));if(open)$('.chat input').focus();else $('.launcher').focus()}
 $('.launcher').onclick=()=>toggleChat($('.chat').hidden);$('.chatHead button').onclick=()=>toggleChat(false);
-function reply(q){if(/valoran|valorant/i.test(q))return 'Choose Valorant in the calculator for rank, placement or win boosting. For account leveling, select your levels for an instant price. For coaching, request a quote.';if(/cs2|counter.?strike|cese/i.test(q))return 'CS2 offers Premier rating boosts, Competitive per-map ranks, Wingman and wins. Choose your service in the calculator. Select your profile levels for a leveling price. Request a quote for online or FACEIT coaching.';if(/pay|crypto|mastercard|apple|visa/i.test(q))return faq[0][1];if(/price|cost|order|buy|quote/i.test(q))return faq[1][1];if(/time|long|fast|schedule/i.test(q))return faq[3][1];if(/discord|join|invite/i.test(q))return discordNote;if(/review|feedback/i.test(q))return faq[4][1];if(/coach|faceit/i.test(q))return faq[2][1];if(/valoran|level|cs2|premier|competitive|rank|boost/i.test(q))return 'Valorant offers rank boosting, account leveling, and online coaching. CS2 offers Premier and Competitive boosting, online coaching, and FACEIT coaching. Choose a rank or level to see your price, or request a coaching quote.';return 'I can answer questions about services, payment methods, Discord, and order requests. For an individual quote or order update, speak to the team in your Discord ticket.'}
+function reply(q){if(/valoran|valorant/i.test(q))return 'Choose Valorant in the calculator for rank, placement or win boosting. For account leveling, select your levels for an instant price. Choose a coaching package to see its price.';if(/cs2|counter.?strike|cese/i.test(q))return 'CS2 offers Premier rating boosts, Competitive per-map ranks, Wingman and wins. Choose your service in the calculator. Select your profile levels for a leveling price. Build an online or FACEIT coaching plan.';if(/pay|crypto|mastercard|apple|visa/i.test(q))return faq[0][1];if(/price|cost|order|buy|quote/i.test(q))return faq[1][1];if(/time|long|fast|schedule/i.test(q))return faq[3][1];if(/discord|join|invite/i.test(q))return discordNote;if(/review|feedback/i.test(q))return faq[4][1];if(/coach|faceit/i.test(q))return faq[2][1];if(/valoran|level|cs2|premier|competitive|rank|boost/i.test(q))return 'Valorant offers rank boosting, account leveling, and online coaching. CS2 offers Premier and Competitive boosting, online coaching, and FACEIT coaching. Choose a rank or level to see your price, or choose a coaching plan.';return 'I can answer questions about services, payment methods, Discord, and order requests. For an individual quote or order update, speak to the team in your Discord ticket.'}
 const chatHistory=[];
 let guideContext={language:'en'};
 try{const saved=JSON.parse(sessionStorage.getItem('cv-guide-context')||'null');if(saved&&['en','lt'].includes(saved.language))guideContext=saved}catch{}
@@ -423,4 +426,4 @@ $('#feedbackTotal').textContent=reviews.length;
 $('.joinFaces').innerHTML=[...feedbackAuthors.values()].slice(0,5).map(avatar).join('');
 
 $$('[data-discord-icon]').forEach(icon=>icon.innerHTML=discordGlyph);
-$('.footerMethods').textContent='Card checkout via Stripe';
+$('.footerMethods').append($('.cardMarks').cloneNode(true));

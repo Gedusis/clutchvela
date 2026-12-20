@@ -1,3 +1,4 @@
+import {coachingQuote} from "@/data/coachingPackages";
 import './commerce-typography.css';
 import {PriceInformation,SummaryPrice} from '@/components/calculator/BoostSummaryDetails';
 import {Popover,PopoverTrigger,PopoverContent,PopoverClose} from '@/components/ui/popover';
@@ -37,7 +38,6 @@ import {
   winsWithBonus,
   freeWins,
   PLACEMENT_FLAT_PRICE,
-  type BoostMode,
   type GameId,
   type Region,
   type ServiceType,
@@ -76,7 +76,12 @@ const Checkout = ({owner}:{owner:string}) => {
   const fromIndex = Math.max(0, parseInt(params.get("from") || "0", 10));
   const toIndex = Math.max(fromIndex + 1, parseInt(params.get("to") || "1", 10));
   const region = (params.get("region") as Region) || "EU";
-  const mode = (params.get("mode") as BoostMode) || "solo";
+  const mode = selection?.input.mode ?? "solo";
+  const coaching = selection?.input.coaching;
+  const course = coaching && coachingQuote(coaching.plan);
+  const coachingLabel = translate(service==="faceit"?"productFlow.faceit":"coachingPage.nav");
+  const focusLabel = coaching && translate("coachingPage."+coaching.focus);
+  const planLabel = coaching && course && translate("coachingPage."+coaching.plan)+" · "+course.sessions+" × "+course.minutes+" min";
   const addOns = (params.get("addons") || "").split(",").filter(Boolean);
   const priorityFromUrl = params.get("priority") === "1";
   const wins = Math.max(0, parseInt(params.get("wins") || "0", 10));
@@ -97,7 +102,7 @@ const Checkout = ({owner}:{owner:string}) => {
 
   // Recalculate base price honouring waived priority fee
   const priorityFee=selection?priorityAmount(selection.input):0;
-  const modeLabel=service==="leveling"?translate(mode==="duo"?"leveling.self":"leveling.pilot"):translate(mode==="duo"?"calculator.duo":"calculator.solo");
+  const modeLabel=coaching?translate("coachingPage.oneOnOne"):service==="leveling"?translate(mode==="duo"?"leveling.self":"leveling.pilot"):translate(mode==="duo"?"calculator.duo":"calculator.solo");
   const result = selection ? selectionPrice(selection, priorityIsCharged) : {base:0,total:0,breakdown:[]};
 
   const breakdown = applyMembershipDiscounts({
@@ -150,8 +155,8 @@ const Checkout = ({owner}:{owner:string}) => {
     const parsed = schema.safeParse({
       contact_email: contactEmail,
       discord_handle: discord || undefined,
-      account_username: accountUsername || undefined,
-      account_password: accountPassword || undefined,
+      account_username: coaching?undefined:accountUsername || undefined,
+      account_password: coaching?undefined:accountPassword || undefined,
       notes: notes || undefined,
       country,
     });
@@ -221,12 +226,12 @@ const Checkout = ({owner}:{owner:string}) => {
       <Header />
       <main id="main-content" className="container py-10">
         <Link to={editPath} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" /> {translate(selection.bundle?'checkoutContinuity.backBundle':'checkoutCancel.backToCalculator')}
+          <ArrowLeft className="h-4 w-4" /> {translate(coaching?'coachingPage.plans':selection.bundle?'checkoutContinuity.backBundle':'checkoutCancel.backToCalculator')}
         </Link>
 
         <section aria-labelledby="checkout-review-title" className="mb-6 rounded-2xl border border-accent/30 bg-card/70 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="checkout-review-title" className="text-xl font-bold">{translate('polish.review')}</h2><p className="mt-1 text-sm text-muted-foreground">{translate('polish.reviewHint')}</p></div><Button asChild variant="outline" size="sm"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button></div>
-          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3"><div><dt className="text-muted-foreground">{game==='cs2'?'Counter-Strike 2':'Valorant'}</dt><dd className="mt-1 font-semibold">{translate('experience.service'+service)} · {region} · {service==="leveling"?modeLabel:mode}</dd></div><div><dt className="text-muted-foreground">{service==="leveling"?translate("leveling.level")+" "+fromIndex:selection.from}</dt><dd className="mt-1 font-semibold">→ {service==="leveling"?translate("leveling.level")+" "+toIndex:selection.to}</dd></div><div><dt className="text-muted-foreground">{translate('polish.addons')}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{addOns.map(id=>translate(ADDONS.find(addon=>addon.id===id)!.labelKey)).join(' · ')||translate('polish.none')}{priority?' · '+translate('calculator.priorityOrder'):''}</dd></div></dl>
+          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3"><div><dt className="text-muted-foreground">{game==='cs2'?'Counter-Strike 2':'Valorant'}</dt><dd className="mt-1 font-semibold">{coaching?coachingLabel:translate('experience.service'+service)} · {region} · {coaching||service==="leveling"?modeLabel:mode}</dd></div><div><dt className="text-muted-foreground">{coaching?focusLabel:service==="leveling"?translate("leveling.level")+" "+fromIndex:selection.from}</dt><dd className="mt-1 font-semibold">{coaching?planLabel:"→ "+(service==="leveling"?translate("leveling.level")+" "+toIndex:selection.to)}</dd></div><div><dt className="text-muted-foreground">{translate('polish.addons')}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{addOns.map(id=>coaching?translate("coachingPage."+id+"Addon"):translate(ADDONS.find(addon=>addon.id===id)!.labelKey)).join(' · ')||translate('polish.none')}{priority?' · '+translate('calculator.priorityOrder'):''}</dd></div></dl>
           <div className="mt-4 border-t border-border pt-4 text-right text-accent"><SummaryPrice className="checkout-total" value={breakdown.total}/></div>
         </section>
         <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -279,7 +284,7 @@ const Checkout = ({owner}:{owner:string}) => {
               <div>
                 {service==="leveling"&&addOns.includes("specific-agent")&&<p className="text-sm text-muted-foreground">{translate("leveling.agentHint")}</p>}
                 <Label htmlFor="notes">{translate('checkout.notesLabel')}</Label>
-                <Textarea id="notes" {...errorProps('notes')} value={notes} onChange={(e) => {setNotes(e.target.value);clearFieldError('notes');}} placeholder={translate(game==='cs2'?'checkoutContinuity.notesCs2':'checkoutContinuity.notesValorant')} maxLength={1000} rows={3} />
+                <Textarea id="notes" {...errorProps('notes')} value={notes} onChange={(e) => {setNotes(e.target.value);clearFieldError('notes');}} placeholder={translate(coaching?'coachingPage.notes':game==='cs2'?'checkoutContinuity.notesCs2':'checkoutContinuity.notesValorant')} maxLength={1000} rows={3} />
                 <FieldError field="notes" error={fieldErrors.notes}/>
               </div>
             </div>
@@ -474,7 +479,7 @@ const Checkout = ({owner}:{owner:string}) => {
               <div className="mt-3 text-sm">
                 <div className="font-semibold capitalize text-foreground">{game === "cs2" ? "Counter-Strike 2" : game}</div>
                 <div className="text-muted-foreground">
-                  {service === "leveling" ? `${translate("productFlow.leveling")} · ${fromIndex} → ${toIndex}` : service === "wins"
+                  {coaching ? coachingLabel+" · "+focusLabel+" · "+planLabel : service === "leveling" ? `${translate("productFlow.leveling")} · ${fromIndex} → ${toIndex}` : service === "wins"
                     ? `${wins} ${translate(wins>1?'calculator.winsLabel':'calculator.winLabel')}${freeWins(wins)>0?' '+translate('calculator.freeSuffix',undefined,{value:freeWins(wins)}):''}`
                     : service === "placement"
                       ? `${translate(game==='cs2'?'calculator.cs2PlacementFlat':'calculator.valorantPlacementFlat')} · ${formatEUR(PLACEMENT_FLAT_PRICE)}`
@@ -491,7 +496,7 @@ const Checkout = ({owner}:{owner:string}) => {
               <ul className="checkout-line-items">
                 {result.breakdown.map((b) => (
                   <li key={b.label} className="flex justify-between gap-3 text-muted-foreground">
-                    <span>{service==="leveling"?translate("leveling."+b.label):b.label==='Base price'?translate('boostSummary.base'):b.label.startsWith('Region ')?translate('calculator.region')+' · '+region:b.label.startsWith('Duo boost')?translate('calculator.duo'):b.label.startsWith('Add-ons')?translate('checkoutLabels.addons',undefined,{count:addOns.length}):b.label==='Priority order'?translate('calculator.priorityOrder'):b.label}</span>
+                    <span>{coaching?planLabel:service==="leveling"?translate("leveling."+b.label):b.label==='Base price'?translate('boostSummary.base'):b.label.startsWith('Region ')?translate('calculator.region')+' · '+region:b.label.startsWith('Duo boost')?translate('calculator.duo'):b.label.startsWith('Add-ons')?translate('checkoutLabels.addons',undefined,{count:addOns.length}):b.label==='Priority order'?translate('calculator.priorityOrder'):b.label}</span>
                     <span className="font-mono text-foreground">{formatEUR(b.amount)}</span>
                   </li>
                 ))}

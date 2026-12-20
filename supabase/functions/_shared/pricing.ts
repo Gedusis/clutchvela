@@ -1,3 +1,4 @@
+import {coachingQuote,type CoachingPlan,type CoachingFocus} from "./coaching.ts";
 import {levelGoal,levelLimit} from "./levelGoal.ts";
 // ClutchVela pricing data — edit values here to update site-wide
 
@@ -390,6 +391,7 @@ export const BUNDLES: Bundle[] = [
 
 /* ----------------------------- CALCULATION ----------------------------- */
 export interface CalcInput {
+  coaching?: {plan:CoachingPlan;focus:CoachingFocus};
   game: GameId;
   service?: ServiceType;        // defaults to "rank"
   fromIndex?: number;
@@ -477,6 +479,11 @@ export function calcBoostPrice(input: CalcInput): {
   breakdown: { label: string; amount: number }[];
 } {
   const service: ServiceType = input.service ?? "rank";
+  if(service==="coaching"||service==="faceit"){
+    if(!input.coaching||input.priority||(service==="faceit"&&input.game!=="cs2"))throw Error("Invalid coaching order");
+    const {total}=coachingQuote(input.coaching.plan,input.addOns);
+    return {base:total,total,breakdown:[{label:input.coaching.plan,amount:total}]};
+  }
   if(service==="leveling")return levelPrice(input);
   let base = 0;
 

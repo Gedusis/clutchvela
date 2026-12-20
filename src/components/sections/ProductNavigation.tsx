@@ -35,7 +35,7 @@ export function ProductNavigation({ account, game }: { account: ReactNode; game:
         {key==="cs2"&&<DropdownMenuItem asChild><Link to="/configure?game=cs2&service=map#calculator" onClick={()=>setOpen(false)}>{t("calculator.service.mapRank")}</Link></DropdownMenuItem>}
         <DropdownMenuItem asChild><Link to={"/account-leveling?game="+key} onClick={()=>setOpen(false)}>{t("productFlow.leveling")}</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link to={"/coaching?game="+key} onClick={()=>setOpen(false)}>{t("coachingPage.nav")}</Link></DropdownMenuItem>
-        {key==="cs2"&&<DropdownMenuItem asChild><Link to="/request?game=Counter-Strike+2&topic=FACEIT+coaching" onClick={()=>setOpen(false)}>{t("productFlow.faceit")}</Link></DropdownMenuItem>}
+        {key==="cs2"&&<DropdownMenuItem asChild><Link to="/coaching?game=cs2&service=faceit" onClick={()=>setOpen(false)}>{t("productFlow.faceit")}</Link></DropdownMenuItem>}
       </div>)}
     </DropdownMenuContent>
   </DropdownMenu>;

@@ -30,7 +30,7 @@ export default function AimTraining() {
   const best=bestTrainingResult("flick",user?.id||"guest")||bestTrainingResult("tracking",user?.id||"guest");
   const prefix = environment === "aimlabs" ? "aim" : environment === "cs2" ? "cs" : "val";
   const copy = (key: string) => t("training." + key);
-  const request = "/request?" + new URLSearchParams({ game, topic: "Online coaching" });
+  const request = "/coaching?" + new URLSearchParams({ game: game==="Valorant"?"valorant":"cs2", service:"coaching", focus:"aim" }) + "#coaching-packages";
 
   function downloadPlan() {
     const text = [

@@ -29,3 +29,12 @@ it.each(['valorant','cs2'])('keeps entered %s checkout details and correct place
  }
  expect(api.invoke).not.toHaveBeenCalled();
 });
+
+it('reviews the FACEIT plan and feedback without collecting a game login',()=>{
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=cs2&service=faceit&focus=sense&plan=weekly&region=NA&addons=voice,written']}><Checkout/></MemoryRouter></LocaleProvider>);
+ expect(container.textContent).toContain('FACEIT coaching');
+ expect(container.textContent).toContain('Weekly · 3 × 60 min');
+ expect(container.textContent).toContain('Voice-call analysis · Additional written analysis');
+ expect(container.querySelector('#accUser,#accPass,input[type=password]')).toBeNull();
+ expect(container.querySelector('a[href^="/coaching?"]')?.getAttribute('href')).toContain('plan=weekly');
+});

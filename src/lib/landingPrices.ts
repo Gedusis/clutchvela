@@ -16,7 +16,7 @@ const prices: Record<string,number|null> = {
   "cs-0": MIN_BOOST_PRICE,
   "cs-1": startingStep(MAP_STEP_PRICES),
   "cs-2": coaching,
-  "cs-3": null,
+  "cs-3": coaching,
   "cs-4": firstLevel("cs2"),
 };
 

@@ -167,3 +167,15 @@ describe("leveling checkout",()=>{
   expect(()=>selection.readSelection(query)).toThrow();
  });
 });
+
+describe("coaching checkout",()=>{
+ for(const route of ["game=valorant&service=coaching","game=cs2&service=coaching","game=cs2&service=faceit"]){
+  it.each([["demo",750],["single",1500],["weekly",4140],["monthly",14400]] as const)(route+" %s",async(plan,cents)=>{
+   const query=route+"&plan="+plan+"&focus=analysis&region=NA&addons=voice,written";
+   const order=selection.readSelection(query);
+   expect(order.input.mode).toBe("duo");
+   expect(Math.round(selection.selectionPrice(order,false).total*100)).toBe(cents);
+   await check(query);
+  });
+ }
+});

@@ -119,8 +119,10 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
 
   const handleServiceChange = (s: ServiceType) => {
     // Coming-soon services route to a dedicated page instead of mutating state.
-    if (s === "coaching") { navigate("/request?" + new URLSearchParams({game: game === "cs2" ? "Counter-Strike 2" : "Valorant",topic:"Online coaching"})); return; }
-    if (s === "faceit") { navigate("/request?" + new URLSearchParams({game:"Counter-Strike 2",topic:"FACEIT coaching"})); return; }
+    if (s === "coaching" || s === "faceit") {
+      navigate("/coaching?" + new URLSearchParams({game,service:s}));
+      return;
+    }
     setReviewedSteps([1,2]);
     setService(s);
     setFrom(0);

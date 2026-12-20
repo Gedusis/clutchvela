@@ -251,7 +251,11 @@ body[data-theme="cs"] :is(.gameCard,.three article,.rvCard){background:linear-gr
 .boosterDemo{display:inline-flex;align-items:center;gap:5px;margin-top:12px;background:#102019;color:#8ce4ad;border:1px solid #284935;border-radius:20px;padding:5px 10px;font-size:11px}.boosterDemo:not([data-status="ready"]){border:0;background:transparent;color:var(--muted);padding:0;border-radius:0;font-size:12px;cursor:default}.boosterDemo:not([data-status="ready"])::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}.boosterDemo i{height:6px;width:6px;border-radius:50%;background:#61d594}
 .communityStack{display:flex;flex-wrap:wrap;padding-left:4px;margin-top:16px}.communityStack img{width:clamp(24px,2.3vw,34px);aspect-ratio:1;border:2px solid #15151c;border-radius:50%;margin-left:-4px;object-fit:cover}
 .cardCheckout{display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:700;color:var(--cv-text)}
-.cardCheckout svg{color:var(--accent)}
+.cardMarks{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cardMarks>*{display:grid;place-items:center;width:54px;height:32px;background:white;border-radius:6px;line-height:1}
+.cardMarks b{font:italic 950 17px/1 Arial,sans-serif;letter-spacing:-.06em;color:#1434cb}
+.cardMarks strong{font-size:17px;font-weight:850;letter-spacing:-.06em;color:#635bff}
+.proofData .cardMarks{margin:10px 0}
 .proofCards .proofData p{margin:9px 0 0}.proofCards .proofData .payNote{margin-top:3px;font-size:11px}
 @media(max-width:680px){.proofCards article{min-height:240px}}
 .footerBase .footerMethods{color:var(--cv-muted);font-size:12px}
