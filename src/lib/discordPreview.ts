@@ -22,10 +22,20 @@ export async function getPreviewData(endpoint: string, signal?: AbortSignal, req
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,className="",text="")=>{const node=document.createElement(tag);node.className=className;node.textContent=text;return node;};
 function avatar(person:PreviewPerson){
  const node=el("span","dcGenericAvatar",person.name.slice(0,1));
+ node.style.setProperty("--avatar-hue",String(Array.from(person.name).reduce((h,c)=>(h*31+c.charCodeAt(0))%360,0)));
  if(person.avatar&&discordImage(person.avatar)){const img=el("img");img.src=person.avatar;img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";img.addEventListener("error",()=>img.remove(),{once:true});node.append(img);}
  if(person.status){const dot=el("i","dcOnlineDot");dot.dataset.presence=person.status;node.append(dot);}
  return node;
 }
+const previewIcons:Record<string,string>={verify:"🔐",tiktok:"💻",instagram:"📱",feedback:"🔥",welcome:"🌞","boost-prices":"📜",faq:"🔺",announcements:"📢"};
+const channelHints:Record<string,string>={
+ tiktok:"Find the team’s TikTok links in Discord.",instagram:"Find the team’s Instagram links in Discord.",
+ feedback:"Read player feedback in Discord or browse the reviews below.",
+ welcome:"Meet the community and find out how to get started in Discord.",
+ "boost-prices":"Choose a game in Services to calculate your price, or ask the team in Discord.",
+ faq:"Read the FAQ below or join Discord to ask the team.",
+ announcements:"Join Discord for the latest server announcements."
+};
 export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,source:PreviewResult["source"]){
  const previous=canvas.dataset.channel;
  const sidebar=canvas.querySelector<HTMLElement>(".dcChannels")!,roster=canvas.querySelector<HTMLElement>(".dcMembers")!,messages=canvas.querySelector<HTMLElement>(".dcMessages")!;
@@ -37,15 +47,24 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
  const choose=(channel:PreviewChannel)=>{
   canvas.dataset.channel=channel.id;
   for(const button of sidebar.querySelectorAll<HTMLButtonElement>("button")){const active=button.dataset.channel===channel.id;button.classList.toggle("is-selected",active);button.setAttribute("aria-pressed",String(active));}
-  const title=canvas.querySelector(".dcChannelTitle b");if(title)title.textContent=channel.name;
+  const title=canvas.querySelector(".dcChannelTitle b");
+  const icon=source==="fallback"?previewIcons[channel.name]:undefined;
+  if(title)title.textContent=icon?icon+" ┋ "+channel.name:channel.name;
   messages.replaceChildren();
-  const welcome=el("div","dcWelcome");welcome.append(el("span","dcWelcomeMark",channel.kind==="voice"?"◖":"#"),el("h3","","Welcome to ClutchVela"));messages.append(welcome);
-  if(!channel.messages.length)messages.append(el("p","",channel.kind==="voice"?"Voice channel · join the server to participate.":source==="fallback"?"Example preview · join the server to view this channel.":"Join the server to view more in this channel."));
+  const welcome=el("div","dcWelcome");
+  if(channel.id==="sample-verify"){
+   welcome.append(el("h3","","Welcome to ClutchVela"),el("p","","This is the beginning of this server."));
+  }else{
+   welcome.append(el("span","dcWelcomeMark",channel.kind==="voice"?"◖":"#"),el("h3","",channel.name));
+  }
+  messages.append(welcome);
+  messages.scrollTop=0;
+  if(!channel.messages.length)messages.append(el("p","",channel.kind==="voice"?"Voice channel · join the server to participate.":source==="fallback"?(channelHints[channel.name]??"Join Discord to view this channel."):"Join the server to view more in this channel."));
   for(const message of channel.messages){
    const post=el("article","dcVerificationPost"),body=el("div"),author=el("div","dcPostAuthor",message.author.name);
    post.append(avatar(message.author),body);
    if(message.author.bot)author.append(el("small","","APP"));
-   const date=el("time","",new Intl.DateTimeFormat(document.documentElement.lang||"en",{dateStyle:"medium",timeStyle:"short"}).format(new Date(message.timestamp)));date.dateTime=message.timestamp;author.append(date);body.append(author);
+   const date=el("time","",new Intl.DateTimeFormat(document.documentElement.lang||"en",{dateStyle:"medium",timeStyle:"short"}).format(new Date(message.timestamp)));date.dateTime=message.timestamp;if(source!=="fallback")author.append(date);body.append(author);
    if(message.content)body.append(el("p","",message.content));
    for(const embed of message.embeds){const box=el("div","dcLiveEmbed");box.style.borderLeftColor=embed.color;if(embed.title)box.append(el("b","",embed.title));if(embed.description)box.append(el("p","",embed.description));for(const field of embed.fields){box.append(el("b","",field.name),el("p","",field.value));}body.append(box);}
    if(message.image){const img=el("img","dcMessageImage");img.src=message.image;img.alt="Discord message image";img.loading="lazy";img.referrerPolicy="no-referrer";body.append(img);}
@@ -55,14 +74,13 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
  };
  for(const category of data.categories){
   if(category.name)sidebar.append(el("div","dcCategory","⌄ "+category.name));
-  for(const channel of category.channels){const button=el("button","dcChannel");button.type="button";button.dataset.channel=channel.id;button.append(el("i","dcChannelHash",channel.kind==="voice"?"◖":"#"),el("span","",channel.name));button.addEventListener("click",()=>choose(channel));sidebar.append(button);}
+  for(const channel of category.channels){const button=el("button","dcChannel");button.type="button";button.dataset.channel=channel.id;button.append(el("i","dcChannelHash",channel.kind==="voice"?"◖":"#"),el("span","",source==="fallback"&&previewIcons[channel.name]?previewIcons[channel.name]+" ┋ "+channel.name:channel.name));button.addEventListener("click",()=>choose(channel));sidebar.append(button);}
  }
  for(const group of data.groups){
   roster.append(el("div","dcRoleGroup",group.name+" — "+group.count));
   for(const member of group.members){const row=el("div","dcMember"),name=el("b","",member.name);name.style.color=group.color==="#000000"?"var(--dc-text)":group.color;const text=el("span");text.append(name);if(member.bot)text.append(el("small","","APP"));row.append(avatar(member),text);roster.append(row);}
  }
  if(data.customersCount)roster.append(el("div","dcRoleGroup","Community — "+data.customersCount.toLocaleString()));
- if(source==="fallback")roster.prepend(el("div","dcRoleGroup","Example preview"));
  const selected=channels.find(c=>c.id===previous)||channels.find(c=>/verify|welcome/i.test(c.name))||channels[0];
  if(selected)choose(selected);else{messages.replaceChildren(el("p","","No public preview channels. Join the server to view channels."));const title=canvas.querySelector(".dcChannelTitle b");if(title)title.textContent="ClutchVela";}
 }
@@ -70,7 +88,7 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
 export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
  let stopped=false,visible=typeof IntersectionObserver==="undefined",pending=false,timer:ReturnType<typeof setTimeout>,freshness:ReturnType<typeof setTimeout>,controller:AbortController|undefined;
  let lastLiveAt=0;const frames=new Set<number>();
- // Own the window counters so the legacy invite refresher cannot overwrite fallback or tween frames.
+ // Only the renderer writes these counters. The public invite can supply counts even without the bot.
  for(const [attribute,key] of [["data-member-total","members"],["data-presence-total","online"]]){
   const node=canvas.querySelector<HTMLElement>("["+attribute+"]");
   if(node){node.removeAttribute(attribute);node.dataset.previewCount=key;node.removeAttribute("data-status");node.removeAttribute("title");}
@@ -85,11 +103,24 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
   const start=performance.now();
   const tick=(now:number)=>{const progress=reduced.matches?1:Math.min(1,(now-start)/650);node.textContent=Math.round(from+(value-from)*(1-Math.pow(1-progress,3))).toLocaleString("en-US");if(progress<1&&!stopped&&!document.hidden&&visible){const id=requestAnimationFrame(t=>{frames.delete(id);tick(t);});frames.add(id);}else node.textContent=value.toLocaleString("en-US");};tick(start);
  };
+ const syncInvite=()=>{
+  if(canvas.dataset.previewSource!=="fallback")return;
+  const {inviteMembers,inviteOnline}=canvas.dataset;
+  if(inviteMembers===undefined||inviteOnline===undefined)return;
+  for(const frame of frames)cancelAnimationFrame(frame);frames.clear();
+  tween('[data-preview-count="members"]',Number(inviteMembers));
+  tween('[data-preview-count="online"]',Number(inviteOnline));
+ };
+ canvas.addEventListener("discord-invite-counts",syncInvite);
  const apply=(result:PreviewResult)=>{
+  // Preserve channel focus and scroll when the same snapshot is returned.
+  if(result.source==="fallback"&&canvas.dataset.previewSource==="fallback")return;
   for(const frame of frames)cancelAnimationFrame(frame);frames.clear();
   renderDiscordPreview(canvas,result.data,result.source);
-  // Outside counters still use the public invite; this window labels fallback numbers as examples.
-  tween('[data-preview-count="members"]',result.data.guild.members);tween('[data-preview-count="online"]',result.data.guild.online);
+  if(result.source==="fallback"&&canvas.dataset.inviteMembers!==undefined)syncInvite();
+  else {
+   tween('[data-preview-count="members"]',result.data.guild.members);tween('[data-preview-count="online"]',result.data.guild.online);
+  }
   if(result.source==="live")lastLiveAt=Date.parse(result.data.generatedAt);else lastLiveAt=0;
   showFreshness();
  };
@@ -105,5 +136,5 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
  apply({data:fallback as DiscordPreview,source:"fallback"});
  const observer=typeof IntersectionObserver==="undefined"?null:new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);sync();});observer?.observe(canvas);
  document.addEventListener("visibilitychange",sync);if(visible)void refresh();
- return()=>{stopped=true;controller?.abort();clearTimeout(timer);clearTimeout(freshness);for(const frame of frames)cancelAnimationFrame(frame);observer?.disconnect();document.removeEventListener("visibilitychange",sync);};
+ return()=>{canvas.removeEventListener("discord-invite-counts",syncInvite);stopped=true;controller?.abort();clearTimeout(timer);clearTimeout(freshness);for(const frame of frames)cancelAnimationFrame(frame);observer?.disconnect();document.removeEventListener("visibilitychange",sync);};
 }

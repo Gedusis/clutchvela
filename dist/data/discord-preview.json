@@ -8,7 +8,7 @@
   },
   "categories": [
     {
-      "name": "ClutchVela",
+      "name": "📩 Verification",
       "channels": [
         {
           "id": "sample-verify",
@@ -21,16 +21,9 @@
                 "avatar": null,
                 "bot": true
               },
-              "content": "Welcome to ClutchVela! Verify in Discord to access the server, meet the team, and open your order or support ticket.",
+              "content": "Welcome to ClutchVela! To get started and access the server, verify yourself with the check mark in Discord. This helps keep the community safe for everyone.",
               "timestamp": "2026-01-01T12:00:00.000Z",
-              "embeds": [
-                {
-                  "title": "Welcome to ClutchVela",
-                  "description": "Complete verification in Discord to unlock the channels.",
-                  "color": "#5865f2",
-                  "fields": []
-                }
-              ],
+              "embeds": [],
               "image": null,
               "reactions": [
                 {
@@ -40,7 +33,12 @@
               ]
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "name": "🌐 Servers Socials",
+      "channels": [
         {
           "id": "sample-tiktok",
           "name": "tiktok",
@@ -52,13 +50,23 @@
           "name": "instagram",
           "kind": "text",
           "messages": []
-        },
+        }
+      ]
+    },
+    {
+      "name": "🛒 Valorant Order",
+      "channels": [
         {
           "id": "sample-feedback",
           "name": "feedback",
           "kind": "text",
           "messages": []
-        },
+        }
+      ]
+    },
+    {
+      "name": "📢 Server Information",
+      "channels": [
         {
           "id": "sample-welcome",
           "name": "welcome",
@@ -88,7 +96,7 @@
   ],
   "groups": [
     {
-      "name": "Example staff",
+      "name": "Support Staff",
       "color": "#91bcf3",
       "count": 2,
       "members": [
@@ -101,6 +109,18 @@
           "name": "Help.Desk",
           "avatar": null,
           "bot": false
+        }
+      ]
+    },
+    {
+      "name": "Bots",
+      "color": "#91bcf3",
+      "count": 1,
+      "members": [
+        {
+          "name": "ClutchVela Services",
+          "avatar": null,
+          "bot": true
         }
       ]
     }

@@ -76,9 +76,24 @@ export function mountDiscordStats(root: ParentNode, invite: string) {
         credentials: "omit", referrerPolicy: "no-referrer", signal: request.signal,
       });
       if (!response.ok) throw Error("Discord request failed");
-      const counts = readDiscordCounts(await response.json());
+      const inviteInfo = await response.json();
+      const counts = readDiscordCounts(inviteInfo);
       if (stopped) return;
       latest = counts;
+      const preview = root.querySelector<HTMLElement>(".dcCanvas");
+      if (preview) {
+        preview.dataset.inviteMembers = String(counts.members);
+        preview.dataset.inviteOnline = String(counts.online);
+        preview.dispatchEvent(new Event("discord-invite-counts"));
+      }
+      const intro = root.querySelector(".communityIntro");
+      const name = inviteInfo.guild?.name, channel = inviteInfo.channel?.name;
+      if (intro && typeof name === "string" && typeof channel === "string") {
+        const destination = intro.querySelector(".dcDestination") ?? document.createElement("p");
+        destination.className = "dcDestination";
+        destination.textContent = "Opens " + name + " in #" + channel;
+        if (!destination.parentNode) intro.querySelector(".joinActions")?.after(destination);
+      }
       render("ready");
     } catch {
       failed = true;

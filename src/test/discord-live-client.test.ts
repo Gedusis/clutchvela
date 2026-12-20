@@ -26,7 +26,7 @@ it("renders real text safely, supports native channel buttons and preserves sele
  renderDiscordPreview(canvas,value,"live");expect(canvas).not.toHaveAttribute("aria-hidden");expect(canvas.querySelector("script")).toBeNull();expect(canvas.querySelector(".dcMessages")).toHaveTextContent("<script>");
  const button=canvas.querySelectorAll<HTMLButtonElement>(".dcChannel")[1];button.click();expect(button).toHaveAttribute("aria-pressed","true");expect(canvas.dataset.channel).toBe(button.dataset.channel);
  renderDiscordPreview(canvas,value,"live");expect(canvas.querySelector<HTMLButtonElement>('.dcChannel[aria-pressed="true"]')?.dataset.channel).toBe(button.dataset.channel);
- expect(canvas.querySelector("[data-preview-reactions]")).toBeNull();expect(canvas.querySelector(".dcRoleGroup")).toHaveTextContent("Example staff");
+ expect(canvas.querySelector("[data-preview-reactions]")).toBeNull();expect(canvas.querySelector(".dcRoleGroup")).toHaveTextContent("Support Staff");
 });
 it("polls only when onscreen, hides stale Live status and cleans up",async()=>{
  vi.useFakeTimers();let intersect:IntersectionObserverCallback=()=>{};
@@ -56,4 +56,24 @@ it("owns fallback counters without competing with the legacy public-invite updat
  expect(canvas.querySelector('[data-preview-count="online"]')).toHaveTextContent("22");
  expect(canvas.querySelector(".dcLiveStatus")).toHaveTextContent("Example preview");
  expect(document.querySelectorAll("[data-member-total]").length).toBeGreaterThan(0);stop();
+});
+
+it("keeps the public invite counts and selected channel on failed bot refreshes",async()=>{
+ vi.useFakeTimers();vi.stubGlobal("IntersectionObserver",undefined);
+ const canvas=mount();
+ vi.stubGlobal("fetch",vi.fn(async()=>new Response(null,{status:404})));
+ const stop=mountDiscordPreview(canvas,"https://example.test/preview");
+ const {mountDiscordStats}=await import("../lib/communityStats");
+ vi.stubGlobal("fetch",vi.fn(async()=>Response.json({approximate_member_count:231,approximate_presence_count:19,guild:{name:"Guild"},channel:{name:"feedback"}})));
+ const stopStats=mountDiscordStats(document,"https://discord.gg/example");
+ const feedback=canvas.querySelector<HTMLButtonElement>('[data-channel="sample-feedback"]')!;
+ feedback.click();feedback.focus();
+ await vi.advanceTimersByTimeAsync(61000);
+ expect(document.activeElement).toBe(feedback);
+ expect(canvas.querySelectorAll(".dcCategory")).toHaveLength(4);
+ expect(canvas.querySelector('[data-preview-count="members"]')).toHaveTextContent("231");
+ expect(canvas.querySelector('[data-preview-count="online"]')).toHaveTextContent("19");
+ expect(document.querySelector(".dcDestination")).toHaveTextContent("Opens Guild in #feedback");
+ expect(canvas.querySelector(".dcLiveStatus")).toHaveTextContent("Example preview");
+ stopStats();stop();
 });
