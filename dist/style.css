@@ -52,11 +52,28 @@
 .communityIntro .presencePill i{animation:dc-online-pulse 4s ease-in-out infinite}
 @keyframes dc-window-shine{0%,55%{transform:translateX(-70%);opacity:0}65%{opacity:1}90%,100%{transform:translateX(70%);opacity:0}}@keyframes dc-online-pulse{0%,100%{opacity:1}50%{opacity:.55}}
 @media(max-width:980px){.community{flex-direction:column;align-items:stretch}.community>.communityIntro{max-width:100%}.dcPreview{width:100%}}
-@container(max-width:680px){.dcMembers{display:none}.dcChannels{grid-column:1}.dcTop{grid-column:2/4}.dcChatColumn{grid-column:2/4}}
-.dcPicker{display:none}
-@container(max-width:460px){.dcChannels,.dcTop:has(.dcPicker) .dcChannelTitle,.dcTop:has(.dcPicker) .dcToolbar{display:none}
-.dcPicker{display:block;width:100%;min-width:0;height:44px;background:var(--dc-base);border:0;color:var(--dc-text);font:650 13px system-ui,sans-serif}
-.dcPicker:focus-visible{outline:2px solid var(--dc-brand);outline-offset:-3px}.dcTop,.dcChatColumn{grid-column:1/-1}.dcWindowCounts{gap:7px;font-size:9px}.dcVerificationPost{gap:7px}.dcMessages{padding:14px 12px}.dcWindowCounts>span:first-child{display:none}.dcToolbar{gap:7px}.dcTool:not([data-tool=members]){display:none}.dcSearch{min-width:64px;gap:7px}.dcServerControls{gap:5px}}
+.dcPicker,.dcRosterToggle{display:none}
+@container(max-width:680px){
+ .dcToolbar .dcTool:not([data-tool=members]),.dcToolbar .dcSearch{display:none}
+ .dcMessages{padding-inline:10px}
+ .dcPreview .dcMembers{padding-inline:7px}
+}
+@container(max-width:540px){
+ .dcChannels,.dcTop:has(.dcPicker) .dcChannelTitle,.dcTop:has(.dcPicker) .dcToolbar{display:none}
+ .dcPicker{display:block;width:100%;min-width:0;height:44px;background:var(--dc-base);border:0;color:var(--dc-text);font:650 13px system-ui,sans-serif}
+ .dcTop,.dcChatColumn{grid-column:1/3}
+}
+@container(max-width:460px){
+ .dcMembers{display:none}
+ .dcRosterToggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;margin-left:auto;min-width:44px;min-height:44px;font:600 12px system-ui;color:var(--dc-text);background:none;border:0}
+ .dcRosterToggle:focus-visible{outline:2px solid var(--dc-brand);outline-offset:-3px}
+ .dcTop:has(.dcRosterToggle[aria-expanded=true]) .dcPicker,.dcTop:has(.dcRosterToggle[aria-expanded=true])~.dcChatColumn{display:none}
+ .dcTop:has(.dcRosterToggle[aria-expanded=true])~.dcMembers{display:block;grid-column:1/-1}
+}
+
+
+@container(max-width:460px){
+.dcPicker:focus-visible{outline:2px solid var(--dc-brand);outline-offset:-3px}.dcTop,.dcChatColumn{grid-column:1/-1}.dcTitlebar .dcInviteMark,.dcTitlebar .dcServerControls>svg{display:none}.dcWindowCounts{gap:7px;font-size:9px}.dcVerificationPost{gap:7px}.dcMessages{padding:14px 12px}.dcWindowCounts>span:first-child{display:none}.dcToolbar{gap:7px}.dcTool:not([data-tool=members]){display:none}.dcSearch{min-width:64px;gap:7px}.dcServerControls{gap:5px}}
 @media(prefers-reduced-motion:reduce){.dcCanvas::after,.dcLiveStatus.is-live::before,.dcOnlineDot,.communityIntro .presencePill i,.dcTypingDots i{animation:none}.dcCategoryAdd{transition:none}.dcChannel{transition:none}.dcChannel:hover{transform:none}}
 .rvHead,.rvBy,.rvAll,.rvControls{display:flex;align-items:center;gap:12px}.rvHead{justify-content:space-between;flex-wrap:wrap;margin-bottom:32px}.rvHead h2{margin-bottom:8px}.rvHead p{margin:0}.rvAll,.rvControls button{border:1px solid #383941;border-radius:30px;background:#191a20;color:#efeff6;padding:8px 14px}.rvAll .avatars{display:flex}.rvAll .avatars img{height:25px;width:25px}
 .rvRail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#43444d transparent;padding-bottom:9px}

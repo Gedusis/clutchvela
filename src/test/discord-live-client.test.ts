@@ -111,3 +111,18 @@ it("opens public announcements first when there are posts",()=>{
  renderDiscordPreview(canvas,value,"live");
  expect(canvas.dataset.channel).toBe("999");
 });
+
+it("keeps the mobile member toggle through a live update and returns to chat on Escape",()=>{
+ const canvas=mount(),value=data();
+ value.categories=[];
+ renderDiscordPreview(canvas,value,"live");
+ const toggle=canvas.querySelector<HTMLButtonElement>(".dcRosterToggle")!;
+ toggle.click();
+ renderDiscordPreview(canvas,value,"live");
+ expect(canvas.querySelectorAll(".dcRosterToggle")).toHaveLength(1);
+ expect(toggle).toHaveAttribute("aria-expanded","true");
+ expect(canvas.querySelectorAll(".dcMembers .dcMember").length).toBeGreaterThan(0);
+ toggle.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
+ expect(toggle).toHaveAttribute("aria-expanded","false");
+ expect(toggle).toHaveTextContent("Members");
+});

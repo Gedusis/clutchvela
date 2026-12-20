@@ -54,6 +54,28 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
  const channels=categories.flatMap(c=>c.channels);
  const decorated=source==="fallback"||guide;
  const toolbar=canvas.querySelector(".dcTop");
+ if(toolbar&&!toolbar.querySelector(".dcRosterToggle")){
+  const toggle=el("button","dcRosterToggle");
+  toggle.type="button";
+  roster.tabIndex=0;
+  roster.setAttribute("role","region");
+  roster.setAttribute("aria-label","Discord members");
+  const showRoster=(open:boolean)=>{
+   toggle.setAttribute("aria-expanded",String(open));
+   toggle.setAttribute("aria-label",open?"Close members":"Toggle members");
+   toggle.textContent=open?"Back to chat":"Members";
+  };
+  showRoster(false);
+  toggle.addEventListener("click",()=>showRoster(toggle.getAttribute("aria-expanded")!=="true"));
+  canvas.addEventListener("keydown",event=>{
+   if(event.key!=="Escape"||toggle.getAttribute("aria-expanded")!=="true")return;
+   event.preventDefault();
+   event.stopPropagation();
+   showRoster(false);
+   toggle.focus();
+  });
+  toolbar.append(toggle);
+ }
  const picker=el("select","dcPicker");
  picker.setAttribute("aria-label","Browse Discord channels");
  toolbar?.querySelector(".dcPicker")?.remove();
