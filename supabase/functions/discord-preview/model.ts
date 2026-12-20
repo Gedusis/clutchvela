@@ -63,6 +63,16 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
   const people=staffMembers.filter(m=>publicRoles.find(r=>m.roles.includes(r.id))?.id===role.id);
   return {name:clean(role.name,100),color:hex(role.color),count:people.length,members:people.slice(0,24).map(m=>person(m.user,m.nick))};
  }).filter(g=>g.count>0);
+ // When the public roster is empty, show only aggregate role totals.
+ // These roles never grant message visibility or identify mixed-role members.
+ if(!groups.length){
+  for(const name of ["Owner","Co-Owner","EloKing","Support Staff"]){
+   const role=roles.find(r=>r.name===name);
+   if(!role)continue;
+   const count=members.filter(m=>!m.user.bot&&m.roles.includes(role.id)).length;
+   if(count)groups.push({name,color:hex(role.color),count,members:[]});
+  }
+ }
  const data: DiscordPreview={version:1,generatedAt:new Date(now).toISOString(),guild:{name:"ClutchVela",...counts},categories,groups,customersCount:members.filter(isCustomer).length};
  if(!isDiscordPreview(data))throw Error("Invalid preview");
  return data;

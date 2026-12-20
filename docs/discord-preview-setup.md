@@ -1,6 +1,6 @@
 # Live Discord preview setup
 
-The read-only function is deployed to clutchvela-staging with the EloKingsBoosting server ID, current invite and allowed origins configured. The website shows an example until the bot is connected. Complete steps 1 and 2, add only **DISCORD_BOT_TOKEN** in step 4, then run the checks below. Steps 3 and 5 are for a fresh environment.
+The read-only function is deployed to clutchvela-staging with the EloKingsBoosting server ID, current invite and allowed origins configured. The bot is connected. The numbered setup instructions below are for a fresh environment.
 
 No bot credential belongs in Vite variables, a local file, Git, screenshots, logs, or chat. The browser only calls the public filtered function.
 
@@ -45,6 +45,10 @@ No DMs, private channel messages, customer names/avatars, raw user/role ID field
 - Requests must be GET without query parameters and have an allowed Origin; OPTIONS supports browser preflight. CORS controls browser reads, **not authentication**: anyone who can send HTTP can imitate an Origin. This endpoint must only ever contain deliberately public data.
 - Browser polls only onscreen and while the tab is visible; no more than one request at a time, 4s timeout, 60s refresh, no instant retry. Live is shown only while a server-generated snapshot is less than two minutes old. Older data says Cached preview, failure uses the labeled example.
 - No CSP was found in the repository HTML/public files; none was altered. If hosting injects a CSP, allow your Supabase function origin in connect-src and https://cdn.discordapp.com https://media.discordapp.net in img-src. Do not loosen other directives.
+
+## Restricted servers
+
+If no channels qualify, the website displays a local channel guide with live counts. The guide uses the bundled category and channel labels only. No sample posts or reactions are shown in this mode. If no public staff profiles qualify, the function counts non-bot members of Owner, Co-Owner, EloKing and Support Staff separately without exposing profiles. A member can hold more than one role. These counts do not grant message access.
 
 ## Manual checks after deployment
 

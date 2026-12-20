@@ -78,3 +78,13 @@ describe("Discord preview HTTP/cache",()=>{
   expect(JSON.stringify(result)).not.toContain(value);
  });
 });
+
+it("counts the server's mixed roles without publishing identities or unlocking posts",()=>{
+ const team=["Owner","Co-Owner","EloKing","Support Staff"].map((name,i)=>({...roles[1],name,id:String(i+500),hoist:false}));
+ const mixed=member("403","Hidden",["202",...team.map(r=>r.id)]);
+ const result=makePreview([roles[0],roles[3],...team],[channel],[mixed],new Map([[channel.id,[message("403","Hidden")]]]),{members:1,online:1},guild,Date.now());
+ expect(result.groups.map(g=>[g.name,g.count,g.members])).toEqual(team.map(r=>[r.name,1,[]]));
+ expect(JSON.stringify(result)).not.toContain("Hidden");
+ expect(result.categories[0].channels[0].messages).toEqual([]);
+ expect(isDiscordPreview(result)).toBe(true);
+});

@@ -29,6 +29,7 @@ function avatar(person:PreviewPerson){
 }
 const previewIcons:Record<string,string>={verify:"🔐",tiktok:"💻",instagram:"📱",feedback:"🔥",welcome:"🌞","boost-prices":"📜",faq:"🔺",announcements:"📢"};
 const channelHints:Record<string,string>={
+ verify:"Join EloKingsBoosting and follow the instructions in #verify to unlock the server.",
  tiktok:"Find the team’s TikTok links in Discord.",instagram:"Find the team’s Instagram links in Discord.",
  feedback:"Read player feedback in Discord or browse the reviews below.",
  welcome:"Meet the community and find out how to get started in Discord.",
@@ -43,7 +44,15 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
  canvas.dataset.previewSource=source;
  canvas.dispatchEvent(new Event("discord-preview-data"));
  sidebar.replaceChildren();roster.replaceChildren();
- const channels=data.categories.flatMap(c=>c.channels);
+ // A channel guide is local copy only. Never mix sample posts into a live response.
+ const guide=source!=="fallback"&&!data.categories.some(c=>c.channels.length);
+ canvas.dataset.directory=String(guide);
+ const categories=guide?fallback.categories.map(category=>({
+  name:category.name,
+  channels:category.channels.map(({id,name}):PreviewChannel=>({id,name,kind:"text",messages:[]}))
+ })):data.categories;
+ const channels=categories.flatMap(c=>c.channels);
+ const decorated=source==="fallback"||guide;
  const toolbar=canvas.querySelector(".dcTop");
  const picker=el("select","dcPicker");
  picker.setAttribute("aria-label","Browse Discord channels");
@@ -58,18 +67,20 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
   canvas.dataset.channel=channel.id;
   for(const button of sidebar.querySelectorAll<HTMLButtonElement>("button")){const active=button.dataset.channel===channel.id;button.classList.toggle("is-selected",active);button.setAttribute("aria-pressed",String(active));}
   const title=canvas.querySelector(".dcChannelTitle b");
-  const icon=source==="fallback"?previewIcons[channel.name]:undefined;
+  const icon=decorated?previewIcons[channel.name]:undefined;
   if(title)title.textContent=icon?icon+" ┋ "+channel.name:channel.name;
   messages.replaceChildren();
   const welcome=el("div","dcWelcome");
-  if(channel.id==="sample-verify"){
+  if(guide){
+   welcome.append(el("span","dcWelcomeMark","#"),el("h3","",channel.name),el("p","","Channel guide · Messages are available in Discord."));
+  }else if(channel.id==="sample-verify"){
    welcome.append(el("h3","","Welcome to ClutchVela"),el("p","","This is the beginning of this server."));
   }else{
    welcome.append(el("span","dcWelcomeMark",channel.kind==="voice"?"◖":"#"),el("h3","",channel.name));
   }
   messages.append(welcome);
   messages.scrollTop=0;
-  if(!channel.messages.length)messages.append(el("p","",channel.kind==="voice"?"Voice channel · join the server to participate.":source==="fallback"?(channelHints[channel.name]??"Join Discord to view this channel."):"Join the server to view more in this channel."));
+  if(!channel.messages.length)messages.append(el("p","",channel.kind==="voice"?"Voice channel · join the server to participate.":decorated?(channelHints[channel.name]??"Join Discord to view this channel."):"Join the server to view more in this channel."));
   for(const message of channel.messages){
    const post=el("article","dcVerificationPost"),body=el("div"),author=el("div","dcPostAuthor",message.author.name);
    post.append(avatar(message.author),body);
@@ -82,16 +93,21 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
    messages.append(post);
   }
  };
- for(const category of data.categories){
+ for(const category of categories){
   if(category.name)sidebar.append(el("div","dcCategory","⌄ "+category.name));
   const group=el("optgroup");group.label=category.name||"ClutchVela";
   picker.append(group);
   for(const channel of category.channels){
    const option=el("option","","# "+channel.name);option.value=channel.id;group.append(option);
-   const button=el("button","dcChannel");button.type="button";button.dataset.channel=channel.id;button.append(el("i","dcChannelHash",channel.kind==="voice"?"◖":"#"),el("span","",source==="fallback"&&previewIcons[channel.name]?previewIcons[channel.name]+" ┋ "+channel.name:channel.name));button.addEventListener("click",()=>choose(channel));sidebar.append(button);}
+   const button=el("button","dcChannel");button.type="button";button.dataset.channel=channel.id;button.append(el("i","dcChannelHash",channel.kind==="voice"?"◖":"#"),el("span","",decorated&&previewIcons[channel.name]?previewIcons[channel.name]+" ┋ "+channel.name:channel.name));button.addEventListener("click",()=>choose(channel));sidebar.append(button);}
  }
  for(const group of data.groups){
-  roster.append(el("div","dcRoleGroup",group.name+" — "+group.count));
+  const heading=el("div","dcRoleGroup",group.name+" — "+group.count);
+  if(!group.members.length){
+   heading.classList.add("dcRoleTotal");
+   heading.style.setProperty("--role-color",group.color==="#000000"?"var(--dc-muted)":group.color);
+  }
+  roster.append(heading);
   for(const member of group.members){const row=el("div","dcMember"),name=el("b","",member.name);name.style.color=group.color==="#000000"?"var(--dc-text)":group.color;const text=el("span");text.append(name);if(member.bot)text.append(el("small","","APP"));row.append(avatar(member),text);roster.append(row);}
  }
  if(data.customersCount)roster.append(el("div","dcRoleGroup","Community — "+data.customersCount.toLocaleString()));
@@ -109,7 +125,7 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
  }
  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
  const indicator=el("span","dcLiveStatus","Example preview");canvas.querySelector(".dcTitlebar")?.append(indicator);
- const showFreshness=()=>{clearTimeout(freshness);const live=lastLiveAt>0&&Date.now()-lastLiveAt<120000;indicator.textContent=live?"Live":canvas.dataset.previewSource==="fallback"?"Example preview":"Cached preview";indicator.classList.toggle("is-live",live);if(live)freshness=setTimeout(showFreshness,Math.max(1,120000-(Date.now()-lastLiveAt)));};
+ const showFreshness=()=>{clearTimeout(freshness);const live=lastLiveAt>0&&Date.now()-lastLiveAt<120000;indicator.textContent=live?(canvas.dataset.directory==="true"?"Live counts":"Live"):canvas.dataset.previewSource==="fallback"?"Example preview":"Cached preview";indicator.classList.toggle("is-live",live);if(live)freshness=setTimeout(showFreshness,Math.max(1,120000-(Date.now()-lastLiveAt)));};
  const tween=(selector:string,value:number)=>{
   const node=canvas.querySelector<HTMLElement>(selector);if(!node)return;
   const from=Number(node.textContent?.replace(/,/g,""));

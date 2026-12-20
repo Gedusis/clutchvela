@@ -90,3 +90,16 @@ it("lets mobile users choose the same channels as the desktop sidebar",()=>{
  canvas.querySelector<HTMLButtonElement>(".dcChannel")!.click();
  expect(picker.value).toBe("sample-verify");
 });
+
+it("keeps a guide with live counts when no channels are public, without sample posts",()=>{
+ const canvas=mount(),value=data();
+ value.categories=[];
+ value.groups=[{name:"EloKing",color:"#ff5544",count:6,members:[]}];
+ renderDiscordPreview(canvas,value,"live");
+ expect(canvas.querySelector(".dcRoleTotal")).toHaveTextContent("EloKing — 6");
+ expect(canvas.querySelector(".dcMessages")).toHaveTextContent("Channel guide");
+ expect(canvas.querySelector(".dcVerificationPost,.dcMember")).toBeNull();
+ canvas.querySelector<HTMLButtonElement>('[data-channel="sample-feedback"]')!.click();
+ expect(canvas.querySelector(".dcMessages")).toHaveTextContent("Read player feedback");
+ expect(value.categories).toEqual([]);
+});
