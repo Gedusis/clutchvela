@@ -24,11 +24,11 @@ export function CoachingPreview({game="valorant"}:{game?:"valorant"|"cs2"}={}) {
         <div className="coaching-watch-heading"><span className="coaching-source-dot" aria-hidden="true"/><a href={video.channel} target="_blank" rel="noopener noreferrer">{video.author} <ExternalLink size={12}/></a></div>
         <div className="coaching-screen">
           {playing ? <iframe ref={frame} key={video.id} src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&mute=1&playsinline=1&rel=0&cc_load_policy=1`} title={video.title+" · "+video.author} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/> :
-            <button ref={playButton} type="button" className="coaching-cover" aria-label={copy("play")+" · "+copy(video.key)} onClick={()=>setPlaying(true)}>
+            <button ref={playButton} type="button" className="coaching-cover" onClick={()=>setPlaying(true)}>
               <img key={video.id} src={`https://i.ytimg.com/vi/${video.id}/maxresdefault.jpg`} onError={event=>{if(event.currentTarget.src.includes('/maxresdefault.jpg'))event.currentTarget.src=`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;}} alt="" width={1280} height={720} decoding="async" referrerPolicy="no-referrer"/>
               <span className="coaching-cover-shade" aria-hidden="true"/>
               <span className="coaching-play"><Play size={25} fill="currentColor"/></span>
-              <span className="coaching-cover-caption"><span>{copy("original",{author:video.author})}</span><strong>{copy(video.key)}</strong></span>
+              <span className="coaching-cover-caption"><span className="sr-only">{copy("play")} · </span><span>{copy("original",{author:video.author})}</span>{" "}<strong>{copy(video.key)}</strong></span>
             </button>}
         </div>
         <div className="coaching-source-row"><span>{copy("credit",{author:video.author})}</span><div>{playing&&<button type="button" onClick={stop}><X size={14}/>{copy("close")}</button>}<a href={watch} target="_blank" rel="noopener noreferrer">{copy("watch")} <ExternalLink size={13}/></a></div></div>

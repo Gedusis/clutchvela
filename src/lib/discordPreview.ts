@@ -41,6 +41,9 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
  const previous=canvas.dataset.channel;
  const sidebar=canvas.querySelector<HTMLElement>(".dcChannels")!,roster=canvas.querySelector<HTMLElement>(".dcMembers")!,messages=canvas.querySelector<HTMLElement>(".dcMessages")!;
  canvas.removeAttribute("aria-hidden");canvas.setAttribute("role","region");canvas.setAttribute("aria-label","ClutchVela Discord preview");
+ messages.tabIndex=0;
+ messages.setAttribute("role","region");
+ messages.setAttribute("aria-label","Discord messages");
  canvas.dataset.previewSource=source;
  canvas.dispatchEvent(new Event("discord-preview-data"));
  sidebar.replaceChildren();roster.replaceChildren();

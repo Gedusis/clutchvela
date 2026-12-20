@@ -55,7 +55,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
   const accountControl = (<>{user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button aria-label={t("nav.dashboard")} variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
+                <Button aria-label={user.email ? user.email.split("@")[0]+" · "+t("nav.dashboard") : t("nav.dashboard")} variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
                   <UserCircle2 className="h-4 w-4" /><span className="max-w-36 truncate">{user.email?.split("@")[0] || t("nav.dashboard")}</span>
                 </Button>
               </DropdownMenuTrigger>

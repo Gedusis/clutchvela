@@ -23,7 +23,7 @@ it('shows Mirage, real CS2 lessons and no upload prompt before checkout',()=>{
  expect(container.querySelector('iframe')).toBeNull();
  for(const [name,id] of [['Crosshair placement','Sq2iKIg1zvw'],['Counter-strafing','OwWHGrqiDnE'],['Mirage A smokes','hcCWxV-tCPg']]){
    fireEvent.click(screen.getByRole('button',{name:new RegExp('^'+name)}));
-   fireEvent.click(screen.getByRole('button',{name:'Play video · '+name}));
+   fireEvent.click(screen.getByRole('button',{name:new RegExp('^Play video .*'+name)}));
    expect(container.querySelector('iframe')?.src).toContain('youtube-nocookie.com/embed/'+id);
  }
 });

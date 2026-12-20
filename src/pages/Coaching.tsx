@@ -88,7 +88,7 @@ function CoachingPage(){
       </header>
       <ul>{copy(key+(game==='cs2'?'Cs':'Val')).split('|').map(item=><li key={item}>{item}</li>)}</ul>
       <div className="focus-actions">
-        <Button variant="ghost" aria-pressed={service===key} aria-label={copy('chooseService')+' · '+focusName(key)} onClick={()=>{setService(key);scrollToId('coaching-packages')}}>
+        <Button variant="ghost" aria-pressed={service===key} aria-label={(service===key?t("payment.selected"):copy('chooseService'))+' · '+focusName(key)} onClick={()=>{setService(key);scrollToId('coaching-packages')}}>
           {service===key&&<Check size={16}/>}{service===key?t("payment.selected"):copy('chooseService')}<ArrowRight size={16}/>
         </Button>
 
