@@ -19,8 +19,13 @@ import './coaching-page.css';
 import '../components/calculator/boost-summary.css';
 import './coaching-sales.css';
 const practicePhotos={
- valorant:{aim:'/maps/valorant/ascent-market.jpg',sense:'/maps/valorant/ascent-mid.jpg',analysis:'/assets/valorant.webp',live:'/maps/valorant/ascent-spawn.jpg'},
- cs2:{aim:'/maps/cs2/dust2.jpg',sense:'/maps/cs2/inferno.jpg',analysis:'/assets/cs2.webp',live:'/maps/cs2/nuke.jpg'}
+ valorant:{aim:'/maps/valorant/ascent-mid.jpg',sense:'/maps/valorant/ascent-market.jpg',analysis:'/assets/valorant.webp',live:'/maps/valorant/ascent-spawn.jpg'},
+ cs2:{aim:'/maps/cs2/ancient.jpg',sense:'/maps/cs2/anubis.jpg',analysis:'/assets/cs2.webp',live:'/maps/cs2/nuke.jpg'}
+};
+// Coordinates use the 320 × 180 overlay. Keep them paired with the specific photos above.
+const practiceMarks={
+ valorant:{aim:[164,107],angles:[[33,119],[254,118]]}, // Stair peek, then the two Market arches
+ cs2:{aim:[183,85],angles:[[89,83],[211,89]]}, // Ancient A boxes, then Anubis stairs and canal
 };
 const services=['aim','sense','analysis','live'] as const;
 const icons={aim:Crosshair,sense:Map,analysis:Route,live:Headphones};
@@ -56,6 +61,7 @@ function CoachingPage(){
  const checkout='/checkout?'+new URLSearchParams({game,service:faceit?'faceit':'coaching',focus:service,plan,region,addons:addons.join(',')});
  const money=(value:number)=><SummaryPrice value={value}/>;
  const focusName=(key:typeof services[number])=>copy(key==='sense'&&game==='cs2'?'utility':key);
+ const {aim:[aimX,aimY],angles}=practiceMarks[game];
  const mapPhoto=game==='cs2'?'/maps/cs2/mirage.jpg':'/maps/valorant/ascent-b.jpg';
  const round=copy(game==='cs2'?'roundCs':'roundVal');
  const gameLabel=faceit?'FACEIT':game==='cs2'?'CS2':'Valorant';
@@ -97,11 +103,11 @@ function CoachingPage(){
       <div className="round-frame" aria-hidden="true">
         <img src={practicePhotos[game][key]} alt="" loading="lazy"/>
         <svg viewBox="0 0 320 180" fill="none" stroke="white" strokeWidth="2">
-          {key==='aim'&&<path d="M92 101h7m5 0h7m-10-10v7m0 6v7"/>}
-          {key==='sense'&&<g strokeDasharray="5 4">
-            <path d="M160 180 94 103M160 180 210 96"/>
-            <g strokeDasharray="none" stroke="currentColor"><circle cx="94" cy="103" r="10"/><circle cx="210" cy="96" r="10"/></g>
-          </g>}
+          {key==='aim'&&<path transform={`translate(${aimX} ${aimY})`} strokeWidth="1.5" d="M-6 0h4m4 0h4M0-6v4m0 4v4"/>}
+          {key==='sense'&&angles.map(([x,y])=><g key={x}>
+            <line x1="160" y1="180" x2={x} y2={y} strokeDasharray="4 4" strokeWidth="1.25"/>
+            <circle cx={x} cy={y} r="7" stroke="currentColor"/>
+          </g>)}
           {key==='analysis'&&<>
             <path d="M18 158h284" opacity=".65"/><path stroke="currentColor" strokeWidth="4" d="M18 158h114"/>
             <circle cx="132" cy="158" r="5" fill="white"/>
