@@ -1,3 +1,5 @@
+import { useLocale } from "@/i18n/LocaleContext";
+import { Link } from "react-router-dom";
 import { PageShell } from "@/components/sections/PageShell";
 
 const sections = [
@@ -19,11 +21,11 @@ const sections = [
   },
   {
     title: "5. How to request a refund",
-    body: "Open the order page in your dashboard and click \"Request refund\", or message support on Discord. Refunds are processed back to the original payment method within 3–5 business days.",
+    body: "Contact support through our contact page or on Discord. Include your order number and reason for requesting a refund. Refunds are processed back to the original payment method within 3–5 business days.",
   },
   {
     title: "6. Membership refunds",
-    body: "Premium Membership is billed monthly and can be cancelled at any time. Cancellations take effect at the end of the current billing cycle — no partial refunds for unused days.",
+    body: "Premium Membership is billed monthly and can be cancelled at any time. Benefits end immediately when you cancel — no partial refunds for unused days.",
   },
   {
     title: "7. Credits & cashback",
@@ -31,17 +33,20 @@ const sections = [
   },
 ];
 
-const Refund = () => (
+const Refund = () => {
+ const {t}=useLocale();
+ return (
   <PageShell
     eyebrow="Refund Policy"
     title="Fair, fast, no fine print."
     subtitle="If something goes wrong, we make it right. Here's exactly how refunds work at ClutchVela."
   >
     <div className="mx-auto max-w-3xl space-y-5">
-      {sections.map((s) => (
+      {sections.map((s,index) => (
         <div key={s.title} className="rounded-2xl border border-border bg-card/60 p-6">
           <h2 className="text-lg font-bold">{s.title}</h2>
           <p className="mt-2 text-sm text-muted-foreground sm:text-base">{s.body}</p>
+          {index===4&&<Link className="mt-2 inline-flex min-h-11 items-center text-accent underline" to="/contact">{t("polish.contact")}</Link>}
         </div>
       ))}
       <p className="pt-4 text-center text-xs text-muted-foreground">
@@ -51,4 +56,5 @@ const Refund = () => (
   </PageShell>
 );
 
+};
 export default Refund;

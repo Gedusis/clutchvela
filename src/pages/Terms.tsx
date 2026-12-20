@@ -23,7 +23,7 @@ const sections = [
   },
   {
     title: "6. Subscriptions",
-    body: "Premium Membership renews monthly. You can cancel at any time from your dashboard; cancellation takes effect at the end of the current billing cycle.",
+    body: "Premium Membership renews monthly. You can cancel at any time from your dashboard; benefits end immediately when you cancel.",
   },
 ];
 
