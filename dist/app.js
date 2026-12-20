@@ -171,6 +171,12 @@ const serviceDrop=$('#serviceDrop'),serviceTrigger=$('.serviceTrigger');
 $('.serviceChoices').innerHTML=Object.entries(games).map(([key,game])=>game.services.map(([name],index)=>
  '<button type="button" data-service="'+key+'-'+index+'"><img src="assets/'+game.art+'" alt=""><span><b>'+name+'</b><small>'+game.title+'</small></span></button>'
 ).join('')).join('');
+serviceDrop.querySelectorAll('a,button').forEach((row,index)=>row.style.setProperty('--service-order',String(index)));
+serviceDrop.addEventListener('focusin',event=>{
+ event.target.getAnimations?.().forEach(animation=>{
+  if(animation.animationName==='service-row-in')animation.finish();
+ });
+});
 function setServiceMenu(open){
  serviceDrop.hidden=!open;
  serviceTrigger.setAttribute('aria-expanded',String(open));

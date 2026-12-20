@@ -151,7 +151,14 @@ body>header .navlinks a:hover{color:var(--accent)}
 
 #serviceDrop b,#serviceDrop small{display:block}#serviceDrop b{font-size:13px}#serviceDrop small{margin-top:2px;color:#adaeba;font:500 11px/1.35 "Segoe UI",sans-serif;text-transform:none;letter-spacing:0}
 @media(max-width:680px){#serviceDrop{position:static;width:100%;max-height:46dvh;margin-top:8px}.navlinks.open{max-height:calc(100dvh - 60px);overflow-y:auto}}
-@media(prefers-reduced-motion:no-preference){#serviceDrop:not([hidden]){animation:service-reveal .16s ease-out}@keyframes service-reveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}}
+@media(prefers-reduced-motion:no-preference){
+ #serviceDrop:not([hidden]){animation:service-reveal .16s ease-out}
+ #serviceDrop:not([hidden]) :is(a,button){
+  animation:service-row-in 240ms cubic-bezier(.2,.8,.25,1) calc(var(--service-order,0) * 40ms) backwards;
+ }
+ @keyframes service-reveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes service-row-in{from{opacity:0;transform:translateY(-9px)}to{opacity:1;transform:translateY(0)}}
+}
 .serviceTrigger::before{
   content:"";position:absolute;inset:-6px -9px;border-radius:7px;
   border:1px solid var(--accent-edge);background:rgb(var(--accent-rgb) / 4%);
