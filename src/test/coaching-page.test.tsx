@@ -31,3 +31,15 @@ it('shows Ascent B for the Valorant review',()=>{
  const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/coaching?game=valorant']}><Coaching/></MemoryRouter></LocaleProvider>);
  expect(container.querySelector('.round-cover img')).toHaveAttribute('src','/maps/valorant/ascent-b.jpg');
 });
+
+it.each(['valorant','cs2'])('shows distinct %s examples for all four coaching tabs',game=>{
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/coaching?game='+game]}><Coaching/></MemoryRouter></LocaleProvider>);
+ const images=new Set([container.querySelector('.round-cover img')!.getAttribute('src')]);
+ const tabs=screen.getAllByRole('tab');
+ expect(tabs).toHaveLength(4);
+ for(const tab of tabs){
+   fireEvent.mouseDown(tab,{button:0});
+   images.add(screen.getByRole('tabpanel').querySelector('.round-frame img')!.getAttribute('src'));
+ }
+ expect(images.size).toBe(5);
+});

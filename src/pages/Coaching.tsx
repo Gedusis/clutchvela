@@ -18,6 +18,10 @@ import {COACHES} from '@/data/coaches';
 import './coaching-page.css';
 import '../components/calculator/boost-summary.css';
 import './coaching-sales.css';
+const practicePhotos={
+ valorant:{aim:'/maps/valorant/ascent-market.jpg',sense:'/maps/valorant/ascent-mid.jpg',analysis:'/assets/valorant.webp',live:'/maps/valorant/ascent-spawn.jpg'},
+ cs2:{aim:'/maps/cs2/dust2.jpg',sense:'/maps/cs2/inferno.jpg',analysis:'/assets/cs2.webp',live:'/maps/cs2/nuke.jpg'}
+};
 const services=['aim','sense','analysis','live'] as const;
 const icons={aim:Crosshair,sense:Map,analysis:Route,live:Headphones};
 const examples={aim:'exampleAim',sense:'exampleSense',analysis:'exampleAnalysis',live:'exampleLive'};
@@ -87,10 +91,27 @@ function CoachingPage(){
   </div></section>
 
   <section className="coaching-section" aria-labelledby="coaching-session"><h2 id="coaching-session">{copy('sessionTitle')}</h2><StepTimeline steps={['before','during','after'].map(key=>({title:copy(key),body:copy(key+'Body')}))}/><Tabs defaultValue="aim" className="coaching-deliverable">
-    <h3>{copy('exampleSession')} · {round}</h3>
+    <h3>{copy('exampleSession')} · {gameLabel}</h3>
     <TabsList aria-label={copy('exampleFormat')}>{services.map(key=><TabsTrigger key={key} value={key}>{focusName(key)}</TabsTrigger>)}</TabsList>
     {services.map(key=><TabsContent key={key} value={key}>
-      <img className="round-frame" src={mapPhoto} alt="" loading="lazy"/>
+      <div className="round-frame" aria-hidden="true">
+        <img src={practicePhotos[game][key]} alt="" loading="lazy"/>
+        <svg viewBox="0 0 320 180" fill="none" stroke="white" strokeWidth="2">
+          {key==='aim'&&<path d="M92 101h7m5 0h7m-10-10v7m0 6v7"/>}
+          {key==='sense'&&<g strokeDasharray="5 4">
+            <path d="M160 180 94 103M160 180 210 96"/>
+            <g strokeDasharray="none" stroke="currentColor"><circle cx="94" cy="103" r="10"/><circle cx="210" cy="96" r="10"/></g>
+          </g>}
+          {key==='analysis'&&<>
+            <path d="M18 158h284" opacity=".65"/><path stroke="currentColor" strokeWidth="4" d="M18 158h114"/>
+            <circle cx="132" cy="158" r="5" fill="white"/>
+            <path d="M26 23v12m6-12v12" strokeWidth="3"/>
+          </>}
+          {key==='live'&&<g strokeLinecap="round" strokeWidth="3">
+            {[3,8,4,10,17,9,5,11,3,2,6,14,9,5,3].map((h,i)=><path key={i} d={`M${118+i*6} ${136-h}v${h*2}`}/>)}
+          </g>}
+        </svg>
+      </div>
       <p>{copy(examples[key])}</p>
     </TabsContent>)}
   </Tabs></section>

@@ -1,1 +1,3 @@
 Ascent B site from [Riot Games' VALORANT map gallery](https://playvalorant.com/en-us/maps/#ascent). [Source image](https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/233a1c700d77c90abe1334332fea71e4941e1812-914x514.jpg).
+
+Additional Ascent views from the same gallery: [Market](https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/93f5b5f274df64d938051c4ca8577995190e711a-914x514.jpg), [Mid](https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/db84c30d4a559326c6c691c8836fec4fc3998801-914x514.jpg), [Spawn](https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/09e229c7d265640c893088a9f85662bc35e23bca-914x514.jpg).
