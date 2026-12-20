@@ -1,6 +1,6 @@
 import type {DiscordPreview, PreviewChannel, PreviewMessage, PreviewPerson} from "./schema.ts";
 import {discordImage, isDiscordPreview} from "./schema.ts";
-import {previewConfig} from "./config.ts";
+import {mirrorChannels,mirrorGuild,previewConfig} from "./config.ts";
 export interface Role {id: string; name: string; permissions: string; position: number; hoist: boolean; color: number}
 export interface Overwrite {id: string; type: number; allow: string; deny: string}
 export interface Channel {id: string; name: string; type: number; position: number; parent_id?: string | null; nsfw?: boolean; permission_overwrites?: Overwrite[]}
@@ -17,9 +17,23 @@ function permissions(base: bigint, overwrites: Overwrite[] | undefined, guild: s
  if(rows.length>1)return null;
  const row=rows[0];return row?(base&~bits(row.deny)!)|bits(row.allow)!:base;
 }
+const bareName=(name:string)=>name.normalize("NFKC").toLowerCase().replace(/^[^\p{L}\p{N}]+/u,"").trim();
+function mirrorKey(c:Channel,channels:Channel[],guild:string){
+ if(guild!==mirrorGuild||![0,5].includes(c.type)||c.nsfw!==false||excluded.test(c.name))return;
+ const key=bareName(c.name);
+ if(!Object.prototype.hasOwnProperty.call(mirrorChannels,key))return;
+ const [category,id]=mirrorChannels[key];
+ const parent=channels.find(p=>p.id===c.parent_id&&p.type===4);
+ if(!parent||parent.nsfw===true||excluded.test(parent.name)||bareName(parent.name)!==category)return;
+ if(id&&c.id!==id)return;
+ if(channels.some(p=>p.type===4&&p.id!==parent.id&&bareName(p.name)===category))return;
+ if(channels.some(other=>other.id!==c.id&&bareName(other.name)===key))return;
+ return key;
+}
 /** Conservative: a category denial cannot be promoted by a child. Unsynced children also need their own permission. */
 export function publicChannel(channel: Channel, channels: Channel[], roles: Role[], guild: string): boolean {
  if(![0,2,5].includes(channel.type)||channel.nsfw!==false||excluded.test(channel.name)||previewConfig.excludeChannelNames.includes(channel.name)||previewConfig.excludeChannelIds.includes(channel.id))return false;
+ if(guild===mirrorGuild)return !!mirrorKey(channel,channels,guild);
  const everyone=roles.find(r=>r.id===guild),base=bits(everyone?.permissions);
  if(base===null)return false;
  const need=channel.type===2?VIEW:VIEW|HISTORY;
@@ -46,9 +60,9 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
   return {name:clean(nick||user.global_name||user.username,100),avatar,bot:!!user.bot};
  };
  const hex=(color: number)=>"#"+Math.max(0,Math.min(0xffffff,color||0)).toString(16).padStart(6,"0");
- const mapMessage=(raw: RawMessage): PreviewMessage | null=>{
+ const mapMessage=(raw: RawMessage,mirrored:boolean): PreviewMessage | null=>{
   const member=staffById.get(raw.author.id);
-  if(!raw.author.bot&&!raw.webhook_id&&!member)return null;
+  if(!mirrored&&!raw.author.bot&&!raw.webhook_id&&!member)return null;
   const images=[...(raw.attachments||[]).filter(a=>a.content_type?.startsWith("image/")).map(a=>a.url),...(raw.embeds||[]).map(e=>e.image?.url)];
   return {author:person(raw.author,member?.nick),content:mentionText(raw.content),timestamp:raw.timestamp,embeds:(raw.embeds||[]).slice(0,3).map(e=>({title:mentionText(e.title,256),description:mentionText(e.description),color:hex(e.color||0),fields:(e.fields||[]).slice(0,8).map(f=>({name:mentionText(f.name,100),value:mentionText(f.value,400)}))})),image:images.find(discordImage)||null,reactions:(raw.reactions||[]).slice(0,8).map(r=>({emoji:clean(r.emoji.name||"✓",48),count:r.count}))};
  };
@@ -56,7 +70,7 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
  const parents=[...channels.filter(c=>c.type===4).sort((a,b)=>a.position-b.position),{id:"",name:"",position:-1}];
  parents.sort((a,b)=>a.position-b.position);
  for(const parent of parents){
-  const rows=publicChannels.filter(c=>(c.parent_id||"")===parent.id).map((c): PreviewChannel=>({id:c.id,name:clean(c.name,100),kind:c.type===2?"voice":c.type===5?"announcement":"text",messages:c.type===2?[]:(messages.get(c.id)||[]).slice(0,5).map(mapMessage).filter((m): m is PreviewMessage=>!!m).reverse()}));
+  const rows=publicChannels.filter(c=>(c.parent_id||"")===parent.id).map((c): PreviewChannel=>({id:c.id,name:clean(c.name,100),kind:c.type===2?"voice":c.type===5?"announcement":"text",messages:c.type===2?[]:(messages.get(c.id)||[]).slice(0,5).map(raw=>mapMessage(raw,guild===mirrorGuild)).filter((m): m is PreviewMessage=>!!m).reverse()}));
   if(rows.length)categories.push({name:clean(parent.name,100),channels:rows});
  }
  const groups=publicRoles.map(role=>{
@@ -73,10 +87,10 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
    if(count)groups.push({name,color:hex(role.color),count,members:[]});
   }
  }
- // This guild's exact Customer role is public in the roster only. Never use
+ // This guild's exact Customer role is public in the roster. Never use
  // the broad customer matcher to publish names or grant access to posts.
  const customerRoles=roles.filter(r=>r.name==="Customer");
- const listedRole=guild==="1300551510991700118"&&customerRoles.length===1?customerRoles[0]:undefined;
+ const listedRole=guild===mirrorGuild&&customerRoles.length===1?customerRoles[0]:undefined;
  const optIn=roles.filter(r=>r.name==="Website Preview");
  if(optIn.length===1||listedRole){
   const featured=members.filter(m=>!m.user.bot&&!staffById.has(m.user.id)&&(

@@ -9,6 +9,7 @@ export function createPreviewHandler(settings: Settings, request: typeof fetch=f
  async function discord(path: string, authorized=true): Promise<unknown> {
   const response=await request("https://discord.com/api/v10/"+path,{headers:authorized?{Authorization:"Bot "+settings.token}:{},redirect:"error",signal:AbortSignal.timeout(6000)});
   if(!response.ok){
+   if((response.status===403||response.status===404)&&path.endsWith("/messages?limit=5"))return [];
    let delay=30;
    if(response.status===429){
     const header=Number(response.headers.get("Retry-After"));
@@ -42,11 +43,14 @@ export function createPreviewHandler(settings: Settings, request: typeof fetch=f
   const eligible=channels.filter(c=>publicChannel(c,channels,roles,guild));
   // Bound upstream work; fail closed rather than publish an incomplete permission snapshot.
   if(eligible.length>40)throw Error("Unavailable");
-  for(const channel of eligible){
-   if(channel.type===2)continue;
-   const batch=await discord("channels/"+channel.id+"/messages?limit=5") as RawMessage[];
-   if(!Array.isArray(batch)||batch.some(m=>!m.author||!validId(m.author.id)||typeof m.author.username!=="string"))throw Error("Unavailable");
-   messages.set(channel.id,batch);
+  // Limit concurrent requests while keeping the preview within the client's timeout.
+  const readable=eligible.filter(c=>c.type!==2);
+  for(let i=0;i<readable.length;i+=3){
+   await Promise.all(readable.slice(i,i+3).map(async channel=>{
+    const batch=await discord("channels/"+channel.id+"/messages?limit=5") as RawMessage[];
+    if(!Array.isArray(batch)||batch.some(m=>!m.author||!validId(m.author.id)||typeof m.author.username!=="string"))throw Error("Unavailable");
+    messages.set(channel.id,batch);
+   }));
   }
   const invite=await discord("invites/"+encodeURIComponent(settings.invite)+"?with_counts=true",false) as {guild?:{id?:string};approximate_member_count?:number;approximate_presence_count?:number};
   if(invite.guild?.id!==guild||!Number.isSafeInteger(invite.approximate_member_count)||!Number.isSafeInteger(invite.approximate_presence_count)||invite.approximate_member_count!<0||invite.approximate_presence_count!<0)throw Error("Unavailable");

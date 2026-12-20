@@ -101,7 +101,7 @@ it("shows consenting members in the directory only, without giving them post acc
  expect(JSON.stringify(build([...roles,opt,{...opt,id:"889"}]))).not.toMatch(/Visible|Guest/);
 });
 
-it("lists the exact guild's Customer roster once without publishing their posts",async()=>{
+it("lists the exact guild's Customer roster once without publishing unapproved channels",async()=>{
  const server="1300551510991700118";
  const localRoles=[{...roles[0],id:server},roles[1],{...roles[3],name:"Customer"}];
  const people=Array.from({length:160},(_,i)=>member(String(500+i),"Player"+i,["202"]));
@@ -125,5 +125,35 @@ it("lists the exact guild's Customer roster once without publishing their posts"
  current.headers.set("Accept","application/vnd.clutchvela.roster+json");
  const full=await (await handler(current)).json();
  expect(full.groups[1].members).toHaveLength(159);
- expect(full.categories[0].channels[0].messages).toEqual([]);
+ expect(full.categories).toEqual([]);
+});
+
+it("mirrors only approved channel/category pairs, including feedback from customers",async()=>{
+ const server="1300551510991700118";
+ const parent={...channel,type:4,id:"310",name:"🛒 Valorant Order"};
+ const feedback={...channel,id:"1300553827514060820",parent_id:parent.id,name:"🔥 ┋ feedback"};
+ const info={...parent,id:"311",name:"📢 Server Information"};
+ const faq={...channel,id:"312",name:"🔺 ┋ faq",parent_id:info.id};
+ const directory=[parent,feedback,info,faq];
+ const allowed=(c:Channel,all=directory)=>publicChannel(c,all,roles,server);
+ expect(allowed(feedback)).toBe(true);
+ expect(allowed(faq)).toBe(true);
+ expect(allowed({...feedback,id:"600"})).toBe(false);
+ expect(allowed({...feedback,parent_id:info.id})).toBe(false);
+ expect(allowed({...faq,nsfw:true})).toBe(false);
+ expect(allowed({...faq,type:11})).toBe(false);
+ expect(allowed({...faq,name:"ticket-for-order"})).toBe(false);
+ expect(allowed(faq,[...directory,{...faq,id:"999"}])).toBe(false);
+ const hidden={...faq,id:"322",name:"staff"};
+ const calls:string[]=[];
+ const request=async(url:string|URL|Request)=>{
+  const path=String(url);calls.push(path);
+  if(path.includes("/312/messages"))return new Response(null,{status:403});
+  return Response.json(path.endsWith("/roles")?roles:path.endsWith("/channels")?[...directory,hidden]:path.includes("/members?")?members:path.includes("/messages")?[message("401","Thanks! info@example.com")]:{guild:{id:server},approximate_member_count:161,approximate_presence_count:3});
+ };
+ const handler=createPreviewHandler({token:crypto.randomUUID(),guild:server,invite:"invite",origins:[origin]},request);
+ const result=await (await handler(req())).json();
+ expect(result.categories[0].channels[0].messages[0].content).toBe("Thanks! [email]");
+ expect(result.categories[1].channels[0].messages).toEqual([]);
+ expect(calls.some(p=>p.includes("/322/messages"))).toBe(false);
 });

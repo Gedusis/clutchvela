@@ -26,11 +26,12 @@ curl -i -H "Origin: https://clutchvela.com" "https://YOUR_PROJECT_REF.supabase.c
 
 ## What is shown
 
-- Real categories and text/announcement/voice channel names only when the @everyone base and channel permission overwrites are known to permit viewing (and message history for text). Category denies are an additional conservative veto. NSFW/uncertain channels are omitted. Channel ordering matches positions.
+- EloKingsBoosting publishes up to five recent posts from each approved text or announcement channel in `mirrorChannels`, including customer feedback, even if Discord requires verification. Exact channel and category matches are required after stripping emoji prefixes. Duplicate names are excluded. Verify and feedback also require their original IDs. Review the allowlist before renaming or replacing channels.
+- Other servers show real categories and text/announcement/voice channel names only when the @everyone base and channel permission overwrites are known to permit viewing (and message history for text). Category denies are an additional conservative veto. NSFW/uncertain channels are omitted. Channel ordering matches positions.
 - Names matching ticket/support/staff/admin/mod/log/private/transcript/booster-chat/coach-chat are excluded, including categories. This intentionally omits some channels a logged-in public member could see.
-- At most five recent messages per eligible text channel, 800 content characters, bounded embed fields, one safe Discord-hosted image, real reactions and timestamps. Non-image attachments and external image URLs are dropped. Bot/webhook messages are eligible only in these public channels. Regular authors must be eligible staff.
+- At most five recent messages per eligible text channel, 800 content characters, bounded embed fields, one safe Discord-hosted image, real reactions and timestamps. Non-image attachments and external image URLs are dropped. Bot/webhook messages are eligible only in these public channels. Outside the approved mirror, regular authors must be eligible staff.
 - Hoisted staff-like roles (support/staff/admin/moderator/coach/booster/developer/owner/manager), colored, highest role once per person. Other arbitrary hoisted roles are not treated as staff. At most 24 names per group, full group counts. No fabricated status, reactions or typing for fetched data.
-- On EloKingsBoosting the unique role named **Customer** automatically publishes each non-bot member's Discord display name and avatar. Anyone can read this list. Notify members before assigning this role. A matching team role takes precedence so each profile appears once. Other guilds and similar role names do not enable this. Duplicate Customer roles disable automatic listing. Customer messages and mentions remain filtered.
+- On EloKingsBoosting the unique role named **Customer** automatically publishes each non-bot member's Discord display name and avatar. Anyone can read this list. Notify members before assigning this role. A matching team role takes precedence so each profile appears once. Other guilds and similar role names do not enable this. Duplicate Customer roles disable automatic listing. Customer posts are eligible only in the eight approved channels. Customer mentions remain anonymized.
 - The homepage requests the full roster with Accept `application/vnd.clutchvela.roster+json` (up to 1,000 Customer entries). Older clients receive up to 24 profiles per role.
 
 ## What is never requested or intentionally published
@@ -55,7 +56,7 @@ If no channels qualify, the website displays a local channel guide with live cou
 
 Create one Discord role named **Website Preview** with no permissions, separate from verification and purchase roles. Explain that opting in publishes the Discord display name, avatar and applicable team role on the public homepage. Assign it only to people who request this. Removing this optional role does not hide a profile independently listed through Customer or public staff roles. The normal cache and polling interval apply. Duplicate role names disable this feature. This role grants no post access. Existing public staff rules are independent.
 
-Public announcement posts need a public channel and public parent category with View Channel and Read Message History for @everyone. Keep existing restricted channels private. A separate public announcements channel can serve this purpose. Only eligible staff, bot or webhook posts appear.
+Grant the bot View Channel and Read Message History on the eight approved channels only. Leave @everyone unchanged. The bot needs no send permission. Inform members that these channels are mirrored on the public web, including images and embeds. Never post credentials or private details there.
 
 ## Manual checks after deployment
 
