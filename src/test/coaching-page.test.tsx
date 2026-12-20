@@ -13,4 +13,21 @@ it('sends the configured FACEIT package to checkout',()=>{
  const link=screen.getByRole('link',{name:/Continue to checkout/});
  expect(link.getAttribute('href')).toBe('/checkout?game=cs2&service=faceit&focus=analysis&plan=monthly&region=NA&addons=voice');
 });
-it('does not embed CS2 TODO references',()=>{const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/coaching?game=cs2']}><Coaching/></MemoryRouter></LocaleProvider>);expect(screen.getByText('Take A on Mirage')).toBeVisible();expect(screen.getByRole('heading',{name:'Game sense & utility'})).toBeVisible();expect(screen.queryByText('Game sense & agents')).toBeNull();expect(screen.getByText('CS2 references coming soon')).toBeVisible();expect(container.querySelector('iframe')).toBeNull();expect(container.querySelector('img[src*="ytimg"]')).toBeNull()});
+it('shows Mirage, real CS2 lessons and no upload prompt before checkout',()=>{
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/coaching?game=cs2&focus=analysis']}><Coaching/></MemoryRouter></LocaleProvider>);
+ expect(screen.getByText('Mirage · A site execute')).toBeVisible();
+ expect(screen.getByRole('heading',{name:'Game sense & utility'})).toBeVisible();
+ expect(screen.queryByText('Game sense & agents')).toBeNull();
+ expect(screen.queryByText('Send your clip')).toBeNull();
+ expect(screen.getByText(/After payment, share a view-only/)).toBeVisible();
+ expect(container.querySelector('iframe')).toBeNull();
+ for(const [name,id] of [['Crosshair placement','Sq2iKIg1zvw'],['Counter-strafing','OwWHGrqiDnE'],['Mirage A smokes','hcCWxV-tCPg']]){
+   fireEvent.click(screen.getByRole('button',{name:new RegExp('^'+name)}));
+   fireEvent.click(screen.getByRole('button',{name:'Play video · '+name}));
+   expect(container.querySelector('iframe')?.src).toContain('youtube-nocookie.com/embed/'+id);
+ }
+});
+it('shows Ascent B for the Valorant review',()=>{
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/coaching?game=valorant']}><Coaching/></MemoryRouter></LocaleProvider>);
+ expect(container.querySelector('.round-cover img')).toHaveAttribute('src','/maps/valorant/ascent-b.jpg');
+});

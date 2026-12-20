@@ -18,7 +18,6 @@ export function CoachingPreview({game="valorant"}:{game?:"valorant"|"cs2"}={}) {
   const video=videos[selected],watch="https://www.youtube.com/watch?v="+video.id;
   useEffect(()=>{if(playing)frame.current?.focus();},[playing]);
   const stop=()=>{setPlaying(false);setTimeout(()=>playButton.current?.focus(),0);};
-  if(!video.id)return <div className="coaching-video-soon"><p>{t('coachingPage.videoSoon')}</p><ul>{videos.map(item=><li key={item.key}>{t('coachingPage.'+item.key)} · {t('coachingPage.videoSoon')}</li>)}</ul></div>;
   return (
     <section className="coaching-showcase coaching-references mb-12" aria-label={copy("label")}>
       <div className="coaching-watch">

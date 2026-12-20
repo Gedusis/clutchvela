@@ -122,6 +122,9 @@ const OrderDetailSession = () => {
 
   const style = STATUS_STYLES[order.status] ?? STATUS_STYLES.pending;
   const canPostUpdate = !!user && (isAdmin || (isBooster && order.booster_id === user.id));
+  const selection = new URLSearchParams(order.checkout_selection ?? "");
+  const requestClip = user?.id===order.user_id && ["paid","in_progress"].includes(order.status) &&
+    ["faceit","coaching"].includes(selection.get("service")??"") && selection.get("focus")==="analysis";
   const canReview = !!user && order.user_id === user.id && order.status === "completed";
   const isAssignedBooster = !!user && isBooster && order.booster_id === user.id;
   const canRevealCreds = (isAssignedBooster && order.mode === "solo") || isAdmin || order.user_id === user?.id;
@@ -153,6 +156,7 @@ const OrderDetailSession = () => {
               <MessageCircle className="h-5 w-5 text-accent" />
               <h2 className="font-bold">{t("orderDetail.orderChat")}</h2>
             </div>
+            {requestClip && <p className="mb-4 border-l-2 border-accent pl-3 text-sm leading-relaxed">{t("coachingPage.clipRequest")}</p>}
             <div tabIndex={0} role="log" aria-label={t("orderDetail.orderChat")} aria-live="polite" className="flex h-[420px] flex-col gap-3 overflow-y-auto pr-2">
               {messages.length === 0 ? (
                 <div className="m-auto text-sm text-muted-foreground">{t("orderDetail.noMessages")}</div>

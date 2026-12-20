@@ -144,7 +144,7 @@ const App = () => (
                   <Route path="/contact" element={<Contact />} />
                   <Route path="/request" element={<Contact />} />
                   <Route path="/coaching" element={<Coaching />} /><Route path="/aim-training" element={<Navigate to="/coaching" replace/>} />
-                  <Route path="/coaching-studio" element={<Navigate to="/coaching#send-clip" replace/>} />
+                  <Route path="/coaching-studio" element={<Coaching/>} />
                   <Route path="/team" element={<Team />} />
                   <Route path="/results" element={<CustomerResults />} />
                   <Route path="/protection" element={<Protection />} />

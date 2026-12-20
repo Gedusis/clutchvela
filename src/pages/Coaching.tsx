@@ -23,13 +23,14 @@ const icons={aim:Crosshair,sense:Map,analysis:Route,live:Headphones};
 const examples={aim:'exampleAim',sense:'exampleSense',analysis:'exampleAnalysis',live:'exampleLive'};
 function scrollToId(id:string){document.getElementById(id)?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 export default function Coaching(){
- return <CoachingPage key={useLocation().search}/>;
+ const {pathname,search}=useLocation();
+ const {t}=useLocale();
+ if(pathname==='/coaching-studio')return <PageShell className="coaching-page" title={t('coachingPage.sendClip')} subtitle={t('coachingPage.uploadHint')}><CoachingWorkspace/></PageShell>;
+ return <CoachingPage key={search}/>;
 }
 function CoachingPage(){
  const {t,language}=useLocale(),copy=(key:string,values?:Record<string,string|number>)=>t('coachingPage.'+key,values);
  const location=useLocation();
- const [workspace,setWorkspace]=useState(location.hash==='#send-clip');
- useEffect(()=>{if(location.hash==='#send-clip'){setWorkspace(true);setTimeout(()=>scrollToId('send-clip'),0)}},[location.hash]);
  const [params]=useSearchParams(),[game,setGame]=useState<'valorant'|'cs2'>((()=>{if(params.get('game'))return params.get('game')==='cs2'?'cs2':'valorant';try{return sessionStorage.getItem('cv-coaching-game')==='cs2'?'cs2':'valorant'}catch{return 'valorant'}})());
  const [service,setService]=useState<typeof services[number]>(services.find(key=>key===params.get('focus'))??'aim');
  const [plan,setPlan]=useState<CoachingPlan>(COACHING_PLANS.find(key=>key===params.get('plan'))??'demo');
@@ -51,6 +52,7 @@ function CoachingPage(){
  const checkout='/checkout?'+new URLSearchParams({game,service:faceit?'faceit':'coaching',focus:service,plan,region,addons:addons.join(',')});
  const money=(value:number)=><SummaryPrice value={value}/>;
  const focusName=(key:typeof services[number])=>copy(key==='sense'&&game==='cs2'?'utility':key);
+ const mapPhoto=game==='cs2'?'/maps/cs2/mirage.jpg':'/maps/valorant/ascent-b.jpg';
  const round=copy(game==='cs2'?'roundCs':'roundVal');
  const gameLabel=faceit?'FACEIT':game==='cs2'?'CS2':'Valorant';
  const platforms=<SegmentedControl<'valorant'|'cs2'|'faceit'> className="coaching-pills" label={copy('chooseGame')} value={faceit?'faceit':game}
@@ -59,7 +61,7 @@ function CoachingPage(){
  return <PageShell className="coaching-page coaching-sales" eyebrow={faceit?t('productFlow.faceit'):copy('nav')} title={copy('heroTitle')} subtitle={copy('heroBody')} heroActions={<><div className="coaching-hero-actions"><Button variant="hero" onClick={demo}>{copy('bookDemo')}</Button><Button variant="outline" onClick={()=>scrollToId('coaching-packages')}>{copy('packages')}</Button></div><p className="session-meta">{gameLabel} · {copy('oneOnOne')} · {copy('demo')} 30 min · {money(coachingQuote('demo').total)}</p></>}
   heroAside={<aside className="round-review">
     <div className="round-cover">
-      <img src={game==='cs2'?'/maps/cs2/mirage.jpg':'/assets/valorant.webp'} alt=""/>
+      <img src={mapPhoto} alt=""/>
       <span>{gameLabel} / {copy('exampleSession')}</span>
       <h2>{round}</h2>
     </div>
@@ -79,16 +81,16 @@ function CoachingPage(){
         <Button variant="ghost" aria-pressed={service===key} aria-label={copy('chooseService')+' · '+focusName(key)} onClick={()=>{setService(key);scrollToId('coaching-packages')}}>
           {service===key&&<Check size={16}/>}{service===key?t("payment.selected"):copy('chooseService')}<ArrowRight size={16}/>
         </Button>
-        {key==='analysis'&&<a href="#send-clip" onClick={()=>setWorkspace(true)} className="coaching-inline-link">{copy('sendClip')}</a>}
+
       </div>
     </article>)}
   </div></section>
-  <details id="send-clip" className="coaching-section coaching-clip-panel" open={workspace} onToggle={event=>setWorkspace(event.currentTarget.open)}><summary><h2>{copy("sendClip")}</h2></summary><p>{copy("uploadHint")}</p>{workspace&&<CoachingWorkspace/>}</details>
+
   <section className="coaching-section" aria-labelledby="coaching-session"><h2 id="coaching-session">{copy('sessionTitle')}</h2><StepTimeline steps={['before','during','after'].map(key=>({title:copy(key),body:copy(key+'Body')}))}/><Tabs defaultValue="aim" className="coaching-deliverable">
     <h3>{copy('exampleSession')} · {round}</h3>
     <TabsList aria-label={copy('exampleFormat')}>{services.map(key=><TabsTrigger key={key} value={key}>{focusName(key)}</TabsTrigger>)}</TabsList>
     {services.map(key=><TabsContent key={key} value={key}>
-      <CoachingArtwork game={game} focus={key}/>
+      <img className="round-frame" src={mapPhoto} alt="" loading="lazy"/>
       <p>{copy(examples[key])}</p>
     </TabsContent>)}
   </Tabs></section>
@@ -97,7 +99,7 @@ function CoachingPage(){
   {faceit&&<p>{copy('faceitFocus')}</p>}
   <SegmentedControl<'EU'|'NA'> label={t('calculator.region')} className="coaching-pills" value={region} onChange={setRegion} options={['EU','NA'].map(value=>({value:value as 'EU'|'NA',label:t('calculator.region')+' · '+value}))}/>
   <SegmentedControl<typeof services[number]> className="coaching-pills" label={copy('services')} value={service} onChange={setService} options={services.map(key=>({value:key,label:focusName(key),icon: (()=>{const Icon=icons[key];return <Icon size={18}/>})()}))}/><div className="coaching-plan-grid">
-  <CoachingPriceChart selected={plan} onSelect={setPlan}/><article className="coaching-package"><div className="coaching-package-heading"><div><span className="coaching-eyebrow">{faceit?'FACEIT':game==='cs2'?'CS2':'Valorant'} · {region} · {focusName(service)}</span><h3>{copy(plan)}</h3><p>{quote.sessions===1?copy('oneSession'):copy('sessions',{count:number(quote.sessions)})} × {quote.minutes} min</p></div>{plan!=='demo'&&quote.saving>0&&<span className="coaching-saving">{copy('save',{percent:number(quote.saving*100)})}</span>}</div><dl className="coaching-package-prices"><div><dt>{copy('perSession')}</dt><dd>{money(quote.perSession)}</dd></div><div><dt>{copy('total')}</dt><dd>{money(quote.total)}</dd></div></dl><fieldset className="coaching-addons"><legend>{copy('addons')}</legend>{COACHING_ADDONS.map(key=><button type="button" aria-pressed={addons.includes(key)} key={key} onClick={()=>setAddons(current=>current.includes(key)?current.filter(item=>item!==key):[...current,key])}><Check size={16} aria-hidden="true"/>{copy(key==='voice'?'voiceAddon':'writtenAddon')}</button>)}</fieldset><p>{copy('schedule')}</p><Button asChild variant="hero"><Link to={checkout}>{copy('requestPackage')}<ArrowRight size={18}/></Link></Button></article></div></section>
+  <CoachingPriceChart selected={plan} onSelect={setPlan}/><article className="coaching-package"><div className="coaching-package-heading"><div><span className="coaching-eyebrow">{faceit?'FACEIT':game==='cs2'?'CS2':'Valorant'} · {region} · {focusName(service)}</span><h3>{copy(plan)}</h3><p>{quote.sessions===1?copy('oneSession'):copy('sessions',{count:number(quote.sessions)})} × {quote.minutes} min</p></div>{plan!=='demo'&&quote.saving>0&&<span className="coaching-saving">{copy('save',{percent:number(quote.saving*100)})}</span>}</div><dl className="coaching-package-prices"><div><dt>{copy('perSession')}</dt><dd>{money(quote.perSession)}</dd></div><div><dt>{copy('total')}</dt><dd>{money(quote.total)}</dd></div></dl><fieldset className="coaching-addons"><legend>{copy('addons')}</legend>{COACHING_ADDONS.map(key=><button type="button" aria-pressed={addons.includes(key)} key={key} onClick={()=>setAddons(current=>current.includes(key)?current.filter(item=>item!==key):[...current,key])}><Check size={16} aria-hidden="true"/>{copy(key==='voice'?'voiceAddon':'writtenAddon')}</button>)}</fieldset><p>{copy('schedule')} {service==='analysis'&&copy('afterPayment')}</p><Button asChild variant="hero"><Link to={checkout}>{copy('requestPackage')}<ArrowRight size={18}/></Link></Button></article></div></section>
   <section className="coaching-section" aria-labelledby="coaching-videos"><h2 id="coaching-videos">{copy('videoTitle')}</h2><SegmentedControl<'valorant'|'cs2'> label={copy('videoTitle')} value={videoGame} onChange={setVideoGame} options={[{value:'valorant',label:'Valorant'},{value:'cs2',label:'Counter-Strike 2'}]}/><CoachingPreview game={videoGame} key={videoGame}/></section>
   {COACHES.length>0&&<section className="coaching-section"><h2>{copy('coachesTitle')}</h2><div className="coaching-service-grid">{COACHES.map(coach=><article key={coach.id}><h3>{coach.name}</h3><p>{coach.bio}</p><p>{coach.games.join(' · ')}</p></article>)}</div></section>}
   <section className="coaching-section coaching-faq" aria-labelledby="coaching-faq"><h2 id="coaching-faq">{copy('faqTitle')}</h2><Accordion type="single" collapsible>{['Demo','Plan','Clips','Voice','Refund'].map(key=><AccordionItem value={key} key={key}><AccordionTrigger>{copy('faq'+key+'Q')}</AccordionTrigger><AccordionContent>{copy('faq'+key+'A')}{key==='Refund'&&<> <Link className="coaching-inline-link" to="/refund-policy">{t('footer.refundPolicy')}</Link></>}</AccordionContent></AccordionItem>)}</Accordion></section>
