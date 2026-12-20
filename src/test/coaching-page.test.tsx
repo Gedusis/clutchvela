@@ -9,8 +9,8 @@ it('sends the configured FACEIT package to checkout',()=>{
  render(<LocaleProvider><MemoryRouter initialEntries={['/coaching?game=cs2&service=faceit&focus=analysis&plan=weekly&region=NA&addons=voice']}><Coaching/></MemoryRouter></LocaleProvider>);
  expect(screen.getAllByRole('heading',{level:1})).toHaveLength(1);
  expect(screen.queryByText('Try the drill')).not.toBeInTheDocument();
- fireEvent.click(screen.getByRole('button',{name:'Monthly'}));
+ fireEvent.click(screen.getByRole('button',{name:/Monthly/}));
  const link=screen.getByRole('link',{name:/Continue to checkout/});
  expect(link.getAttribute('href')).toBe('/checkout?game=cs2&service=faceit&focus=analysis&plan=monthly&region=NA&addons=voice');
 });
-it('does not embed CS2 TODO references',()=>{const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/coaching?game=cs2']}><Coaching/></MemoryRouter></LocaleProvider>);expect(screen.getByRole('heading',{name:'Game sense & utility'})).toBeVisible();expect(screen.queryByText('Game sense & agents')).toBeNull();expect(screen.getByText('CS2 references coming soon')).toBeVisible();expect(container.querySelector('iframe')).toBeNull();expect(container.querySelector('img[src*="ytimg"]')).toBeNull()});
+it('does not embed CS2 TODO references',()=>{const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/coaching?game=cs2']}><Coaching/></MemoryRouter></LocaleProvider>);expect(screen.getByText('Take A on Mirage')).toBeVisible();expect(screen.getByRole('heading',{name:'Game sense & utility'})).toBeVisible();expect(screen.queryByText('Game sense & agents')).toBeNull();expect(screen.getByText('CS2 references coming soon')).toBeVisible();expect(container.querySelector('iframe')).toBeNull();expect(container.querySelector('img[src*="ytimg"]')).toBeNull()});
