@@ -1,9 +1,11 @@
 # Live Discord preview setup
 
-Code is ready on codex/discord-live. Nothing was deployed, pushed, or connected to Discord during implementation. No bot credential belongs in Vite variables, a local file, Git, screenshots, logs, or chat. The browser only calls the public filtered function.
+The read-only function is deployed to clutchvela-staging with the EloKingsBoosting server ID, current invite and allowed origins configured. The website shows an example until the bot is connected. Complete steps 1 and 2, add only **DISCORD_BOT_TOKEN** in step 4, then run the checks below. Steps 3 and 5 are for a fresh environment.
+
+No bot credential belongs in Vite variables, a local file, Git, screenshots, logs, or chat. The browser only calls the public filtered function.
 
 1. In Discord Developer Portal, create an application for ClutchVela and its bot. Enable **Server Members Intent** and **Message Content Intent**. REST does not supply presence; do not enable Presence Intent for this implementation. Portal wording can change; these instructions were not checked online during the offline run.
-2. Use the bot OAuth2 invite flow to add it to your ClutchVela server. Grant **View Channels** and **Read Message History** only. Do not grant Administrator, Manage Roles, or Send Messages. Restrict its channel access further in Discord if desired; inaccessible channels fail closed. Keep its membership in this server only.
+2. Use the bot OAuth2 invite flow to add it to the EloKingsBoosting server. Grant **View Channels** and **Read Message History** only. Do not grant Administrator, Manage Roles, or Send Messages. Restrict its channel access further in Discord if desired; inaccessible channels fail closed. Keep its membership in this server only.
 3. Enable Discord Developer Mode and copy your server ID. Copy the invite code (the part after discord.gg/). No channel/member allowlists are required. The invite must resolve to the same server as the guild ID.
 4. In the **Supabase dashboard**, save these Edge Function secrets directly: **DISCORD_BOT_TOKEN**, **DISCORD_GUILD_ID**, **DISCORD_INVITE_CODE**. Paste the token only into that secret form. Also set **DISCORD_PREVIEW_ALLOWED_ORIGINS** to comma-separated exact origins, e.g. https://clutchvela.com,https://www.clutchvela.com,http://127.0.0.1:8175. Include your private preview origin if used. No paths or trailing slashes. If omitted, the function uses an existing SITE_URL value; with neither, it rejects every origin. This extra setting is necessary for the requested restricted CORS.
 5. From a logged-in Supabase CLI in the repository, deploy the one new function (replace YOUR_PROJECT_REF):

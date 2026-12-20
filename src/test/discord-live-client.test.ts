@@ -77,3 +77,16 @@ it("keeps the public invite counts and selected channel on failed bot refreshes"
  expect(canvas.querySelector(".dcLiveStatus")).toHaveTextContent("Example preview");
  stopStats();stop();
 });
+
+it("lets mobile users choose the same channels as the desktop sidebar",()=>{
+ const canvas=mount();
+ renderDiscordPreview(canvas,data(),"fallback");
+ const picker=canvas.querySelector<HTMLSelectElement>(".dcPicker")!;
+ expect(picker.value).toBe("sample-verify");
+ picker.value="sample-feedback";
+ picker.dispatchEvent(new Event("change"));
+ expect(canvas.querySelector(".dcChannelTitle")).toHaveTextContent("feedback");
+ expect(canvas.querySelector('.dcChannel[aria-pressed="true"]')).toHaveTextContent("feedback");
+ canvas.querySelector<HTMLButtonElement>(".dcChannel")!.click();
+ expect(picker.value).toBe("sample-verify");
+});

@@ -44,7 +44,9 @@ if (location.pathname !== "/") {
   mountStarfield();
   const script = document.createElement("script");
   script.src = versionedUrl(page.querySelector<HTMLScriptElement>("script[src]")!.src);
+  const prices = import("./lib/landingPrices");
   script.onload = () => {
+    void prices.then(({showLandingPrices}) => showLandingPrices(document));
     const canvas = document.querySelector<HTMLElement>(".dcCanvas");
     if (canvas) void import("./lib/discordPreview").then(({mountDiscordPreview}) => {
       const origin = import.meta.env.VITE_SUPABASE_URL;

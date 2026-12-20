@@ -44,7 +44,17 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
  canvas.dispatchEvent(new Event("discord-preview-data"));
  sidebar.replaceChildren();roster.replaceChildren();
  const channels=data.categories.flatMap(c=>c.channels);
+ const toolbar=canvas.querySelector(".dcTop");
+ const picker=el("select","dcPicker");
+ picker.setAttribute("aria-label","Browse Discord channels");
+ toolbar?.querySelector(".dcPicker")?.remove();
+ if(channels.length)toolbar?.prepend(picker);
+ picker.addEventListener("change",()=>{
+  const selected=channels.find(channel=>channel.id===picker.value);
+  if(selected)choose(selected);
+ });
  const choose=(channel:PreviewChannel)=>{
+  picker.value=channel.id;
   canvas.dataset.channel=channel.id;
   for(const button of sidebar.querySelectorAll<HTMLButtonElement>("button")){const active=button.dataset.channel===channel.id;button.classList.toggle("is-selected",active);button.setAttribute("aria-pressed",String(active));}
   const title=canvas.querySelector(".dcChannelTitle b");
@@ -74,7 +84,11 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
  };
  for(const category of data.categories){
   if(category.name)sidebar.append(el("div","dcCategory","⌄ "+category.name));
-  for(const channel of category.channels){const button=el("button","dcChannel");button.type="button";button.dataset.channel=channel.id;button.append(el("i","dcChannelHash",channel.kind==="voice"?"◖":"#"),el("span","",source==="fallback"&&previewIcons[channel.name]?previewIcons[channel.name]+" ┋ "+channel.name:channel.name));button.addEventListener("click",()=>choose(channel));sidebar.append(button);}
+  const group=el("optgroup");group.label=category.name||"ClutchVela";
+  picker.append(group);
+  for(const channel of category.channels){
+   const option=el("option","","# "+channel.name);option.value=channel.id;group.append(option);
+   const button=el("button","dcChannel");button.type="button";button.dataset.channel=channel.id;button.append(el("i","dcChannelHash",channel.kind==="voice"?"◖":"#"),el("span","",source==="fallback"&&previewIcons[channel.name]?previewIcons[channel.name]+" ┋ "+channel.name:channel.name));button.addEventListener("click",()=>choose(channel));sidebar.append(button);}
  }
  for(const group of data.groups){
   roster.append(el("div","dcRoleGroup",group.name+" — "+group.count));
@@ -115,6 +129,8 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
  const apply=(result:PreviewResult)=>{
   // Preserve channel focus and scroll when the same snapshot is returned.
   if(result.source==="fallback"&&canvas.dataset.previewSource==="fallback")return;
+  if(result.source!=="fallback"&&canvas.dataset.previewSource===result.source&&canvas.dataset.snapshot===result.data.generatedAt)return;
+  canvas.dataset.snapshot=result.data.generatedAt;
   for(const frame of frames)cancelAnimationFrame(frame);frames.clear();
   renderDiscordPreview(canvas,result.data,result.source);
   if(result.source==="fallback"&&canvas.dataset.inviteMembers!==undefined)syncInvite();
