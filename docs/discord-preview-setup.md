@@ -20,7 +20,7 @@ supabase functions deploy discord-preview --project-ref YOUR_PROJECT_REF --no-ve
 curl -i -H "Origin: https://clutchvela.com" "https://YOUR_PROJECT_REF.supabase.co/functions/v1/discord-preview"
 ~~~
 
-   Inspect the response before publishing the frontend. Confirm no private/support/ticket channel or customer identity appears. A 503 is deliberately generic: check the secrets, bot membership, intents, permissions and invite yourself. Do not paste a credential to troubleshoot. There are no raw upstream errors or token logs.
+   Inspect the response before publishing the frontend. Confirm no private/support/ticket channel or unrelated profile appears. A 503 is deliberately generic: check the secrets, bot membership, intents, permissions and invite yourself. Do not paste a credential to troubleshoot. There are no raw upstream errors or token logs.
 7. The frontend derives the endpoint from the existing public VITE_SUPABASE_URL. No new frontend secret or key is needed. Publish the tested frontend separately when ready. Until then the landing window says **Example preview**; its generic people and verification message come from dist/data/discord-preview.json, while existing public invite counters remain live. A cold collection can miss the client’s four-second timeout; the next visible 60-second refresh can use the completed server cache.
 8. Token rotation: regenerate/reset it in Discord's Bot settings, replace DISCORD_BOT_TOKEN in the Supabase secret form, then redeploy/restart the function to clear its in-memory state. Revoke the old token immediately. Never commit or message either value.
 
@@ -30,11 +30,12 @@ curl -i -H "Origin: https://clutchvela.com" "https://YOUR_PROJECT_REF.supabase.c
 - Names matching ticket/support/staff/admin/mod/log/private/transcript/booster-chat/coach-chat are excluded, including categories. This intentionally omits some channels a logged-in public member could see.
 - At most five recent messages per eligible text channel, 800 content characters, bounded embed fields, one safe Discord-hosted image, real reactions and timestamps. Non-image attachments and external image URLs are dropped. Bot/webhook messages are eligible only in these public channels. Regular authors must be eligible staff.
 - Hoisted staff-like roles (support/staff/admin/moderator/coach/booster/developer/owner/manager), colored, highest role once per person. Other arbitrary hoisted roles are not treated as staff. At most 24 names per group, full group counts. No fabricated status, reactions or typing for fetched data.
-- Customer/client/buyer/member/verified/server-booster roles are count-only. **Conservative privacy rule:** members holding one of those roles are anonymous even if they also have a staff role. If all staff are also Verified, the named roster can be empty. Review your actual role structure before relaxing this rule; do not solve it by exposing all members.
+- On EloKingsBoosting the unique role named **Customer** automatically publishes each non-bot member's Discord display name and avatar. Anyone can read this list. Notify members before assigning this role. A matching team role takes precedence so each profile appears once. Other guilds and similar role names do not enable this. Duplicate Customer roles disable automatic listing. Customer messages and mentions remain filtered.
+- The homepage requests the full roster with Accept `application/vnd.clutchvela.roster+json` (up to 1,000 Customer entries). Older clients receive up to 24 profiles per role.
 
 ## What is never requested or intentionally published
 
-No DMs, private channel messages, customer names/avatars, raw user/role ID fields, emails or IP fields, database records, authentication sessions or bot credentials. Channel IDs are keys; Discord avatar/image URLs inherently contain asset identifiers. Text redacts email/IP-like strings and configured secrets, but automated redaction cannot guarantee removal of all identifying prose. Review public bot/staff posts before enabling the preview. Rendering is plain text; no supplied HTML/Markdown/scripts or external image tracking executes.
+No DMs, private channel messages, raw user/role ID fields, emails or IP fields, database records, authentication sessions or bot credentials. Channel IDs are keys; Discord avatar/image URLs inherently contain asset identifiers. Text redacts email/IP-like strings and configured secrets, but automated redaction cannot guarantee removal of all identifying prose. Review public bot/staff posts before enabling the preview. Rendering is plain text; no supplied HTML/Markdown/scripts or external image tracking executes.
 
 ## Limits and failure behavior
 
@@ -48,14 +49,14 @@ No DMs, private channel messages, customer names/avatars, raw user/role ID field
 
 ## Restricted servers
 
-If no channels qualify, the website displays a local channel guide with live counts. The guide uses the bundled category and channel labels only. No sample posts or reactions are shown in this mode. If no public staff profiles qualify, the function counts non-bot members of Owner, Co-Owner, EloKing and Support Staff separately without exposing profiles. A member can hold more than one role. These counts do not grant message access.
+If no channels qualify, the website displays a local channel guide with live counts. The guide uses the bundled category and channel labels only. No sample posts or reactions are shown in this mode. If no public staff profiles qualify, the function counts non-bot members of Owner, Co-Owner, EloKing and Support Staff separately without exposing profiles. A member can hold more than one role. These counts do not grant message access. Public profiles can appear under those totals.
 
-## Optional public roster
+## Optional public roster for other members
 
-Create one Discord role named **Website Preview** with no permissions, separate from verification and purchase roles. Explain that opting in publishes the Discord display name, avatar and applicable team role on the public homepage. Assign it only to people who request this. Remove it on withdrawal. The normal cache and polling interval apply. Duplicate role names disable this feature. This role grants no post access. Existing public staff rules are independent.
+Create one Discord role named **Website Preview** with no permissions, separate from verification and purchase roles. Explain that opting in publishes the Discord display name, avatar and applicable team role on the public homepage. Assign it only to people who request this. Removing this optional role does not hide a profile independently listed through Customer or public staff roles. The normal cache and polling interval apply. Duplicate role names disable this feature. This role grants no post access. Existing public staff rules are independent.
 
 Public announcement posts need a public channel and public parent category with View Channel and Read Message History for @everyone. Keep existing restricted channels private. A separate public announcements channel can serve this purpose. Only eligible staff, bot or webhook posts appear.
 
 ## Manual checks after deployment
 
-At 360/768/1024/1440px, check clipping, the two responsive sidebar/member breakpoints and enlargement. Click and Tab/Enter through channels; check long names, images and embed text. Confirm mobile shows the main message pane cleanly. Verify visible-only polling, hidden-tab pause, stale Live expiry, network-failure fallback and reduced motion. Compare public channel visibility and staff/customer anonymization against Discord. No payment or other account flow needs testing for this task.
+At 360/768/1024/1440px, check clipping, the two responsive sidebar/member breakpoints and enlargement. Click and Tab/Enter through channels; check long names, images and embed text. Confirm mobile shows the main message pane cleanly. Verify visible-only polling, hidden-tab pause, stale Live expiry, network-failure fallback and reduced motion. Compare public channel visibility and roster membership against Discord. No payment or other account flow needs testing for this task.

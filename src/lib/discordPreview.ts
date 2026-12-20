@@ -9,7 +9,7 @@ export async function getPreviewData(endpoint: string, signal?: AbortSignal, req
  try{
   if(signal?.aborted)throw Error("Stopped");
   if(!endpoint)throw Error("Not configured");
-  const response=await request(endpoint,{method:"GET",credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal,cache:"no-store"});
+  const response=await request(endpoint,{method:"GET",headers:{Accept:"application/vnd.clutchvela.roster+json"},credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal,cache:"no-store"});
   if(!response.ok||Number(response.headers.get("Content-Length"))>500000)throw Error("Unavailable");
   const data:unknown=await response.json();
   if(!isDiscordPreview(data))throw Error("Invalid preview");

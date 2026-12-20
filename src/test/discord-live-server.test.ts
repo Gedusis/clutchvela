@@ -100,3 +100,30 @@ it("shows consenting members in the directory only, without giving them post acc
  expect(JSON.stringify(build(roles))).not.toMatch(/Visible|Guest/);
  expect(JSON.stringify(build([...roles,opt,{...opt,id:"889"}]))).not.toMatch(/Visible|Guest/);
 });
+
+it("lists the exact guild's Customer roster once without publishing their posts",async()=>{
+ const server="1300551510991700118";
+ const localRoles=[{...roles[0],id:server},roles[1],{...roles[3],name:"Customer"}];
+ const people=Array.from({length:160},(_,i)=>member(String(500+i),"Player"+i,["202"]));
+ people[0].roles.push("200");
+ const users=[...people,member("777","Unrelated",[])];
+ const build=(id:string,list:Role[])=>makePreview(list,[],users,new Map(),{members:161,online:3},id,Date.now());
+ const r=build(server,localRoles);
+ expect(r.groups.map(g=>[g.name,g.members.length])).toEqual([["Support Staff",1],["Customer",159]]);
+ expect(isDiscordPreview(r)).toBe(true);
+ expect(JSON.stringify(r)).not.toContain("Unrelated");
+ expect(JSON.stringify(build(guild,localRoles))).not.toContain("Player");
+ expect(JSON.stringify(build(server,[...localRoles,{...localRoles[2],id:"999"}]))).not.toContain("Player");
+ const request=async(url:string|URL|Request)=>{
+  const path=String(url);
+  return Response.json(path.includes("/roles")?localRoles:path.endsWith("/channels")?[channel]:path.includes("/members?")?users:path.includes("/messages")?[{...message("401"),author:people[0].user}]:{guild:{id:server},approximate_member_count:161,approximate_presence_count:3});
+ };
+ const handler=createPreviewHandler({token:crypto.randomUUID(),guild:server,invite:"invite",origins:[origin]},request);
+ const legacy=await (await handler(req())).json();
+ expect(legacy.groups[1].members).toHaveLength(24);
+ const current=req();
+ current.headers.set("Accept","application/vnd.clutchvela.roster+json");
+ const full=await (await handler(current)).json();
+ expect(full.groups[1].members).toHaveLength(159);
+ expect(full.categories[0].channels[0].messages).toEqual([]);
+});

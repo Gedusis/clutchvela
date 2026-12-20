@@ -54,7 +54,12 @@ export function createPreviewHandler(settings: Settings, request: typeof fetch=f
  }
  return async (req: Request): Promise<Response>=>{
   const origin=req.headers.get("origin")||"";
-  const cors={"Vary":"Origin","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","X-Content-Type-Options":"nosniff"};
+  // Already-published clients reject groups larger than 24.
+  const snapshot=()=>{
+   if(!last||req.headers.get("Accept")==="application/vnd.clutchvela.roster+json")return last;
+   return {...last,groups:last.groups.map(g=>({...g,members:g.members.slice(0,24)}))};
+  };
+  const cors={"Vary":"Origin, Accept","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","X-Content-Type-Options":"nosniff"};
   if(!origin||!settings.origins.includes(origin))return new Response(null,{status:403,headers:{"Vary":"Origin","Cache-Control":"no-store"}});
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   if(req.method!=="GET"||new URL(req.url).search)return new Response(null,{status:req.method!=="GET"?405:400,headers:{...cors,"Cache-Control":"no-store"}});
@@ -64,9 +69,9 @@ export function createPreviewHandler(settings: Settings, request: typeof fetch=f
     if(!pending)pending=load().then(data=>{last=data;saved=clock();return data;}).catch(()=>{retryAt=Math.max(retryAt,clock()+30000);throw Error("Unavailable");}).finally(()=>{pending=null;});
     await pending;
    }
-   return Response.json(last,{headers:{...cors,"Cache-Control":"public, max-age=0, s-maxage=60, stale-while-revalidate=300"}});
+   return Response.json(snapshot(),{headers:{...cors,"Cache-Control":"public, max-age=0, s-maxage=60, stale-while-revalidate=300"}});
   }catch{
-   if(last&&clock()-saved<=360000)return Response.json(last,{headers:{...cors,"Cache-Control":"no-store"}});
+   if(last&&clock()-saved<=360000)return Response.json(snapshot(),{headers:{...cors,"Cache-Control":"no-store"}});
    return Response.json({error:"Preview unavailable"},{status:503,headers:{...cors,"Cache-Control":"no-store","Retry-After":String(Math.max(1,Math.ceil((retryAt-clock())/1000)))}});
   }
  };

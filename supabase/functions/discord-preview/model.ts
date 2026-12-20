@@ -36,7 +36,7 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
  const publicRoles=roles.filter(r=>r.hoist&&staff.test(r.name)&&!customer.test(r.name)).sort((a,b)=>b.position-a.position||a.id.localeCompare(b.id));
  const customerIds=new Set(roles.filter(r=>customer.test(r.name)&&r.id!==guild).map(r=>r.id));
  const isCustomer=(m: Member)=>m.roles.some(id=>customerIds.has(id));
- // A mixed staff/customer account stays anonymous: conservative opt-out wins.
+ // Roster eligibility is separate from permission to publish posts and mentions.
  const staffMembers=members.filter(m=>!isCustomer(m)&&m.roles.some(id=>publicRoles.some(r=>r.id===id)));
  const staffById=new Map(staffMembers.map(m=>[m.user.id,m]));
  const publicChannels=channels.filter(c=>publicChannel(c,channels,roles,guild)).sort((a,b)=>a.position-b.position||a.id.localeCompare(b.id));
@@ -64,7 +64,7 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
   return {name:clean(role.name,100),color:hex(role.color),count:people.length,members:people.slice(0,24).map(m=>person(m.user,m.nick))};
  }).filter(g=>g.count>0);
  // When the public roster is empty, show only aggregate role totals.
- // These roles never grant message visibility or identify mixed-role members.
+ // These totals never grant message visibility.
  if(!groups.length){
   for(const name of ["Owner","Co-Owner","EloKing","Support Staff"]){
    const role=roles.find(r=>r.name===name);
@@ -73,14 +73,20 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
    if(count)groups.push({name,color:hex(role.color),count,members:[]});
   }
  }
- // Explicit website opt-in affects the roster only, never message or channel access.
+ // This guild's exact Customer role is public in the roster only. Never use
+ // the broad customer matcher to publish names or grant access to posts.
+ const customerRoles=roles.filter(r=>r.name==="Customer");
+ const listedRole=guild==="1300551510991700118"&&customerRoles.length===1?customerRoles[0]:undefined;
  const optIn=roles.filter(r=>r.name==="Website Preview");
- if(optIn.length===1){
-  const featured=members.filter(m=>!m.user.bot&&m.roles.includes(optIn[0].id)&&!staffById.has(m.user.id));
+ if(optIn.length===1||listedRole){
+  const featured=members.filter(m=>!m.user.bot&&!staffById.has(m.user.id)&&(
+   (optIn.length===1&&m.roles.includes(optIn[0].id))||
+   (listedRole&&m.roles.includes(listedRole.id))
+  ));
   const teamRoles=["Owner","Co-Owner","EloKing","Support Staff"].map(name=>roles.find(r=>r.name===name));
   const directory=new Map<Role|undefined,Member[]>();
   for(const m of featured){
-   const role=teamRoles.find(r=>r&&m.roles.includes(r.id));
+   const role=teamRoles.find(r=>r&&m.roles.includes(r.id))??(listedRole&&m.roles.includes(listedRole.id)?listedRole:undefined);
    if(!directory.has(role))directory.set(role,[]);
    directory.get(role)!.push(m);
   }
@@ -88,15 +94,15 @@ export function makePreview(roles: Role[], channels: Channel[], members: Member[
    const name=role?.name??"Community members";
    let group=groups.find(g=>g.name===name);
    if(!group){
-    group={name,color:hex(role?.color||optIn[0].color),count:people.length,members:[]};
+    group={name,color:hex(role?.color??optIn[0].color),count:people.length,members:[]};
     groups.push(group);
    }else if(group.members.length){
     group.count+=people.length;
    }
-   for(const m of people.slice(0,24-group.members.length))group.members.push(person(m.user,m.nick));
+   for(const m of people.slice(0,(role===listedRole&&listedRole?1000:24)-group.members.length))group.members.push(person(m.user,m.nick));
   }
  }
- const data: DiscordPreview={version:1,generatedAt:new Date(now).toISOString(),guild:{name:"ClutchVela",...counts},categories,groups,customersCount:members.filter(isCustomer).length};
+ const data: DiscordPreview={version:1,generatedAt:new Date(now).toISOString(),guild:{name:"ClutchVela",...counts},categories,groups,customersCount:listedRole?0:members.filter(isCustomer).length};
  if(!isDiscordPreview(data))throw Error("Invalid preview");
  return data;
 }
