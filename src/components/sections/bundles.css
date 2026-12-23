@@ -46,7 +46,14 @@
 .bundle-silhouette-plate b{clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);-webkit-mask:none;mask:none}
 .bundle-silhouette-plate .bundle-silhouette-light b{-webkit-mask:radial-gradient(ellipse 75% 75% at var(--mx,50%) var(--my,50%),black,transparent 85%);mask:radial-gradient(ellipse 75% 75% at var(--mx,50%) var(--my,50%),black,transparent 85%)}
 .bundle-card[data-game=cs2] .bundle-silhouette:not(.bundle-silhouette-plate){height:56px}
-@media(hover:none),(pointer:coarse){.bundle-silhouette-light{opacity:.6}}
+/* Move a pre-lit rim on touch without measuring or repainting masks each frame. */
+@media(hover:none),(pointer:coarse){
+  .bundle-silhouette-light{opacity:.6;animation:bundle-touch-rim 9s ease-in-out infinite}
+}
+@keyframes bundle-touch-rim{
+  0%,100%{transform:translate(-3px,-2px) scale(1.055)}
+  50%{transform:translate(3px,2px) scale(1.055)}
+}
 .bundle-from>span,.bundle-target>span{align-self:start;max-width:100%;font:700 10px/1.5 var(--cv-font-label);letter-spacing:.06em;text-align:center;text-transform:uppercase;color:hsl(var(--foreground)/.78)}
 .bundle-target>span{color:hsl(var(--foreground));text-shadow:0 0 12px color-mix(in srgb,var(--rank-color) 35%,transparent)}
 .bundle-card[data-game=cs2] .bundle-from img{width:min(80px,100%);height:44px}.bundle-card[data-game=cs2] .bundle-target img{width:min(112px,100%);height:56px}
@@ -55,9 +62,27 @@
 .bundle-target .premier-rating{width:100%;height:clamp(48px,18cqw,64px);padding-left:16px;padding-right:6px;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--rank-color) 48%,transparent))}
 .bundle-target .premier-rating-value{font-size:clamp(20px,9cqw,32px)}
 
-.bundle-path{grid-column:2;grid-row:1;display:block;width:100%;min-width:24px;max-width:64px;color:color-mix(in srgb,var(--rank-color) 78%,hsl(var(--foreground)))}
-.bundle-path svg{display:block;width:100%;height:24px;overflow:hidden}.bundle-energy-base{opacity:.65}.bundle-energy-flow{color:hsl(var(--foreground));animation:bundle-energy-travel 2.8s linear infinite}
-@keyframes bundle-energy-travel{0%{transform:translateX(0);opacity:0}18%,80%{opacity:1}100%{transform:translateX(104px);opacity:0}}
+.bundle-path{grid-column:2;grid-row:1;position:relative;display:grid;align-items:center;height:24px;width:100%;min-width:24px;max-width:64px;color:color-mix(in srgb,var(--rank-color) 78%,hsl(var(--foreground)))}
+.bundle-path svg{position:absolute;right:0;top:5px}
+.bundle-energy-track{
+  height:2px;
+  margin-right:1px;
+  border-radius:var(--cv-radius-pill);
+  overflow:hidden;
+  background:color-mix(in srgb,currentColor 48%,transparent);
+}
+.bundle-energy-track::before{
+  content:"";
+  display:block;
+  width:50%;
+  height:100%;
+  background:linear-gradient(90deg,transparent,currentColor,hsl(var(--foreground)));
+  animation:bundle-energy-travel 2.4s linear infinite;
+}
+@keyframes bundle-energy-travel{
+  from{transform:translateX(-100%)}
+  to{transform:translateX(200%)}
+}
 @keyframes bundle-reward-float{0%,100%{transform:translateY(2px)}50%{transform:translateY(-4px)}}
 @keyframes bundle-mote-rise{0%{transform:translate3d(0,20px,0);opacity:0}15%{opacity:.3}80%{opacity:.15}100%{transform:translate3d(var(--mote-drift),-110px,0);opacity:0}}
 @media(max-width:767px){.bundle-particles i:nth-child(n+6){display:none}}
@@ -73,9 +98,7 @@
 .bundle-content li {display:flex;align-items:center;gap:9px;font-size:var(--cv-type-small);color:hsl(var(--muted-foreground));line-height:1.5}
 .bundle-content li svg {flex-shrink:0;color:hsl(var(--accent));opacity:.8}
 .bundle-cta {display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:13px 15px;border-radius:var(--radius);font-size:var(--cv-type-small);font-weight:700;text-align:center;background:hsl(var(--primary));color:hsl(var(--primary-foreground));transition:background .3s ease,box-shadow .3s ease}
-.bundle-cta svg {transition:transform .25s ease}
 .bundle-card:is(:hover,:focus-visible) .bundle-cta {background:hsl(var(--primary-glow));box-shadow:0 4px 20px hsl(var(--primary) / .2)}
-.bundle-card:hover .bundle-cta svg {transform:translateX(3px)}
 @media (min-width:768px) and (max-width:1023px) {
   .bundle-art {padding:16px 14px}
   .bundle-card-meta {font-size:var(--cv-type-micro);letter-spacing:0}
@@ -90,6 +113,6 @@
   .bundle-art .bundle-reward-icon{transform:none!important}
   .bundle-particles i{opacity:.35;transform:translateY(-24px)}
   .bundle-silhouette-light{opacity:.45;transform:scale(1.04)}
-  .bundle-energy-flow{opacity:.7;transform:translateX(45px)}
+  .bundle-energy-track::before{animation:none;transform:translateX(100%)}
   .bundle-card:is(:hover,:focus-visible),.bundle-card:is(:hover,:focus-visible) .bundle-reward-icon{transform:none}
 }

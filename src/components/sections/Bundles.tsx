@@ -19,12 +19,12 @@ function useRankLight(root:React.RefObject<HTMLElement>,game:GameId,mode:string)
     let pointerX=-1e5,pointerY=-1e5,frame=0,last=0;
     function tick(now:number){
       frame=0;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;let active=false;
-      if(document.hidden||reduced.matches)return;
+      if(document.hidden||reduced.matches||coarse.matches)return;
       cards.forEach(card=>{
         if(!card.visible)return;
-        const bounds=card.art.getBoundingClientRect(),touch=coarse.matches,near=touch||(pointerX>bounds.left-bounds.width*.25&&pointerX<bounds.right+bounds.width*.25&&pointerY>bounds.top-bounds.height*.25&&pointerY<bounds.bottom+bounds.height*.25);
+        const bounds=card.art.getBoundingClientRect(),near=(pointerX>bounds.left-bounds.width*.25&&pointerX<bounds.right+bounds.width*.25&&pointerY>bounds.top-bounds.height*.25&&pointerY<bounds.bottom+bounds.height*.25);
         if(!near&&Math.max(card.level,Math.abs(card.x),Math.abs(card.y))<.001)return;
-        active=true;const box=card.shape.getBoundingClientRect(),size=Math.max(box.width,box.height),px=touch?box.left+box.width*(.5+.65*Math.cos(now/4500)):pointerX,py=touch?box.top+box.height*(.5+.65*Math.sin(now/4500)):pointerY;
+        active=true;const box=card.shape.getBoundingClientRect(),size=Math.max(box.width,box.height),px=pointerX,py=pointerY;
         const distance=Math.hypot(Math.max(box.left-px,0,px-box.right),Math.max(box.top-py,0,py-box.bottom)),q=near?Math.max(0,1-distance/(size*1.2)):0,target=q*q*(3-2*q),tau=target>card.level?.28:.45;
         card.level+=(target-card.level)*(1-Math.exp(-dt/tau));
         const ease=1-Math.pow(.94,dt*60),mx=near?Math.max(-80,Math.min(180,(px-box.left)/box.width*100)):50,my=near?Math.max(-80,Math.min(180,(py-box.top)/box.height*100)):50;
@@ -36,7 +36,7 @@ function useRankLight(root:React.RefObject<HTMLElement>,game:GameId,mode:string)
       });
       if(active)frame=requestAnimationFrame(tick);
     }
-    function wake(){if(!frame&&!document.hidden&&!reduced.matches){last=performance.now();frame=requestAnimationFrame(tick)}}
+    function wake(){if(!frame&&!document.hidden&&!reduced.matches&&!coarse.matches){last=performance.now();frame=requestAnimationFrame(tick)}}
     const move=(event:PointerEvent)=>{pointerX=event.clientX;pointerY=event.clientY;wake()};
     const leave=()=>{pointerX=pointerY=-1e5;wake()};
     const reset=()=>{cancelAnimationFrame(frame);frame=0;cards.forEach(card=>{card.level=0;card.x=card.y=0;card.mx=card.my=50;card.card.style.removeProperty('--mx');card.card.style.removeProperty('--my');card.light.style.removeProperty('opacity');card.light.style.removeProperty('transform');card.layers.forEach(layer=>layer.style.removeProperty('transform'))});wake()};
@@ -92,7 +92,12 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
                     {premier&&<PremierRating rating={bundle.fromRating!}/>}
                     </div><span>{premier?'CS Rating':from?.name} {!premier&&from?.tier}</span>
                   </div>
-                  <span className="bundle-path"><svg viewBox="0 0 80 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" focusable="false"><defs><mask id={grainId+'-arrow-'+bundle.id} maskUnits="userSpaceOnUse" x="0" y="0" width="80" height="24"><path d="M5 12h69m-7-6 7 6-7 6" stroke="white" vectorEffect="non-scaling-stroke"/></mask></defs><path className="bundle-energy-base" d="M5 12h69m-7-6 7 6-7 6" vectorEffect="non-scaling-stroke"/><g mask={'url(#'+grainId+'-arrow-'+bundle.id+')'}><g className="bundle-energy-flow"><rect x="-24" width="24" height="24" fill="currentColor" stroke="none"/></g></g></svg></span>
+                  <span className="bundle-path" aria-hidden="true">
+                    <span className="bundle-energy-track" />
+                    <svg width="8" height="14" viewBox="0 0 8 14" fill="none" focusable="false">
+                      <path d="m1 1 6 6-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  </span>
                   <div className="bundle-target">
                     <div className="bundle-reward"><span className="bundle-reward-icon"><RankGlow image={to?.image} premier={premier}/>
                     {to?.image && <img src={to.image} alt="" width={104} height={104} loading="lazy" />}

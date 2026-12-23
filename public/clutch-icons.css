@@ -13,8 +13,14 @@ body:has(.hero) .cv-icon:not(.cv-icon-arrow):not(.launcher .cv-icon):not(footer 
 :is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible,:focus-within) .cv-icon-trophy{transform:rotate(-8deg)}
 :is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-bolt{animation:cv-icon-flash 220ms ease-out 1}
 :is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-shield{animation:cv-icon-pulse 220ms ease-out 1}
+@media(hover:hover) and (pointer:fine){
 :is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-arrow-shaft{transform:scaleX(1.38)}
 :is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-arrow-head{transform:translateX(5px)}
+}
+@media(hover:none),(pointer:coarse){
+  :is(.product-page,.product-mobile-summary) .cv-icon-arrow{filter:none;background:none;transition:transform var(--cv-motion-fast) var(--cv-ease)}
+  :is(.product-page,.product-mobile-summary) :is(a,button):active .cv-icon-arrow{transform:translateX(2px)}
+}
 a[target="_blank"] .cv-icon-arrow{rotate:-35deg}
 .serviceLabel,.cv-footer-link{display:inline-flex;align-items:center;gap:12px}
 .serviceLabel{min-width:0;text-align:left}.serviceLabel .cv-icon{width:24px;height:24px}
@@ -23,7 +29,7 @@ a[target="_blank"] .cv-icon-arrow{rotate:-35deg}
 .trainingFeatureCta>.cv-icon{width:24px;height:24px}
 @keyframes cv-icon-flash{50%{opacity:.35}100%{opacity:1}}
 @keyframes cv-icon-pulse{50%{transform:scale(1.12)}100%{transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.cv-icon,.cv-icon-ring,.cv-arrow-head,.cv-arrow-shaft,.rvArrow{transition:none!important;animation:none!important}:is(a,button,summary,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-target{transform:none!important}:is(a,button,summary,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-ring{transform:scale(1)!important}:is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-arrow-shaft,:is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-arrow-head{transform:none!important}}
+@media(prefers-reduced-motion:reduce){:is(.product-page,.product-mobile-summary) :is(a,button):active .cv-icon-arrow{transform:none}.cv-icon,.cv-icon-ring,.cv-arrow-head,.cv-arrow-shaft,.rvArrow{transition:none!important;animation:none!important}:is(a,button,summary,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-target{transform:none!important}:is(a,button,summary,[tabindex="0"]):is(:hover,:focus-visible) .cv-icon-ring{transform:scale(1)!important}:is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-arrow-shaft,:is(a,button,article,.boost-priority,[tabindex="0"]):is(:hover,:focus-visible) .cv-arrow-head{transform:none!important}}
 .proofCards>article>.cv-icon{display:inline-block;margin-right:10px;vertical-align:middle}
 .proofCards>article>small{vertical-align:middle}
 #questions summary{display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none}
