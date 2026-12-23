@@ -50,3 +50,17 @@ it('shows actual Valorant savings, a map scene per offer and a single list of sh
  expect(scenes.size).toBe(3);
  expect(container.querySelectorAll('.bundle-included')).toHaveLength(1);
 });
+
+it('gives each Valorant medal independent lighting and retains the original tier artwork',()=>{
+ const {container}=render(<LocaleProvider><MemoryRouter><View/></MemoryRouter></LocaleProvider>);
+ const medals=Array.from(container.querySelectorAll('.bundle-medal'));
+ expect(medals.map(m=>m.getAttribute('data-tier'))).toEqual([
+  'iron-1','silver-1','silver-1','platinum-1','gold-1','diamond-1',
+ ]);
+ const ids=medals.flatMap(m=>Array.from(m.querySelectorAll('[id]'),node=>node.id));
+ expect(new Set(ids).size).toBe(ids.length);
+ for(const medal of medals){
+  expect(medal).toHaveAttribute('aria-hidden','true');
+  expect(medal.querySelector('image')).toHaveAttribute('href','/ranks/valorant/'+medal.getAttribute('data-tier')+'.png');
+ }
+});
