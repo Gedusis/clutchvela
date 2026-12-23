@@ -26,6 +26,22 @@ it.each(['valorant','cs2'] as const)('shows exact %s add-on costs after region/m
  expect(within(container.querySelector('aside')!).getByText(formatEUR(result.total),{exact:true})).toBeVisible();
  expect(screen.queryByRole('checkbox',{name:'Specific Agent'})!==null).toBe(game==='valorant');
 });
+it.each(['valorant','cs2'])('keeps %s add-on prices and independent help buttons in their own rows',game=>{
+ mount(`game=${game}&service=rank`);
+ const list=screen.getByRole('group',{name:/Add-ons/});
+ const rows=within(list).getAllByRole('article');
+ expect(rows).toHaveLength(game==='valorant'?4:3);
+ for(const row of rows){
+  const checkbox=within(row).getByRole('checkbox');
+  const help=within(row).getByRole('button',{name:'About '+checkbox.getAttribute('aria-label')});
+  expect(help.parentElement).toBe(row);
+  expect(checkbox.closest('label')).toContainElement(row.querySelector('.boost-addon-price'));
+ }
+ const stream=within(list).getByRole('checkbox',{name:'Stream Games'});
+ fireEvent.click(within(list).getByText('Stream Games'));
+ expect(stream).toBeChecked();
+ expect(within(list).getAllByRole('checkbox',{checked:true})).toHaveLength(1);
+});
 it('opens an add-on explanation without changing its selection and restores focus',async()=>{
  mount('game=valorant&service=rank');const trigger=screen.getByRole('button',{name:'About Stream Games'});fireEvent.click(trigger);
  const panel=screen.getByRole('dialog',{name:'Stream Games'});expect(panel).toHaveTextContent('20%');

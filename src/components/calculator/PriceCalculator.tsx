@@ -349,11 +349,11 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           </section>
         </DialogContent>
       </Dialog>
-      <div className="mb-10 text-center">
-        <div className="mb-3 inline-flex text-xs font-bold uppercase tracking-wider">
+      <div className="boost-intro">
+        <div className="boost-intro-label">
           <ThemeTone game={game} className="product-tone-badge"><span><Zap className="h-3.5 w-3.5" /> {t("calculator.badge")}</span></ThemeTone>
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+        <h1>
           {t("calculator.titlePrefix")} <ThemeTone game={game}>{t("calculator.titleAccent")}</ThemeTone>
         </h1>
         <p className="mt-3 text-muted-foreground">{t("calculator.subtitle")}</p>
@@ -550,7 +550,20 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           <BoostStepHeading complete={stepComplete(4)} number={4} title={t("productFlow.options")}/>
           <div className="grid gap-4 md:grid-cols-2"><div className="min-w-0"><span className="boost-control-label">{t("calculator.region")}</span><SegmentedControl<Region> label={t("calculator.region")} value={region} onChange={setRegion} options={(["EU","NA"] as Region[]).map(value=>({value,label:value,badge:REGION_MULTIPLIER[value]!==1?"×"+REGION_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div><div className="min-w-0"><span className="boost-control-label">{t("calculator.boostMode")}</span><SegmentedControl<BoostMode> label={t("calculator.boostMode")} value={mode} onChange={setMode} options={(["solo","duo"] as BoostMode[]).map(value=>({value,label:t("calculator."+value),badge:MODE_MULTIPLIER[value]!==1?"×"+MODE_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div></div>
           <ModeComparison/>
-          <div><h3 className="boost-control-label">{t("calculator.addOnsLabel",{percent:(ADDON_MULTIPLIER*100).toLocaleString(language)})}</h3><div className="boost-addon-list">{availableAddOns.map(option=>{const active=addOns.includes(option.id);const delta=Math.abs(calcBoostPrice({...priceInput,addOns:active?addOns.filter(id=>id!==option.id):[...addOns,option.id]}).total-result.total);return <BoostAddOnCard key={option.id} option={option} checked={active} onChange={()=>toggleAddOn(option.id)} price={formatEUR(delta)}/>})}</div><div className="boost-addon-total" aria-live="polite" aria-atomic="true"><span>{t("boostControls.selected",{count:addOns.length})}</span><span>{t("boostControls.total")}: <strong>+{formatEUR(result.total-calcBoostPrice({...priceInput,addOns:[]}).total)}</strong></span></div></div>
+          <div className="boost-extras">
+            <h3 id="boost-extras-title" className="boost-control-label">{t("calculator.addOnsLabel",{percent:(ADDON_MULTIPLIER*100).toLocaleString(language)})}</h3>
+            <div className="boost-addon-list" role="group" aria-labelledby="boost-extras-title">
+              {availableAddOns.map(option=>{
+                const active=addOns.includes(option.id);
+                const delta=Math.abs(calcBoostPrice({...priceInput,addOns:active?addOns.filter(id=>id!==option.id):[...addOns,option.id]}).total-result.total);
+                return <BoostAddOnCard key={option.id} option={option} checked={active} onChange={()=>toggleAddOn(option.id)} price={formatEUR(delta)}/>;
+              })}
+            </div>
+            <div className="boost-addon-total" aria-live="polite" aria-atomic="true">
+              <span>{t("boostControls.selected",{count:addOns.length})}</span>
+              <span>{t("boostControls.total")}: <strong>+{formatEUR(result.total-calcBoostPrice({...priceInput,addOns:[]}).total)}</strong></span>
+            </div>
+          </div>
           <PriorityOption checked={priority} onChange={setPriority} fee={formatEUR(PRIORITY_FEE)}/>
           </section>
         </div>
@@ -563,7 +576,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
       {mobileSummary&&createPortal(<aside className="commerce-type product-mobile-summary" data-boost-game={game} aria-label={t("calculator.orderSummary")} onKeyDown={event=>{if(event.key==="Escape"&&summaryOpen){event.stopPropagation();setSummaryOpen(false);summaryToggle.current?.focus()}}}>
         <div id={summaryId} tabIndex={-1} role="region" aria-label={t("calculator.orderSummary")} className="product-expanded-summary" hidden={!summaryOpen}>{summaryContent}</div>
         <div ref={mobileBar} className="product-mobile-bar">
-          <div><button ref={summaryToggle} type="button" className="summary-details-toggle" aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);confirmReview();setSummaryOpen(value=>!value)}}>{t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")}<ChevronDown size={14} className={summaryOpen?"rotate-90":""}/></button><strong aria-live="polite" aria-atomic="true"><SummaryPrice value={result.total}/></strong></div>
+          <div><button ref={summaryToggle} type="button" className="summary-details-toggle" aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);confirmReview();setSummaryOpen(value=>!value)}}>{t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")}<ChevronDown size={16} aria-hidden="true"/></button><strong aria-live="polite" aria-atomic="true"><SummaryPrice value={result.total}/></strong></div>
           <Button variant="hero" className="product-cta-tone min-h-12 whitespace-normal px-4 text-sm" disabled={checkoutBlocked} aria-describedby={checkoutBlocked?summaryId+"-blocked":undefined} onClick={goToCheckout}><ThemeSurface game={game}/>{t("calculator.continueToCheckout")}<ArrowRight size={16}/></Button>
           {checkoutBlocked&&<p id={summaryId+"-blocked"} role="status" className="product-mobile-blocked">{blockedReason}</p>}
         </div>
