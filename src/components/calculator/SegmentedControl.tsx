@@ -1,12 +1,13 @@
-import {useCallback,useEffect,useLayoutEffect,useRef,type ReactNode} from 'react';
+import {useCallback,useEffect,useId,useLayoutEffect,useRef,type ReactNode} from 'react';
 import {motionReduced,productMotion} from '@/lib/productMotion';
 import './boost-controls.css';
 
 /** Arrow keys focus ordinary buttons; only Enter/Space commits a choice. */
 export function SegmentedControl<T extends string>({label,value,onChange,options,className=''}:{
  label:string;value:T;onChange:(value:T)=>void;
- options:{value:T;label:string;icon?:ReactNode;badge?:string}[];className?:string;
+ options:{value:T;label:string;icon?:ReactNode;hint?:string;badge?:string}[];className?:string;
 }){
+ const id=useId();
  const ref=useRef<HTMLDivElement>(null),indicator=useRef<HTMLSpanElement>(null),tone=useRef<HTMLSpanElement>(null);
  const animation=useRef<Animation>(),colorAnimation=useRef<Animation>(),iconAnimation=useRef<Animation>();
  const previous=useRef(value),lastColor=useRef('');
@@ -52,6 +53,6 @@ export function SegmentedControl<T extends string>({label,value,onChange,options
   if(!delta&&event.key!=='Home'&&event.key!=='End')return;
   event.preventDefault();buttons[event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+delta+buttons.length)%buttons.length]?.focus();
  }}><span ref={indicator} className="segment-indicator" aria-hidden="true"><span ref={tone}/></span>
- {options.map(option=><button type="button" key={option.value} aria-pressed={option.value===value} onClick={()=>onChange(option.value)}>{option.icon&&<span className="segment-icon" aria-hidden="true">{option.icon}</span>}<span>{option.label}</span>{option.badge&&<small>{option.badge}</small>}</button>)}
+ {options.map(option=><button type="button" key={option.value} aria-label={option.hint ? option.label : undefined} aria-describedby={option.hint ? `${id}-${option.value}` : undefined} aria-pressed={option.value===value} onClick={()=>onChange(option.value)}>{option.icon&&<span className="segment-icon" aria-hidden="true">{option.icon}</span>}<span>{option.label}</span>{option.hint&&<span className="service-hint" id={`${id}-${option.value}`}>{option.hint}</span>}{option.badge&&<small>{option.badge}</small>}</button>)}
  </div>;
 }

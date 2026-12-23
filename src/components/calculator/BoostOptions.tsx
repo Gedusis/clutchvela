@@ -1,10 +1,10 @@
 import { useId } from "react";
-import { Check, Info, X, Zap } from '@/components/icons/ClutchIcon';
+import { Check, Info, X, Zap, UserCircle2, Users } from '@/components/icons/ClutchIcon';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useLocale } from "@/i18n/LocaleContext";
-import { ADDON_MULTIPLIER, MODE_MULTIPLIER, type AddOn } from "@/data/pricing";
+import { ADDON_MULTIPLIER, MODE_MULTIPLIER, type AddOn, type BoostMode } from "@/data/pricing";
 import "./boost-controls.css";
 
 export function BoostAddOnCard({option,checked,onChange,price}:{option:AddOn;checked:boolean;onChange:()=>void;price:string}){
@@ -29,9 +29,44 @@ export function BoostAddOnCard({option,checked,onChange,price}:{option:AddOn;che
 }
 export function PriorityOption({checked,onChange,fee}:{checked:boolean;onChange:(checked:boolean)=>void;fee:string}){
   const {t}=useLocale(),id=useId();
-  return <div className="boost-priority"><div><span className="boost-priority-icon"><Zap size={18} aria-hidden="true"/></span><div><strong>{t("calculator.priorityOrder")}</strong><p id={id}>{t("boostControls.priorityHint")}</p><span id={`${id}-price`} className="boost-priority-price">+{fee}</span></div></div><Switch aria-label={t("calculator.priorityOrder")} aria-describedby={`${id} ${id}-price`} checked={checked} onCheckedChange={onChange}/></div>;
+  return <div className="boost-priority" data-enabled={checked}>
+    <div>
+      <span className="boost-priority-icon"><Zap size={24} aria-hidden="true"/></span>
+      <div>
+        <strong>{t("calculator.priorityOrder")}</strong>
+        <p id={id}>{t("boostControls.priorityHint")}</p>
+      </div>
+    </div>
+    <span id={`${id}-price`} className="boost-priority-price">+{fee}</span>
+    <Switch aria-label={t("calculator.priorityOrder")} aria-describedby={`${id} ${id}-price`} checked={checked} onCheckedChange={onChange}/>
+  </div>;
 }
-export function ModeComparison(){
+
+export function ModeComparison({mode,onSelect}:{mode:BoostMode;onSelect:(value:BoostMode)=>void}){
   const {t}=useLocale();
-  return <Accordion type="single" collapsible className="boost-mode-comparison"><AccordionItem value="modes" className="border-0"><AccordionTrigger className="gap-3 text-left text-sm font-semibold hover:no-underline">{t("experience.compareModes")}</AccordionTrigger><AccordionContent><table><thead><tr><th scope="col">{t("boostControls.comparison")}</th><th scope="col">{t("calculator.solo")}</th><th scope="col">{t("calculator.duo")}</th></tr></thead><tbody><tr><th scope="row">{t("boostControls.howItWorks")}</th><td>{t("experience.soloInfo")}</td><td>{t("experience.duoInfo")}</td></tr><tr><th scope="row">{t("boostControls.multiplier")}</th><td>×{MODE_MULTIPLIER.solo}</td><td>×{MODE_MULTIPLIER.duo}</td></tr></tbody></table></AccordionContent></AccordionItem></Accordion>;
+  const id=useId();
+  return <Accordion type="single" collapsible className="boost-mode-comparison">
+    <AccordionItem value="modes" className="border-0">
+      <AccordionTrigger className="gap-3 text-left text-sm font-semibold hover:no-underline">{t("experience.compareModes")}</AccordionTrigger>
+      <AccordionContent>
+        <div className="mode-choices">
+          {(["solo","duo"] as const).map(value=>{
+            const Icon=value==="solo"?UserCircle2:Users;
+            return <button type="button" key={value} aria-pressed={mode===value}
+              aria-label={t("calculator."+value)} aria-describedby={`${id}-${value}`} onClick={()=>onSelect(value)}>
+              <span className="mode-heading">
+                <Icon size={22} aria-hidden="true"/>
+                {t("calculator."+value)}
+                {mode===value&&<Check size={18} aria-hidden="true"/>}
+              </span>
+              <span id={`${id}-${value}`} className="mode-info">
+                <span>{t("experience."+value+"Info")}</span>
+                <span className="mode-rate">{t("boostControls.multiplier")} <b>×{MODE_MULTIPLIER[value]}</b></span>
+              </span>
+            </button>;
+          })}
+        </div>
+      </AccordionContent>
+    </AccordionItem>
+  </Accordion>;
 }

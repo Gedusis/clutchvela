@@ -77,3 +77,33 @@ it('shows distinct decorative game badges without changing game button names',()
  expect(screen.getByRole('button',{name:'Valorant'})).toHaveAttribute('aria-pressed','true');
  expect(screen.getByRole('button',{name:'Counter-Strike 2'})).toHaveAttribute('aria-pressed','false');
 });
+
+it.each([['valorant',4],['cs2',7]] as const)('shows %s service artwork and short descriptions for every option',(game,count)=>{
+ const {container}=mount('game='+game+'&service=rank');
+ const tiles=within(container.querySelector('.is-services') as HTMLElement).getAllByRole('button');
+ expect(tiles).toHaveLength(count);
+ for (const tile of tiles) {
+  expect(tile).toHaveAccessibleName();
+  expect(tile).toHaveAccessibleDescription();
+  expect(tile.textContent).not.toContain('boostControls.');
+  const url=tile.querySelector('.service-scene')!.getAttribute('src')!;
+  expect(url.startsWith('/maps/'+game+'/')).toBe(true);
+  expect(readFileSync('public'+url).length).toBeGreaterThan(0);
+ }
+});
+it('keeps mode choices in sync with comparison and turns the priority light off again',()=>{
+ const {container}=mount('game=valorant&service=rank');
+ const mode=within(screen.getByRole('group',{name:'Boost mode'}));
+ fireEvent.click(screen.getByRole('button',{name:'Compare Solo & Duo'}));
+ const comparison=within(container.querySelector('.mode-choices') as HTMLElement);
+ fireEvent.click(comparison.getByRole('button',{name:'Duo'}));
+ expect(mode.getByRole('button',{name:/Duo/})).toHaveAttribute('aria-pressed','true');
+ fireEvent.click(mode.getByRole('button',{name:'Solo'}));
+ expect(comparison.getByRole('button',{name:'Solo'})).toHaveAttribute('aria-pressed','true');
+ const priority=screen.getByRole('switch',{name:'Priority order'});
+ for(const enabled of [true,false]){
+  fireEvent.click(priority);
+  expect(priority).toHaveAttribute('aria-checked',String(enabled));
+  expect(priority.closest('.boost-priority')).toHaveAttribute('data-enabled',String(enabled));
+ }
+});

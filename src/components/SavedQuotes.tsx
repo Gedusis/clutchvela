@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Check, ArrowRight, ChevronDown } from "@/components/icons/ClutchIcon";
+import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale } from "@/i18n/LocaleContext";
@@ -25,6 +26,11 @@ function read(owner: string): SavedQuote[] {
   } catch {
     return [];
   }
+}
+function Bookmark(){
+  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+    <path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5z"/>
+  </svg>;
 }
 export function SaveQuote({
   query,
@@ -67,6 +73,7 @@ export function SaveQuote({
         className="mt-3 w-full"
         onClick={save}
       >
+        {saved === query ? <Check size={18} aria-hidden="true"/> : <Bookmark/>}
         {t(saved === query ? "experience.quoteSaved" : "experience.saveQuote")}
       </Button>
       {failed && (
@@ -77,18 +84,37 @@ export function SaveQuote({
     </div>
   );
 }
-export function SavedQuotes() {
+export function SavedQuotes({compact=false}:{compact?:boolean}) {
+  const {hash}=useLocation();
   const { user } = useAuth();
   const { t, language } = useLocale();
   const owner = user?.id || "guest";
-  const [open, setOpen] = useState(() => location.hash === "#saved-quotes");
-  const [revision, setRevision] = useState(0);
+  const [open, setOpen] = useState(() => hash === "#saved-quotes");
+  useEffect(()=>{ if(hash==="#saved-quotes") setOpen(true); },[hash]);
+  const [, setRevision] = useState(0);
   useEffect(() => {
     const refresh = () => setRevision((value) => value + 1);
     window.addEventListener("cv-quotes-changed", refresh);
     return () => window.removeEventListener("cv-quotes-changed", refresh);
   }, []);
   const rows = read(owner);
+  if(compact) {
+    if(!rows.length && hash!=="#saved-quotes") return null;
+    return <details id="saved-quotes" className="boost-library" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
+      <summary><Bookmark/>{t("experience.savedQuotes")} <b>{rows.length}</b><ChevronDown size={18}/></summary>
+      {open && (rows.length ? <ul>
+        {rows.map(row=><li key={row.query}>
+          <Link to={"/configure?"+row.query}>
+            <span><strong>{row.title}</strong>
+              <time dateTime={row.at}>{new Date(row.at).toLocaleDateString(language,{day:"numeric",month:"short",year:"numeric"})}</time>
+            </span>
+            <span className="saved-estimate">{t("experience.savedEstimate")}<b>{formatEUR(row.price)}</b></span>
+            <ArrowRight size={20}/>
+          </Link>
+        </li>)}
+      </ul> : <p>{t("experience.noSavedQuotes")}</p>)}
+    </details>;
+  }
   return (
     <details
       id="saved-quotes"

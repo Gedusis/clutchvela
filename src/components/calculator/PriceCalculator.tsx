@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useStickySummary } from "@/hooks/useStickySummary";
 import { createPortal } from "react-dom";
 import { RankTierPicker, RankRangeSummary, rankName } from "./RankTierPicker";
+import { QuickRoute, ServiceArt, type BoostService } from "./BoostChoices";
 import { SegmentedControl } from "./SegmentedControl";
 import { MapSelect } from "./MapSelect";
 import { BoostAddOnCard, ModeComparison, PriorityOption } from "./BoostOptions";
@@ -45,7 +46,7 @@ import {
 } from "@/data/pricing";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Crosshair, ArrowRight, Zap, Users, ShoppingCart, Trophy, Map as MapIcon, Swords, Target, GraduationCap, Flame, ChevronDown, ShieldCheck } from '@/components/icons/ClutchIcon';
+import { ArrowRight, Zap, ShoppingCart, Trophy, Target, ChevronDown, ShieldCheck } from '@/components/icons/ClutchIcon';
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/i18n/LocaleContext";
 
@@ -118,7 +119,6 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   };
 
   const handleServiceChange = (s: ServiceType) => {
-    // Coming-soon services route to a dedicated page instead of mutating state.
     if (s === "coaching" || s === "faceit") {
       navigate("/coaching?" + new URLSearchParams({game,service:s}));
       return;
@@ -197,14 +197,14 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   };
 
   // Service tab definitions, filtered per game below.
-  const allServices: { id: ServiceType; label: string; icon: typeof Crosshair; comingSoon?: boolean }[] = [
-    { id: "rank",      label: game === "cs2" ? t("calculator.service.premierBoost") : t("calculator.service.rankBoost"), icon: Swords },
-    { id: "placement", label: game === "cs2" ? t("calculator.service.premierPlacements") : t("calculator.service.placementGames"), icon: Target },
-    { id: "wins",      label: t("calculator.service.winBoost"),       icon: Trophy },
-    { id: "wingman",   label: t("calculator.service.wingman"),         icon: Users },
-    { id: "map",       label: t("calculator.service.mapRank"),        icon: MapIcon },
-    { id: "faceit",    label: t("calculator.service.faceit"),          icon: Flame, comingSoon: false },
-    { id: "coaching",  label: t("calculator.service.coaching"),        icon: GraduationCap, comingSoon: false },
+  const allServices: { id: BoostService; label: string }[] = [
+    { id: "rank",      label: game === "cs2" ? t("calculator.service.premierBoost") : t("calculator.service.rankBoost") },
+    { id: "placement", label: game === "cs2" ? t("calculator.service.premierPlacements") : t("calculator.service.placementGames") },
+    { id: "wins",      label: t("calculator.service.winBoost") },
+    { id: "wingman",   label: t("calculator.service.wingman") },
+    { id: "map",       label: t("calculator.service.mapRank") },
+    { id: "faceit",    label: t("calculator.service.faceit") },
+    { id: "coaching",  label: t("calculator.service.coaching") },
   ];
   const services = allServices.filter((s) => {
     if (game === "valorant") {
@@ -256,6 +256,17 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   const blockedReason=belowPremierMinimum?t("calculator.premierMinRequirement").replace("{value}",String(PREMIER_MIN_RATING)):invalidRankRange?t("rankPicker.validRange"):t("calculator.minimumPurchase").replace("{value}",formatEUR(MIN_BOOST_PRICE));
   const stepComplete=(step:number)=>reviewedSteps.includes(step)&&(step<3||!checkoutBlocked);
   const confirmReview=()=>{if(!checkoutBlocked)setReviewedSteps([1,2,3,4])};
+  // Similar quotes should be distinguishable without reopening each calculator.
+  const quoteGoal = service==="wins" ? `${wins} ${t("calculator.winsLabel")}`
+    : service==="placement" ? ""
+    : usePremierNumeric ? `${csFromRating.toLocaleString(language)} → ${csToRating.toLocaleString(language)}`
+    : `${rankName(ranks[from])} → ${rankName(ranks[to])}`;
+  const quoteTitle = [
+    t("calculator.game."+game), services.find(option=>option.id===service)?.label,
+    service==="map" && CS2_MAPS.find(map=>map.id===mapId)?.name,
+    quoteGoal, region, t("calculator."+mode),
+  ].filter(Boolean).join(" · ");
+
   const summaryContent=(<div className="boost-summary overflow-hidden rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
             <div className="summary-details">
             <BoostStepHeading number={5} title={t("calculator.orderSummary")}/>
@@ -293,7 +304,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             {["rank","map","wingman"].includes(service) && !usePremierNumeric && <Accordion type="single" collapsible className="rank-journey-details"><AccordionItem value="journey" className="border-0"><AccordionTrigger className="rank-journey-trigger hover:no-underline">{t("experience.rankJourney")}</AccordionTrigger><AccordionContent><div className="rank-journey-list">{ranks.slice(from,to+1).map(rank=><div key={rank.id}>{rank.image&&<img src={rank.image} alt="" width={32} height={32} loading="lazy"/>}<span>{rankName(rank)}</span></div>)}</div></AccordionContent></AccordionItem></Accordion>}
             <BoostPriceBreakdown input={priceInput}/>
 
-            <div className="boost-save-quote"><SaveQuote query={selectionParams().toString()} title={(game==="cs2"?"CS2":"Valorant")+" · "+(game==="cs2"&&service==="rank"?"Premier":t("experience.service"+service))} price={result.total}/></div>
+            <div className="boost-save-quote"><SaveQuote query={selectionParams().toString()} title={quoteTitle} price={result.total}/></div>
             </div>
             <div className="summary-footer">
 
@@ -372,12 +383,30 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           <section id="boost-step-service" className="boost-step" data-complete={stepComplete(2)} aria-labelledby="boost-step-title-2" tabIndex={-1} onFocusCapture={()=>setActiveStep(2)} onPointerDownCapture={()=>setActiveStep(2)}>
             <BoostStepHeading complete={stepComplete(2)} number={2} title={t("productFlow.service")}/>
 
-            <SegmentedControl className="is-services" label={t("calculator.serviceTypeLabel")} value={service} onChange={handleServiceChange} options={services.map(option=>{const Icon=option.icon;return {value:option.id,label:option.label,icon:<Icon/>,badge:option.comingSoon?t("calculator.soonBadge"):undefined}})}/>
+            <SegmentedControl className="is-services" label={t("calculator.serviceTypeLabel")} value={service}
+              onChange={handleServiceChange} options={services.map(({id,label})=>({
+                value:id, label, icon:<ServiceArt game={game} service={id}/>,
+                hint:t("boostControls."+ (game==="cs2"&&id==="rank"?"premier":id))
+              }))}/>
           </section>
 
           <section id="boost-step-goal" className="boost-step" data-complete={stepComplete(3)} aria-labelledby="boost-step-title-3" tabIndex={-1} onFocusCapture={()=>setActiveStep(3)} onPointerDownCapture={()=>setActiveStep(3)} onChangeCapture={()=>confirmStep(3)} onClick={event=>{if((event.target as Element).closest("button[aria-pressed],button[role=radio]"))confirmStep(3)}}>
           <BoostStepHeading complete={stepComplete(3)} number={3} title={t("productFlow.goal")}/>
-          {["rank","map","wingman"].includes(service)&&<div className="rank-quick-routes"><span>{t("rankPicker.quickRoutes")}</span><div>{usePremierNumeric?ratingRoutes.map(([start,end])=><button key={start} type="button" aria-label={`${start.toLocaleString(language)} → ${end.toLocaleString(language)}`} aria-pressed={csFromRating===start&&csToRating===end} onClick={()=>{setCsFromRating(start);setCsToRating(end);setCsFromText(String(start));setCsToText(String(end));}}>{start.toLocaleString(language)} <ArrowRight size={16}/> {end.toLocaleString(language)}</button>):rankRoutes.map(route=><button key={route.from} type="button" aria-label={`${rankName(ranks[route.from])} → ${rankName(ranks[route.to])}`} aria-pressed={from===route.from&&to===route.to} onClick={()=>{setFrom(route.from);setTo(route.to);}}>{rankName(ranks[route.from])} <ArrowRight size={16}/> {rankName(ranks[route.to])}</button>)}</div><p>{t("rankPicker.routeHint")}</p></div>}
+          {["rank","map","wingman"].includes(service)&&<div className="rank-quick-routes">
+            <span>{t("rankPicker.quickRoutes")}</span>
+            <p>{t("rankPicker.routeHint")}</p>
+            <div>
+              {usePremierNumeric ? ratingRoutes.map(([start,end])=>
+                <QuickRoute key={start} from={start} to={end} language={language}
+                  selected={csFromRating===start&&csToRating===end}
+                  onChoose={()=>{setCsFromRating(start);setCsToRating(end);setCsFromText(String(start));setCsToText(String(end));}}/>
+              ) : rankRoutes.map(route=>
+                <QuickRoute key={route.from} from={ranks[route.from]} to={ranks[route.to]}
+                  selected={from===route.from&&to===route.to}
+                  onChoose={()=>{setFrom(route.from);setTo(route.to);}}/>
+              )}
+            </div>
+          </div>}
           {/* Map picker (CS2 map service) */}
           {service === "map" && <MapSelect value={mapId} onChange={setMapId} label={t("calculator.mapLabel")}/>}
 
@@ -549,7 +578,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           <section id="boost-step-options" className="boost-step" data-complete={stepComplete(4)} aria-labelledby="boost-step-title-4" tabIndex={-1} onFocusCapture={()=>setActiveStep(4)} onPointerDownCapture={()=>setActiveStep(4)} onChangeCapture={()=>confirmStep(4)} onClick={event=>{if((event.target as Element).closest("button[role=switch]"))confirmStep(4)}}>
           <BoostStepHeading complete={stepComplete(4)} number={4} title={t("productFlow.options")}/>
           <div className="grid gap-4 md:grid-cols-2"><div className="min-w-0"><span className="boost-control-label">{t("calculator.region")}</span><SegmentedControl<Region> label={t("calculator.region")} value={region} onChange={setRegion} options={(["EU","NA"] as Region[]).map(value=>({value,label:value,badge:REGION_MULTIPLIER[value]!==1?"×"+REGION_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div><div className="min-w-0"><span className="boost-control-label">{t("calculator.boostMode")}</span><SegmentedControl<BoostMode> label={t("calculator.boostMode")} value={mode} onChange={setMode} options={(["solo","duo"] as BoostMode[]).map(value=>({value,label:t("calculator."+value),badge:MODE_MULTIPLIER[value]!==1?"×"+MODE_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div></div>
-          <ModeComparison/>
+          <ModeComparison mode={mode} onSelect={setMode}/>
           <div className="boost-extras">
             <h3 id="boost-extras-title" className="boost-control-label">{t("calculator.addOnsLabel",{percent:(ADDON_MULTIPLIER*100).toLocaleString(language)})}</h3>
             <div className="boost-addon-list" role="group" aria-labelledby="boost-extras-title">
@@ -571,7 +600,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
         {/* RIGHT: summary */}
         {!mobileSummary && <aside ref={desktopSummary} tabIndex={-1} id="boost-step-review" className="product-summary" onFocusCapture={()=>setActiveStep(5)} onPointerDownCapture={()=>setActiveStep(5)}>{summaryContent}</aside>}
       </div>
-      <SavedQuotes />
+      <SavedQuotes compact />
       <BoostNextSteps/>
       {mobileSummary&&createPortal(<aside className="commerce-type product-mobile-summary" data-boost-game={game} aria-label={t("calculator.orderSummary")} onKeyDown={event=>{if(event.key==="Escape"&&summaryOpen){event.stopPropagation();setSummaryOpen(false);summaryToggle.current?.focus()}}}>
         <div id={summaryId} tabIndex={-1} role="region" aria-label={t("calculator.orderSummary")} className="product-expanded-summary" hidden={!summaryOpen}>{summaryContent}</div>
