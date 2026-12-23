@@ -104,73 +104,127 @@
 .boost-select-trigger.boost-map-trigger,.boost-select-item.boost-map-option{background-image:linear-gradient(90deg,hsl(var(--background)/.98) 0%,hsl(var(--background)/.92) 38%,hsl(var(--background)/.3) 100%),var(--map-image);background-size:cover;background-position:center;color:hsl(var(--foreground));text-shadow:0 1px 3px hsl(var(--background));min-height:64px}.boost-map-trigger>span{min-width:0;gap:10px}.boost-map-option{margin-block:5px;padding-left:38px;border:1px solid hsl(var(--foreground)/.08)}.boost-map-option[data-highlighted]{box-shadow:inset 0 0 0 1px hsl(var(--foreground)/.25);outline:1px solid hsl(var(--foreground)/.45);outline-offset:-1px}.boost-map-option[data-state=checked]{border-color:hsl(var(--accent)/.65)}.boost-map-option[data-state=checked]::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:hsl(var(--accent))}.boost-map-option[data-state=checked] .boost-map-name{color:hsl(var(--accent))}.boost-map-name{font-size:var(--cv-type-small);font-weight:700;letter-spacing:.01em}
 :root .boost-map-content,:root .boost-map-content [data-radix-select-viewport]{scrollbar-width:none}:root .boost-map-content::-webkit-scrollbar,:root .boost-map-content [data-radix-select-viewport]::-webkit-scrollbar{display:none;width:0;height:0}
 
-/* The help button has its own grid track, independent of global button positioning. */
-.boost-extras {
-  border:1px solid hsl(var(--border));
+.boost-setup .boost-segmented {
+  background:hsl(var(--background)/.55);
   border-radius:var(--cv-radius-md);
-  overflow:hidden;
-  background:hsl(var(--card));
 }
+.boost-setup .boost-segmented button {
+  min-height:52px;
+  font-family:var(--cv-commerce-heading);
+  font-weight:650;
+}
+.boost-setup .boost-segmented button[aria-pressed=true] {
+  --visor:hsl(var(--accent));
+}
+.boost-setup .segment-indicator {
+  background:linear-gradient(115deg,hsl(var(--accent)),color-mix(in srgb,hsl(var(--accent)) 84%,hsl(var(--foreground))));
+  box-shadow:0 2px 12px hsl(var(--accent)/.18);
+}
+.mode-art {flex:none;color:hsl(var(--muted-foreground))}
+.boost-setup .segment-icon .mode-art {width:28px;height:20px}
+.boost-setup button:focus-visible {outline:2px solid hsl(var(--accent));outline-offset:3px}
+
+.boost-extras {container-type:inline-size}
 .product-page main .boost-extras .boost-control-label {
-  margin:0;
-  padding:var(--cv-space-3) var(--cv-space-4);
-  background:hsl(var(--secondary)/.5);
-  color:hsl(var(--foreground));
+  display:flex;
+  align-items:center;
+  gap:var(--cv-space-3);
+  margin:var(--cv-space-6) 0 var(--cv-space-3);
 }
+.boost-extras h3::after {content:"";flex:1;height:1px;background:hsl(var(--border))}
+.boost-addon-list {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--cv-space-3);
+}
+/* Help stays in a separate track so opening it never changes the quote. */
 .boost-addon-card {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
   display:grid;
   grid-template-columns:minmax(0,1fr) 44px;
   align-items:center;
-  padding-inline-end:var(--cv-space-1);
-  border-top:1px solid hsl(var(--border));
+  border:1px solid hsl(var(--border));
+  border-radius:var(--cv-radius-md);
+  background:linear-gradient(115deg,hsl(var(--secondary)),hsl(var(--background)/.25));
 }
+.boost-addon-card:last-child:nth-child(odd) {grid-column:1/-1}
 .boost-addon-main {
   display:grid;
-  grid-template-columns:20px minmax(0,1fr) auto;
-  align-items:center;
-  gap:var(--cv-space-3);
-  padding:var(--cv-space-3) var(--cv-space-1) var(--cv-space-3) var(--cv-space-4);
-  min-height:60px;
+  grid-template-columns:44px minmax(0,1fr) 28px;
+  grid-template-areas:"art name check" "art price check";
+  gap:4px var(--cv-space-3);
+  align-content:center;
+  min-height:88px;
+  padding:var(--cv-space-3) 0 var(--cv-space-3) var(--cv-space-4);
   cursor:pointer;
-  line-height:1.4;
+  touch-action:manipulation;
 }
 .boost-addon-name,.boost-priority strong {
-  font:600 var(--cv-type-body)/1.4 var(--cv-commerce-heading);
+  font:650 var(--cv-type-body)/1.35 var(--cv-commerce-heading);
   letter-spacing:var(--cv-type-tracking);
   overflow-wrap:anywhere;
 }
+.boost-addon-name {grid-area:name}
 .boost-addon-price,.boost-priority-price,.boost-addon-total strong {
   font:700 var(--cv-type-small)/1.4 var(--cv-commerce-body);
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
+}
+.boost-addon-price {grid-area:price;justify-self:start;color:hsl(var(--muted-foreground))}
+.boost-addon-check {
+  grid-area:check;
+  position:relative;
+  display:grid;
+  align-self:center;
+  place-items:center;
+  width:28px;
+  height:28px;
+  border-radius:50%;
   color:hsl(var(--foreground));
+  background:hsl(var(--foreground)/.065);
+  box-shadow:inset 0 0 0 1px hsl(var(--foreground)/.14);
 }
-.boost-addon-check {display:grid;place-items:center}
-.boost-addon-check input,.boost-addon-check svg {grid-area:1/1}
-.boost-addon-check input {
-  appearance:none;
-  width:20px;
-  height:20px;
-  border:1.5px solid hsl(var(--muted-foreground)/.6);
-  border-radius:6px;
-  background:hsl(var(--card));
-  cursor:pointer;
+.boost-addon-check input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.boost-addon-check svg {pointer-events:none;width:20px;height:20px}
+.boost-addon-check path {transform-origin:center}
+.addon-tick {opacity:0;transform:scale(.5) rotate(-30deg)}
+.addon-emblem {
+  grid-area:art;
+  display:grid;
+  position:relative;
+  place-items:center;
+  align-self:center;
+  color:hsl(var(--muted-foreground));
 }
-#calculator .boost-addon-check svg {
+.addon-emblem svg {position:relative;width:100%;height:auto}
+.emblem-cut {fill:hsl(var(--card))}
+.emblem-light {fill:hsl(var(--foreground))}
+.addon-emblem::before {
+  content:"";
+  position:absolute;
+  width:100px;
+  height:100px;
   pointer-events:none;
-  color:hsl(var(--accent-foreground));
-  filter:none;
+  background:radial-gradient(circle,hsl(var(--accent)/.34),transparent 67%);
+  transform:scale(.65);
   opacity:0;
-  transform:scale(.75);
-  transition:opacity var(--cv-motion-fast) ease,transform var(--cv-motion-fast) var(--cv-ease);
 }
-.boost-addon-check input:checked {background:hsl(var(--accent));border-color:hsl(var(--accent))}
-#calculator .boost-addon-check input:checked + svg {opacity:1;transform:scale(1)}
 .boost-addon-card[data-selected=true] {
-  background:hsl(var(--accent)/.075);
-  box-shadow:inset 3px 0 hsl(var(--accent));
+  border-color:hsl(var(--accent)/.7);
+  background:linear-gradient(112deg,hsl(var(--accent)/.15),hsl(var(--accent)/.03) 85%),hsl(var(--card));
 }
-.boost-addon-card[data-selected=true] .boost-addon-price,.boost-priority-price {color:hsl(var(--accent))}
+.boost-addon-card[data-selected=true] :is(.boost-addon-price,.addon-emblem),.boost-priority-price {color:hsl(var(--accent))}
+.boost-addon-card[data-selected=true] .addon-emblem::before {transform:scale(1);opacity:1}
+.boost-addon-card[data-selected=true] .boost-addon-check {
+  color:hsl(var(--accent-foreground));
+  background:hsl(var(--accent));
+  box-shadow:0 0 16px hsl(var(--accent)/.3);
+}
+.boost-addon-card[data-selected=true] .addon-plus {opacity:0;transform:rotate(45deg) scale(.5)}
+.boost-addon-card[data-selected=true] .addon-tick {opacity:1;transform:scale(1)}
+.boost-addon-card:has(input:focus-visible) {outline:2px solid hsl(var(--accent));outline-offset:3px}
 .boost-addon-info {
   display:grid;
   place-items:center;
@@ -181,9 +235,9 @@
 }
 #calculator .boost-addon-info svg {color:inherit;filter:none;background:none}
 .boost-addon-info[aria-expanded=true],.boost-addon-info:focus-visible {color:hsl(var(--accent));background:hsl(var(--accent)/.1)}
-.boost-addon-check input:focus-visible,.boost-addon-info:focus-visible,.boost-mode-comparison button:focus-visible {
+.boost-addon-info:focus-visible,.boost-mode-comparison button:focus-visible {
   outline:2px solid hsl(var(--accent));
-  outline-offset:3px;
+  outline-offset:-3px;
 }
 .boost-addon-total {
   display:flex;
@@ -191,13 +245,50 @@
   justify-content:space-between;
   align-items:baseline;
   gap:var(--cv-space-2);
-  padding:var(--cv-space-4);
-  border-top:1px solid hsl(var(--border));
-  background:hsl(var(--card));
+  padding:var(--cv-space-3) 0 0;
   font-size:var(--cv-type-small);
   color:hsl(var(--muted-foreground));
 }
-.boost-addon-total strong {margin-inline-start:var(--cv-space-1);font-size:var(--cv-type-body)}
+.boost-addon-total strong {margin-inline-start:var(--cv-space-1);font-size:var(--cv-type-body);color:hsl(var(--foreground))}
+.boost-extras:has(input:checked) .boost-addon-total strong {color:hsl(var(--accent))}
+@container (max-width:570px){
+  .boost-addon-list {grid-template-columns:1fr;gap:8px}
+  .boost-addon-main {min-height:76px;padding-inline-start:12px;gap:4px 10px;grid-template-columns:36px minmax(0,1fr) 28px}
+  .boost-addon-name {font-size:var(--cv-type-small)}
+  .boost-addon-total {font-size:var(--cv-type-label)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .boost-addon-card::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    background:linear-gradient(115deg,transparent 30%,hsl(var(--accent)/.22) 50%,transparent 70%);
+    opacity:0;
+  }
+  .boost-addon-card[data-selected=true]::before {animation:addon-sweep 250ms ease-out}
+  .boost-addon-card[data-selected=true] .addon-emblem svg,
+  .boost-addon-card[data-selected=true] .boost-addon-check,
+  .mode-choices button[aria-pressed=true] .mode-art {animation:option-lock 230ms var(--cv-ease)}
+  .addon-emblem::before,.boost-addon-check path,.emblem-slash,.emblem-play,.emblem-light {
+    transition:transform var(--cv-motion-fast) var(--cv-ease),opacity var(--cv-motion-fast);
+    transform-origin:center;
+  }
+  .boost-addon-card[data-selected=false] .emblem-slash {transform:scale(.65);opacity:.5}
+  .boost-addon-card[data-selected=false] .emblem-light {opacity:.25}
+  .boost-addon-card[data-selected=true] .emblem-play {transform:translateX(2px)}
+  .boost-addon-main:active .boost-addon-check {transform:scale(.9)}
+}
+@keyframes addon-sweep {
+  from{transform:translateX(-70%);opacity:0}
+  35%{opacity:1}
+  to{transform:translateX(70%);opacity:0}
+}
+@keyframes option-lock {
+  0%{transform:scale(.86)}
+  60%{transform:scale(1.09)}
+  100%{transform:scale(1)}
+}
 .boost-priority {
   display:grid;
   grid-template-columns:minmax(0,1fr) auto auto;
@@ -208,7 +299,7 @@
   border-radius:var(--cv-radius-md);
   background:hsl(var(--secondary)/.55);
 }
-.boost-priority>div {display:flex;align-items:center;gap:var(--cv-space-3);min-width:0}
+.boost-priority>label {display:flex;cursor:pointer;min-height:44px;align-items:center;gap:var(--cv-space-3);min-width:0}
 .boost-priority-icon {display:grid;place-items:center;position:relative;width:28px;flex:none}
 .boost-priority-icon::before {
   content:"";
@@ -232,15 +323,17 @@
 }
 .boost-priority[data-enabled=true] .boost-priority-icon::before {opacity:1;transform:scale(1)}
 #calculator .boost-priority[data-enabled=true] svg {color:hsl(var(--accent))}
+.boost-priority[data-enabled=false] .boost-priority-price {color:hsl(var(--muted-foreground))}
 @media(prefers-reduced-motion:no-preference){
   .boost-priority-icon::before {transition:opacity var(--cv-motion-fast),transform var(--cv-motion-fast) var(--cv-ease)}
   #calculator .boost-priority[data-enabled=true] .boost-priority-icon svg {animation:priority-on 230ms var(--cv-ease)}
 }
 @keyframes priority-on {0%{transform:scale(.85)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
-.boost-priority p {font-size:var(--cv-type-small);color:hsl(var(--muted-foreground));margin-top:4px}
+.priority-hint {display:block;font-size:var(--cv-type-small);color:hsl(var(--muted-foreground));margin-top:4px}
 .boost-priority button[role=switch]::before {content:"";position:absolute;inset:-12px 0}
 .boost-mode-comparison {
   min-width:0;
+  --mode-scene:url("/maps/valorant/ascent-mid.jpg");
   padding-inline:var(--cv-space-4);
   border:1px solid hsl(var(--border));
   border-radius:var(--cv-radius-md);
@@ -248,8 +341,13 @@
 }
 .product-page .boost-mode-comparison button {font-family:var(--cv-commerce-heading);letter-spacing:var(--cv-type-tracking)}
 .product-page .boost-mode-comparison button:focus-visible {outline:2px solid hsl(var(--accent));outline-offset:-2px}
+[data-boost-game=cs2] .boost-mode-comparison {--mode-scene:url("/maps/cs2/mirage.jpg")}
 .mode-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--cv-space-3)}
 .mode-choices button {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-width:0;
   display:flex;
   flex-direction:column;
   gap:var(--cv-space-2);
@@ -260,14 +358,34 @@
   text-align:left;
   overflow-wrap:anywhere;
 }
-.mode-choices button[aria-pressed=true] {border-color:hsl(var(--accent)/.6);background:hsl(var(--accent)/.06)}
+.mode-choices button::before {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  inset:0 0 auto;
+  height:82px;
+  z-index:-1;
+  background:linear-gradient(to bottom,hsl(var(--background)/.4),hsl(var(--card))),var(--mode-scene) center 40%/cover;
+  opacity:.5;
+}
+.mode-choices button:last-child::before {background-position:center,center 70%}
+.mode-choices button[aria-pressed=true] {
+  border-color:hsl(var(--accent)/.85);
+  box-shadow:inset 0 -2px hsl(var(--accent));
+}
+.mode-choices button[aria-pressed=true]::before {opacity:1}
+.boost-setup button[aria-pressed=true] .mode-art {color:inherit}
+.mode-choices [aria-pressed=true] .mode-art {color:hsl(var(--accent))}
+.mode-choices [aria-pressed=false] .cv-icon-check {opacity:0}
+#calculator .mode-heading .cv-icon-check {color:hsl(var(--accent))}
+
 .mode-heading,.mode-rate {display:flex;gap:var(--cv-space-2);align-items:center;width:100%}
-.mode-heading {font-size:var(--cv-type-body);font-weight:700}
+.mode-heading {min-height:40px;font-size:var(--cv-text-lg);font-weight:700}
 .mode-heading .cv-icon-check {margin-left:auto}
 .mode-choices .mode-info {display:flex;flex-direction:column;justify-content:space-between;gap:var(--cv-space-3);flex:1;width:100%;font:400 var(--cv-type-small)/1.5 var(--cv-commerce-body);letter-spacing:normal;color:hsl(var(--muted-foreground))}
 .mode-rate {justify-content:space-between;border-top:1px solid hsl(var(--border));padding-top:var(--cv-space-2);font-weight:500}
-.mode-rate b {font:700 var(--cv-text-lg)/1 var(--cv-commerce-heading);color:hsl(var(--foreground))}
-.mode-choices [aria-pressed=true] .mode-rate b {color:hsl(var(--accent))}
+.mode-rate b {font:700 var(--cv-type-body)/1 var(--cv-commerce-heading);color:hsl(var(--foreground));background:hsl(var(--secondary));border-radius:var(--cv-radius-sm);padding:6px 10px}
+.mode-choices [aria-pressed=true] .mode-rate b {color:hsl(var(--accent));background:hsl(var(--accent)/.12)}
 @media(max-width:540px){
   .boost-mode-comparison {padding-inline:var(--cv-space-2)}
   .mode-choices {grid-template-columns:1fr}
@@ -275,19 +393,16 @@
   .boost-priority {grid-template-columns:minmax(0,1fr) auto;gap:var(--cv-space-1) var(--cv-space-2)}
   .boost-priority button {grid-column:2;grid-row:1/3}
   .boost-priority-price {margin-inline-start:40px}
-  .boost-addon-main {padding-inline-start:var(--cv-space-3);gap:var(--cv-space-2)}
-  .boost-addon-name {font-size:var(--cv-type-small)}
-  .boost-addon-total {padding:var(--cv-space-3);font-size:var(--cv-type-label)}
 }
 @media(forced-colors:active){
-  .boost-addon-check input {appearance:auto}
+  .boost-addon-check input {opacity:1;appearance:auto}
   #calculator .boost-addon-check svg {display:none}
 }
 @media(hover:hover){.mode-choices button:hover,.boost-segmented.is-services button:hover{border-color:hsl(var(--accent)/.55)}
   .boost-segmented:not(.is-services) button:not([aria-pressed=true]):hover{background:hsl(var(--secondary));color:hsl(var(--foreground))}
-  .boost-addon-card[data-selected=false]:hover{background:hsl(var(--secondary)/.55)}
-  .boost-addon-main:hover input{border-color:hsl(var(--accent))}
+  .boost-addon-card[data-selected=false]:hover{border-color:hsl(var(--accent)/.5)}
+  .boost-addon-main:hover .addon-emblem{color:hsl(var(--accent))}
   .boost-addon-info:hover{background:hsl(var(--secondary));color:hsl(var(--foreground))}
 }
-@media(prefers-reduced-motion:reduce){.boost-segmented button,#calculator .boost-addon-check svg,.boost-priority [role=switch] span{transition:none}}
+@media(prefers-reduced-motion:reduce){.boost-segmented button,.boost-priority [role=switch] span{transition:none}}
 .boost-segmented button>span:not(.segment-icon){min-width:0;overflow-wrap:anywhere}.boost-segmented small{flex:none}

@@ -107,3 +107,23 @@ it('keeps mode choices in sync with comparison and turns the priority light off 
   expect(priority.closest('.boost-priority')).toHaveAttribute('data-enabled',String(enabled));
  }
 });
+
+it('connects each add-on emblem to its checkbox, with independent on and off states',()=>{
+ const {container}=mount('game=valorant&service=rank');
+ const cards=container.querySelectorAll('.boost-addon-card');
+ expect(Array.from(cards,card=>card.getAttribute('data-addon'))).toEqual(['specific-agent','stream','appear-offline','extra-win']);
+ for(const card of cards){
+  const emblem=card.querySelector('.addon-emblem')!;
+  expect(emblem).toHaveAttribute('aria-hidden','true');
+  const input=card.querySelector('input')!;
+  fireEvent.click(emblem);
+  expect(input).toBeChecked();
+  expect(card).toHaveAttribute('data-selected','true');
+  expect(container.querySelectorAll('.boost-addon-card[data-selected=true]')).toHaveLength(1);
+  fireEvent.click(input);
+  expect(card).toHaveAttribute('data-selected','false');
+ }
+ const priority=screen.getByRole('switch',{name:'Priority order'});
+ fireEvent.click(screen.getByText('Priority order'));
+ expect(priority).toBeChecked();
+});

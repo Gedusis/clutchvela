@@ -8,6 +8,7 @@ import { RankTierPicker, RankRangeSummary, rankName } from "./RankTierPicker";
 import { QuickRoute, ServiceArt, type BoostService } from "./BoostChoices";
 import { SegmentedControl } from "./SegmentedControl";
 import { MapSelect } from "./MapSelect";
+import { ModeArt } from "./OptionArt";
 import { BoostAddOnCard, ModeComparison, PriorityOption } from "./BoostOptions";
 import {BoostAvailability,BoostNextSteps,BoostPriceBreakdown,SummaryPrice,SummaryTrust} from "./BoostSummaryDetails";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -577,7 +578,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           </section>
           <section id="boost-step-options" className="boost-step" data-complete={stepComplete(4)} aria-labelledby="boost-step-title-4" tabIndex={-1} onFocusCapture={()=>setActiveStep(4)} onPointerDownCapture={()=>setActiveStep(4)} onChangeCapture={()=>confirmStep(4)} onClick={event=>{if((event.target as Element).closest("button[role=switch]"))confirmStep(4)}}>
           <BoostStepHeading complete={stepComplete(4)} number={4} title={t("productFlow.options")}/>
-          <div className="grid gap-4 md:grid-cols-2"><div className="min-w-0"><span className="boost-control-label">{t("calculator.region")}</span><SegmentedControl<Region> label={t("calculator.region")} value={region} onChange={setRegion} options={(["EU","NA"] as Region[]).map(value=>({value,label:value,badge:REGION_MULTIPLIER[value]!==1?"×"+REGION_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div><div className="min-w-0"><span className="boost-control-label">{t("calculator.boostMode")}</span><SegmentedControl<BoostMode> label={t("calculator.boostMode")} value={mode} onChange={setMode} options={(["solo","duo"] as BoostMode[]).map(value=>({value,label:t("calculator."+value),badge:MODE_MULTIPLIER[value]!==1?"×"+MODE_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div></div>
+          <div className="boost-setup grid gap-4 md:grid-cols-2"><div className="min-w-0"><span className="boost-control-label">{t("calculator.region")}</span><SegmentedControl<Region> label={t("calculator.region")} value={region} onChange={setRegion} options={(["EU","NA"] as Region[]).map(value=>({value,label:value,badge:REGION_MULTIPLIER[value]!==1?"×"+REGION_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div><div className="min-w-0"><span className="boost-control-label">{t("calculator.boostMode")}</span><SegmentedControl<BoostMode> label={t("calculator.boostMode")} value={mode} onChange={setMode} options={(["solo","duo"] as BoostMode[]).map(value=>({value,label:t("calculator."+value),icon:<ModeArt mode={value}/>,badge:MODE_MULTIPLIER[value]!==1?"×"+MODE_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div></div>
           <ModeComparison mode={mode} onSelect={setMode}/>
           <div className="boost-extras">
             <h3 id="boost-extras-title" className="boost-control-label">{t("calculator.addOnsLabel",{percent:(ADDON_MULTIPLIER*100).toLocaleString(language)})}</h3>
