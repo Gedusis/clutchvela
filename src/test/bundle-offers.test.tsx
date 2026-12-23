@@ -1,7 +1,7 @@
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {MemoryRouter,useSearchParams,useLocation} from 'react-router-dom';
 import {afterEach,beforeAll,expect,it} from 'vitest';
-import {BUNDLES,CS2_MAPS,type GameId,type ServiceType} from '@/data/pricing';
+import {formatEUR,BUNDLES,CS2_MAPS,type GameId,type ServiceType} from '@/data/pricing';
 import {bundleSelection} from '@/lib/bundleSelection';
 import {readSelection,selectionPrice} from '../../supabase/functions/_shared/selection';
 import {Bundles} from '@/components/sections/Bundles';
@@ -33,4 +33,20 @@ it('keeps the displayed fallback map and bundle links consistent for an unknown 
  render(<LocaleProvider><MemoryRouter initialEntries={['/configure?game=cs2&service=map&map=unknown']}><View/></MemoryRouter></LocaleProvider>);
  expect(screen.getByRole('combobox',{name:'Competitive map'})).toHaveTextContent(CS2_MAPS[0].name);
  expect(screen.getAllByRole('link').every(link=>link.getAttribute('href')?.includes('map='+CS2_MAPS[0].id))).toBe(true);
+});
+
+it('shows actual Valorant savings, a map scene per offer and a single list of shared benefits',()=>{
+ const {container}=render(<LocaleProvider><MemoryRouter><View/></MemoryRouter></LocaleProvider>);
+ const offers=screen.getAllByRole('link');
+ const scenes=new Set();
+ for(const [index,bundle] of BUNDLES.filter(row=>row.game==='valorant').entries()){
+  const offer=offers[index];
+  expect(offer.querySelector('.bundle-saving')).toHaveTextContent(formatEUR(bundle.originalPrice-bundle.bundlePrice));
+  expect(offer.querySelector('del')).toHaveTextContent(formatEUR(bundle.originalPrice));
+  expect(offer.querySelector('.bundle-prices strong')).toHaveTextContent(formatEUR(bundle.bundlePrice));
+  expect(offer).toHaveAttribute('href','/bundles/'+bundle.id);
+  scenes.add(offer.querySelector('.bundle-scene')?.getAttribute('src'));
+ }
+ expect(scenes.size).toBe(3);
+ expect(container.querySelectorAll('.bundle-included')).toHaveLength(1);
 });

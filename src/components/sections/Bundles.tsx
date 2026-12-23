@@ -2,7 +2,7 @@ import {RankGlow} from "../RankGlow";
 import { Fragment, useEffect, useRef, useId, type CSSProperties } from "react";
 import { BUNDLES, getRanks, CS2_MAPS, type GameId, type ServiceType, formatEUR } from "@/data/pricing";
 
-import { Check, Sparkles, ArrowRight } from '@/components/icons/ClutchIcon';
+import { Check, ArrowRight } from '@/components/icons/ClutchIcon';
 import { Link,useNavigate } from "react-router-dom";
 import { useLocale } from "@/i18n/LocaleContext";
 import "./bundles.css";
@@ -48,7 +48,7 @@ function useRankLight(root:React.RefObject<HTMLElement>,game:GameId,mode:string)
 }
 
 export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{game?:GameId;service?:ServiceType;mapId?:string}) => {
-  const { t } = useLocale();
+  const { t,language } = useLocale();
   const grainId=useId();
   const navigate=useNavigate(),mode=game==='cs2'&&service==='map'?'map':'rank',ranks=getRanks(game,mode),offers=BUNDLES.filter(bundle=>bundle.game===game&&(bundle.service||'rank')===mode);
   const artworkRoot=useRef<HTMLElement>(null);
@@ -57,40 +57,52 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
   const switchMode=(next:string,map=selectedMap)=>navigate('/configure?'+new URLSearchParams({game:'cs2',service:next,map})+'#bundles');
   return (
     <section ref={artworkRoot} id="bundles" data-boost-game={game} className="container py-20">
-      <div className="mb-10 text-center">
-        <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent">
-          <Sparkles className="h-3.5 w-3.5" /> {t("bundles.badge")}
-        </div>
-        <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-          {t("bundles.heading")} <span className="text-accent">{t("bundles.headingAccent")}</span>
-        </h2>
-        <p className="mt-3 text-muted-foreground">{t("bundles.subtitle")}</p>
-      </div>
-      <div className="mb-7 flex flex-wrap items-center justify-center gap-3"><span className="text-sm font-bold">{game==='cs2'?'Counter-Strike 2':'Valorant'}</span>{game==='cs2'&&<><SegmentedControl label={t('bundleOffers.mode')} value={mode} onChange={next=>switchMode(next)} options={[{value:'rank',label:t('calculator.service.premierBoost')},{value:'map',label:t('calculator.service.mapRank')}]}/>{mode==='map'&&<MapSelect id="bundle-map" compact value={selectedMap} onChange={value=>switchMode('map',value)} label={t('bundleOffers.map')}/>}</>}<p className="basis-full text-center text-xs text-muted-foreground">{t(mode==='map'?'bundleOffers.oneMap':'bundleOffers.terms')}</p></div>
+      <header className="bundle-heading">
+        <span className="bundle-game">
+          <img alt="" width="24" height="24" src={game==="cs2"?"/games/counterstrike.svg":"/games/valorant.svg"}/>
+          {t("calculator.game."+game)}
+        </span>
+        <h2>{t("bundles.heading")} <span>{t("bundles.headingAccent")}</span></h2>
+        <p>{t("bundles.subtitle")}</p>
+        {game==='cs2'&&<div className="bundle-switch">
+          <SegmentedControl label={t('bundleOffers.mode')} value={mode} onChange={next=>switchMode(next)}
+            options={[{value:'rank',label:t('calculator.service.premierBoost')},{value:'map',label:t('calculator.service.mapRank')}]}/>
+          {mode==='map'&&<MapSelect id="bundle-map" compact value={selectedMap} onChange={value=>switchMode('map',value)} label={t('bundleOffers.map')}/>}
+        </div>}
+        <p className="bundle-terms">{t(mode==='map'?'bundleOffers.oneMap':'bundleOffers.terms')}</p>
+      </header>
 
-      <div className="grid gap-5 md:grid-cols-3">
-        {offers.map((bundle) => {
-          const from = ranks.find(rank => rank.id === bundle.fromRankId);
-          const to = ranks.find(rank => rank.id === bundle.toRankId);
+      <div className="bundle-offers">
+        {offers.map((bundle,index) => {
+          const fromIndex = ranks.findIndex(rank => rank.id === bundle.fromRankId);
+          const toIndex = ranks.findIndex(rank => rank.id === bundle.toRankId);
+          const from = ranks[fromIndex], to = ranks[toIndex];
           const savings = bundle.originalPrice - bundle.bundlePrice;
           const percentage = Math.round(savings / bundle.originalPrice * 100);
           const premier=game==='cs2'&&mode==='rank';
+          const scene = game === "valorant"
+            ? ["ascent-market", "ascent-spawn", "ascent-mid"][index]
+            : mode==="map" ? selectedMap : ["mirage","inferno","nuke"][index];
+          const distance = premier
+            ? t('bundleOffers.ratingIncluded',{count:(bundle.toRating!-bundle.fromRating!).toLocaleString(language)})
+            : t('rankPicker.divisions',{count:toIndex-fromIndex});
           const style = { "--rank-color": premier?premierRatingColor(bundle.toRating!):to?.color || "#939aa8" } as CSSProperties;
           return (
             <Link key={bundle.id} to={`/bundles/${bundle.id}`+(mode==='map'?'?map='+encodeURIComponent(selectedMap):'')} data-game={game} className="bundle-card group" style={style}>
               <div className="bundle-art" aria-hidden="true">
+                <img className="bundle-scene" loading="lazy" src={`/maps/${game}/${scene}.jpg`} alt=""/>
                 <div className="bundle-art-grid" />
                 <div className="bundle-particles">{Array.from({length:10},(_,i)=><i key={i} style={{'--mote-size':(1.5+(i*7%4)*.5)+'px','--mote-x':((i*37+11)%96)+'%','--mote-bottom':(10+(i*13)%65)+'%','--mote-drift':((i%2?1:-1)*(6+i*5%12))+'px','--mote-delay':(-i*.83)+'s','--mote-duration':(7+i*7%6)+'s'} as CSSProperties}/>)}</div>
                 <svg className="bundle-grain" viewBox="0 0 480 280" preserveAspectRatio="none" focusable="false"><defs><filter id={grainId+'-'+bundle.id} filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="480" height="280"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="480" height="280" filter={'url(#'+grainId+'-'+bundle.id+')'}/></svg>
                 <div className="bundle-card-meta">
-                  <span>{game==='cs2'?'CS2 · '+(mode==='map'?'Competitive':'Premier'):'Valorant'}</span>
-                  {bundle.badge && <span className="bundle-badge">{bundle.badge}</span>}
+                  <span>{distance}</span>
+                  <span className="bundle-badge">−{percentage}%</span>
                 </div>
                 <div className="bundle-rank-journey">
                   <div className="bundle-from"><div className="bundle-source-shape">
                     {from?.image && <img src={from.image} alt="" width={72} height={72} loading="lazy" />}
-                    {premier&&<PremierRating rating={bundle.fromRating!}/>}
-                    </div><span>{premier?'CS Rating':from?.name} {!premier&&from?.tier}</span>
+                    {premier&&<PremierRating rating={bundle.fromRating!} language={language}/>}
+                    </div>
                   </div>
                   <span className="bundle-path" aria-hidden="true">
                     <span className="bundle-energy-track" />
@@ -101,9 +113,8 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
                   <div className="bundle-target">
                     <div className="bundle-reward"><span className="bundle-reward-icon"><RankGlow image={to?.image} premier={premier}/>
                     {to?.image && <img src={to.image} alt="" width={104} height={104} loading="lazy" />}
-                    {premier&&<PremierRating rating={bundle.toRating!}/>}
+                    {premier&&<PremierRating rating={bundle.toRating!} language={language}/>}
                     </span></div>
-                    <span>{premier?'CS Rating':to?.name} {!premier&&to?.tier}</span>
                   </div>
                 </div>
               </div>
@@ -115,19 +126,19 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
                     <strong>{formatEUR(bundle.bundlePrice)}</strong>
                     <del>{formatEUR(bundle.originalPrice)}</del>
                   </div>
-                  <span className="bundle-saving">{t("bundles.save")} {percentage}%</span>
+                  <span className="bundle-saving">{t("bundles.save")} {formatEUR(savings)}</span>
                 </div>
-                <ul>
-                  {[t("bundles.feature1"), t("bundles.feature2"), t("bundles.feature3")].map(feature => (
-                    <li key={feature}><Check size={15} aria-hidden="true" /><span>{feature}</span></li>
-                  ))}
-                </ul>
+                <span className="sr-only">{distance}</span>
                 <span className="bundle-cta">{t("bundles.cta")}<ArrowRight size={20}/></span>
               </div>
             </Link>
           );
         })}
       </div>
+      <ul className="bundle-included">
+        {["bundles.feature1","bundles.feature2"].map(key=>
+          <li key={key}><Check size={16} aria-hidden="true"/>{t(key)}</li>)}
+      </ul>
     </section>
   );
 };
