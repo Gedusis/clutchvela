@@ -68,6 +68,17 @@ async function checkRoutes(browser,width) {
     console.log(width,'All 5 personal quote forms OK');
   }finally{await page.close()}
 }
+async function checkServicesLanding(page,w){
+  const landing=await page.evaluate(()=>{
+    const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+    return {
+      railBottom:rect('.heroRail').bottom,
+      clearance:rect('#services .overline').top-rect('header').bottom
+    };
+  });
+  assert.ok(landing.railBottom<=1,w+' hero controls still visible after jumping to Services');
+  assert.ok(landing.clearance>=12,w+' Services heading too close to the floating header');
+}
 async function layout(browser,w,h){
   const page=await localPage(browser,w,h);
   try{
@@ -80,6 +91,7 @@ async function layout(browser,w,h){
     await page.waitForURL(site+'#services');
     await page.locator('header.isScrolled').waitFor();
     await selection(page,'cs');
+    await checkServicesLanding(page,w);
     assert.ok(await page.locator('.orderGuide').evaluate(e=>e.open));
     assert.deepEqual(await page.evaluate(()=>{
       const broken=[];
@@ -119,7 +131,16 @@ async function layout(browser,w,h){
     assert.equal(await page.locator('#reviewCount').textContent(),'23 reviews.');
     assert.equal(await page.locator('.rvGrid .rvCard').count(),23);
     await page.locator('.rvBack').click();
-    console.log(w,h,'layout, chat, menu, keyboard and reviews OK');
+    // Reproduce a direct link while the landing stylesheet is waiting on an import.
+    if(w===390)await page.route(site+'social-icons.css',async route=>{
+      await new Promise(resolve=>setTimeout(resolve,200));
+      await route.continue();
+    });
+    await page.goto(site+'?direct#services');
+    await ready(page);
+    await page.locator('header.isScrolled').waitFor();
+    await checkServicesLanding(page,w);
+    console.log(w,h,'Services links, layout, chat, menu, keyboard and reviews OK');
   }finally{await page.close()}
 }
 async function reviews(browser){

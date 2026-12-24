@@ -45,7 +45,7 @@ if (location.pathname !== "/") {
   const script = document.createElement("script");
   script.src = versionedUrl(page.querySelector<HTMLScriptElement>("script[src]")!.src);
   const prices = import("./lib/landingPrices");
-  script.onload = () => {
+  script.onload = async () => {
     void prices.then(({showLandingPrices}) => showLandingPrices(document));
     const canvas = document.querySelector<HTMLElement>(".dcCanvas");
     if (canvas) void import("./lib/discordPreview").then(({mountDiscordPreview}) => {
@@ -55,7 +55,18 @@ if (location.pathname !== "/") {
       if (import.meta.hot) import.meta.hot.dispose(stop);
     });
     const target = document.getElementById(location.hash.slice(1));
-    if (target) target.scrollIntoView();
+    if (target?.id === "services") {
+      // The landing markup can mount after the browser resolves :target.
+      target.classList.add("initialTarget");
+      window.addEventListener("hashchange", () => target.classList.remove("initialTarget"), { once: true });
+      // Imported styles can still be loading when the stylesheet first exposes .sheet.
+      if (document.readyState !== "complete") {
+        await new Promise<void>(resolve => window.addEventListener("load", () => resolve(), { once: true }));
+      }
+      await document.fonts.ready;
+      if (location.hash !== "#services") return;
+    }
+    target?.scrollIntoView();
   };
   Object.assign(window,{async askClutchVela(question: string, context: import("./lib/serviceGuide").GuideContext, history: {role:string;text:string}[] = []) {
     const {guideReply} = await import("./lib/serviceGuide");
