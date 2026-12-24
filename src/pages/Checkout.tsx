@@ -1,4 +1,6 @@
 import {coachingQuote} from "@/data/coachingPackages";
+import {CheckoutCurrency} from "@/components/CheckoutCurrency";
+import {useBilling} from "@/hooks/useBilling";
 import './commerce-typography.css';
 import {PriceInformation,SummaryPrice} from '@/components/calculator/BoostSummaryDetails';
 import {Popover,PopoverTrigger,PopoverContent,PopoverClose} from '@/components/ui/popover';
@@ -24,14 +26,13 @@ import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/compo
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Crown, Gift, Loader2, Lock, ShieldCheck, Zap, Coins, CreditCard, MessageCircle } from "lucide-react";
+import { ArrowLeft, Crown, Gift, Loader2, Lock, ShieldCheck, Zap, Coins, CreditCard } from "lucide-react";
 import { applyMembershipDiscounts, MEMBERSHIP } from "@/lib/membership";
 import {
   ADDONS,
   CS2_MAPS,
   getRanks,
   calcBoostPrice,
-  formatEUR,
   priorityAmount,
   MIN_BOOST_PRICE,
   winsWithBonus,
@@ -60,7 +61,8 @@ function CheckoutHelp({label,children}:{label:string;children:React.ReactNode}){
 }
 
 const Checkout = ({owner}:{owner:string}) => {
-  useLocale(); // Re-render translated labels and prices when the locale changes.
+  const billing = useBilling();
+  const formatEUR = billing.format;
   const [params] = useSearchParams();
   const attempt = useRef({ hash: "", id: "" });
   const selection = useMemo(() => { try { return readSelection(params.toString()); } catch { return null; } }, [params]);
@@ -115,6 +117,24 @@ const Checkout = ({owner}:{owner:string}) => {
     prioritySurcharge: 0, // already excluded from result above
     flatFee: priorityIsCharged ? priorityFee : 0,
   });
+
+  const payment = billing.quote(breakdown.total);
+  const formattedTotal = billing.fallback ? billing.format(breakdown.total) : undefined;
+  // Convert cumulative subtotals to prevent a cent of drift per line.
+  let running = 0;
+  const lineAmounts = result.breakdown.map((line, index) => {
+    const before = billing.quote(running).cents;
+    running = index === result.breakdown.length - 1 ? result.total : running + line.amount;
+    return billing.formatCents(billing.quote(running).cents - before);
+  });
+  function discountLine(discount: number) {
+    const before = billing.quote(running).cents;
+    running -= discount;
+    return billing.formatCents(before - billing.quote(running).cents);
+  }
+  const memberAmount = discountLine(breakdown.memberDiscount);
+  const friendAmount = discountLine(breakdown.friendDiscount);
+  const creditAmount = discountLine(breakdown.creditsApplied);
 
   // ---- Form fields ----
   const location=useLocation();
@@ -181,7 +201,7 @@ const Checkout = ({owner}:{owner:string}) => {
         const {error} = await supabase.auth.signInAnonymously();
         if (error) throw new Error("Guest checkout is unavailable. Sign in to continue.");
       }
-      const payload = {selection:params.toString(), expectedCents:Math.round(breakdown.total*100), acceptedTerms,
+      const payload = {selection:params.toString(), currency:billing.code, expectedCents:payment.cents, acceptedTerms,
         credits:creditsToSpend,priorityCredit:usePriorityCredit,friendCode:friendCodeStatus?.valid ? friendCode.trim() : "",details:parsed.data};
       const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(payload))));
       const hash = Array.from(digest).join("-");
@@ -201,6 +221,10 @@ const Checkout = ({owner}:{owner:string}) => {
           writeSessionValue("cv-checkout-id", ""); attempt.current = {hash:"",id:""};
         }
         throw new Error(detail?.error || "Could not start payment. Please try again.");
+      }
+      if (data.currency !== payment.currency || data.cents !== payment.cents) {
+        setQuoteChanged(true);
+        throw new Error(translate("checkoutFeedback.quoteChanged"));
       }
       window.location.assign(data.url);
     } catch (error) {
@@ -241,7 +265,7 @@ const Checkout = ({owner}:{owner:string}) => {
         <section aria-labelledby="checkout-review-title" className="mb-6 border-y border-border py-5">
           <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="checkout-review-title" className="text-xl font-bold">{translate(coaching||service==='leveling'?'calculator.orderSummary' :'polish.review')}{!coaching && service!=='leveling' && <span className="mt-1 block text-sm font-semibold text-accent">{translate(selection.bundle?'journey.fixed':'journey.custom')}</span>}</h2><p className="mt-1 text-sm text-muted-foreground">{translate('polish.reviewHint')}</p></div><Button asChild variant="outline" size="sm"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button></div>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3"><div><dt className="text-muted-foreground">{game==='cs2'?'Counter-Strike 2':'Valorant'}</dt><dd className="mt-1 font-semibold">{coaching?coachingLabel:translate('experience.service'+service)} · {region} · {modeLabel}</dd></div><div><dt className="text-muted-foreground">{coaching?focusLabel:service==="leveling"?translate("leveling.level")+" "+fromIndex:selection.from}</dt><dd className="mt-1 font-semibold">{coaching?planLabel:"→ "+(service==="leveling"?translate("leveling.level")+" "+toIndex:selection.to)}</dd></div><div><dt className="text-muted-foreground">{translate('polish.addons')}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{addOns.map(id=>coaching?translate("coachingPage."+id+"Addon"):translate(ADDONS.find(addon=>addon.id===id)!.labelKey)).join(' · ')||translate('polish.none')}{priority?' · '+translate('calculator.priorityOrder'):''}</dd></div></dl>
-          <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-right text-accent lg:hidden"><span className="text-sm font-bold text-foreground">{translate("checkout.total")}</span><SummaryPrice className="checkout-total" value={breakdown.total}/></div>
+          <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-right text-accent lg:hidden"><span className="text-sm font-bold text-foreground">{translate("checkout.total")}</span><SummaryPrice className="checkout-total" value={breakdown.total} formatted={formattedTotal}/></div>
         </section>
         <div>
           {/* LEFT: details + payment */}
@@ -415,10 +439,10 @@ const Checkout = ({owner}:{owner:string}) => {
                 </div>
               </div>
               <ul className="checkout-line-items">
-                {result.breakdown.map((b) => (
+                {result.breakdown.map((b, index) => (
                   <li key={b.label} className="flex justify-between gap-3 text-muted-foreground">
                     <span>{coaching?planLabel:service==="leveling"?translate("leveling."+b.label):b.label==='Base price'?translate('boostSummary.base'):b.label.startsWith('Region ')?translate('calculator.region')+' · '+region:b.label.startsWith('Duo boost')?translate('calculator.duo'):b.label.startsWith('Add-ons')?translate('checkoutLabels.addons',undefined,{count:addOns.length}):b.label==='Priority order'?translate('calculator.priorityOrder'):b.label}</span>
-                    <span className="font-mono text-foreground">{formatEUR(b.amount)}</span>
+                    <span className="font-mono text-foreground">{lineAmounts[index]}</span>
                   </li>
                 ))}
                 {breakdown.priorityWaived > 0 && (
@@ -430,19 +454,19 @@ const Checkout = ({owner}:{owner:string}) => {
                 {breakdown.memberDiscount > 0 && (
                   <li className="flex justify-between gap-3 text-success">
                     <span>{translate("finish.memberDiscount")}</span>
-                    <span className="font-mono">−{formatEUR(breakdown.memberDiscount)}</span>
+                    <span className="font-mono">−{memberAmount}</span>
                   </li>
                 )}
                 {breakdown.friendDiscount > 0 && (
                   <li className="flex justify-between gap-3 text-success">
                     <span>Friend code (−{friendCodeStatus?.pct}%)</span>
-                    <span className="font-mono">−{formatEUR(breakdown.friendDiscount)}</span>
+                    <span className="font-mono">−{friendAmount}</span>
                   </li>
                 )}
                 {breakdown.creditsApplied > 0 && (
                   <li className="flex justify-between gap-3 text-success">
                     <span>Cashback credits</span>
-                    <span className="font-mono">−{formatEUR(breakdown.creditsApplied)}</span>
+                    <span className="font-mono">−{creditAmount}</span>
                   </li>
                 )}
               </ul>
@@ -453,12 +477,12 @@ const Checkout = ({owner}:{owner:string}) => {
                   {breakdown.savings + breakdown.creditsApplied > 0 && (
                     <div className="text-sm text-muted-foreground line-through">{formatEUR(result.total)}</div>
                   )}
-                  <SummaryPrice className="checkout-total text-success" value={breakdown.total} announce/>
+                  <SummaryPrice className="checkout-total text-success" value={breakdown.total} formatted={formattedTotal} announce/>
                 </div>
               </div>
               {(breakdown.savings + breakdown.creditsApplied) > 0 && (
                 <div className="mt-2 rounded-lg bg-success/10 px-3 py-2 text-center text-xs font-bold text-success">
-                  You're saving {formatEUR(breakdown.savings + breakdown.creditsApplied)}
+                  You're saving {billing.formatCents(billing.quote(result.total).cents-payment.cents)}
                 </div>
               )}
             </div>
@@ -471,11 +495,13 @@ const Checkout = ({owner}:{owner:string}) => {
                   <p className="mt-1 text-sm text-muted-foreground">{translate("finish.paymentIntro")}</p>
                 </div>
               </div>
+              <CheckoutCurrency disabled={busy}/>
               <div className="flex items-start gap-3 border-y border-border py-4">
                 <CreditCard className="mt-1 h-5 w-5 shrink-0 text-accent" aria-hidden/>
                 <div>
-                  <h3 className="font-semibold">{translate('payment.creditDebitCard')}</h3>
+                  <h3 className="font-semibold">{translate('payment.methods')}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">{translate("finish.walletAvailability")}</p>
+                  {billing.code === "USD" && <p className="mt-1 text-sm text-muted-foreground">{translate("payment.stablecoin")}</p>}
                 </div>
               </div>
 
@@ -514,25 +540,14 @@ const Checkout = ({owner}:{owner:string}) => {
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 {translate('payment.payWithStripe',undefined,{value:formatEUR(breakdown.total)})}
               </Button>
-              <p className="text-center text-sm text-muted-foreground">{translate('checkoutContinuity.billingCurrency',undefined,{amount:new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(breakdown.total)})}</p>
+              <p aria-live="polite" className="text-center text-sm text-muted-foreground">{translate('checkoutContinuity.billingCurrency',undefined,{amount:billing.format(breakdown.total),currency:billing.code})}</p>
               {breakdown.total < MIN_BOOST_PRICE && (
                 <p className="text-center text-sm font-semibold text-coral">
                   Minimum purchase is {formatEUR(MIN_BOOST_PRICE)}.
                 </p>
               )}
-
-
-
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs uppercase tracking-wider text-muted-foreground">
-                <span className="rounded bg-background/60 px-2 py-1">VISA</span>
-                <span className="rounded bg-background/60 px-2 py-1">Mastercard</span>
-                <span className="rounded bg-background/60 px-2 py-1">Amex</span>
-                <span className="rounded bg-background/60 px-2 py-1">Apple Pay</span>
-                <span className="rounded bg-background/60 px-2 py-1">G Pay</span>
-              </div>
               {import.meta.env.VITE_APP_ENV === "staging" && <p className="text-center text-sm text-muted-foreground">{translate("finish.testCardHint")}</p>}
             </div>
-            <a className="context-link inline-flex min-h-11 items-center gap-2 text-sm" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/>{translate('orderGuide.external')}</a>
             </section>
           </form>
 

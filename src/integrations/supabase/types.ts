@@ -351,6 +351,8 @@ export type Database = {
           notes: string | null
           order_number: string
           paid_at: string | null
+          payment_cents: number | null
+          payment_currency: string
           priority: boolean
           priority_via_membership: boolean
           progress_pct: number
@@ -391,6 +393,8 @@ export type Database = {
           notes?: string | null
           order_number?: string
           paid_at?: string | null
+          payment_cents?: number | null
+          payment_currency?: string
           priority?: boolean
           priority_via_membership?: boolean
           progress_pct?: number
@@ -430,6 +434,8 @@ export type Database = {
           notes?: string | null
           order_number?: string
           paid_at?: string | null
+          payment_cents?: number | null
+          payment_currency?: string
           priority?: boolean
           priority_via_membership?: boolean
           progress_pct?: number

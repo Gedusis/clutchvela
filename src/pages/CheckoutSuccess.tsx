@@ -1,4 +1,5 @@
 import {CopyValue} from "@/components/CopyValue";
+import {formatOrderTotal} from "@/lib/orderHelpers";
 import {isOrderId} from "@/lib/checkoutReturn";
 import { useLocale } from "@/i18n/LocaleContext";
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +16,7 @@ import {clearConfirmedCheckoutDetails} from '@/lib/checkoutDetails';
 
 function CheckoutSuccessSession() {
   const { id } = useParams();
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const { user } = useAuth();
   const { order, loading, error, polling, refresh } = useCheckoutOrder(id);
   const [linkState, setLinkState] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -67,7 +68,7 @@ function CheckoutSuccessSession() {
               <CopyValue label={t('orderGuide.reference')} value={order.order_number}/>
               <dl className="mt-7 grid gap-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/60 p-3"><dt className="text-muted-foreground">{t("checkoutSuccess.boost")}</dt><dd className="font-bold">{order.from_rank} → {order.to_rank}</dd></div>
-                <div className="flex items-center justify-between rounded-xl border border-border bg-card/60 p-3"><dt className="text-muted-foreground">{t("checkoutSuccess.totalPaid")}</dt><dd className="text-xl font-extrabold tabular-nums text-foreground">{new Intl.NumberFormat(undefined, {style:"currency", currency:"EUR"}).format(Number(order.total_price))}</dd></div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/60 p-3"><dt className="text-muted-foreground">{t("checkoutSuccess.totalPaid")}</dt><dd className="text-xl font-extrabold tabular-nums text-foreground">{formatOrderTotal(order,language)}</dd></div>
               </dl>
               <div className="mt-6 rounded-xl border border-border bg-background/30 p-5 text-left">
                 <h2 className="mb-3 font-semibold">{t("experience.nextSteps")}</h2>

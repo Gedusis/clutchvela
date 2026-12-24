@@ -32,10 +32,11 @@ async function reserve(extra={}) {
     contact_email:"test@example.invalid",country:"LT",selection:"fixture",...extra};
   await db.query("select reserve_checkout($1,$2)",[buyer,JSON.stringify(details)]);
   return {id:session,metadata:{kind:"clutchvela_order",order_id:id,user_id:buyer},
-    amount_total:1000,currency:"eur",payment_status:"paid",payment_intent:"pi_"+id};
+    amount_total:details.payment_cents??1000,currency:details.payment_currency??"eur",
+    livemode:false,payment_status:"paid",payment_intent:"pi_"+id};
 }
 async function deliver(session,type="completed",signature="accepted",expectedStatus=signature==="accepted"?200:400) {
-  expectedBody=JSON.stringify({id:"evt_"+session.id+"_"+type,type:"checkout.session."+type,data:{object:session}},null,2)+"\n";
+  expectedBody=JSON.stringify({id:"evt_"+session.id+"_"+type,livemode:false,type:"checkout.session."+type,data:{object:session}},null,2)+"\n";
   const response=await webhook(new Request("https://example.invalid",{
     method:"POST",headers:signature?{"stripe-signature":signature}:{},body:expectedBody,
   }));
@@ -64,7 +65,7 @@ try {
   await deliver(order,"completed","invalid");
   const unpaid={...order,payment_status:"unpaid"};
   await deliver(unpaid);
-  await deliver(unpaid,"async_payment_failed");
+  await deliver({...order,livemode:true},"completed","accepted",400);
   await deliver(unpaid,"async_payment_succeeded");
   assert.equal(calls,0);
   await state(order);
@@ -84,6 +85,24 @@ try {
   await deliver(delayed,"async_payment_succeeded");
   await state(delayed,"paid");
 
+  for (const [payment_currency,payment_cents] of [["usd",1080],["cad",1480]]) {
+    const paid=await reserve({payment_currency,payment_cents});
+    await deliver({...paid,currency:"eur"},"completed","accepted",500);
+    await deliver({...paid,amount_total:1000},"completed","accepted",500);
+    await state(paid);
+    await deliver({...paid,payment_status:"unpaid"});
+    await state(paid);
+    await deliver(paid,"async_payment_succeeded");
+    await deliver(paid,"async_payment_succeeded");
+    await state(paid,"paid");
+    const failed=await reserve({payment_currency,payment_cents});
+    await deliver({...failed,payment_status:"unpaid"},"async_payment_failed");
+    await deliver({...failed,payment_status:"unpaid"},"async_payment_failed");
+    await state(failed,"cancelled");
+  }
+  await assert.rejects(reserve({payment_currency:"usd"}), /checkout_amount_valid/);
+  await assert.rejects(reserve({payment_currency:"eur",payment_cents:1}), /checkout_amount_valid/);
+
   const pending=await reserve();
   // Give table privileges in the disposable DB so the policies actually run.
   await db.exec("grant usage on schema auth to authenticated; grant select,update on orders to authenticated");
@@ -94,7 +113,7 @@ try {
       const ids=[pending.metadata.order_id,order.metadata.order_id];
       const read=await db.query("select id from orders where id in ($1,$2)",ids);
       assert.equal(read.rows.length,actor===buyer?2:0);
-      for(const sql of ["status='paid'","status='completed'","status='cancelled'","total_price=1"]){
+      for(const sql of ["status='paid'","status='completed'","status='cancelled'","total_price=1","payment_currency='usd',payment_cents=1"]){
         const result=await db.query("update orders set "+sql+" where id in ($1,$2) returning id",ids);
         assert.equal(result.rows.length,0);
       }
@@ -127,7 +146,7 @@ try {
     from profiles cross join friend_codes where user_id=$1 and code='EXAMPLE'`,[buyer,expiring.metadata.order_id]);
   assert.deepEqual(await benefits(),{credits:3,slots:0,available:false,releases:0});
   for(let i=0;i<2;i++){
-    await deliver({...expiring,payment_status:"unpaid",payment_intent:null},"expired");
+    await deliver({...expiring,payment_status:"unpaid",payment_intent:null},i===0?"async_payment_failed":"expired");
     await state(expiring,"cancelled");
     assert.deepEqual(await benefits(),{credits:5,slots:1,available:true,releases:1});
   }

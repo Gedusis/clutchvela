@@ -1,4 +1,5 @@
 import {protect} from "../functions/_shared/httpPolicy.ts";
+import * as payments from "../functions/_shared/payments.ts";
 import fs from "node:fs";
 import ts from "typescript";
 import { z } from "zod";
@@ -7,6 +8,7 @@ import { z } from "zod";
 export function edgeHandler(name, Stripe, db, shared = {}) {
   const modules = {
     "../_shared/httpPolicy.ts": {protect},
+    "../_shared/payments.ts": payments,
     "npm:stripe@14.21.0": {default: Stripe},
     "https://esm.sh/@supabase/supabase-js@2.45.0": {createClient: () => db},
     "https://esm.sh/zod@4.6.7": {z},

@@ -71,4 +71,18 @@ try {
   assert.equal(await scalar("select status from orders where stripe_payment_intent_id='pi_a'"),"cancelled");
   assert.equal(await scalar(holds),1);
   assert.equal(await scalar("select count(*)::int from token_ledger"),0);
+  // The pending fixture is €10 internally. A CAD refund must match the CAD
+  // capture, and the admin view must report both amounts in the same units.
+  await db.exec(`update orders set payment_currency='cad',payment_cents=1480 where status='pending';
+    select settle_checkout(id,stripe_session_id,user_id,1480,'cad','pi_cad',false)
+    from orders where status='pending';`);
+  const cad={...charge,id:"ch_cad",payment_intent:"pi_cad",currency:"cad",amount_captured:1480,amount_refunded:1200};
+  await send("wrong_currency",{...cad,currency:"usd"});
+  assert.equal(await scalar("select status from stripe_event_inbox where event_id='wrong_currency'"),"unmatched");
+  await send("cad_partial",cad);
+  assert.equal(await scalar("select captured_cents::int from order_payment_issues where object_id='ch_cad' and reason='partial_refund'"),1480);
+  await send("cad_full",{...cad,amount_refunded:1480});
+  assert.equal(await scalar("select reason from order_payment_issues where object_id='ch_cad'"),"refund");
+  await send("cad_dispute",{...dispute,id:"dp_cad",charge:cad.id,payment_intent:"pi_cad",amount:1480,currency:"cad"},"charge.dispute.created");
+  assert.equal(await scalar("select amount_cents::int from order_payment_issues where object_id='dp_cad'"),1480);
 } finally { await db.close(); }

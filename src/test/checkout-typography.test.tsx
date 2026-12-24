@@ -11,9 +11,24 @@ vi.mock('@/components/sections/Header',()=>({Header:()=>null}));
 vi.mock('@/components/BoostersOnline',()=>({useBoostersOnline:()=>null}));
 vi.mock('@/components/MembershipUpsell',()=>({MembershipUpsell:()=>null}));
 import Checkout from '@/pages/Checkout';
+import {formatOrderTotal} from '@/lib/orderHelpers';
 import {LocaleProvider,translate,useLocale} from '@/i18n/LocaleContext';
 function Languages(){const {setLanguage}=useLocale();return <>{(['en','fr','de','es'] as const).map(lang=><button key={lang} onClick={()=>setLanguage(lang)}>{lang}</button>)}</>}
 beforeEach(()=>{localStorage.clear();sessionStorage.clear();vi.clearAllMocks()});afterEach(cleanup);
+it.each([["USD","USD","16.20"],["CAD","CAD","22.20"],["GBP","EUR","15.00"]])("shows the amount Stripe will charge for %s", (choice,code,amount)=>{
+ localStorage.setItem("ekb.currency",choice);
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=cs2&service=coaching&plan=single&focus=analysis&region=NA']}><Checkout/></MemoryRouter></LocaleProvider>);
+ expect(screen.getByRole("combobox",{name:"Payment currency"})).toHaveTextContent(code);
+ expect(screen.getByText(/Stripe will charge/)).toHaveTextContent(amount+" in "+code);
+ expect(screen.getByRole("button",{name:/Pay with Stripe/})).toHaveTextContent(amount);
+ expect(container.textContent).toContain("PayPal");
+ expect(Boolean(screen.queryByText(translate("payment.stablecoin")))).toBe(code==="USD");
+ expect(container.querySelector('a[href*="discord.gg"]')).toBeNull();
+});
+it("keeps historical receipts in their original currency",()=>{
+ expect(formatOrderTotal({payment_currency:"cad",payment_cents:1480,total_price:10},"en")).toMatch(/CAD\s*14\.80/);
+ expect(formatOrderTotal({payment_currency:"eur",payment_cents:null,total_price:10},"en")).toContain("€10.00");
+});
 it.each(['valorant','cs2'])('keeps entered %s checkout details and correct placement copy through all language switches',game=>{
  const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game='+game+'&service=placement&region=EU&mode=solo']}><Languages/><Checkout/></MemoryRouter></LocaleProvider>);
  const email=screen.getByLabelText(translate('checkout.contactEmail'));

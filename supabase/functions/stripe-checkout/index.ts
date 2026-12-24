@@ -2,6 +2,7 @@ import {protect} from "../_shared/httpPolicy.ts";
 import {takeActionSlot} from "../_shared/actionLimit.ts";
 import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
 import { checkoutOrigin } from "../_shared/checkoutOrigin.ts";
+import { checkoutSettings, isBillingCurrency, paymentQuote } from "../_shared/payments.ts";
 import Stripe from "npm:stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { readSelection, selectionPrice } from "../_shared/selection.ts";
@@ -22,6 +23,7 @@ const requestSchema = z.object({
   selection: z.string().max(1800),
   acceptedTerms: z.literal(true),
   expectedCents: z.number().int().positive(),
+  currency: z.string().default("EUR"),
   credits: z.number().finite().nonnegative(),
   priorityCredit: z.boolean(),
   friendCode: z.string().trim().max(64),
@@ -50,6 +52,7 @@ Deno.serve(protect(async (req) => {
     const body = requestSchema.safeParse(await readJsonBody(req, 16384));
     if (!body.success) return reply({ error: "Invalid checkout details" }, 400);
     const b = body.data;
+    if (!isBillingCurrency(b.currency)) return reply({ error: "Unsupported currency" }, 400);
     let selected;
     try {
       selected = readSelection(b.selection);
@@ -77,8 +80,9 @@ Deno.serve(protect(async (req) => {
       const session = await stripe.checkout.sessions.retrieve(
         existing.data.stripe_session_id,
       );
-      return session.status === "open"
-        ? reply({ url: session.url })
+      return session.status === "open" && session.currency === b.currency.toLowerCase() &&
+        session.amount_total === b.expectedCents
+        ? reply({ url: session.url, currency: session.currency, cents: session.amount_total })
         : reply({ error: "Checkout expired. Start a new order." }, 409);
     }
     const { data: p } = await admin
@@ -119,7 +123,7 @@ Deno.serve(protect(async (req) => {
       creditsRequested: b.credits,
       flatFee: chargedPriority ? priorityAmount(input) : 0,
     });
-    const cents = Math.round(discount.total * 100);
+    const { cents, currency } = paymentQuote(discount.total, b.currency);
     if (discount.total < MIN_BOOST_PRICE)
       return reply({ error: `Minimum order is €${MIN_BOOST_PRICE.toFixed(2)} after discounts and credits.` }, 400);
     if (b.expectedCents !== cents)
@@ -131,7 +135,7 @@ Deno.serve(protect(async (req) => {
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
-        payment_method_types: ["card"],
+        ...checkoutSettings,
         customer_email: b.details.contact_email,
         client_reference_id: b.requestId,
         metadata: {
@@ -143,7 +147,7 @@ Deno.serve(protect(async (req) => {
           {
             quantity: 1,
             price_data: {
-              currency: "eur",
+              currency,
               unit_amount: cents,
               product_data: {
                 name: "ClutchVela · " + input.game.toUpperCase(),
@@ -157,6 +161,8 @@ Deno.serve(protect(async (req) => {
       },
       { idempotencyKey: "cv-" + user.id + "-" + b.requestId },
     );
+    if (!session.url || session.currency !== currency || session.amount_total !== cents)
+      return reply({error:"Checkout total mismatch"},409);
     await admin
       .rpc("reserve_checkout", {
         customer: user.id,
@@ -176,6 +182,8 @@ Deno.serve(protect(async (req) => {
           priority: input.priority,
           base: price.base,
           total: discount.total,
+          payment_currency: currency,
+          payment_cents: cents,
           tier: p.is_member ? p.membership_tier : 0,
           member_discount: discount.memberDiscount,
           friend: b.friendCode.toUpperCase(),
@@ -186,7 +194,7 @@ Deno.serve(protect(async (req) => {
         },
       })
       .throwOnError();
-    return reply({ url: session.url });
+    return reply({ url: session.url, currency, cents });
   } catch (error) {
     if (error instanceof RequestBodyError) return reply({error:"Invalid request"}, error.status);
     return reply(

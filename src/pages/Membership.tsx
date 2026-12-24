@@ -8,13 +8,16 @@ import { useState,useRef } from "react";
 import { applyMembershipDiscounts, MEMBERSHIP_TIERS, type MembershipTierConfig } from "@/lib/membership";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocale } from "@/i18n/LocaleContext";
+import { CheckoutCurrency } from "@/components/CheckoutCurrency";
+import { useBilling } from "@/hooks/useBilling";
 import {AlertDialog,AlertDialogContent,AlertDialogHeader,AlertDialogTitle,AlertDialogDescription,AlertDialogFooter,AlertDialogCancel,AlertDialogAction} from '@/components/ui/alert-dialog';
 
 const Membership = () => {
   const { user } = useAuth();
   const { isMember, membershipTier, renewsAt, refresh, loading,error:membershipError } = useMembership();
   const navigate = useNavigate();
-  const { t, formatPrice, language } = useLocale();
+  const { t, language } = useLocale();
+  const billing = useBilling();
   const [busyTier, setBusyTier] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [confirmCancel,setConfirmCancel]=useState(false),[cancelError,setCancelError]=useState(false),[checkoutError,setCheckoutError]=useState(false),[cancelled,setCancelled]=useState(false);
@@ -33,15 +36,16 @@ const Membership = () => {
       : t("membershipPage.benefitFriendCodeOne", { count: tier.friendCodes }),
   ];
 
-  const subscribe = async (tier: number) => {
+  const subscribe = async (tier: MembershipTierConfig) => {
     if (!user||user.is_anonymous) { navigate("/auth",{state:{from:{pathname:'/membership'}}}); return; }
     if(loading||membershipError||busyTier!==null||paymentLock.current||isMember)return;
-    paymentLock.current=true;setBusyTier(tier);setCheckoutError(false);
+    paymentLock.current=true;setBusyTier(tier.tier);setCheckoutError(false);
     try{
+    const payment = billing.quote(tier.monthlyPrice);
     const { data, error } = await supabase.functions.invoke("stripe-membership-checkout", {
-      body: { tier },
+      body: { tier:tier.tier, currency:billing.code, expectedCents:payment.cents },
     });
-    if (error || !data?.url) {
+    if (error || !data?.url || data.currency !== payment.currency || data.cents !== payment.cents) {
       throw error||Error('Checkout URL missing');
     }
     window.location.href = data.url as string;
@@ -79,6 +83,7 @@ const Membership = () => {
             {t("detail.intro")}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">{t("perks.end")}</p>
+          {!isMember && <div className="mx-auto mt-5 max-w-xs"><CheckoutCurrency disabled={busyTier!==null}/></div>}
         </section>
 
         {membershipError&&<div role="alert" className="mx-auto mt-8 max-w-3xl rounded-2xl border border-border bg-card/60 p-5"><p className="text-sm">{t('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refresh()}>{t('common.tryAgain')}</Button></div>}
@@ -103,7 +108,7 @@ const Membership = () => {
                   {tier.badge&&<span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold normal-case tracking-normal text-foreground">{tier.badge}</span>}
                 </div>
                 <div className="mt-3 flex items-baseline gap-2">
-                  <span className="text-4xl font-extrabold">{formatPrice(tier.monthlyPrice)}</span>
+                  <span className="text-4xl font-extrabold">{billing.format(tier.monthlyPrice)}</span>
                   <span className="text-sm text-muted-foreground">{t("membershipPage.perMonth")}</span>
                 </div>
 
@@ -126,7 +131,7 @@ const Membership = () => {
                     </div>
                   ) : isMember ? <Button asChild variant="outline" className="w-full"><a href="#membership-management">{t('checkoutContinuity.managePlan')}</a></Button> : (
                     <Button
-                      onClick={() => subscribe(tier.tier)}
+                      onClick={() => subscribe(tier)}
                       variant={featured ? "hero" : "outline"}
                       className="w-full gap-2"
                       disabled={busyTier !== null||membershipError}

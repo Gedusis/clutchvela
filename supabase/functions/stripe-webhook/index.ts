@@ -40,18 +40,18 @@ Deno.serve(protect(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
+  const mode = stripeKey.match(/^(?:sk|rk|rkcs)_(live|test)_/)?.[1];
+  const ownAccount = mode === (event.livemode ? "live" : "test") && !event.account;
   // Forward signed payment facts only. Matching and deduplication are atomic in SQL.
   if (event.type === "charge.refunded" || event.type === "charge.dispute.created" ||
       event.type === "charge.dispute.updated" || event.type === "charge.dispute.closed") {
     const obj = event.data.object as Stripe.Charge | Stripe.Dispute;
     const id = (value: string | {id: string} | null) =>
       typeof value === "string" ? value : value?.id;
-    const mode = stripeKey.match(/^(?:sk|rk)_(live|test)_/)?.[1];
     const refund = obj.object === "charge";
     await admin.rpc("record_payment_issue", {p: {
       live: event.livemode, event: event.id, type: event.type, created: event.created,
-      eligible: mode === (event.livemode ? "live" : "test") &&
-        obj.livemode === event.livemode && !event.account &&
+      eligible: ownAccount && obj.livemode === event.livemode &&
         (refund ? !obj.invoice : typeof obj.charge === "string" || !obj.charge.invoice),
       object: obj.id, intent: id(obj.payment_intent),
       charge: refund ? obj.id : id(obj.charge),
@@ -60,33 +60,43 @@ Deno.serve(protect(async (req) => {
       currency: obj.currency, status: obj.status,
       due: refund ? undefined : obj.evidence_details?.due_by,
     }}).throwOnError();
+  } else if (!ownAccount) {
+    return new Response("Unexpected payment source", { status: 400 });
   }
 
   if (
     [
       "checkout.session.completed",
       "checkout.session.async_payment_succeeded",
+      "checkout.session.async_payment_failed",
       "checkout.session.expired",
     ].includes(event.type)
   ) {
     const session = event.data.object as Stripe.Checkout.Session;
+    if (session.livemode !== event.livemode) return new Response("Invalid session", { status: 400 });
     const kind = session.metadata?.kind;
-    const amountEur = (session.amount_total ?? 0) / 100;
-
-    if (
-      event.type !== "checkout.session.expired" &&
-      session.payment_status !== "paid"
-    )
-      return new Response("Awaiting payment");
-    if (kind === "membership" && event.type === "checkout.session.expired")
-      return new Response("Expired");
+    // Both terminal failures release the reservation. An unpaid completion
+    // can still succeed asynchronously and must keep its credits reserved.
+    const release = event.type === "checkout.session.expired" ||
+      event.type === "checkout.session.async_payment_failed";
+    if (release && session.payment_status !== "unpaid") return new Response("No release");
+    if (!release && session.payment_status !== "paid") return new Response("Awaiting payment");
     if (kind === "membership") {
+      if (release) return new Response("Membership not paid");
+      const meta = session.metadata!;
+      // Older subscriptions only used EUR. Never treat foreign cents as EUR.
+      const baseCents = Number(meta.base_cents ?? session.amount_total);
+      if (session.mode !== "subscription" || session.currency !== (meta.currency ?? "eur") ||
+          !Number.isSafeInteger(baseCents) || baseCents <= 0 ||
+          (session.currency !== "eur" && !meta.base_cents) ||
+          session.amount_total !== Number(meta.payment_cents ?? baseCents))
+        throw Error("Membership payment mismatch");
       const subId =
         typeof session.subscription === "string"
           ? session.subscription
           : session.subscription?.id;
       if (!subId) throw Error("Missing membership subscription");
-      await syncMembership(subId, "checkout.session.completed", amountEur);
+      await syncMembership(subId, "checkout.session.completed", baseCents / 100, meta);
     } else {
       const orderId = session.metadata?.order_id ?? session.client_reference_id;
       const uid = session.metadata?.user_id ?? null;
@@ -102,7 +112,7 @@ Deno.serve(protect(async (req) => {
               typeof session.payment_intent === "string"
                 ? session.payment_intent
                 : (session.payment_intent?.id ?? null),
-            expired: event.type === "checkout.session.expired",
+            expired: release,
           })
           .throwOnError();
       } else if (orderId) {
@@ -132,9 +142,11 @@ Deno.serve(protect(async (req) => {
     if (subId) await syncMembership(subId, event.type, 0);
   }
 
-  async function syncMembership(id: string, kind: string, amount: number) {
+  async function syncMembership(id: string, kind: string, amount: number, checkout?: Stripe.Metadata) {
     const sub = await stripe.subscriptions.retrieve(id);
     if (sub.metadata.kind !== "membership") return;
+    if (checkout && (checkout.user_id !== sub.metadata.user_id || checkout.tier !== sub.metadata.tier ||
+        sub.currency !== (checkout.currency ?? "eur"))) throw Error("Membership subscription mismatch");
     await admin
       .rpc("apply_membership_event", {
         eid: event.id,

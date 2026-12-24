@@ -4,6 +4,7 @@ import {edgeHandler} from "../../supabase/tests/edge-handler.mjs";
 import * as selection from "../../supabase/functions/_shared/selection";
 import * as membership from "../../supabase/functions/_shared/membership";
 import * as pricing from "../../supabase/functions/_shared/pricing";
+import {paymentQuote, type BillingCurrency} from "../../supabase/functions/_shared/payments";
 import * as action from "../../supabase/functions/_shared/actionLimit";
 import * as origin from "../../supabase/functions/_shared/checkoutOrigin";
 import * as body from "../../supabase/functions/_shared/requestBody";
@@ -17,7 +18,9 @@ afterEach(()=>{vi.restoreAllMocks();});
 
 const buyer = crypto.randomUUID();
 const profile = {is_member:false, membership_tier:0, priority_boosts_remaining:0, credit_balance:0};
-const create = vi.fn(async () => ({id:"cs_fixture", url:"https://example.invalid"}));
+const create = vi.fn(async ({line_items}:{line_items:{price_data:{currency:string;unit_amount:number}}[]}) =>
+  ({id:"cs_fixture", url:"https://example.invalid",currency:line_items[0].price_data.currency,
+    amount_total:line_items[0].price_data.unit_amount}));
 const reserve = vi.fn();
 const checkout = edgeHandler("stripe-checkout", class {
   checkout = {sessions:{create}};
@@ -72,7 +75,7 @@ function fixtures(){
   return cases;
 }
 
-async function check(query:string,tier=0,slots=0,credits=0,friend=false){
+async function check(query:string,tier=0,slots=0,credits=0,friend=false,currency:BillingCurrency="EUR"){
   Object.assign(profile,{is_member:tier>0,membership_tier:tier,priority_boosts_remaining:slots,credit_balance:7});
   const parsed=selection.readSelection(query);
   const waived=parsed.input.priority && tier>0 && slots>0;
@@ -81,12 +84,12 @@ async function check(query:string,tier=0,slots=0,credits=0,friend=false){
   const discount=applyMembershipDiscounts({subtotal:quote.total,isMember:tier>0,membershipTier:tier,
     friendCodeDiscountPct:friend?10:0,creditsRequested:credits,creditBalance:7,
     usePriorityCredit:waived,prioritySurcharge:0,flatFee:charged?pricing.priorityAmount(parsed.input):0});
-  const cents=Math.round(discount.total*100);
+  const {cents}=paymentQuote(discount.total,currency);
   if(parsed.bundle) expect(quote.total).toBe(parsed.bundle.bundlePrice);
   const send=(expectedCents:number)=>checkout(new Request("https://example.invalid",{
     method:"POST",headers:{Authorization:"Bearer fixture"},body:JSON.stringify({
       requestId:crypto.randomUUID(),selection:query,acceptedTerms:true,credits,priorityCredit:true,
-      friendCode:friend?"FRIEND":"",expectedCents,currency:"usd",amount:1,quantity:9,
+      friendCode:friend?"FRIEND":"",expectedCents,currency,amount:1,quantity:9,rate:0.01,
       details:{contact_email:"test@example.invalid",country:"LT"},
     }),
   }));
@@ -101,16 +104,37 @@ async function check(query:string,tier=0,slots=0,credits=0,friend=false){
   expect(create).not.toHaveBeenCalled();
   expect(reserve).not.toHaveBeenCalled();
   expect((await send(cents)).status,query).toBe(200);
-  expect(create).toHaveBeenCalledWith(expect.objectContaining({line_items:[
-    expect.objectContaining({quantity:1,price_data:expect.objectContaining({currency:"eur",unit_amount:cents})}),
+  expect(create).toHaveBeenCalledWith(expect.objectContaining({adaptive_pricing:{enabled:false},line_items:[
+    expect.objectContaining({quantity:1,price_data:expect.objectContaining({currency:currency.toLowerCase(),unit_amount:cents})}),
   ]}),expect.anything());
+  expect(create.mock.calls[0][0]).not.toHaveProperty("payment_method_types");
   expect(reserve).toHaveBeenCalledWith(expect.objectContaining({details:expect.objectContaining({
-    total:discount.total,credits:discount.creditsApplied,waived,member_discount:discount.memberDiscount,
+    total:discount.total,payment_cents:cents,payment_currency:currency.toLowerCase(),
+    credits:discount.creditsApplied,waived,member_discount:discount.memberDiscount,
     friend_discount:discount.friendDiscount,addons:parsed.input.addOns,
   })}));
 }
 
 it.each(fixtures())("checkout matches the browser quote for %s",async query=>check(query));
+it.each(["USD","CAD"] as const)("converts once after discounts and credits for %s",async currency=>{
+  expect(paymentQuote(9.99,currency).cents).toBe(currency==="USD"?1079:1479);
+  await check("game=valorant&from=0&to=6&priority=1",2,1,2,true,currency);
+  await check("game=cs2&service=coaching&plan=single&focus=analysis&region=NA",0,0,0,false,currency);
+});
+it("blocks unsupported currencies before reserving or charging",async()=>{
+  create.mockClear();
+  reserve.mockClear();
+  const response=await checkout(new Request("https://example.invalid",{
+    method:"POST",headers:{Authorization:"Bearer fixture"},body:JSON.stringify({
+      requestId:crypto.randomUUID(),selection:"game=valorant&from=0&to=6",acceptedTerms:true,
+      credits:0,priorityCredit:false,friendCode:"",expectedCents:1000,currency:"BTC",
+      details:{contact_email:"test@example.invalid",country:"LT"},
+    }),
+  }));
+  expect(response.status).toBe(400);
+  expect(create).not.toHaveBeenCalled();
+  expect(reserve).not.toHaveBeenCalled();
+});
 it.each([1,2,3])("applies tier %i benefits and caps discounts",async tier=>{
   for(const slots of [0,1]) for(const credits of [0,2,100]) for(const friend of [true,false])
     await check("game=valorant&from=0&to=6&priority=1",tier,slots,credits,friend);
@@ -121,6 +145,70 @@ it("settles verified webhook deliveries and enforces order authority in PostgreS
   execFileSync(process.execPath,["supabase/tests/payment-holds.mjs"],{stdio:"inherit"});
   execFileSync(process.execPath,["supabase/tests/payment-events.mjs"],{stdio:"inherit"});
 },60000);
+
+describe("membership billing",()=>{
+  const pending: {id:string;mode:string;metadata:{kind:string;tier:string};currency:string;amount_total:number;url:string}[]=[];
+  const subscribe=edgeHandler("stripe-membership-checkout", class {
+    customers={retrieve:async()=>({id:"cus_fixture"})};
+    subscriptions={list:async()=>({data:[]})};
+    checkout={sessions:{create,list:async()=>({data:pending})}};
+  },{
+    auth:{getUser:async()=>({data:{user:{id:buyer,email_confirmed_at:"verified"}}})},
+    from:()=>({
+      select(){return this},eq(){return this},single(){return this},
+      throwOnError:async()=>({data:{stripe_customer_id:"cus_fixture"}}),
+    }),
+    rpc:(name:string)=>({throwOnError:async()=>({data:name==="take_edge_action_slot"?true:"key"})}),
+  },{
+    "../_shared/membership.ts":membership, "../_shared/actionLimit.ts":action,
+    "../_shared/checkoutOrigin.ts":origin, "../_shared/requestBody.ts":body,
+  });
+  const start=(args:Record<string,unknown>)=>subscribe(new Request("https://example.invalid",{
+    method:"POST",headers:{Authorization:"Bearer fixture"},body:JSON.stringify({tier:2,...args}),
+  }));
+  beforeEach(()=>{create.mockClear();pending.length=0;});
+
+  it.each([["EUR",670],["USD",724],["CAD",992]] as const)("bills recurring %s with a fixed EUR accounting value",async(currency,cents)=>{
+    const result=await start({currency,expectedCents:cents});
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({currency:currency.toLowerCase(),cents});
+    expect(create.mock.calls[0][0]).toMatchObject({
+      mode:"subscription",adaptive_pricing:{enabled:false},
+      line_items:[{price_data:{currency:currency.toLowerCase(),unit_amount:cents,recurring:{interval:"day",interval_count:30}}}],
+      metadata:{base_cents:"670",payment_cents:String(cents),currency:currency.toLowerCase()},
+    });
+  });
+  it("does not reuse a session in the wrong currency or charge a stale quote",async()=>{
+    pending.push({id:"cs_existing",mode:"subscription",metadata:{kind:"membership",tier:"2"},
+      currency:"eur",amount_total:670,url:"https://example.invalid"});
+    expect((await start({currency:"CAD",expectedCents:992})).status).toBe(409);
+    expect((await start({currency:"CAD",expectedCents:670})).status).toBe(409);
+    expect((await start({currency:"USD"})).status).toBe(409);
+    expect((await start({currency:"GBP",expectedCents:670})).status).toBe(400);
+    expect((await (await start({})).json()).id).toBe("cs_existing");
+    expect(create).not.toHaveBeenCalled();
+  });
+  it("validates the signed membership amount before applying the EUR value",async()=>{
+    const rpc=vi.fn(()=>({throwOnError:async()=>({})}));
+    const webhook=edgeHandler("stripe-webhook",class {
+      webhooks={constructEventAsync:(raw:string)=>JSON.parse(raw)};
+      subscriptions={retrieve:async()=>({customer:"cus_fixture",currency:"cad",status:"active",
+        current_period_end:1900000000,metadata:{kind:"membership",user_id:buyer,tier:"2"}})};
+    },{rpc});
+    const deliver=(amount:number, currency:string)=>webhook(new Request("https://example.invalid",{
+      method:"POST",headers:{"stripe-signature":"fixture"},
+      body:JSON.stringify({id:"evt_fixture",livemode:false,type:"checkout.session.completed",data:{object:{
+        livemode:false,mode:"subscription",subscription:"sub_fixture",amount_total:amount,currency,payment_status:"paid",
+        metadata:{kind:"membership",tier:"2",user_id:buyer,base_cents:"670",payment_cents:"992",currency:"cad"},
+      }}}),
+    }));
+    expect((await deliver(670,"cad")).status).toBe(500);
+    expect((await deliver(992,"usd")).status).toBe(500);
+    expect(rpc).not.toHaveBeenCalled();
+    expect((await deliver(992,"cad")).status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("apply_membership_event",expect.objectContaining({amount:6.7,tier:2,customer:buyer}));
+  });
+});
 
 it.each([
   "game=valorant&from=1&to=1",

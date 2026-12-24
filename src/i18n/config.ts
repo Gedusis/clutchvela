@@ -1,8 +1,9 @@
 /**
  * Localization config — add new languages or currencies here.
  * Currency rates are relative to EUR (the base currency in pricing.ts).
- * Update rates from a real API later if you need accuracy.
+ * The three checkout currencies use the same fixed rates as the server.
  */
+import { centsPerEuro } from "../../supabase/functions/_shared/payments";
 
 export type LanguageCode = "en" | "fr" | "de" | "es";
 export type CurrencyCode = "EUR" | "USD" | "GBP" | "CHF" | "CAD" | "AUD";
@@ -30,11 +31,11 @@ export const LANGUAGES: Language[] = [
 ];
 
 export const CURRENCIES: Currency[] = [
-  { code: "EUR", symbol: "€",  rate: 1.00 },
-  { code: "USD", symbol: "$",  rate: 1.08 },
+  { code: "EUR", symbol: "€",  rate: centsPerEuro.EUR / 100 },
+  { code: "USD", symbol: "$",  rate: centsPerEuro.USD / 100 },
   { code: "GBP", symbol: "£",  rate: 0.85 },
   { code: "CHF", symbol: "Fr", rate: 0.96 },
-  { code: "CAD", symbol: "C$", rate: 1.48 },
+  { code: "CAD", symbol: "C$", rate: centsPerEuro.CAD / 100 },
   { code: "AUD", symbol: "A$", rate: 1.65 },
 ];
 

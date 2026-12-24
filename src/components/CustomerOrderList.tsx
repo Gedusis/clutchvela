@@ -4,13 +4,12 @@ import { Search, ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/i18n/LocaleContext";
-import { STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
+import { formatOrderTotal, STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import { filterOrders, orderStatuses, readOrderFilters, savedOrderFilters, saveOrderFilters } from "@/lib/orderFilters";
-import { formatEUR } from "@/data/pricing";
 import { cn } from "@/lib/utils";
 
 export function CustomerOrderList({ orders, owner }: { orders: OrderRow[]; owner?: string }) {
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const [params, setParams] = useSearchParams();
   const [restored,setRestored]=useState(false);
   useEffect(()=>{
@@ -41,7 +40,7 @@ export function CustomerOrderList({ orders, owner }: { orders: OrderRow[]; owner
     {active && <Button type="button" variant="outline" size="sm" onClick={clear}>{t("orderTools.clear")}</Button>}
     {visible.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card/40 p-8 text-center"><h3 className="text-lg font-bold">{t("orderTools.noMatches")}</h3><p className="mt-2 text-sm text-muted-foreground">{t("orderTools.noMatchesHint")}</p></div> : <div className="grid gap-3">{visible.map(order => <Link key={order.id} to={"/orders/" + order.id} state={{ dashboardSearch: params.toString() }} className="group flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5 transition-all hover:border-accent/50 hover:shadow-[var(--glow-accent)]">
       <div className="min-w-0"><div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span className="break-all font-mono font-semibold text-foreground">{order.order_number}</span><span>·</span><span>{order.game === "cs2" ? "CS2" : "Valorant"}</span><span>·</span><span>{order.region} · {order.mode}</span></div><div className="mt-1 break-words text-base font-bold">{order.from_rank} <span className="text-muted-foreground">→</span> {order.to_rank}</div></div>
-      <div className="flex flex-wrap items-center gap-4"><span className={cn("rounded-full border px-3 py-1 text-sm font-bold", (STATUS_STYLES[order.status] ?? STATUS_STYLES.pending).className)}>{t("orderFlow.status." + order.status)}</span><div className="text-xl font-extrabold text-success">{formatEUR(Number(order.total_price))}</div></div>
+      <div className="flex flex-wrap items-center gap-4"><span className={cn("rounded-full border px-3 py-1 text-sm font-bold", (STATUS_STYLES[order.status] ?? STATUS_STYLES.pending).className)}>{t("orderFlow.status." + order.status)}</span><div className="text-xl font-extrabold text-success">{formatOrderTotal(order,language)}</div></div>
     </Link>)}</div>}
   </section>;
 }

@@ -2,21 +2,17 @@ import {protect} from "../_shared/httpPolicy.ts";
 import {takeActionSlot} from "../_shared/actionLimit.ts";
 import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
 import { checkoutOrigin } from "../_shared/checkoutOrigin.ts";
+import { getTier } from "../_shared/membership.ts";
+import { checkoutSettings, isBillingCurrency, paymentQuote } from "../_shared/payments.ts";
 // Creates a recurring Stripe Checkout Session (subscription mode) for a membership tier.
 // Billing interval: every 30 days. Activation/renewal handled by stripe-webhook.
-// Request body: { tier: 1 | 2 | 3 }
+// Request body: { tier: 1 | 2 | 3, currency, expectedCents }
 // Response: { url: string }
 import Stripe from "npm:stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-const TIER_PRICES: Record<number, { amount: number; name: string }> = {
-  1: { amount: 420, name: "Starter Membership" },
-  2: { amount: 670, name: "Premium Membership" },
-  3: { amount: 999, name: "Elite Membership" },
 };
 
 Deno.serve(protect(async (req) => {
@@ -42,11 +38,15 @@ Deno.serve(protect(async (req) => {
 
     const body = await readJsonBody(req, 2048);
     const tier = Number(body?.tier);
-    const cfg = TIER_PRICES[tier];
-    if (!cfg) return json({ error: "Invalid tier" }, 400);
-
     const limiter = createClient(url, service);
     if (!await takeActionSlot(limiter,user.id,"membership-checkout")) return json({error:"Too many requests. Please wait before trying again."},429);
+    const cfg = getTier(tier);
+    const code = body.currency === undefined ? "EUR" : body.currency;
+    if (!cfg || !isBillingCurrency(code)) return json({ error: "Invalid tier or currency" }, 400);
+    const {currency, cents, baseCents} = paymentQuote(cfg.monthlyPrice, code);
+    // Older clients sent just the tier, always billed in EUR.
+    if ((body.currency !== undefined || body.expectedCents !== undefined) && body.expectedCents !== cents)
+      return json({error:"Price changed"},409);
     const stripe = new Stripe(stripeKey, { apiVersion: "2023-10-16" });
     const admin = createClient(url, service);
     const origin = checkoutOrigin(req.headers.get("origin"), Deno.env.get("SITE_URL"), Deno.env.get("CHECKOUT_ALLOWED_ORIGINS"));
@@ -85,26 +85,29 @@ Deno.serve(protect(async (req) => {
     const open = await stripe.checkout.sessions.list({customer:customerId,status:"open",limit:100});
     const pending = open.data.find(s => s.mode === "subscription" && s.metadata?.kind === "membership");
     if (pending) {
-      if (pending.metadata?.tier === String(tier)) return json({url:pending.url,id:pending.id});
+      if (pending.metadata?.tier === String(tier) && pending.currency === currency && pending.amount_total === cents)
+        return json({url:pending.url,id:pending.id,currency,cents});
       return json({error:"An existing membership checkout is still open."},409);
     }
     const {data:checkoutKey} = await admin.rpc("membership_checkout_key",{uid:user.id,selected:tier}).throwOnError();
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
+      ...checkoutSettings,
       customer: customerId,
       line_items: [{
         quantity: 1,
         price_data: {
-          currency: "eur",
-          unit_amount: cfg.amount,
+          currency,
+          unit_amount: cents,
           recurring: { interval: "day", interval_count: 30 },
           product_data: {
-            name: `ClutchVela ${cfg.name}`,
+            name: `ClutchVela ${cfg.name} Membership`,
             description: `Membership Tier ${tier} · renews every 30 days`,
           },
         },
       }],
-      metadata: { kind: "membership", user_id: user.id, tier: String(tier) },
+      metadata: { kind: "membership", user_id: user.id, tier: String(tier),
+        currency, payment_cents: String(cents), base_cents: String(baseCents) },
       subscription_data: {
         metadata: { kind: "membership", user_id: user.id, tier: String(tier) },
       },
@@ -112,7 +115,9 @@ Deno.serve(protect(async (req) => {
       cancel_url: `${origin}/membership?cancelled=1`,
     },{idempotencyKey:"cv-membership-" + user.id + "-" + checkoutKey});
 
-    return json({ url: session.url, id: session.id });
+    if (!session.url || session.currency !== currency || session.amount_total !== cents)
+      return json({error:"Checkout total mismatch"},409);
+    return json({ url: session.url, id: session.id, currency, cents });
   } catch (e) {
     if (e instanceof RequestBodyError) return json({error:"Invalid request"}, e.status);
     return json({ error: "Request could not be completed" }, 500);

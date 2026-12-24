@@ -9,8 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Loader2, Send, MessageCircle, Lock, Eye, EyeOff } from "lucide-react";
-import { STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
-import { formatEUR } from "@/data/pricing";
+import { formatOrderTotal, STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import type { Tables } from "@/integrations/supabase/types";
 import { cn } from "@/lib/utils";
 import { OrderTimeline } from "@/components/OrderTimeline";
@@ -37,7 +36,7 @@ const OrderDetailSession = () => {
   const where = useLocation();
   const dashboardPath = dashboardReturnPath(where.state?.dashboardSearch);
   const { toast } = useToast();
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
   const draftKey = "cv-order-draft:" + JSON.stringify([user?.id, id]);
@@ -234,7 +233,7 @@ const OrderDetailSession = () => {
               <div className="mt-4 border-t border-border pt-4">
                 <div className="flex items-end justify-between">
                   <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("common.total")}</div>
-                  <div className="text-2xl font-extrabold text-success">{formatEUR(Number(order.total_price))}</div>
+                  <div className="text-2xl font-extrabold text-success">{formatOrderTotal(order,language)}</div>
                 </div>
               </div>
             </div>
