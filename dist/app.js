@@ -12,6 +12,14 @@ const games = {
  ['FACEIT coaching','Work on map control, trading, and communication for FACEIT matches.','FACEIT level and coaching focus'],
  ['Account leveling','Choose your profile levels and see the total before checkout.','Current profile level and target level']]}
 };
+function plannerUrl(key,name){
+ const game=key==='val'?'valorant':'cs2';
+ if(name==='Account leveling')return '/account-leveling?game='+game;
+ if(name==='Online coaching'||name==='FACEIT coaching'){
+  return '/coaching?'+new URLSearchParams({game,service:name==='FACEIT coaching'?'faceit':'coaching'});
+ }
+ return null;
+}
 const reviews = [
  ["immortal-300","Nerf_Viego","8 February 2025","Ordered solo boost to Immortal III, 300rr. Boosters were very good. Very fast and cheap boost! Recommended","Discord message and match history",'Immortal 3 · 300 RR'],
  ["blixy-diamond","! Blixy†","25 August 2025","P1 to D1 , done in 3 days as they said , fast and trustable totally reccomend to buy from them","Discord message and match history",'Platinum 1 → Diamond 1'],
@@ -39,7 +47,7 @@ const reviews = [
 ];
 const faq=[
  ['Which payment methods do you accept?','Pay by card through Stripe. You’ll see the total before confirming payment.'],
- ['How do I get a price?','Choose a rank or level target, or build a coaching plan for an instant total. For a custom coaching or leveling request, choose Request a personal quote under Services. Send your goal and availability so the team can confirm a price and schedule.'],
+ ['How do I get a price?','Choose a rank or level target, or build a coaching plan for an instant total. For a custom goal or deadline, share your goal and availability with the team in a Discord ticket before paying.'],
  ['What can I work on in coaching?','Choose Valorant or CS2 online coaching for individual feedback on positioning, mechanics, utility, or a specific match. For FACEIT games, select FACEIT coaching.'],
  ['How long will my order take?','Timing depends on your game, region and goal. If you have a deadline, ask the team for an estimate in a Discord ticket before paying. Include your current rank or level, target and availability.'],
  ['Where can I see player results?','Select a review to see the original Discord message, match history or both. Each screenshot is labeled. Verified order reviews are listed separately.'],
@@ -347,13 +355,13 @@ $('.close').onclick=()=>dialog.close();
 $('.quoteLink').onclick=()=>{
  const groups=Object.entries(games).filter(([key])=>selectedGame==='all'||selectedGame===key).map(([key,g])=>{
   const choices=g.services.map(([name],index)=>{
-   if(!name.endsWith('coaching')&&name!=='Account leveling')return '';
-   const query=new URLSearchParams({game:g.title,topic:name,source:'catalog'});
-   return '<a data-quote="'+key+'" href="/request?'+escapeMarkup(query)+'">'+serviceGlyph(key,index)+name+'</a>';
+   const url=plannerUrl(key,name);
+   if(!url)return '';
+   return '<a data-quote="'+key+'" href="'+escapeMarkup(url)+'">'+serviceGlyph(key,index)+name+'</a>';
   });
   return '<section><h4>'+g.title+'</h4>'+choices.join('')+'</section>';
  });
- show('<div class="quoteDialog"><h3>Request a personal quote</h3><p>Choose your service, then send your goal and availability. The team can confirm the price and timing before you pay.</p>'+groups.join('')+'</div>');
+ show('<div class="quoteDialog"><h3>Get an instant quote</h3><p>Choose a service, then pick a coaching plan or set your target level to see your price.</p>'+groups.join('')+'</div>');
  dialog.querySelectorAll('[data-quote]').forEach(link=>link.onclick=()=>{filter(link.dataset.quote,false);dialog.close()});
 };
 dialog.addEventListener('click',event=>{
@@ -382,13 +390,11 @@ document.addEventListener('click',event=>{const b=event.target.closest('[data-re
   image.scrollTo(0,0);
  };
 });
-$$('[data-service]').forEach(b=>b.onclick=()=>{const [key,index]=b.dataset.service.split('-'), g=games[key], [title,desc,prompt]=g.services[index];
+$$('[data-service]').forEach(b=>b.onclick=()=>{
+ const [key,index]=b.dataset.service.split('-'), g=games[key], [title]=g.services[index];
+ const planner=plannerUrl(key,title);
+ if(planner){location.assign(planner);return}
  const catalogServices={'val-0':['valorant','rank'],'cs-0':['cs2','rank'],'cs-1':['cs2','map']};
- if(title==='Account leveling'){location.assign('/account-leveling?game='+(key==='val'?'valorant':'cs2'));return}
- if(title==='Online coaching'||title==='FACEIT coaching'){
-  location.assign('/coaching?'+new URLSearchParams({game:key==='val'?'valorant':'cs2',service:title==='FACEIT coaching'?'faceit':'coaching'}));
-  return
- }
  const selection=catalogServices[b.dataset.service];
  if(selection){location.assign('/configure?'+new URLSearchParams({game:selection[0],service:selection[1]}));return}
  selectGame(key);

@@ -53,19 +53,21 @@ async function checkRoutes(browser,width) {
     }
     await page.locator('[data-filter=all]').click();
     await selection(page,'all');
-    for(let i=0;i<5;i++){
+    const quoteRoutes=routes.filter(([,path])=>!path.startsWith('configure?'));
+    for(const [i,[id,path,title]] of quoteRoutes.entries()){
       await page.locator('.quoteLink').click();
       const links=page.locator('dialog [data-quote]');
-      assert.equal(await links.count(),5);
-      const link=links.nth(i), url=new URL(await link.getAttribute('href'),site);
+      assert.equal(await links.count(),quoteRoutes.length);
+      const link=links.nth(i);
+      assert.equal(await link.getAttribute('data-quote'),id.split('-')[0]);
+      assert.equal(await link.getAttribute('href'),'/'+path);
       await link.click();
-      await page.waitForURL(url.href);
-      await page.locator('#subject').waitFor();
-      assert.equal(await page.locator('#subject').inputValue(),url.searchParams.get('topic'));
+      await page.waitForURL(site+path);
+      await page.getByRole('heading',{name:title}).first().waitFor();
       await page.goBack();await ready(page);
       await page.locator('[data-filter=all]').click();
     }
-    console.log(width,'All 5 personal quote forms OK');
+    console.log(width,'All 5 instant quote links OK');
   }finally{await page.close()}
 }
 async function checkServicesLanding(page,w){

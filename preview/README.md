@@ -15,7 +15,7 @@ On a fresh checkout, place a copy of the original main build in `.openai/origina
 | Findings | Changes and checks |
 | --- | --- |
 | F1, F13, F27 | Choose CS2 in the hero. The CTA, poster, clip, colors and catalog follow that choice. On wide screens the guide sits beside the selected game. Go back from a calculator, then reset with All games. |
-| F3, F4, F6, F14 | Each row shows the existing calculated starting price and the next step. The quote picker opens the existing form with the game and service prefilled. The guide and FAQ cover account access, pricing, timing and custom requests. |
+| F3, F4, F6, F14 | Each row shows the existing calculated starting price and the next step. The quote picker opens the coaching planner or leveling calculator with the game and service selected. The guide and FAQ cover account access, pricing, timing and custom requests. |
 | F5 | The current app already documents card payments through Stripe. Keep its Visa and Mastercard marks and total confirmation. |
 | F7, F15 | Actual Discord data remains interactive. The example preview is labeled, simulated reactions and typing are gone, and failed count requests leave the invite available with one retry message. |
 | F8, F11, F20, F22 | The catalog, grouped menu and footer share one list, including CS2 leveling. Premier uses CS Rating and Competitive uses map rank. All six footer icons stay visible. YouTube, TikTok, Instagram and X are disabled until their links are supplied. |
@@ -24,4 +24,4 @@ On a fresh checkout, place a copy of the original main build in `.openai/origina
 | F12, F26 | The original italic hierarchy and entrance effects remain. Check heading spacing and pause a clip before switching games. |
 | F16, F17 | The current app redirects the old aim trainer route to paid coaching. The homepage avoids advertising a standalone free tool. The example now sits in the coaching guide, outside customer reviews. |
 
-With the previews running and Playwright and Chrome available, `node preview/check.cjs` checks the eight service routes, five personal quote forms, keyboard and layout behavior, clip playback and comparison frames. The browser test blocks off-machine requests and never submits a form.
+With the previews running and Playwright and Chrome available, `node preview/check.cjs` checks the eight service routes, five instant quote links, keyboard and layout behavior, clip playback and comparison frames. The browser test blocks off-machine requests and never submits a form.
