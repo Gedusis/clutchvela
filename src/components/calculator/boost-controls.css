@@ -230,12 +230,21 @@
   place-items:center;
   width:44px;
   height:44px;
-  border-radius:var(--cv-radius-sm);
+  border-radius:50%;
+  /* Keep the tap target generous while lighting only the icon. */
+  --info-highlight:radial-gradient(circle,hsl(var(--accent)/.13) 12px,transparent 13px);
   color:hsl(var(--muted-foreground));
 }
 #calculator .boost-addon-info svg {color:inherit;filter:none;background:none}
-.boost-addon-info[aria-expanded=true],.boost-addon-info:focus-visible {color:hsl(var(--accent));background:hsl(var(--accent)/.1)}
-.boost-addon-info:focus-visible,.boost-mode-comparison button:focus-visible {
+.boost-addon-info:is([aria-expanded=true],:focus-visible) {
+  color:hsl(var(--accent));
+  background:var(--info-highlight);
+}
+.boost-addon-info:focus-visible {
+  outline:2px solid hsl(var(--accent));
+  outline-offset:-7px;
+}
+.boost-mode-comparison button:focus-visible {
   outline:2px solid hsl(var(--accent));
   outline-offset:-3px;
 }
@@ -400,9 +409,9 @@
 }
 @media(hover:hover){.mode-choices button:hover,.boost-segmented.is-services button:hover{border-color:hsl(var(--accent)/.55)}
   .boost-segmented:not(.is-services) button:not([aria-pressed=true]):hover{background:hsl(var(--secondary));color:hsl(var(--foreground))}
-  .boost-addon-card[data-selected=false]:hover{border-color:hsl(var(--accent)/.5)}
+  .boost-addon-card[data-selected=false]:has(.boost-addon-main:hover){border-color:hsl(var(--accent)/.5)}
   .boost-addon-main:hover .addon-emblem{color:hsl(var(--accent))}
-  .boost-addon-info:hover{background:hsl(var(--secondary));color:hsl(var(--foreground))}
+  .boost-addon-info:hover{background:var(--info-highlight);color:hsl(var(--accent))}
 }
 @media(prefers-reduced-motion:reduce){.boost-segmented button,.boost-priority [role=switch] span{transition:none}}
 .boost-segmented button>span:not(.segment-icon){min-width:0;overflow-wrap:anywhere}.boost-segmented small{flex:none}
