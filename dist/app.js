@@ -13,18 +13,18 @@ const games = {
  ['Account leveling','Choose your profile levels and see the total before checkout.','Current profile level and target level']]}
 };
 const reviews = [
- ["immortal-300","Nerf_Viego","8 February 2025","Ordered solo boost to Immortal III, 300rr. Boosters were very good. Very fast and cheap boost! Recommended","Discord feedback screenshot",'Immortal 3 · 300 RR'],
- ["blixy-diamond","! Blixy†","25 August 2025","P1 to D1 , done in 3 days as they said , fast and trustable totally reccomend to buy from them","Discord feedback screenshot",'Platinum 1 → Diamond 1'],
- ["blixy-plat","! Blixy†","20 August 2025","G3 to P2, the booster did everything in one day and he didnt lose a game. I got a fast asnwer everytime i asked something and i got updates every now and then on how the boost was going, totally recommend.","Discord feedback screenshot",'Gold 3 → Platinum 2'],
- ["clark-gold","Clark Haywood","18 August 2025","S3 to G3 booster is Very Kind! For sure i will buy again the service next act!!!","Discord feedback screenshot",'Silver 3 → Gold 3'],
- ["jolox-silver","Dm jolox67. Fuck dc","8 August 2025","Boost from bronze2 to sliver one was perfect fast legit cheap they were very nice to me! I will buy again in the future","Discord feedback screenshot",'Bronze 2 → Silver 1'],
- ["kwan-plat","Kwan","5 August 2025","Boost from S3 > P1\nAmazing service 10/10 communicated with me the whole time and was always super respectful, would def use this service for anyone that is looking for one","Discord feedback screenshot",'Silver 3 → Platinum 1'],
- ["tibo-aug","tibo7623","4 August 2025","boost from bronze 1 to silver 2 with double rankup it das very fast and he went out of his way to not get detected by the riot smurfing system","Discord feedback screenshot",'Bronze 1 → Silver 2'],
- ["lavander-july","Lavander","30 July 2025","Another happy client boosted from Gold III to Diamond I! (Posted by me for anonymity.)","Discord feedback screenshot",'Gold 3 → Diamond 1'],
- ["cannon-plat","Cannon","24 July 2025","Amazing boost helped me get to where I wanted very quick and helpful and also made it so my career looked legit","Discord feedback screenshot"],
- ["lacks-asc","Lacks","23 July 2025","boost from d2 to asc3 really fast and they did a great job. Highly reccomend","Discord feedback screenshot",'Diamond 2 → Ascendant 3'],
- ["deleted-july","Deleted User","9 July 2025","new season new boost as always top and under 2 days simply great guys","Discord feedback screenshot"],
- ["tibo-june","tibo7623","20 June 2025","The boost was incredibly fast from Bronze 2 to Silver 3 and only took 2 days definitely recommend","Discord feedback screenshot",'Bronze 2 → Silver 3'],
+ ["immortal-300","Nerf_Viego","8 February 2025","Ordered solo boost to Immortal III, 300rr. Boosters were very good. Very fast and cheap boost! Recommended","Discord message and match history",'Immortal 3 · 300 RR'],
+ ["blixy-diamond","! Blixy†","25 August 2025","P1 to D1 , done in 3 days as they said , fast and trustable totally reccomend to buy from them","Discord message and match history",'Platinum 1 → Diamond 1'],
+ ["blixy-plat","! Blixy†","20 August 2025","G3 to P2, the booster did everything in one day and he didnt lose a game. I got a fast asnwer everytime i asked something and i got updates every now and then on how the boost was going, totally recommend.","Discord message and match history",'Gold 3 → Platinum 2'],
+ ["clark-gold","Clark Haywood","18 August 2025","S3 to G3 booster is Very Kind! For sure i will buy again the service next act!!!","Discord message and match history",'Silver 3 → Gold 3'],
+ ["jolox-silver","Dm jolox67. Fuck dc","8 August 2025","Boost from bronze2 to sliver one was perfect fast legit cheap they were very nice to me! I will buy again in the future","Discord message and match history",'Bronze 2 → Silver 1'],
+ ["kwan-plat","Kwan","5 August 2025","Boost from S3 > P1\nAmazing service 10/10 communicated with me the whole time and was always super respectful, would def use this service for anyone that is looking for one","Discord message and match history",'Silver 3 → Platinum 1'],
+ ["tibo-aug","tibo7623","4 August 2025","boost from bronze 1 to silver 2 with double rankup it das very fast and he went out of his way to not get detected by the riot smurfing system","Discord message and match history",'Bronze 1 → Silver 2'],
+ ["lavander-july","Lavander","30 July 2025","Another happy client boosted from Gold III to Diamond I! (Posted by me for anonymity.)","Discord message and match history",'Gold 3 → Diamond 1'],
+ ["cannon-plat","Cannon","24 July 2025","Amazing boost helped me get to where I wanted very quick and helpful and also made it so my career looked legit","Discord message and match history"],
+ ["lacks-asc","Lacks","23 July 2025","boost from d2 to asc3 really fast and they did a great job. Highly reccomend","Discord message and match history",'Diamond 2 → Ascendant 3'],
+ ["deleted-july","Deleted User","9 July 2025","new season new boost as always top and under 2 days simply great guys","Discord message and match history"],
+ ["tibo-june","tibo7623","20 June 2025","The boost was incredibly fast from Bronze 2 to Silver 3 and only took 2 days definitely recommend","Discord message and match history",'Bronze 2 → Silver 3'],
  ['bene','bene','9 May 2026','As always, everything went very well and you can trust them completely. Gold 3 to Plat 3 for small Money',undefined,'Gold 3 → Platinum 3'],
  ['quinn','quinn','16 November 2026','Thank you very much for this amazing opportunity to be part of very trust worthy if i had ti choose again i would choose them'],
  ['omar','OmarMissU','13 April 2026','Amazing like always'],
@@ -39,10 +39,11 @@ const reviews = [
 ];
 const faq=[
  ['Which payment methods do you accept?','Pay by card through Stripe. You’ll see the total before confirming payment.'],
- ['How do I request a price?','Choose your game and target rank or level to see the total. Starting prices are for EU solo orders before extras. Choose a coaching plan to see its total before payment.'],
+ ['How do I get a price?','Choose a rank or level target, or build a coaching plan for an instant total. For a custom coaching or leveling request, choose Request a personal quote under Services. Send your goal and availability so the team can confirm a price and schedule.'],
  ['What can I work on in coaching?','Choose Valorant or CS2 online coaching for individual feedback on positioning, mechanics, utility, or a specific match. For FACEIT games, select FACEIT coaching.'],
- ['How long will my order take?','Timing depends on the game, region, starting point, and target. Include your availability in the ticket so the team can agree a schedule with you.'],
- ['Where can I see player results?','Open a screenshot in Customer reviews to see the player’s match history alongside their original feedback.']
+ ['How long will my order take?','Timing depends on your game, region and goal. If you have a deadline, ask the team for an estimate in a Discord ticket before paying. Include your current rank or level, target and availability.'],
+ ['Where can I see player results?','Select a review to see the original Discord message, match history or both. Each screenshot is labeled. Verified order reviews are listed separately.'],
+ ['Who can access my game account?','For Solo orders, your game login is encrypted at rest and available only to your assigned booster for the order. Duo lets you play on your own account. Never send a password in a quote request.']
 ];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const escapeMarkup=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
@@ -55,17 +56,33 @@ function reviewCard([id,name,date,quote,,result]){
  return '<button class="rvCard" data-review="'+escapeMarkup(id)+'"><span class="rvResult">'+escapeMarkup(result||'Discord feedback')+'</span><span class="rvQuote">“'+escapeMarkup(quote)+'”</span><span class="rvBy">'+avatar(id)+'<span><b>'+escapeMarkup(name)+'</b><time>'+escapeMarkup(date)+'</time></span>'+discordGlyph+'</span></button>';
 }
 const rail=$('.rvRail'),library=$('#all-reviews'),openReviews=$('.rvAll');
-const track=document.createElement('div');
-track.className='rvTrack';
-const group=document.createElement('div');
-group.className='rvGroup';
-group.innerHTML=reviews.map(reviewCard).join('');
-const copy=group.cloneNode(true);
-copy.setAttribute('aria-hidden','true');
-copy.querySelectorAll('button').forEach(button=>button.tabIndex=-1);
-track.append(group,copy);
-rail.append(track);
-let more=$('#rvMore');
+$('.reviewSource').textContent=reviews.length+' Discord reviews. Select one to see the screenshot.';
+const featuredReviews=['immortal-300','blixy-diamond','bene','equilibre-mar','clark-gold','silver-nov'];
+rail.innerHTML=featuredReviews.map(id=>reviews.find(row=>row[0]===id)).filter(Boolean).map(reviewCard).join('');
+const [previousReviews,nextReviews]=$$('.rvControls button');
+function updateRail(){
+ const end=rail.scrollWidth-rail.clientWidth;
+ previousReviews.disabled=rail.scrollLeft<=1;
+ nextReviews.disabled=rail.scrollLeft>=end-1;
+ $('.rvControls').hidden=end<=1;
+}
+function stepReviews(direction){
+ const [first,second]=rail.children;
+ const step=second.offsetLeft-first.offsetLeft;
+ rail.scrollBy({left:step*direction,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+previousReviews.onclick=()=>stepReviews(-1);
+nextReviews.onclick=()=>stepReviews(1);
+rail.addEventListener('scroll',updateRail,{passive:true});
+rail.addEventListener('focusin',event=>{
+ const item=event.target.getBoundingClientRect();
+ const bounds=rail.getBoundingClientRect();
+ if(item.left<bounds.left+3||item.right>bounds.right-3){
+  rail.scrollBy({left:item.left-bounds.left-4,behavior:'instant'});
+ }
+});
+new ResizeObserver(updateRail).observe(rail);
+const more=$('#rvMore');
 function renderLibrary(limit){
  const grid=$('.rvGrid');
  grid.innerHTML=reviews.slice(0,limit).map(reviewCard).join('');
@@ -78,6 +95,7 @@ function renderLibrary(limit){
   photo.style.cssText='display:block;width:100%;height:auto;border-radius:8px';
   featured.querySelector('.rvQuote').before(photo);
  }
+ $('#reviewCount').textContent=Math.min(limit,reviews.length)+' of '+reviews.length+' reviews.';
  more.hidden=limit>=reviews.length;
 }
 more.onclick=()=>{renderLibrary(reviews.length);$('.rvGrid').children[8]?.focus()};
@@ -90,13 +108,13 @@ function toggleLibrary(open){
  library.hidden=false;
  library.inert=!open;
  openReviews.setAttribute('aria-expanded',String(open));
- openReviews.querySelector('.rvLabel').textContent=open?'Hide reviews':'Show all reviews';
+ openReviews.querySelector('.rvLabel').textContent=open?'Hide reviews':'Browse reviews';
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const endHeight=open?library.scrollHeight:0;
  const transition=library.animate([
   {height:startHeight+'px',opacity:startOpacity},
   {height:endHeight+'px',opacity:open?1:0}
- ],{duration:reduced?0:380,easing:'cubic-bezier(.22,.75,.22,1)',fill:'both'});
+ ],{duration:reduced?0:240,easing:'cubic-bezier(.22,.75,.22,1)',fill:'both'});
  galleryMotion=transition;
  if(!open){
   openReviews.focus({preventScroll:true});
@@ -117,7 +135,16 @@ openReviews.onclick=()=>toggleLibrary(openReviews.getAttribute('aria-expanded')!
 library.querySelector('.rvBack').onclick=()=>toggleLibrary(false);
 $('#questions').innerHTML=faq.map(([q,a])=>'<details><summary>'+q+'<svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></summary><p>'+a+'</p></details>').join('');
 const serviceGlyph=(key,index)=>{const name=(key==='val'?['rank','progress','coaching']:['rank','map','coaching','faceit','progress'])[index]||'target';return `<svg class="cv-icon cv-icon-${name}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${name==='faceit'?'<path d="m12 3 8 5v8l-8 5-8-5V8Z" fill="currentColor" fill-opacity=".16"/><path d="m8 14 4-5 4 5m-8 3h8"/>':'<use href="/clutch-icons.svg#'+name+'"/>'}</svg>`};
-$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'"><span class="serviceLabel">'+serviceGlyph(key,i)+name+'</span><span class="servicePrice"></span><svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></button>').join('')+(key==='val'?'<a class="gameCardHighlight" href="/configure?game=valorant&amp;service=rank#calculator"><span><small>Featured service</small><b>Explore rank boosting</b></span><svg class="cv-icon cv-icon-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use class="cv-arrow-shaft" href="/clutch-icons.svg#arrow-shaft"/><use class="cv-arrow-head" href="/clutch-icons.svg#arrow-head"/></svg></a>':'')+'</article>').join('');
+function serviceHint(key,index){
+ const name=games[key].services[index][0];
+ if(name==='Premier boosting')return 'CS Rating';
+ if(name==='Competitive boosting')return 'Map rank';
+ return name==='Account leveling'?'Existing account':'';
+}
+function serviceAction(name){
+ return name.endsWith('coaching')?'Choose a plan':'Calculate price';
+}
+$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'"><span class="serviceLabel">'+serviceGlyph(key,i)+'<span>'+name+(serviceHint(key,i)?'<small>'+serviceHint(key,i)+'</small>':'')+'</span></span><span class="serviceCost"><span class="servicePrice"></span><small>'+serviceAction(name)+'</small></span><svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></button>').join('')+(key==='val'?'<a class="gameCardHighlight" href="/configure?game=valorant&amp;service=rank#calculator"><span><small>Featured service</small><b>Explore rank boosting</b></span><svg class="cv-icon cv-icon-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use class="cv-arrow-shaft" href="/clutch-icons.svg#arrow-shaft"/><use class="cv-arrow-head" href="/clutch-icons.svg#arrow-head"/></svg></a>':'')+'</article>').join('');
 // Progressive enhancement: content stays visible without JS/observer/motion support.
 const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const seenGameCards=new WeakSet();
@@ -169,9 +196,17 @@ if('IntersectionObserver' in window&&!cardMotion.matches){
 }
 document.addEventListener('focusin',event=>{const node=revealTargets.find(node=>node.contains(event.target));if(node)revealNow(node)});
 const serviceDrop=$('#serviceDrop'),serviceTrigger=$('.serviceTrigger');
-$('.serviceChoices').innerHTML=Object.entries(games).map(([key,game])=>game.services.map(([name],index)=>
- '<button type="button" data-service="'+key+'-'+index+'"><img src="assets/'+game.art+'" alt=""><span><b>'+name+'</b><small>'+game.title+'</small></span></button>'
-).join('')).join('');
+$('.serviceChoices').innerHTML=Object.entries(games).map(([key,game])=>{
+ const links=game.services.map(([name],index)=>{
+  const hint=name==='Account leveling'?'':serviceHint(key,index);
+  return '<button type="button" data-service="'+key+'-'+index+'">'+serviceGlyph(key,index)+'<span>'+name+(hint?' · '+hint:'')+'</span></button>';
+ }).join('');
+ const footer=$('[data-footer="'+key+'"]');
+ footer.insertAdjacentHTML('beforeend',game.services.map(([name],index)=>
+  '<button type="button" data-service="'+key+'-'+index+'">'+name+'</button>'
+ ).join(''));
+ return '<div role="group" aria-label="'+game.title+'"><strong><img src="assets/'+game.art+'" alt="">'+game.title+'</strong>'+links+'</div>';
+}).join('');
 serviceDrop.querySelectorAll('a,button').forEach((row,index)=>row.style.setProperty('--service-order',String(index)));
 serviceDrop.addEventListener('focusin',event=>{
  event.target.getAnimations?.().forEach(animation=>{
@@ -190,7 +225,7 @@ document.addEventListener('focusin',event=>{
  if(!event.target.closest('.serviceNav'))setServiceMenu(false);
 });
 serviceTrigger.closest('.serviceNav').addEventListener('keydown',event=>{
- if(event.key==='Escape'){setServiceMenu(false);serviceTrigger.focus();event.stopPropagation()}
+ if(event.key==='Escape'&&!serviceDrop.hidden){setServiceMenu(false);serviceTrigger.focus();event.stopPropagation()}
 });
 serviceDrop.addEventListener('click',event=>{
  if(event.target.closest('.allServices'))filter('all');
@@ -199,21 +234,48 @@ serviceDrop.addEventListener('click',event=>{
   $('.menu').setAttribute('aria-expanded','false');
  }
 });
-function filter(key){
- if($('[data-filter="'+key+'"]').getAttribute('aria-pressed')==='true')return;
- if(key==='val'||key==='cs')selectGame(key);
+let selectedGame;
+function saveHomeState(){
+ history.replaceState({...history.state,cvGame:selectedGame,cvPaused:userPaused},'');
+}
+function filter(key,animate=true){
+ if(!Object.hasOwn(games,key))key='all';
+ if(selectedGame===key)return;
+ selectedGame=key;
+ const single=key!=='all';
+ selectGame(single?key:'val');
+ $$('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===key)));
  $$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));
+ const label=single?'Explore '+(key==='cs'?'CS2':'Valorant')+' services':'Explore services';
+ $('.heroCopy .red').textContent=label;
+ $('.orbitCopy .red').textContent=single?label:'Browse services';
+ $('.serviceLayout').classList.toggle('single',single);
+ orderTransition?.cancel();
+ orderTransition=null;
+ orderGuide.open=orderExpanded=single;
+ orderGuide.dataset.expanded=String(single);
+ orderPanel.inert=!single;
  let stagger=0;
- $$('[data-card]').forEach(c=>{c.hidden=key!=='all'&&c.dataset.card!==key;
-  if(!c.hidden){seenGameCards.add(c);animateGameCard(c,stagger++*220)}
+ $$('[data-card]').forEach(card=>{
+  card.hidden=single&&card.dataset.card!==key;
+  if(animate&&!card.hidden){seenGameCards.add(card);animateGameCard(card,stagger++*220)}
  });
+ saveHomeState();
 }
 $$('[data-filter]').forEach(b=>b.onclick=()=>filter(b.dataset.filter));
-$$('[data-jump]').forEach(a=>a.onclick=()=>filter(a.dataset.jump));
+$$('[data-game]').forEach(b=>b.onclick=()=>filter(b.dataset.game));
+document.addEventListener('click',event=>{
+ const choice=event.target.closest('[data-service],.gameCardHighlight');
+ if(choice)filter(choice.dataset.service?.split('-')[0]||'val',false);
+},true);
+window.addEventListener('popstate',event=>{
+ if(event.state?.cvGame)filter(event.state.cvGame,false);
+});
+window.addEventListener('hashchange',saveHomeState);
 const video=$('video'), motion=$('.motion');
 video.loop=true;
 video.preload='none';
-let clipTimer, heroVisible=true, userPaused=false, clipReady=false;
+let clipTimer, heroVisible=true, userPaused=history.state?.cvPaused===true, clipReady=false;
 const allowAutoplay=()=>!matchMedia('(max-width: 767px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||'');
 function playHero(manual=false){
  if(!manual&&(!heroVisible||document.hidden||userPaused||!allowAutoplay()))return;
@@ -225,19 +287,38 @@ function selectGame(key){
  if(document.body.dataset.theme===key)return;
  document.body.dataset.theme=key;
  $('.scene').style.backgroundImage='url("assets/'+games[key].art+'")';
- $$('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===key)));
+ video.poster='assets/'+games[key].art;
  video.pause();video.removeAttribute('src');video.load();video.hidden=true;motion.hidden=true;
- clearTimeout(clipTimer);userPaused=false;clipReady=false;
+ clearTimeout(clipTimer);clipReady=false;
  if(config.clips[key]){motion.hidden=false;motion.textContent='Play clip';clipTimer=setTimeout(()=>{clipReady=true;playHero()},1400);}
 }
 video.onplaying=()=>motion.textContent='Pause clip';video.onpause=()=>motion.textContent='Play clip';
-video.onerror=()=>{video.hidden=true;motion.hidden=true};motion.onclick=()=>{userPaused=!video.paused;if(video.paused)playHero(true);else video.pause();};
+video.onerror=()=>{video.hidden=true;motion.hidden=true};motion.onclick=()=>{userPaused=!video.paused;saveHomeState();if(video.paused)playHero(true);else video.pause();};
 new IntersectionObserver(entries=>{heroVisible=entries[0].isIntersecting;if(!heroVisible)video.pause();else if(clipReady)playHero();},{threshold:.08}).observe($('.hero'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)video.pause();else if(clipReady)playHero();});
-$$('[data-game]').forEach(b=>b.onclick=()=>selectGame(b.dataset.game));selectGame('val');
+cardMotion.addEventListener('change',()=>{if(cardMotion.matches)video.pause();else if(clipReady)playHero()});
+filter(history.state?.cvGame,false);
 const dialog=$('dialog');
-function show(html){$('#dialogBody').innerHTML=html;if(!dialog.open)dialog.showModal()}
+function show(html){
+ const content=$('#dialogBody');
+ content.innerHTML=html;
+ dialog.setAttribute('aria-label',content.querySelector('h3')?.textContent||'Discord server preview');
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
+}
 $('.close').onclick=()=>dialog.close();
+$('.quoteLink').onclick=()=>{
+ const groups=Object.entries(games).filter(([key])=>selectedGame==='all'||selectedGame===key).map(([key,g])=>{
+  const choices=g.services.map(([name],index)=>{
+   if(!name.endsWith('coaching')&&name!=='Account leveling')return '';
+   const query=new URLSearchParams({game:g.title,topic:name,source:'catalog'});
+   return '<a data-quote="'+key+'" href="/request?'+escapeMarkup(query)+'">'+serviceGlyph(key,index)+name+'</a>';
+  });
+  return '<section><h4>'+g.title+'</h4>'+choices.join('')+'</section>';
+ });
+ show('<div class="quoteDialog"><h3>Request a personal quote</h3><p>Choose your service, then send your goal and availability. The team can confirm the price and timing before you pay.</p>'+groups.join('')+'</div>');
+ dialog.querySelectorAll('[data-quote]').forEach(link=>link.onclick=()=>{filter(link.dataset.quote,false);dialog.close()});
+};
 dialog.addEventListener('click',event=>{
  if(event.target!==dialog)return;
  const bounds=dialog.getBoundingClientRect();
@@ -246,7 +327,24 @@ dialog.addEventListener('click',event=>{
 const discordNote=config.discordInvite?'Open the server and choose #ticket-for-order.':'The public invite is coming soon. Existing members can use #ticket-for-order in the server.';
 function discord(){if(config.discordInvite){window.open(config.discordInvite,'_blank','noopener');return}show('<small>Community</small><h3>Discord server invite</h3><p>'+discordNote+'</p>')}
 $('.discordAction').innerHTML=discordGlyph+'<span>Join server</span>'; $('.discordAction').onclick=discord;
-document.addEventListener('click',event=>{const b=event.target.closest('[data-review]');if(!b)return;const [id,name,date,quote,kind='match history']=reviews.find(r=>r[0]===b.dataset.review);show('<small>Discord feedback</small><h3>'+escapeMarkup(name)+'</h3><p>'+escapeMarkup(date)+' · “'+escapeMarkup(quote)+'”</p><img src="assets/review-'+escapeMarkup(id)+'.png" alt="'+escapeMarkup(name)+' '+escapeMarkup(kind)+'">')});
+document.addEventListener('click',event=>{const b=event.target.closest('[data-review]');
+ if(!b)return;
+ const [id,name,date,quote,kind='Match history',result]=reviews.find(r=>r[0]===b.dataset.review);
+ const src='assets/review-'+escapeMarkup(id)+'.png';
+ show('<div class="reviewDetail"><small>'+escapeMarkup(kind)+'</small><h3>'+escapeMarkup(name)+'</h3>'+
+  '<time>'+escapeMarkup(date)+'</time><p>“'+escapeMarkup(quote)+'”</p>'+
+  (result?'<b>'+escapeMarkup(result)+'</b>':'')+
+  '<div class="imageTools"><button type="button" aria-pressed="false">Zoom in</button><a href="'+src+'" target="_blank" rel="noopener">Open full size</a></div>'+
+  '<div class="reviewImage" tabindex="0" role="region" aria-label="Original screenshot"><img src="'+src+'" alt="'+escapeMarkup(name)+' '+escapeMarkup(kind)+'"></div></div>');
+ const zoom=document.querySelector('.imageTools button');
+ zoom.onclick=()=>{
+  const image=document.querySelector('.reviewImage');
+  const enlarged=image.classList.toggle('zoomed');
+  zoom.setAttribute('aria-pressed',String(enlarged));
+  zoom.textContent=enlarged?'Fit image':'Zoom in';
+  image.scrollTo(0,0);
+ };
+});
 $$('[data-service]').forEach(b=>b.onclick=()=>{const [key,index]=b.dataset.service.split('-'), g=games[key], [title,desc,prompt]=g.services[index];
  const catalogServices={'val-0':['valorant','rank'],'cs-0':['cs2','rank'],'cs-1':['cs2','map']};
  if(title==='Account leveling'){location.assign('/account-leveling?game='+(key==='val'?'valorant':'cs2'));return}
@@ -281,7 +379,8 @@ document.querySelectorAll('.orbit').forEach((ring,index)=>{
 function closeMobileNav(){setServiceMenu(false);$('.navlinks').classList.remove('open');$('.menu').setAttribute('aria-expanded','false')}
 $('.menu').onclick=()=>{
  if($('.navlinks').classList.contains('open')){closeMobileNav();return}
- $('.navlinks').classList.add('open');$('.menu').setAttribute('aria-expanded','true');
+ if(!$('.chat').hidden)toggleChat(false);
+ $('.navlinks').classList.add('open');$('.menu').setAttribute('aria-expanded','true');serviceTrigger.focus();
 };
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&$('.navlinks').classList.contains('open')){closeMobileNav();$('.menu').focus()}
@@ -290,7 +389,16 @@ document.addEventListener('click',event=>{
  if(!event.target.closest('.menu,.navlinks')&&$('.navlinks').classList.contains('open'))closeMobileNav();
 });
 $$('.navlinks a').forEach(a=>a.onclick=()=>{$('.navlinks').classList.remove('open');$('.menu').setAttribute('aria-expanded','false')});
-function toggleChat(open){$('.chat').hidden=!open;$('.launcher').setAttribute('aria-expanded',String(open));if(open)$('.chat input').focus();else $('.launcher').focus()}
+const compactChat=matchMedia('(max-width:1300px)');
+function placeLauncher(){
+ const launcher=$('.launcher');
+ const next=compactChat.matches?$('.menu'):$('.chat');
+ if(launcher.nextElementSibling!==next)next.before(launcher);
+}
+placeLauncher();
+compactChat.addEventListener('change',placeLauncher);
+matchMedia('(max-width:1060px)').addEventListener('change',closeMobileNav);
+function toggleChat(open){if(open)closeMobileNav();$('.launcher').setAttribute('aria-label',open?'Close service assistant':'Open service assistant');$('.chat').hidden=!open;$('.launcher').setAttribute('aria-expanded',String(open));if(open)$('.chat input').focus();else $('.launcher').focus()}
 $('.launcher').onclick=()=>toggleChat($('.chat').hidden);$('.chatHead button').onclick=()=>toggleChat(false);
 function reply(q){if(/valoran|valorant/i.test(q))return 'Choose Valorant in the calculator for rank, placement or win boosting. For account leveling, select your levels for an instant price. Choose a coaching package to see its price.';if(/cs2|counter.?strike|cese/i.test(q))return 'CS2 offers Premier rating boosts, Competitive per-map ranks, Wingman and wins. Choose your service in the calculator. Select your profile levels for a leveling price. Build an online or FACEIT coaching plan.';if(/pay|crypto|mastercard|apple|visa/i.test(q))return faq[0][1];if(/price|cost|order|buy|quote/i.test(q))return faq[1][1];if(/time|long|fast|schedule/i.test(q))return faq[3][1];if(/discord|join|invite/i.test(q))return discordNote;if(/review|feedback/i.test(q))return faq[4][1];if(/coach|faceit/i.test(q))return faq[2][1];if(/valoran|level|cs2|premier|competitive|rank|boost/i.test(q))return 'Valorant offers rank boosting, account leveling, and online coaching. CS2 offers Premier and Competitive boosting, online coaching, and FACEIT coaching. Choose a rank or level to see your price, or choose a coaching plan.';return 'I can answer questions about services, payment methods, Discord, and order requests. For an individual quote or order update, speak to the team in your Discord ticket.'}
 const chatHistory=[];
@@ -368,25 +476,8 @@ $('.dcExpand').onclick=()=>{
  show('<div class="dcWide"></div>');$('.dcWide').append(inlineDiscord);
  dialog.addEventListener('close',()=>parent.prepend(inlineDiscord),{once:true});
 };
-function mountPreviewActivity(canvas,reduced){
- const count=canvas.querySelector('[data-preview-reactions]'),typing=canvas.querySelector('.dcTyping');
- let reactionTimer,typingTimer,typingHide,pop,visible=typeof IntersectionObserver==='undefined',increments=0;
- const verified=Number(count.dataset.previewVerified);
- function syncReaction(){count.textContent=(verified+increments).toLocaleString('en-US')}
- syncReaction();
- function pause(){clearInterval(reactionTimer);clearInterval(typingTimer);clearTimeout(typingHide);typing.hidden=true;pop?.cancel()}
- function sync(){
-  pause();if(canvas.dataset.previewSource||!visible||document.hidden||reduced.matches)return;
-  reactionTimer=setInterval(()=>{increments++;syncReaction();pop?.cancel();if(count.parentElement.animate)pop=count.parentElement.animate([{transform:'scale(1)',opacity:.8},{transform:'scale(1.12)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:260,easing:'ease-out'})},18000);
-  typingTimer=setInterval(()=>{typing.hidden=false;typingHide=setTimeout(()=>{typing.hidden=true},4200)},30000);
- }
- const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{visible=entries.some(entry=>entry.isIntersecting);sync()});
- observer?.observe(canvas);canvas.addEventListener('discord-preview-data',sync);reduced.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);sync();
- return()=>{pause();observer?.disconnect();canvas.removeEventListener('discord-preview-data',sync);reduced.removeEventListener('change',sync);document.removeEventListener('visibilitychange',sync)};
-}
 const previewMotion=matchMedia('(prefers-reduced-motion: reduce)'),previewPointer=matchMedia('(hover: hover) and (pointer: fine)');
-const stopPreviewActivity=mountPreviewActivity(inlineDiscord,previewMotion);
-window.addEventListener('pagehide',()=>{stopPreviewActivity();resetPreview()},{once:true});
+window.addEventListener('pagehide',resetPreview);
 let previewFrame=0,previewX=0,previewY=0,previewTargetX=0,previewTargetY=0,previewLast=0;
 function movePreview(now){
  previewFrame=0;

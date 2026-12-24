@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClutchVela · Homepage comparison</title>
+  <link rel="icon" href="http://127.0.0.1:4278/clutchvela.svg">
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0; color:#f5f6fa; background:#0b0c10; font:15px/1.5 "Segoe UI",sans-serif; color-scheme:dark }
+    main { padding:clamp(12px,2vw,36px); max-width:2950px; margin:auto }
+    header, .tools, .switch, .label { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
+    header, .label { justify-content:space-between }
+    h1 { font-size:clamp(20px,2vw,28px); letter-spacing:-.03em; margin:0 }
+    h1 i { font-weight:900; margin-right:12px }
+    h1 span, a { color:#ff766b }
+    a { text-underline-offset:4px }
+    button,select { font:600 14px "Segoe UI",sans-serif; background:none; color:inherit; border:0; border-radius:6px; cursor:pointer; padding:0 16px; height:44px }
+    .switch,select,#reset { gap:3px; border-radius:9px; background:#18191f; border:1px solid #373941; padding:3px }
+    select,#reset { height:50px; padding:0 14px }
+    button:hover,select:hover,#reset:hover { background:#2c2e37 }
+    [aria-pressed=true],[aria-pressed=true]:hover { color:#140d0b; background:#ff685c }
+    :focus-visible { outline:3px solid #ff968c; outline-offset:3px }
+    .views { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(10px,1.5vw,25px); margin-top:22px }
+    .label { font-size:14px; gap:4px; padding:8px 0 12px }
+    .label b { font-size:16px }
+    article { min-width:0 }
+    .frame { border-radius:9px; outline:1px solid #34353d; overflow:hidden; background:#101116; aspect-ratio:1440/900 }
+    iframe { display:block; border:0; transform-origin:top left }
+    .mobile .views { max-width:805px; margin-inline:auto }
+    .mobile .frame { aspect-ratio:390/844 }
+    p { margin:12px 0 0; color:#bfc2ce; font-size:14px }
+    @media(max-width:670px) {
+      .tools { gap:6px }
+      button, select, #reset { font-size:13px; padding-inline:9px }
+      .views { margin-top:10px }
+      .label { font-size:13px; flex-direction:column; align-items:start }
+      .label b { font-size:14px }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><i>Clutch<span>Vela</span></i> Homepage comparison</h1>
+    <div class="tools">
+      <select aria-label="Jump to a section on both pages">
+        <option value="home">Homepage</option>
+        <option value="services">Services</option>
+        <option value="why">Payments</option>
+        <option value="community">Discord</option>
+        <option value="reviews">Reviews</option>
+        <option value="faq">FAQ</option>
+        <option value="footer">Footer</option>
+      </select>
+      <div class="switch" role="group" aria-label="Viewport">
+        <button id="desktop" aria-pressed="true">Desktop</button>
+        <button id="mobile" aria-pressed="false">Mobile</button>
+      </div>
+      <button id="reset">Reset both</button>
+    </div>
+  </header>
+  <p>Choose CS2 on each side, then explore services. Switch between desktop and mobile to compare the same pages.</p>
+  <div class="views">
+    <article>
+      <div class="label"><b>Original · latest main</b><a href="http://127.0.0.1:4277/" target="_blank" rel="noopener">Open original ↗</a></div>
+      <div class="frame"><iframe title="Original homepage"></iframe></div>
+    </article>
+    <article>
+      <div class="label"><b>Impeccable · homepage v2</b><a href="http://127.0.0.1:4278/" target="_blank" rel="noopener">Open improved ↗</a></div>
+      <div class="frame"><iframe title="Improved homepage"></iframe></div>
+    </article>
+  </div>
+  <p id="dimensions" role="status"></p>
+</main>
+<script>
+  const frames = [...document.querySelectorAll('iframe')];
+  const sections = document.querySelector('select');
+  const fit = frame => frame.style.transform = 'scale(' + frame.parentElement.getBoundingClientRect().width/frame.width + ')';
+  const observer = new ResizeObserver(() => frames.forEach(fit));
+  function viewport(mobile) {
+    document.body.classList.toggle('mobile', mobile);
+    document.querySelector('#desktop').setAttribute('aria-pressed', !mobile);
+    document.querySelector('#mobile').setAttribute('aria-pressed', mobile);
+    const [width,height] = mobile ? [390,844] : [1440,900];
+    for (const frame of frames) {
+      frame.width = width;
+      frame.height = height;
+      fit(frame);
+    }
+    document.querySelector('#dimensions').textContent = width+' × '+height+' px per preview · Scaled to fit · Local only';
+  }
+  function navigate(hash) {
+    for (const frame of frames) frame.src = frame.closest('article').querySelector('a').href + hash;
+  }
+  sections.onchange = () => navigate('#'+sections.value);
+  document.querySelector('#desktop').onclick = () => viewport(false);
+  document.querySelector('#mobile').onclick = () => viewport(true);
+  document.querySelector('#reset').onclick = () => {
+    sections.selectedIndex = 0;
+    for (const frame of frames) frame.removeAttribute('src');
+    navigate('');
+  };
+  frames.forEach(frame => observer.observe(frame.parentElement));
+  viewport(innerWidth < 900);
+  navigate('');
+</script>
+</body>
+</html>

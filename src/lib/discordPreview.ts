@@ -211,9 +211,11 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
   const start=performance.now();
   const tick=(now:number)=>{const progress=reduced.matches?1:Math.min(1,(now-start)/650);node.textContent=Math.round(from+(value-from)*(1-Math.pow(1-progress,3))).toLocaleString("en-US");if(progress<1&&!stopped&&!document.hidden&&visible){const id=requestAnimationFrame(t=>{frames.delete(id);tick(t);});frames.add(id);}else node.textContent=value.toLocaleString("en-US");};tick(start);
  };
+ const counts=canvas.querySelector<HTMLElement>(".dcWindowCounts");
  const syncInvite=()=>{
   if(canvas.dataset.previewSource!=="fallback")return;
   const {inviteMembers,inviteOnline}=canvas.dataset;
+  if(counts)counts.hidden=inviteMembers===undefined||inviteOnline===undefined;
   if(inviteMembers===undefined||inviteOnline===undefined)return;
   for(const frame of frames)cancelAnimationFrame(frame);frames.clear();
   tween('[data-preview-count="members"]',Number(inviteMembers));
@@ -227,6 +229,7 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
   canvas.dataset.snapshot=result.data.generatedAt;
   for(const frame of frames)cancelAnimationFrame(frame);frames.clear();
   renderDiscordPreview(canvas,result.data,result.source,endpoint);
+  if(counts)counts.hidden=result.source==="fallback";
   if(result.source==="fallback"&&canvas.dataset.inviteMembers!==undefined)syncInvite();
   else {
    tween('[data-preview-count="members"]',result.data.guild.members);tween('[data-preview-count="online"]',result.data.guild.online);

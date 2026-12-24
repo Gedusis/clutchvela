@@ -41,17 +41,16 @@ it("polls only when onscreen, hides stale Live status and cleans up",async()=>{
 });
 it("disables simulated reactions and typing when live or sample DTO rendering takes over",async()=>{
  vi.useFakeTimers();vi.stubGlobal("IntersectionObserver",undefined);const canvas=mount();
- const start=script.indexOf("function mountPreviewActivity("),end=script.indexOf("const previewMotion=",start);
- const install=new Function(script.slice(start,end)+";return mountPreviewActivity")();
- const stop=install(canvas,{matches:false,addEventListener(){},removeEventListener(){}});
+ expect(script).not.toContain("mountPreviewActivity");
  renderDiscordPreview(canvas,data(),"live");await vi.advanceTimersByTimeAsync(60000);
- expect(canvas.querySelector(".dcVerificationReaction")).toHaveTextContent("420");expect(canvas.querySelector<HTMLElement>(".dcTyping")?.hidden).toBe(true);stop();
+ expect(canvas.querySelector(".dcVerificationReaction")).toHaveTextContent("420");expect(canvas.querySelector<HTMLElement>(".dcTyping")?.hidden).toBe(true);
 });
 
 it("owns fallback counters without competing with the legacy public-invite updater",async()=>{
  vi.useFakeTimers();vi.stubGlobal("IntersectionObserver",undefined);vi.stubGlobal("fetch",vi.fn().mockRejectedValue(Error("offline")));
  const canvas=mount(),stop=mountDiscordPreview(canvas,"https://example.test/preview");await vi.advanceTimersByTimeAsync(700);
  expect(canvas.querySelector("[data-member-total]")).toBeNull();
+ expect(canvas.querySelector(".dcWindowCounts")).not.toBeVisible();
  expect(canvas.querySelector('[data-preview-count="members"]')).toHaveTextContent("197");
  expect(canvas.querySelector('[data-preview-count="online"]')).toHaveTextContent("22");
  expect(canvas.querySelector(".dcLiveStatus")).toHaveTextContent("Example preview");
@@ -70,6 +69,7 @@ it("keeps the public invite counts and selected channel on failed bot refreshes"
  feedback.click();feedback.focus();
  await vi.advanceTimersByTimeAsync(61000);
  expect(document.activeElement).toBe(feedback);
+ expect(canvas.querySelector(".dcWindowCounts")).toBeVisible();
  expect(canvas.querySelectorAll(".dcCategory")).toHaveLength(4);
  expect(canvas.querySelector('[data-preview-count="members"]')).toHaveTextContent("231");
  expect(canvas.querySelector('[data-preview-count="online"]')).toHaveTextContent("19");

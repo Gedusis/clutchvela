@@ -40,34 +40,30 @@ it('enlarges the same sharp DOM window and restores its original position on clo
  expect(parent.firstElementChild).toBe(canvas);
 });
 
-it('pauses decorative activity for reduced motion and never changes the live counters',async()=>{
- vi.useFakeTimers();vi.stubGlobal('IntersectionObserver',undefined);const canvas=mount();
- const changes=new Set<()=>void>();const media={matches:false,addEventListener:(_event:string,callback:()=>void)=>changes.add(callback),removeEventListener:(_event:string,callback:()=>void)=>changes.delete(callback)};
- const start=script.indexOf('function mountPreviewActivity('),end=script.indexOf('const previewMotion=',start);
- const install=new Function(script.slice(start,end)+';return mountPreviewActivity')();
- const counts=[...document.querySelectorAll('[data-member-total],[data-presence-total]')].map(node=>node.textContent);
- const stop=install(canvas,media);const count=canvas.querySelector('[data-preview-reactions]')!,typing=canvas.querySelector<HTMLElement>('.dcTyping')!;
- try{
-  await vi.advanceTimersByTimeAsync(18000);expect(count.textContent).toBe('421');
-  await vi.advanceTimersByTimeAsync(12000);expect(typing.hidden).toBe(false);
-  await vi.advanceTimersByTimeAsync(4200);expect(typing.hidden).toBe(true);
-  media.matches=true;changes.forEach(callback=>callback());await vi.advanceTimersByTimeAsync(60000);
-  expect(count.textContent).toBe('421');expect(typing.hidden).toBe(true);
-  expect([...document.querySelectorAll('[data-member-total],[data-presence-total]')].map(node=>node.textContent)).toEqual(counts);
- }finally{stop()}
- expect(changes.size).toBe(0);expect(vi.getTimerCount()).toBe(0);
+it('keeps the illustration static while the live preview initializes',async()=>{
+ vi.useFakeTimers();
+ const canvas=mount();
+ expect(script).not.toContain('mountPreviewActivity');
+ const reaction=canvas.querySelector('.dcVerificationReaction');
+ const original=reaction?.textContent;
+ await vi.advanceTimersByTimeAsync(60000);
+ expect(reaction?.textContent).toBe(original);
+ expect(canvas.querySelector<HTMLElement>('.dcTyping')?.hidden).toBe(true);
 });
 
-it('keeps verified reactions separate from live members and ticks from 420',async()=>{
- vi.useFakeTimers();vi.stubGlobal('IntersectionObserver',undefined);const canvas=mount();
- const start=script.indexOf('function mountPreviewActivity('),end=script.indexOf('const previewMotion=',start);
- const install=new Function(script.slice(start,end)+';return mountPreviewActivity')();
- const stop=install(canvas,{matches:false,addEventListener:()=>{},removeEventListener:()=>{}});
- const members=canvas.querySelector<HTMLElement>('.dcTitlebar [data-member-total]')!,reaction=canvas.querySelector('[data-preview-reactions]')!;
+it('hides missing counts until the public invite recovers, keeping the join action available',async()=>{
+ vi.useFakeTimers();mount();
+ vi.stubGlobal('fetch',vi.fn().mockRejectedValueOnce(Error('offline'))
+  .mockResolvedValue({ok:true,json:async()=>({approximate_member_count:200,approximate_presence_count:0})}));
+ const stop=mountDiscordStats(document,'https://discord.gg/example');
  try{
-  members.textContent='1,234';members.dataset.status='ready';await vi.advanceTimersByTimeAsync(0);expect(reaction.textContent).toBe('420');
-  await vi.advanceTimersByTimeAsync(18000);expect(reaction.textContent).toBe('421');expect(members.textContent).toBe('1,234');
-  members.dataset.status='retrying';await vi.advanceTimersByTimeAsync(0);expect(reaction.textContent).toBe('421');
-  members.textContent='0';members.dataset.status='ready';await vi.advanceTimersByTimeAsync(0);expect(reaction.textContent).toBe('421');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(document.querySelectorAll('[data-discord-stat]:not([hidden])')).toHaveLength(0);
+  expect(document.querySelector('.discordStatus')).toBeVisible();
+  expect(document.querySelector('[data-discord-fallback]')).toBeVisible();
+  await vi.advanceTimersByTimeAsync(15000);
+  expect(document.querySelectorAll('[data-discord-stat][hidden]')).toHaveLength(0);
+  expect(document.querySelector('.discordStatus')).not.toBeVisible();
+  expect(document.querySelector('[data-presence-total]')).toHaveTextContent('0');
  }finally{stop()}
 });

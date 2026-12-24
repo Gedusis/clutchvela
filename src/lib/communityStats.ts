@@ -51,6 +51,15 @@ export function mountDiscordStats(root: ParentNode, invite: string) {
   reducedMotion?.addEventListener("change", onMotionChange);
   const setText = (selector: string, value: string) => root.querySelectorAll(selector).forEach(node => { node.textContent = value; });
   const render = (state: "loading" | "ready" | "retrying") => {
+    const showCounts = state === "ready" && latest !== null;
+    root.querySelectorAll<HTMLElement>("[data-discord-stat]").forEach(node => { node.hidden = !showCounts; });
+    const invite = root.querySelector<HTMLElement>("[data-discord-fallback]");
+    if (invite) invite.hidden = showCounts;
+    const status = root.querySelector<HTMLElement>(".discordStatus");
+    if (status) {
+      status.hidden = state !== "retrying";
+      status.textContent = status.hidden ? "" : "Discord counts are unavailable. We’ll retry automatically.";
+    }
     const memberText = latest ? latest.members.toLocaleString("en-US") : state === "loading" ? "…" : "N/A";
     root.querySelectorAll("[data-member-total]").forEach(node => {
       if (node !== counter || !frame) node.textContent = memberText;
@@ -96,6 +105,12 @@ export function mountDiscordStats(root: ParentNode, invite: string) {
       }
       render("ready");
     } catch {
+      const preview = root.querySelector<HTMLElement>(".dcCanvas");
+      if (!stopped && preview) {
+        delete preview.dataset.inviteMembers;
+        delete preview.dataset.inviteOnline;
+        preview.dispatchEvent(new Event("discord-invite-counts"));
+      }
       failed = true;
       if (!stopped) render("retrying");
     } finally {
