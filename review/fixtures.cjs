@@ -9,7 +9,8 @@ const threads=['A','B'].map((name,i)=>({id:name,subject:'Test ticket '+name,user
  let failures=0;
  try{
  for(const stage of process.argv.slice(2)){
- const origin='http://127.0.0.1:'+(stage==='before'?8175:4285);
+ const ports=require('./ports.json');
+ const origin='http://127.0.0.1:'+(stage==='before'?ports.original:ports.revised);
  for(const staff of [false,true]){
  const c=await browser.newContext({serviceWorkers:'block',reducedMotion:'reduce',locale:'en-GB'});
  const db={user_roles:(staff?['admin','booster','support']:['customer']).map(role=>({role})),orders:[order],available_boosts:[order],profiles:[{user_id:user.id,email:user.email,display_name:'Local test',credit_balance:0}],booster_profiles:[{id:user.id,user_id:user.id,is_verified:true,is_active:true,display_name:'Local test',specialties:[],bio:'',achievement_text:'',achievement_url:'',peak_rank:'Test rank',main_games:['Valorant'],languages:['EN']}],support_threads:staff?threads:[]};

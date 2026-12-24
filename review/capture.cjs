@@ -1,6 +1,7 @@
 // Run from this worktree with Playwright available on NODE_PATH. No remote traffic.
 const {chromium}=require('playwright'),routes=require('./routes.json'),fs=require('node:fs');
-const out=__dirname+'/evidence/',which=process.argv[2]||'after',origin='http://127.0.0.1:'+(which==='before'?8175:4285);
+const ports=require('./ports.json');
+const out=__dirname+'/evidence/',which=process.argv[2]||'after',origin='http://127.0.0.1:'+(which==='before'?ports.original:ports.revised);
 const only=process.argv.slice(3).map(Number);
 fs.mkdirSync(out,{recursive:true});
 (async()=>{

@@ -1,6 +1,7 @@
 const {chromium}=require('playwright'),routes=require('./routes.json');
 const {strict:assert}=require('node:assert');
-const origin='http://127.0.0.1:4285',report='http://127.0.0.1:4286';
+const ports=require('./ports.json');
+const origin='http://127.0.0.1:'+ports.revised,report='http://127.0.0.1:'+ports.report;
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking']});
  try{
@@ -11,6 +12,8 @@ const origin='http://127.0.0.1:4285',report='http://127.0.0.1:4286';
  const p=await c.newPage(); p.setDefaultTimeout(16000);
  const paths=new Map(),anchors=new Map(),seen=new Set(),problems=[];
  await p.goto(report+'/?page=2&width=390');await p.waitForFunction(()=>document.images.length===2&&[...document.images].every(img=>img.naturalWidth===390));
+ assert.equal(new URL(await p.getByRole('link',{name:'Open improved'}).getAttribute('href')).origin,'http://127.0.0.1:8175');
+ assert.equal(new URL(await p.getByRole('link',{name:'Open original'}).getAttribute('href')).port,String(ports.original));
  await p.locator('#page').selectOption('28');await p.locator('#mode').selectOption({index:2});
  await p.waitForFunction(()=>[...document.images].every(img=>img.src.includes('fixture-29-390')&&img.naturalWidth===390));
  for(const name of ['Checklist','Pages','Critique','Tests','Audit']){

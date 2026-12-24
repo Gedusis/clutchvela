@@ -20,6 +20,7 @@ dialog::backdrop{background:#000b}dialog header{position:sticky;top:0;background
 <section><label><input id="sync" type="checkbox" checked>Sync scroll</label><p id="note"></p></section>
 <dialog aria-label="Review report"><header><a id="raw" target="_blank" rel="noopener">Open source report</a><button type="button" id="close-report">Close</button></header><section id="report" style="display:block"></section></dialog>
 <script type="module">
+const ports=await (await fetch('/ports.json')).json();
 const routes=await (await fetch('/routes.json')).json(),[page,width,mode]=document.querySelectorAll('select');
 routes.forEach(([label],i)=>page.add(new Option(String(i+1).padStart(2,'0')+' · '+label,i)));
 const views=[...document.querySelectorAll('article div')];
@@ -34,7 +35,7 @@ function update(){
  const [name,path,gated]=routes[page.value],live=mode.selectedIndex===1;
  document.querySelector('#note').textContent=(gated&&mode.selectedIndex===0?'Requires sign-in. Captures show the signed-out redirect. ':'')+(gated&&mode.selectedIndex===2?'Local test data only. Role and payment responses are simulated. ':'')+(live?'The two local builds use configured services. Avoid sending forms or making payments.':'Captures use local sessions with external requests blocked. Listings and live community data may be unavailable. Open a capture to inspect at full size.');
  views.forEach((v,i)=>{
- const url='http://127.0.0.1:'+([8175,4285][i])+path;
+ const url='http://127.0.0.1:'+([ports.original,ports.revised][i])+path;
  v.previousElementSibling.querySelector('a').href=url;v.style.overflow='auto';v.replaceChildren();v.scrollTop=0;
  if(live){const frame=document.createElement('iframe');frame.title=(i?'Improved ':'Baseline ')+name;frame.width=width.value;frame.height=screens[width.value];frame.src=url;v.append(frame)}
  else{const a=document.createElement('a'),img=new Image();a.target='_blank';a.rel='noopener';img.alt=(i?'Improved ':'Baseline ')+name;img.src=a.href='/evidence/'+(i?'after':'before')+(gated&&mode.selectedIndex===2?'-fixture-':'-')+(+page.value+1)+'-'+width.value+'.jpg';a.append(img);v.append(a)}

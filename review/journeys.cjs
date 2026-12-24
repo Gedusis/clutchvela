@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),routes=require('./routes.json');
-const origin='http://127.0.0.1:4285';
+const origin='http://127.0.0.1:'+require('./ports.json').revised;
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking']});
  let failed=0;

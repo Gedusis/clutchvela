@@ -1,5 +1,9 @@
 # ClutchVela · Current site review
-[Revised site](http://127.0.0.1:4285/) · [Side-by-side comparison](http://127.0.0.1:4286/?page=1&width=1440&mode=0) · [Unchanged local source](http://127.0.0.1:8175/)
+[Revised site](http://127.0.0.1:8175/) · [Side-by-side comparison](http://127.0.0.1:4286/?page=1&width=1440&mode=0) · [Unchanged local source](http://127.0.0.1:4284/)
+
+Run `node review/serve.cjs` after building the revised application. To preview a prepared package, append its folder name under `.openai/hosted-preview/`. The revised site uses the Discord-approved local address. Older links on ports 4285 and 4289 redirect there. The original comparison on port 4284 uses sample Discord content.
+
+Check the [Discord window](http://127.0.0.1:8175/#community) for **Live** and open a public channel. Run `node review/check-discord.cjs` to verify the real channel and message feed on mobile and desktop. It allows only local reads and the public preview request. The offline checks block the feed.
 
 This pass starts from the full repository's local codex/homepage-v2 at 9d61dbb. It keeps the character artwork, game clips, Accounts catalog, coaching and leveling planners. The earlier codex/home-improvements at 1cf57a3 belongs to a separate demo. Neither that demo nor its full-app-improvements worktree was used as the new production source. No remote, merge or deployment operation was needed.
 
