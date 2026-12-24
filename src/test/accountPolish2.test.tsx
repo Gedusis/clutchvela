@@ -1,10 +1,13 @@
-import {cleanup,fireEvent,render,screen,act} from "@testing-library/react";
+import {cleanup,fireEvent,render,screen,act,within} from "@testing-library/react";
 import {MemoryRouter} from "react-router-dom";
+import {Catalog} from "@/pages/Accounts";
 import {afterEach,expect,it,vi} from "vitest";
 import {Card,Collection,FinalOffer,Stats} from "@/components/AccountListing";
 import {blank,isDemo,packMedia,unpackMedia,type Listing} from "@/lib/catalog";
 import {publishable} from "@/lib/accountFacts";
 
+vi.mock("@/components/sections/Header",()=>({Header:()=>null}));
+vi.mock("@/components/sections/Footer",()=>({Footer:()=>null}));
 vi.mock("@/integrations/supabase/client",()=>({supabase:{}}));
 vi.mock("@/i18n/LocaleContext",()=>({useLocale:()=>({t:(k:string,v?:{skin?:string})=>v?.skin??k,formatPrice:String})}));
 afterEach(()=>{cleanup();vi.unstubAllGlobals()});
@@ -41,6 +44,45 @@ it("round-trips optional media without adding thumbnails to the gallery",()=>{
  const {container}=render(<Collection item={result} show={vi.fn()}/>);
  expect(container.querySelector(".mk-art img")).toBeTruthy();
  expect(screen.queryByText("market.weapon")).toBeNull();
+});
+it("filters by region, supports keyboard price changes and keeps the selected sort on reset",()=>{
+ vi.stubGlobal("ResizeObserver",class{observe(){} unobserve(){} disconnect(){}});
+ const second={...item,region:"NA",slug:"second",price_cents:2000};
+ const {container}=render(<MemoryRouter initialEntries={["/accounts?sort=high"]}><Catalog items={[item,second]}/></MemoryRouter>);
+ const first=()=>container.querySelector(".mk-card>a")?.getAttribute("href");
+ expect(first()).toBe("/accounts/second");
+ fireEvent.click(screen.getByRole("radio",{name:"EU"}));
+ expect(first()).toBe("/accounts/regular");
+ const max=screen.getByRole("slider",{name:"market.price · market.max"});
+ fireEvent.focus(max);
+ fireEvent.keyDown(max,{key:"ArrowLeft"});
+ expect(max).toHaveAttribute("aria-valuenow","1999");
+ expect(screen.getByRole("slider",{name:"market.price · market.min"})).toHaveAttribute("aria-valuenow","0");
+ fireEvent.click(within(screen.getByRole("complementary")).getByRole("button",{name:"market.reset"}));
+ expect(max).toHaveAttribute("aria-valuenow","2000");
+ expect(first()).toBe("/accounts/second");
+});
+it("shows rank and known facts once, without an arbitrary featured skin list",()=>{
+ const listing={...item,vp_balance:130,rp_balance:830,skins:item.skins.map(s=>({...s,is_featured:true}))};
+ const {container}=render(<MemoryRouter><Card item={listing}/></MemoryRouter>);
+ const link=screen.getByRole("link");
+ expect(link).toHaveAttribute("href","/accounts/regular");
+ expect(link).toHaveTextContent("market.viewAccount");
+ expect(screen.getAllByText("Gold")).toHaveLength(1);
+ expect(screen.getByRole("heading",{name:"Gold – market.level 42 – EU"})).toBeInTheDocument();
+ expect(screen.getByText("42")).toBeVisible();
+ expect(screen.getByText("EU")).toBeVisible();
+ expect(screen.getByText("830")).toBeVisible();
+ expect(screen.queryByText("market.skins_count")).toBeNull();
+ expect(screen.queryByText("Oni")).toBeNull();
+ expect(container.querySelector(".mk-tags")).toBeNull();
+ expect(screen.getByRole("button",{name:"market.preview"})).toHaveTextContent("1");
+});
+it("names the two currencies on the detail page and preserves real inventory totals",()=>{
+ const {container}=render(<Stats full item={{...item,vp_balance:0,rp_balance:830,skins_count:61}}/>);
+ expect(container.querySelector('[data-fact="vp_balance"]')).toHaveTextContent("market.valorantPoints0");
+ expect(container.querySelector('[data-fact="rp_balance"]')).toHaveTextContent("market.radianite830");
+ expect(container.querySelector('[data-fact="skins_count"]')).toHaveTextContent("61");
 });
 it("omits missing tiles and keeps RR in the same grid cell",()=>{
  const {container}=render(<Stats full item={{...item,last_act_rank:"Immortal 1 (9 RR)",peak_rank:"Immortal 2",peak_rr:110}}/>);

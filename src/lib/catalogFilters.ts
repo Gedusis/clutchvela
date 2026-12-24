@@ -15,6 +15,15 @@ export function filters(q:URLSearchParams){
  if(region?.trim())values.region=region.slice(0,100);
  return values;
 }
+// Move both price handles in one URL update so dragging never leaves a stale bound.
+export function setPriceRange(q:URLSearchParams,low:number,high:number,limit:number){
+ const next=new URLSearchParams(q);
+ if(low>0)next.set("min",String(low));else next.delete("min");
+ if(high<limit)next.set("max",String(high));else next.delete("max");
+ next.delete("page");
+ return next;
+}
+
 export function catalogResults(items:Listing[],q:URLSearchParams){
  const f=filters(q);
  return items.filter(a=>{

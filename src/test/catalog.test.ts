@@ -1,6 +1,6 @@
 import {it,expect} from "vitest";
 import {blank,publicRow,parseSkins,priceCents,type Listing} from "@/lib/catalog";
-import {catalogResults,catalogRegions,filters} from "@/lib/catalogFilters";
+import {catalogResults,catalogRegions,filters,setPriceRange} from "@/lib/catalogFilters";
 import {formatPrice} from "@/i18n/LocaleContext";
 
 it("parses cents and renders account prices in the active currency",()=>{
@@ -28,6 +28,14 @@ it("applies shared URL filters and keeps sold results last",()=>{
  expect(filters(legacy)).toEqual({});
  expect(catalogResults(items,legacy)).toEqual([row,items[2]]);
  expect(filters(new URLSearchParams("from=fake&max=-1&level=NaN"))).toEqual({});
+});
+it("updates both price handles together without clearing the selected region or sort",()=>{
+ const q=new URLSearchParams("region=NA&sort=low&min=300&max=900&page=2");
+ const narrowed=setPriceRange(q,450,625,1000);
+ expect(filters(narrowed)).toEqual({region:"NA",min:"450",max:"625"});
+ expect(narrowed.has("page")).toBe(false);
+ expect(setPriceRange(narrowed,0,1000,1000).toString()).toBe("region=NA&sort=low");
+ expect(setPriceRange(q,0,0,1000).get("max")).toBe("0");
 });
 it("offers NA before stock arrives and filters it separately from EU",()=>{
  const eu:Listing={...blank(),region:"EU",status:"available"};

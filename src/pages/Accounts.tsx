@@ -1,6 +1,7 @@
-import {SlidersHorizontal} from "lucide-react";
+import {RotateCcw,SlidersHorizontal} from "lucide-react";
+import * as Slider from "@radix-ui/react-slider";
 import {useMarketEffects,rankAccent} from "@/lib/marketMotion";
-import {useRef,type CSSProperties} from "react";
+import {useId,useRef,type CSSProperties} from "react";
 import {titleFor,withCounts} from "@/lib/accountFacts";
 import {useEffect,useState} from "react";
 import {Link,useParams,useSearchParams} from "react-router-dom";
@@ -13,47 +14,66 @@ import {FinalOffer,Card,Choice,Details,useMarket} from "@/components/AccountList
 import {useLocale} from "@/i18n/LocaleContext";
 import {Count} from "@/components/MarketCount";
 import {isDemo,ranks,publicRow,request,type Listing} from "@/lib/catalog";
-import {filters,catalogResults,catalogRegions} from "@/lib/catalogFilters";
+import {filters,catalogResults,catalogRegions,setPriceRange} from "@/lib/catalogFilters";
 import {supabase} from "@/integrations/supabase/client";
 
-function Catalog({items}:{items:Listing[]}){
+export function Catalog({items}:{items:Listing[]}){
  const m=useMarket(),{formatPrice}=useLocale();
  const [q,set]=useSearchParams();
  const f=filters(q),results=catalogResults(items,q);
  const active=Object.keys(f).length;
+ const available=results.filter(a=>a.status==="available").length;
  const count=Math.max(1,Math.floor(Number(q.get("page")))||1)*24;
- const max=Math.max(100,...items.map(x=>x.price_cents));
- const change=(k:string,v:string,replace=false)=>{
+ const regions=catalogRegions(items);
+ const groupId=useId();
+ const max=Math.max(100,...items.map(x=>x.price_cents),Number(f.min||0),Number(f.max||0));
+ const prices=[Number(f.min||0),Number(f.max??max)];
+ const sort=q.get("sort")??"newest";
+ const change=(k:string,v:string)=>{
   const next=new URLSearchParams(q);
   if(!v||v==="any"||v==="newest")next.delete(k);else next.set(k,v);
+  if(k==="from"&&f.to&&ranks.indexOf(v)>ranks.indexOf(f.to))next.set("to",v);
+  if(k==="to"&&f.from&&v!=="any"&&ranks.indexOf(v)<ranks.indexOf(f.from))next.set("from",v);
   if(k!=="page")next.delete("page");
-  set(next,{replace,preventScrollReset:true});
+  set(next,{preventScrollReset:true});
  };
- const reset=<Button variant="outline" onClick={()=>set({})}>{m("reset")}</Button>;
- const controls=<div className="mk-controls">
- <Choice raw title={m("region")} value={f.region} options={catalogRegions(items)} change={v=>change("region",v)}/>
- <fieldset><legend>{m("rank")}</legend><div className="mk-pair">{["from","to"].map((k,i)=><Choice key={k} raw title={m(i?"max":"min")} value={f[k]} options={["any",...ranks]} change={v=>change(k,v)}/>)}</div></fieldset>
+ const reset=<Button type="button" className="mk-reset" variant="outline" disabled={!active} onClick={()=>{
+  const next=new URLSearchParams(q);
+  for(const key of [...Object.keys(f),"page"])next.delete(key);
+  set(next,{preventScrollReset:true});
+ }}><RotateCcw size={15} aria-hidden="true"/>{m("reset")}</Button>;
+ const controls=(radioName:string)=><div className="mk-controls">
+ <fieldset><legend>{m("region")}</legend>
+ <div className="mk-regions">{regions.map(r=><label key={r}>
+  <input type="radio" name={radioName} value={r} checked={(f.region||"any")===r} onChange={()=>change("region",r)}/>
+  <span>{r==="any"?m("any"):r}</span>
+ </label>)}</div></fieldset>
+ <fieldset><legend>{m("rank")}</legend><div className="mk-rank-range">{["from","to"].map((k,i)=>
+  <Choice key={k} raw showRank title={m(i?"max":"min")} value={f[k]} options={["any",...ranks]} change={v=>change(k,v)}/>
+ )}</div></fieldset>
  <fieldset className="mk-price-filter"><legend>{m("price")}</legend>
- {["min","max"].map((k,i)=>{
-  const v=Number(f[k]??(i?max:0));
-  return <label key={k}><span>{m(k)}<b>{formatPrice(v/100)}</b></span><input type="range" style={{"--fill":Math.min(100,100*v/max)+"%"} as CSSProperties} aria-valuetext={formatPrice(v/100)} min={0} step={1} max={max} value={v} onChange={e=>change(k,Number(e.target.value)===(i?max:0)?"":e.target.value,true)}/></label>
- })}</fieldset>
+ <div className="mk-bounds">{prices.map((v,i)=><span key={i}>{m(i?"max":"min")}<b>{formatPrice(v/100)}</b></span>)}</div>
+ <Slider.Root className="mk-range" min={0} max={max} step={1} value={prices}
+  onValueChange={([low,high])=>set(setPriceRange(q,low,high,max),{replace:true,preventScrollReset:true})}>
+  <Slider.Track className="mk-range-track"><Slider.Range/></Slider.Track>
+  {prices.map((v,i)=><Slider.Thumb key={i} className="mk-handle" aria-label={m("price")+" · "+m(i?"max":"min")} aria-valuetext={formatPrice(v/100)}/>)}
+ </Slider.Root></fieldset>
  {reset}</div>;
- const sort=q.get("sort")??"newest";
  return <>
- <header className="mk-hero"><div><p className="mk-kicker">{m("stock")}</p>
+ <header className="mk-hero"><div>
  <h1>{m("heading")}<em>.</em></h1><p>{m("intro")}</p></div>
- <div className="mk-count"><Count value={results.filter(a=>a.status==="available").length}/>{m("available")}</div></header>
- <div className="mk-line mk-strip"><b>Valorant</b>
- <Link to={request(m("sell"))}>{m("sell")}</Link></div>
+ <Link to={request(m("sell"))}>{m("sell")}</Link>
+ <div className="mk-line mk-strip">
+ <div className="mk-count" role="status" data-stock={available>0}><Count value={available}/>{m("available")}<span className="mk-source">{m("stock")}</span></div>
+ <Sheet><SheetTrigger asChild><Button className="mk-mobile" variant="outline"><SlidersHorizontal size={16} aria-hidden="true"/>{m("filters")}{active>0&&" ("+active+")"}</Button></SheetTrigger>
+ <SheetContent side="bottom" aria-describedby={undefined} className="market mk-panel mk-drawer"><SheetTitle>{m("filters")}</SheetTitle>{controls(groupId+"-drawer")}<SheetClose asChild><Button>{m("apply")} ({results.length})</Button></SheetClose></SheetContent></Sheet>
+ {items.length>1&&<Choice title={m("sort")} options={["newest","low","high","most"]} value={["low","high","most"].includes(sort)?sort:"newest"} change={v=>change("sort",v)}/>}
+ </div></header>
  <div className="mk-browse">
- <aside className="mk-panel mk-filter"><h2><SlidersHorizontal size={18} aria-hidden="true"/>{m("filters")}</h2>{controls}</aside>
+ <aside className="mk-panel mk-filter"><h2><SlidersHorizontal size={18} aria-hidden="true"/>{m("filters")}</h2>{controls(groupId)}</aside>
  <section className="mk-col">
- <div className="mk-line"><Sheet><SheetTrigger asChild><Button className="mk-mobile" variant="outline">{m("filters")} ({active})</Button></SheetTrigger>
- <SheetContent side="bottom" aria-describedby={undefined} className="market mk-panel mk-drawer"><SheetTitle>{m("filters")}</SheetTitle>{controls}<SheetClose asChild><Button>{m("apply")} ({results.length})</Button></SheetClose></SheetContent></Sheet>
- <Choice title={m("sort")} options={["newest","low","high","most"]} value={["low","high","most"].includes(sort)?sort:"newest"} change={v=>change("sort",v)}/></div>
  <div className="mk-cards">{results.slice(0,count).map(x=><Card key={x.slug} item={x}/>)}</div>
- {!results.length&&<div className="mk-panel"><h2>{m("empty")}</h2>{reset}<Button asChild><a href="https://discord.gg/N4J4NG8EW">Discord</a></Button></div>}
+ {!results.length&&<div className="mk-panel"><h2>{m("empty")}</h2>{active>0&&reset}<Button asChild><a href="https://discord.gg/N4J4NG8EW">Discord</a></Button></div>}
  {results.length>count&&<Button onClick={()=>change("page",String(count/24+1))}>{m("more")}</Button>}
  </section></div></>
 }
