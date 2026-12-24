@@ -5,7 +5,7 @@ The original is the full application at `fc9a435` on `main`. The improved versio
 Run `node preview/start.cjs` from the worktree root to restart all three local previews. The server reads two existing build folders and binds only to the loopback address.
 
 - [Original main](http://127.0.0.1:4277/) uses the saved build in `.openai/original/`.
-- [Improved homepage](http://127.0.0.1:4278/) uses `release/`.
+- [Improved homepage](http://127.0.0.1:8175/) uses `release/` on the local origin allowed by the Discord preview. Stop the Vite dev server first if it occupies this port. Older links on port 4278 redirect here. The original on port 4277 shows the example Discord view.
 - [Side by side](http://127.0.0.1:4279/) shows both builds with 1440 × 900 and 390 × 844 viewport options.
 
 On a fresh checkout, place a copy of the original main build in `.openai/original/`. Run `npm run build` on the feature branch with the normal public frontend settings. Both build folders are ignored by Git. The app uses its configured services, so submitting forms or payments may create real requests.

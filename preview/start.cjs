@@ -41,5 +41,13 @@ function serve(label, port, folder) {
   server.listen(port,'127.0.0.1',()=>console.log(label+' → http://127.0.0.1:'+port+'/'));
 }
 serve('Original',4277,original);
-serve('Homepage v2',4278,improved);
+// Use the project's local origin approved by the live Discord preview.
+serve('Homepage v2',8175,improved);
+// Keep previously shared preview links working, including paths, queries and fragments.
+http.createServer((req,res)=>{
+  if (!['GET','HEAD'].includes(req.method)) {res.writeHead(405);res.end();return}
+  if (!req.url.startsWith('/')) {res.writeHead(400);res.end();return}
+  res.writeHead(302,{Location:'http://127.0.0.1:8175'+req.url,'Cache-Control':'no-store'});
+  res.end();
+}).listen(4278,'127.0.0.1');
 serve('Comparison',4279,__dirname);

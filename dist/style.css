@@ -482,6 +482,14 @@ body>header {
   transition:width .32s ease,top .32s ease,border-radius .32s ease,background-color .32s ease,border-color .32s ease,box-shadow .32s ease;
 }
 body>header nav {transition:height .32s ease,width .32s ease}
+/* Expand link spacing with the header so labels fit throughout the return to the hero. */
+@media(width > 1060px){
+  body>header .navlinks{align-items:center}
+  body>header :is(.navlinks>a,.navdiscord){white-space:nowrap}
+  @media(prefers-reduced-motion:no-preference){
+    body>header .navlinks{transition:gap .32s ease}
+  }
+}
 body>header.isScrolled {
   top:12px;
   width:min(1160px,calc(100% - 32px));

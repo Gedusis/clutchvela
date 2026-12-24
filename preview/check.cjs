@@ -1,7 +1,7 @@
 // Optional end-to-end checks for the local comparison. No network traffic outside localhost.
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
-const site = process.argv.includes('--dev') ? 'http://127.0.0.1:4280/' : 'http://127.0.0.1:4278/';
+const site = process.argv.includes('--dev') ? 'http://127.0.0.1:4280/' : 'http://127.0.0.1:8175/';
 const routes = [
   ['val-0','configure?game=valorant&service=rank',/Build your boost/i],
   ['val-1','account-leveling?game=valorant',/Account leveling/i],
@@ -18,7 +18,7 @@ async function localPage(browser,width,height,motion='reduce') {
   page.setDefaultTimeout(10500);
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.url().startsWith(site)&&r.status()>=400)errors.push(r.status()+' '+r.url())});
-  await page.route('**/*',r=>/^http:\/\/127\.0\.0\.1:(4277|4278|4279|4280)\//.test(r.request().url()) ? r.continue() : r.abort());
+  await page.route('**/*',r=>/^http:\/\/127\.0\.0\.1:(4277|4278|4279|4280|8175)\//.test(r.request().url()) ? r.continue() : r.abort());
   return page;
 }
 const ready = page=>page.locator('.servicePrice:not(:empty)').first().waitFor({state:'attached'});
@@ -202,6 +202,39 @@ async function reviews(browser){
     }finally{await page.close()}
   }
 }
+async function headerTransition(browser){
+  const page=await localPage(browser,1061,800,'no-preference');
+  try{
+    await page.goto(site);await ready(page);
+    await page.evaluate(()=>document.fonts.ready);
+    for(const width of [1061,1440]){
+      await page.setViewportSize({width,height:800});
+      for(const top of [500,0]){
+        await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),top);
+        await page.waitForFunction(scrolled=>document.querySelector('header').classList.contains('isScrolled')===scrolled,!!top);
+        const aligned=await page.evaluate(async()=>{
+          const nav=document.querySelector('header nav');
+          const links=nav.querySelectorAll('.serviceTrigger,.navlinks>a,.accountLink,.navdiscord,.launcher');
+          do {
+            const row=nav.getBoundingClientRect();
+            for(const link of links){
+              const box=link.getBoundingClientRect();
+              if(Math.abs(box.top+box.height/2-row.top-row.height/2)>1||box.right>row.right+1)return false;
+              if(link.matches('.navlinks>a,.navdiscord')){
+                const range=document.createRange();range.selectNodeContents(link);
+                if(range.getClientRects().length!==1)return false;
+              }
+            }
+            await new Promise(requestAnimationFrame);
+          }while(nav.getAnimations().length||nav.parentElement.getAnimations().length);
+          return true;
+        });
+        assert.ok(aligned,width+' header links wrapped or shifted during scroll to '+top);
+      }
+    }
+    console.log('Header labels stay aligned while collapsing and expanding');
+  }finally{await page.close()}
+}
 async function playback(browser){
   const page=await localPage(browser,1440,900,'no-preference');
   try{
@@ -242,6 +275,7 @@ async function comparison(browser){
       phone:()=>checkRoutes(browser,390),
       layout:async()=>{for(const dims of [[320,640],[360,780],[390,844],[768,1024],[844,390],[1024,768],[1100,800],[1440,900]])await layout(browser,...dims)},
       reviews:()=>reviews(browser),
+      header:()=>headerTransition(browser),
       playback:()=>playback(browser),
       comparison:()=>comparison(browser)
     };
