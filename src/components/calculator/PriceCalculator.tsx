@@ -195,12 +195,15 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   };
   const {match,eligible}=compareRoute(priceInput);
   const [showCost,setShowCost]=useState(false);
-  const [picked,setPicked]=useState<string|null>(params.get("bundle"));
+  const [picked,setPicked]=useState<string|null>(()=>params.get("bundle") ?? (!eligible && match?.id===params.get("preferredBundle") ? match.id : null));
   const chosen=match&&eligible&&picked===match.id?match:null;
   const amount=chosen?.bundlePrice??result.total;
   const quote=chosen?bundleSelection(chosen,mapId):selectionParams();
   // The chosen bundle stays opt-in. Reverting an extra restores that same eligible offer.
-  const query = quote.toString();
+  // An ineligible preference belongs to the editor only, never the saved quote or checkout.
+  const editorParams = new URLSearchParams(quote);
+  if (!eligible && match && picked===match.id) editorParams.set("preferredBundle",match.id);
+  const query = editorParams.toString();
   const previousQuery = useRef(query);
   const goToCheckout = () => {
     if (checkoutBlocked) return;
@@ -365,7 +368,12 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                     </p>
                   )}
                   {!blocked && (
-                    <SummaryTrust/>
+                    <>
+                      <Link className="context-link flex min-h-11 items-center justify-center text-sm" to={"/contact?"+new URLSearchParams({source:"catalog",topic:t("journey.askTiming")+" · "+quoteTitle})}>
+                        {t("journey.askTiming")}
+                      </Link>
+                      <SummaryTrust/>
+                    </>
                   )}
                 </>
               );
@@ -573,7 +581,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           )}
 
           </section>
-          <section id="boost-step-options" className="boost-step" data-complete={stepComplete(4)} aria-labelledby="boost-step-title-4" tabIndex={-1} onFocusCapture={()=>setActiveStep(4)} onPointerDownCapture={()=>setActiveStep(4)} onChangeCapture={()=>confirmStep(4)} onClick={event=>{if((event.target as Element).closest("button[role=switch]"))confirmStep(4)}}>
+          <section id="boost-step-options" className="boost-step" data-complete={stepComplete(4)} aria-labelledby="boost-step-title-4" tabIndex={-1} onFocusCapture={()=>setActiveStep(4)} onPointerDownCapture={()=>setActiveStep(4)} onChangeCapture={()=>confirmStep(4)} onClick={event=>{if((event.target as Element).closest("button[role=switch],button[aria-pressed]"))confirmStep(4)}}>
           <BoostStepHeading complete={stepComplete(4)} number={4} title={t("productFlow.options")}/>
           <div className="boost-setup grid gap-4 md:grid-cols-2"><div className="min-w-0"><span className="boost-control-label">{t("calculator.region")}</span><SegmentedControl<Region> label={t("calculator.region")} value={region} onChange={setRegion} options={(["EU","NA"] as Region[]).map(value=>({value,label:value,badge:REGION_MULTIPLIER[value]!==1?"×"+REGION_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div><div className="min-w-0"><span className="boost-control-label">{t("calculator.boostMode")}</span><SegmentedControl<BoostMode> label={t("calculator.boostMode")} value={mode} onChange={setMode} options={(["solo","duo"] as BoostMode[]).map(value=>({value,label:t("calculator."+value),icon:<ModeArt mode={value}/>,badge:MODE_MULTIPLIER[value]!==1?"×"+MODE_MULTIPLIER[value].toLocaleString(language):undefined}))}/></div></div>
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -582,11 +590,15 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           <ModeComparison mode={mode} onSelect={setMode}/>
           <div className="boost-extras">
             <h3 id="boost-extras-title" className="boost-control-label">{t("calculator.addOnsLabel",{percent:(ADDON_MULTIPLIER*100).toLocaleString(language)})}</h3>
-            <div className="boost-addon-list" role="group" aria-labelledby="boost-extras-title">
+            {chosen&&<p id="bundle-extras" className="mb-3 text-sm leading-relaxed text-muted-foreground">
+              {t("journey.bundleExtras",{saving:formatEUR(result.total-amount),base:formatEUR(result.total)})}
+            </p>}
+            <div className="boost-addon-list" role="group" aria-labelledby="boost-extras-title" aria-describedby={chosen?"bundle-extras":undefined}>
               {availableAddOns.map(option=>{
                 const active=addOns.includes(option.id);
-                const delta=Math.abs(calcBoostPrice({...priceInput,addOns:active?addOns.filter(id=>id!==option.id):[...addOns,option.id]}).total-result.total);
-                return <BoostAddOnCard key={option.id} option={option} checked={active} onChange={()=>toggleAddOn(option.id)} price={formatEUR(delta)}/>;
+                const nextTotal=calcBoostPrice({...priceInput,addOns:active?addOns.filter(id=>id!==option.id):[...addOns,option.id]}).total;
+                const price=chosen ? t("calculator.total")+" "+formatEUR(nextTotal) : "+"+formatEUR(Math.abs(nextTotal-result.total));
+                return <BoostAddOnCard key={option.id} option={option} checked={active} onChange={()=>toggleAddOn(option.id)} price={price}/>;
               })}
             </div>
             <div className="boost-addon-total" aria-live="polite" aria-atomic="true">
@@ -594,7 +606,9 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
               <span>{t("boostControls.total")}: <strong>+{formatEUR(result.total-calcBoostPrice({...priceInput,addOns:[]}).total)}</strong></span>
             </div>
           </div>
-          <PriorityOption checked={priority} onChange={setPriority} fee={formatEUR(PRIORITY_FEE)}/>
+          <PriorityOption checked={priority} onChange={setPriority} fee={chosen
+            ? t("calculator.total")+" "+formatEUR(calcBoostPrice({...priceInput,priority:true}).total)
+            : "+"+formatEUR(PRIORITY_FEE)}/>
           </section>
         </div>
 
@@ -608,7 +622,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
         <div ref={mobileBar} className="product-mobile-bar">
           <div className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-2 text-sm font-semibold">
             <span>{quoteGoal || services.find(s=>s.id===service)?.label}</span>
-            <span>{chosen?t('journey.fixed'):region+" · "+t("calculator."+mode)}</span>
+            <span>{chosen?t('journey.fixed'):(match?t("journey.custom")+" · ":"")+region+" · "+t("calculator."+mode)}</span>
           </div>
           {!summaryOpen&&offer}
           <div><button ref={summaryToggle} type="button" className="summary-details-toggle" aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);setSummaryOpen(value=>!value)}}>{t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")}<ChevronDown size={14} aria-hidden="true"/></button><strong className="sr-only" aria-live="polite" aria-atomic="true"><SummaryPrice value={amount}/></strong></div>

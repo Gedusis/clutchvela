@@ -18,6 +18,30 @@ it('counts a repeated add-on in a copied URL only once in the selection and tota
  const price=calcBoostPrice({game:'valorant',service:'rank',fromIndex:0,toIndex:3,region:'EU',mode:'solo',addOns:['stream'],priority:false}).total;
  expect(container.querySelector('.boost-summary-total')).toHaveTextContent(formatEUR(price));
 });
+it('previews the complete payable amount when an extra or priority replaces the bundle',()=>{
+ const {container}=mount('game=valorant&service=rank&from=0&to=6&bundle=iron-silver');
+ expect(container.querySelector('#bundle-extras')).toHaveTextContent('€2.70');
+ expect(container.querySelector('#bundle-extras')).toHaveTextContent('€13.70');
+ expect(container.querySelector('.boost-addon-price')).toHaveTextContent('Total €16.44');
+ expect(container.querySelector('.boost-priority-price')).toHaveTextContent('Total €18.70');
+ fireEvent.click(screen.getByRole('switch',{name:'Priority order'}));
+ expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€18.70');
+ fireEvent.click(screen.getByRole('switch',{name:'Priority order'}));
+ expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€11.00');
+});
+it('restores a preferred bundle only after removing the incompatible extra',()=>{
+ const {container}=mount('game=valorant&service=rank&from=0&to=6&addons=stream&preferredBundle=iron-silver');
+ expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€16.44');
+ fireEvent.click(screen.getByRole('checkbox',{name:'Stream Games'}));
+ expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€11.00');
+});
+it('counts region or mode selection as reviewing the options step',()=>{
+ const {container}=mount('game=valorant&service=rank');
+ const step=container.querySelector('#boost-step-options')!;
+ expect(step).toHaveAttribute('data-complete','false');
+ fireEvent.click(within(step as HTMLElement).getByRole('button',{name:/^NA/}));
+ expect(step).toHaveAttribute('data-complete','true');
+});
 it.each(['valorant','cs2'] as const)('shows exact %s add-on costs after region/mode multipliers, excluding priority',game=>{
  const service=game==='cs2'?'map':'rank';const {container}=mount(`game=${game}&service=${service}&region=NA&mode=duo&priority=1`);
  const stream=screen.getByRole('checkbox',{name:'Stream Games'});fireEvent.click(stream);expect(stream).toBeChecked();

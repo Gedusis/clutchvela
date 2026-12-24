@@ -22,7 +22,7 @@ export function BoostAddOnCard({option,checked,onChange,price}:{option:AddOn;che
       </span>
       <span className="boost-addon-name">{label}</span>
       <span id={`${id}-description`} className="sr-only">{t(option.descriptionKey)}</span>
-      <span id={`${id}-price`} className="boost-addon-price">+{price}</span>
+      <span id={`${id}-price`} className="boost-addon-price">{price}</span>
     </label>
     <Popover><PopoverTrigger asChild><button type="button" className="boost-addon-info" aria-label={t("boostControls.about",{name:label})} title={t("boostControls.about",{name:label})}><Info size={19} aria-hidden="true"/></button></PopoverTrigger>
       <PopoverContent className="w-72 max-w-[calc(100vw-2rem)] rounded-xl border-border bg-popover p-4" aria-labelledby={`${id}-info`}>
@@ -42,7 +42,7 @@ export function PriorityOption({checked,onChange,fee}:{checked:boolean;onChange:
         <span className="priority-hint" id={id}>{t("boostControls.priorityHint")}</span>
       </span>
     </label>
-    <span id={`${id}-price`} className="boost-priority-price">+{fee}</span>
+    <span id={`${id}-price`} className="boost-priority-price">{fee}</span>
     <Switch id={id+"-toggle"} aria-label={t("calculator.priorityOrder")} aria-describedby={`${id} ${id}-price`} checked={checked} onCheckedChange={onChange}/>
   </div>;
 }
