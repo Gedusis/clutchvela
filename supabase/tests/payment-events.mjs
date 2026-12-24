@@ -49,7 +49,7 @@ async function state(session,status="pending") {
     (select count(*)::int from order_status_events where order_id=o.id and status='paid') as history,
     (select count(*)::int from token_ledger where order_id=o.id and reason='boost_purchase') as awards
     from orders o where id=$1`,[session.metadata.order_id]);
-  assert.deepEqual(row,{status,changes:status==="pending"?0:1,history:paid,awards:paid});
+  assert.deepEqual(row,{status,changes:status==="pending"?0:1,history:paid,awards:0});
 }
 try {
   await db.query("insert into auth.users(id) values($1),($2)",[buyer,other]);

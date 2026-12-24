@@ -70,5 +70,5 @@ try {
   await db.exec("select review_payment_hold(id,'cancel','reviewed') from order_holds where released_at is null");
   assert.equal(await scalar("select status from orders where stripe_payment_intent_id='pi_a'"),"cancelled");
   assert.equal(await scalar(holds),1);
-  assert.equal(await scalar("select count(*)::int from token_ledger"),1);
+  assert.equal(await scalar("select count(*)::int from token_ledger"),0);
 } finally { await db.close(); }

@@ -5,6 +5,10 @@ const {rows:unprotected}=await db.query("select c.relname from pg_class c join p
 if(unprotected.length)throw Error('Public tables without RLS: '+unprotected.map(row=>row.relname).join(', '));
 console.log('Every public application table has RLS enabled: pass.');
 for (const role of ['anon','authenticated']) {
+  const {rows:[shop]} = await db.query(
+    `select has_function_privilege($1,'public.redeem_tokens(text,text,numeric,jsonb)','EXECUTE') as redeem,
+            has_table_privilege($1,'public.token_redemptions','INSERT') as request`, [role]);
+  if (shop.redeem || shop.request) throw Error(role+' can still request token rewards');
   const {rows:[privileges]} = await db.query("select has_table_privilege($1,'public.order_status_events','INSERT') as insert,has_table_privilege($1,'public.order_status_events','UPDATE') as update,has_table_privilege($1,'public.order_status_events','DELETE') as delete",[role]);
   if (Object.values(privileges).some(Boolean)) throw Error(role+' can modify the audit timeline directly');
 }
@@ -12,7 +16,9 @@ const who = crypto.randomUUID(),
   id = crypto.randomUUID(),
   session = "cs_fake";
 await db.query("insert into auth.users(id) values($1)", [who]);
-await db.query("update profiles set credit_balance=5 where user_id=$1", [who]);
+const previousTokens = 12.50;
+await db.query("update profiles set credit_balance=5, token_balance=$2 where user_id=$1", [who,previousTokens]);
+await db.query("insert into token_ledger(user_id,delta,reason) values ($1,$2,'prior_purchase')",[who,previousTokens]);
 const details = {
   id,
   session,
@@ -70,7 +76,7 @@ const {
   "select credit_balance,token_balance from profiles where user_id=$1",
   [who],
 );
-if (Number(result.credit_balance) !== 3 || Number(result.token_balance) !== 1)
+if (Number(result.credit_balance) !== 3 || Number(result.token_balance) !== previousTokens)
   throw Error(JSON.stringify(result));
 console.log(
   "Guest profile, reservation retry, amount mismatch, payment replay, expired credits: pass.",
@@ -91,8 +97,12 @@ const {
   "select is_member,token_balance from profiles where user_id=$1",
   [who],
 );
-if (membership.is_member || Number(membership.token_balance) !== 1.67)
+if (membership.is_member || Number(membership.token_balance) !== previousTokens)
   throw new Error(JSON.stringify(membership));
+const {rows:entries} = await db.query("select delta,reason from token_ledger where user_id=$1", [who]);
+if (entries.length !== 1 || entries[0].reason !== 'prior_purchase' || Number(entries[0].delta) !== previousTokens)
+  throw new Error("Checkout or membership changed token history");
+console.log("Token shop disabled, prior balance and ledger preserved: pass.");
 console.log(
   "Membership activation, replay, renewal, cancellation and delayed event: pass.",
 );
