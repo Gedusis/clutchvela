@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { useLocale } from "@/i18n/LocaleContext";
 import { PageShell } from "@/components/sections/PageShell";
 
 const sections = [
@@ -11,7 +13,7 @@ const sections = [
   },
   {
     title: "3. Risk minimization",
-    body: "We take every reasonable measure to keep your account safe: region-matched VPN routing, no bots, fully manual play, verified boosters only, appear-offline mode, and discreet handling of credentials. We maintain a 99% success rate, but no third-party service can guarantee 100% safety.",
+    body: "Boosters play manually. Selecting Appear Offline changes your visibility to friends. It cannot prevent publisher action.",
   },
   {
     title: "4. No guarantee of game outcomes",
@@ -19,21 +21,25 @@ const sections = [
   },
 ];
 
-const Disclaimer = () => (
-  <PageShell
+const Disclaimer = () => {
+  const {t}=useLocale();
+  return (
+  <PageShell reading
     eyebrow="Disclaimer"
-    title="Independent service · clear responsibility"
-    subtitle="Plain-language statement of what ClutchVela is, what we promise, and what remains the customer's responsibility."
+    title="Account risks and responsibilities"
+    subtitle={t("journey.risk")}
   >
-    <div className="mx-auto max-w-3xl space-y-5">
-      {sections.map((s) => (
-        <div key={s.title} className="rounded-2xl border border-border bg-card/60 p-6">
+    <div className="divide-y divide-border">
+      {sections.map((s,i) => (
+        <section key={s.title}  className="scroll-mt-24 pb-7">
           <h2 className="text-lg font-bold">{s.title}</h2>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">{s.body}</p>
-        </div>
+          <p className="mt-2 text-muted-foreground">{s.body}</p>
+          {i===2 && <Link className="mt-2 inline-block py-2" to="/protection">Review TradeShield coverage</Link>}
+        </section>
       ))}
     </div>
   </PageShell>
-);
+  );
+};
 
 export default Disclaimer;

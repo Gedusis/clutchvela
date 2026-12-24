@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useLocale } from "@/i18n/LocaleContext";
 import { PageShell } from "@/components/sections/PageShell";
 
@@ -12,11 +13,11 @@ const sections = [
   },
   {
     title: "3. Payment security",
-    body: "All payments are securely processed via Stripe. We do not store card details. Stripe is PCI-DSS Level 1 certified — the highest security standard in the payments industry.",
+    body: "Card checkout uses Stripe. The PayPal inquiry link opens a Discord support ticket and takes no payment. We do not store card details. Stripe is PCI-DSS Level 1 certified — the highest security standard in the payments industry.",
   },
   {
     title: "4. Account credentials",
-    body: "Game-account credentials provided for solo boosts are encrypted at rest and only made available to your assigned, verified booster for the duration of the order. You can rotate your password the moment your boost is complete.",
+    body: "For Solo orders, use the optional game login fields in checkout. Never put passwords in order chat, contact forms or Discord. If you skip these fields, ask support how to arrange access before play.",
   },
   {
     title: "5. Your rights",
@@ -27,17 +28,20 @@ const sections = [
 const Privacy = () => {
  const {t}=useLocale();
  return (
-  <PageShell
+  <PageShell reading
     eyebrow="Privacy Notice"
-    title="Your data is handled securely."
+    title="Your data and account access"
     subtitle="What we collect, how we use it, and how your payments stay protected."
   >
-    <div className="mx-auto max-w-3xl space-y-5">
-      {[...sections,{title:t("experience.privacyTrainingTitle"),body:t("experience.privacyTrainingBody")}].map((s) => (
-        <div key={s.title} className="rounded-2xl border border-border bg-card/60 p-6">
+    <div className="divide-y divide-border">
+      {[...sections,{title:t("experience.privacyTrainingTitle"),body:t("experience.privacyTrainingBody")}].map((s,i) => (
+        <section key={s.title} id={i===3?"credentials":undefined} className="scroll-mt-24 pb-7">
           <h2 className="text-lg font-bold">{s.title}</h2>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">{s.body}</p>
-        </div>
+          <p className="mt-2 text-muted-foreground">{s.body}</p>
+          {i===3 && <p className="mt-2">{t("journey.handoff")} Change your game password after play to end access with the old login. <Link to="/contact?topic=Saved+login+removal">Ask about removing stored details</Link>.</p>}
+          {i===4 && <Link className="mt-2 inline-block py-2" to="/contact?topic=Data+request">Request a copy or deletion</Link>}
+          {i===5 && <p className="mt-2"><Link to="/coaching-studio#coaching-clip-workspace">Review clip sharing</Link> · <Link to="/contact?topic=Clip+removal">Request clip removal</Link></p>}
+        </section>
       ))}
     </div>
   </PageShell>

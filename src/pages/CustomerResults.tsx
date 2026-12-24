@@ -19,8 +19,17 @@ export default function CustomerResults() {
   const { t, language } = useLocale();
   const [params,setParams]=useSearchParams();
   const game=["valorant","cs2"].includes(params.get("game")||"")?params.get("game")!:"";
-  const service=["rank","placement","wins","map","wingman"].includes(params.get("service")||"")?params.get("service")!:"";
-  const filter=(key:string,value:string)=>{const next=new URLSearchParams(params);if(value)next.set(key,value);else next.delete(key);setParams(next,{replace:true});};
+  const services = game==="valorant" ? ["rank","placement","wins"] : ["rank","placement","wins","map","wingman"];
+  const requested = params.get("service");
+  const service = requested && services.includes(requested) ? requested : "";
+  useEffect(()=>{
+    if(requested && !service) {
+      const next = new URLSearchParams(params);
+      next.delete("service");
+      setParams(next,{replace:true});
+    }
+  },[params,requested,service,setParams]);
+  const filter=(key:string,value:string)=>{const next=new URLSearchParams(params);if(value)next.set(key,value);else next.delete(key);if(key==="game" && value==="valorant" && ["wingman","map"].includes(service))next.delete("service");setParams(next,{replace:true});};
   const [rows, setRows] = useState<Review[]>([]),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),[retry,setRetry]=useState(0);
@@ -59,6 +68,7 @@ export default function CustomerResults() {
       title={t("experience.resultsTitle")}
       subtitle={t("experience.resultsIntro")}
     >
+      <p className="mb-4 text-sm text-muted-foreground">{t("proof.reviews")}</p>
       <div className="mb-7 flex flex-wrap gap-3">
         <select
           aria-label={t("training.yourGame")}
@@ -77,7 +87,7 @@ export default function CustomerResults() {
           className="rounded-xl border border-border bg-card px-4 py-3"
         >
           <option value="">{t("experience.allServices")}</option>
-          {["rank", "placement", "wins", "map", "wingman"].map((value) => (
+          {services.map((value) => (
             <option key={value} value={value}>
               {t("experience.service" + value)}
             </option>
@@ -85,7 +95,7 @@ export default function CustomerResults() {
         </select>
       </div>
       {error && (
-        <StatePanel error body={t('experience.loadError')}><Button type="button" variant="outline" onClick={()=>setRetry(value=>value+1)}>{t("common.tryAgain")}</Button></StatePanel>
+        <StatePanel error body={t('detail.reviews')}><Button type="button" variant="outline" onClick={()=>setRetry(value=>value+1)}>{t("common.tryAgain")}</Button><a className="context-link py-2" href="https://discord.gg/N4J4NG8EW" rel="noopener noreferrer" target="_blank">{t("proof.feedback")} · #feedback</a></StatePanel>
       )}
       {loading ? (
         <p role="status">{t("common.loading")}</p>

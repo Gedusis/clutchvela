@@ -30,7 +30,7 @@ it("restores review filters from the URL and keeps them when retrying",async()=>
  expect(screen.getByRole("combobox",{name:"Your game"})).toHaveValue("cs2");expect(screen.getByRole("combobox",{name:"Service"})).toHaveValue("map");
  fireEvent.click(screen.getByRole("button",{name:"Try again"}));expect(await screen.findByText("QA customer feedback")).toBeInTheDocument();
  expect(api.reviews.mock.calls.every(([args])=>args._game==="cs2"&&args._service==="map")).toBe(true);
- fireEvent.change(screen.getByRole("combobox",{name:"Your game"}),{target:{value:"valorant"}});await waitFor(()=>expect(screen.getByTestId("location")).toHaveTextContent("game=valorant&service=map&chat=open"));
+ fireEvent.change(screen.getByRole("combobox",{name:"Your game"}),{target:{value:"valorant"}});await waitFor(()=>expect(screen.getByTestId("location")).toHaveTextContent("game=valorant&chat=open"));
 });
 it("does not render a late response from a previous review filter",async()=>{
  let finish!:(value:unknown)=>void;api.reviews.mockReturnValueOnce(new Promise(resolve=>{finish=resolve;}));mount("reviews");

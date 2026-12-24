@@ -105,29 +105,26 @@ const BecomeBooster = () => {
     <PageShell
       eyebrow={t("becomeBooster.eyebrow")}
       title={t("becomeBooster.title")}
-      subtitle={t("becomeBooster.subtitle")}
+      subtitle={t("detail.apply")}
     >
-      <div className="grid gap-4 sm:grid-cols-3">
-        {perks.map((p) => {
-          const Icon = p.icon;
-          return (
-            <div key={p.title} className="rounded-2xl border border-border bg-card/60 p-6">
-              <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 text-accent">
-                <Icon className="h-5 w-5" />
-              </div>
-              <h3 className="text-lg font-bold">{p.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{p.body}</p>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="mt-12 grid gap-8 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-8 lg:grid-cols-[360px_1fr] lg:items-start">
+        <aside className="rounded-2xl border border-border bg-card/60 p-6">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">{t("becomeBooster.requirementsTitle")}</h2>
+          <ul className="mt-4 space-y-3">
+            {requirements.map((r) => (
+              <li key={r} className="flex gap-2 text-sm">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent" />
+                <span className="text-foreground/90">{r}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 border-t border-border pt-4 text-sm">{t("becomeBooster.proofLabel")}</p>
+        </aside>
         {!user || user.is_anonymous ? (
           <div className="rounded-2xl border border-border bg-card/60 p-6 sm:p-8">
             <h2 className="text-xl font-bold">{t("becomeBooster.signInToApply")}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{t("becomeBooster.signInToApplyBody")}</p>
-            <Button asChild variant="hero" className="mt-4"><Link to="/auth">{t("becomeBooster.signInSignUp")}</Link></Button>
+            <Button asChild variant="hero" className="mt-4"><Link to="/auth" state={{from:{pathname:"/become-a-booster"}}}>{t("becomeBooster.signInSignUp")}</Link></Button>
           </div>
         ) : loadingExisting ? (
           <div className="rounded-2xl border border-border bg-card/60 p-8 text-center text-sm text-muted-foreground">
@@ -208,17 +205,22 @@ const BecomeBooster = () => {
         </form>
         )}
 
-        <aside className="rounded-2xl border border-border bg-card/60 p-6">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">{t("becomeBooster.requirementsTitle")}</h3>
-          <ul className="mt-4 space-y-3">
-            {requirements.map((r) => (
-              <li key={r} className="flex gap-2 text-sm">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent" />
-                <span className="text-foreground/90">{r}</span>
-              </li>
-            ))}
-          </ul>
-        </aside>
+      </div>
+      <div className="mt-9">
+      <div className="grid gap-4 sm:grid-cols-3">
+        {perks.map((p) => {
+          const Icon = p.icon;
+          return (
+            <div key={p.title} className="rounded-2xl border border-border bg-card/60 p-6">
+              <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                <Icon className="h-5 w-5" />
+              </div>
+              <h3 className="text-lg font-bold">{p.title}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{p.body}</p>
+            </div>
+          );
+        })}
+      </div>
       </div>
     </PageShell>
   );

@@ -1,3 +1,4 @@
+import {Button} from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useParams, Link } from "react-router-dom";
@@ -34,36 +35,41 @@ const BoosterProfile = () => {
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [completed, setCompleted] = useState(0);
   const [rating, setRating] = useState(0), [reviewCount, setReviewCount] = useState(0);
+  const [failed,setFailed]=useState(false), [attempt,retry]=useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!id) return;
     let active = true;
-    setLoading(true); setProfile(null); setReviews([]); setCompleted(0); setRating(0); setReviewCount(0);
+    const timeout=setTimeout(()=>{if(active){active=false;setFailed(true);setLoading(false)}},12000);
+    setFailed(false);setLoading(true); setProfile(null); setReviews([]); setCompleted(0); setRating(0); setReviewCount(0);
     (async () => {
-      const { data: p } = await supabase.from("booster_profiles").select("*").eq("id", id).maybeSingle();
+      const { data: p, error } = await supabase.from("booster_profiles").select("*").eq("id", id).maybeSingle();
       if (!active) return;
+      if(error) throw error;
       if (!p) { setLoading(false); return; }
       setProfile(p as unknown as BoosterProfileRow);
-      const [{ data: r }, { data: totals }] = await Promise.all([
+      const [{ data: r, error: reviewsError }, { data: totals, error: summaryError }] = await Promise.all([
         supabase.from("reviews").select("id, rating, comment, display_name, created_at").eq("booster_id", p.user_id).order("created_at", { ascending: false }).limit(20),
         (supabase as SupabaseClient).rpc("booster_public_summary", { _profile: id }),
       ]);
       if (!active) return;
+      if(reviewsError || summaryError) throw Error();
       setReviews((r ?? []) as ReviewRow[]);
       setCompleted(Number(totals?.[0]?.completed || 0));
       setRating(Number(totals?.[0]?.rating || 0));
       setReviewCount(Number(totals?.[0]?.review_count || 0));
       setLoading(false);
-    })();
-    return () => { active = false; };
-  }, [id]);
+    })().catch(()=>{if(active){setFailed(true);setLoading(false)}}).finally(()=>clearTimeout(timeout));
+    return () => { active = false; clearTimeout(timeout); };
+  }, [id,attempt]);
 
-  if (loading) return <div className="flex min-h-screen items-center justify-center bg-background"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>;
+  if (loading) return <div role="status" aria-label={t("common.loading")} className="flex min-h-screen items-center justify-center bg-background"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>;
   if (!profile) {
     return (
-      <PageShell title={t("boosterProfile.notFoundTitle")} subtitle={t("boosterProfile.notFoundSubtitle")}>
-        <Link to="/" className="text-accent underline">{t("boosterProfile.backHome")}</Link>
+      <PageShell title={t(failed ? "proof.player" : "boosterProfile.notFoundTitle")} subtitle={failed ? undefined : t("boosterProfile.notFoundSubtitle")}>
+        {failed && <Button className="mr-5" onClick={()=>retry(n=>n+1)}>{t("common.tryAgain")}</Button>}
+        <Link to="/team" className="context-link inline-block py-3">{t("proof.back")}</Link>
       </PageShell>
     );
   }
@@ -83,18 +89,18 @@ const BoosterProfile = () => {
               )}
             </div>
             {profile.is_verified && (
-              <div className="mb-2 inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-success">
+              <div className="mb-2 inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-success">
                 <BadgeCheck className="h-3.5 w-3.5" /> {t("boosterProfile.verifiedBadge")}
               </div>
             )}
-            <div className="flex items-center justify-center gap-1 text-success">
+            {!failed && <><div className="flex items-center justify-center gap-1 text-success">
               {Array.from({ length: 5 }).map((_, i) => (
                 <Star key={i} className={`h-4 w-4 ${i < Math.round(avg) ? "fill-current" : "opacity-30"}`} />
               ))}
             </div>
-            <div className="mt-1 text-sm font-bold">{avg ? avg.toFixed(2) : "—"} <span className="text-xs text-muted-foreground">({reviewCount})</span></div>
+            <div className="mt-1 text-sm font-bold">{avg ? avg.toFixed(2) : "—"} <span className="text-xs text-muted-foreground">({reviewCount})</span></div></>}
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-lg bg-secondary p-2"><div className="font-extrabold text-accent">{completed}</div><div className="text-muted-foreground">{t("boosterProfile.completed")}</div></div>
+              <div className="rounded-lg bg-secondary p-2"><div className="font-extrabold text-accent">{failed?"—":completed}</div><div className="text-muted-foreground">{t("boosterProfile.completed")}</div></div>
               <div className="rounded-lg bg-secondary p-2"><div className="font-extrabold text-accent">{profile.peak_rank ?? "—"}</div><div className="text-muted-foreground">{t("boosterProfile.peak")}</div></div>
             </div>
           </div>
@@ -119,7 +125,10 @@ const BoosterProfile = () => {
         <section className="space-y-6">
           <CoachDetails profile={profile}/>
           <h2 className="mb-4 flex items-center gap-2 text-xl font-bold"><Trophy className="h-5 w-5 text-accent" /> {t("boosterProfile.reviewsHeading")}</h2>
-          {reviews.length === 0 ? (
+          {failed ? <div role="alert" className="py-4">
+            <p>{t("detail.reviews")}</p>
+            <Button className="mt-3" variant="outline" onClick={()=>retry(n=>n+1)}>{t("common.tryAgain")}</Button>
+          </div> : reviews.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card/40 p-10 text-center text-sm text-muted-foreground">{t("boosterProfile.noReviews")}</div>
           ) : (
             <div className="grid gap-3">

@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { useLocale } from "@/i18n/LocaleContext";
 import { PageShell } from "@/components/sections/PageShell";
 
 const sections = [
@@ -11,7 +13,7 @@ const sections = [
   },
   {
     title: "3. Refunds",
-    body: "Funds are held securely for 24 hours after purchase. No refunds are issued once a service has started or been delivered, except where covered by our Refund Policy. Refunds are available before a booster has been assigned. See the Refund Policy for full terms.",
+    body: "Funds are held securely for 24 hours after purchase. You can request a full refund before assignment. If assigned but unstarted, ask support to review your order. After play starts, refunds are prorated for the unplayed portion. Completed games are non-refundable, subject to the Refund Policy protections.",
   },
   {
     title: "4. Account responsibility",
@@ -23,25 +25,30 @@ const sections = [
   },
   {
     title: "6. Subscriptions",
-    body: "Premium Membership renews monthly. You can cancel at any time from your dashboard; benefits end immediately when you cancel.",
+    body: "Premium Membership renews monthly. You can cancel at any time from the membership page.",
   },
 ];
 
-const Terms = () => (
-  <PageShell
+const Terms = () => {
+  const {t}=useLocale();
+  return (
+  <PageShell reading
     eyebrow="Terms of Service"
-    title="Clear rules, fair use."
+    title="Using ClutchVela"
     subtitle="The basic terms that govern your use of ClutchVela and our services."
   >
-    <div className="mx-auto max-w-3xl space-y-5">
-      {sections.map((s) => (
-        <div key={s.title} className="rounded-2xl border border-border bg-card/60 p-6">
+    <div className="divide-y divide-border">
+      {sections.map((s,i) => (
+        <section key={s.title}  className="scroll-mt-24 pb-7">
           <h2 className="text-lg font-bold">{s.title}</h2>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">{s.body}</p>
-        </div>
+          <p className="mt-2 text-muted-foreground">{s.body} {i===5 && t("perks.end")}</p>
+          {i===0 && <p className="mt-3"><Link to="/refund-policy">Refund policy</Link> · <Link to="/privacy">Privacy notice</Link> · <Link to="/disclaimer">Disclaimer</Link></p>}
+          {i===2 && <p className="mt-3"><Link to="/refund-policy#stages">Refunds by order stage</Link> · <Link to="/refund-policy#example">Prorated refund example</Link></p>}
+        </section>
       ))}
     </div>
   </PageShell>
-);
+  );
+};
 
 export default Terms;

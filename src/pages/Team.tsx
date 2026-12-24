@@ -59,9 +59,9 @@ export default function Team() {
       subtitle={t("experience.teamIntro")}
     >
       {error && (
-        <StatePanel error body={t('experience.loadError')}><Button type="button" variant="outline" onClick={()=>setRetry(value=>value+1)}>{t("common.tryAgain")}</Button></StatePanel>
+        <StatePanel error body={t('proof.team')}><Button type="button" variant="outline" onClick={()=>setRetry(value=>value+1)}>{t("common.tryAgain")}</Button><Link className="context-link self-center py-2" to="/contact?topic=Team+match">{t("proof.match")}</Link></StatePanel>
       )}
-      {loading&&<p role="status" className="mb-5 text-muted-foreground">{t("common.loading")}</p>}
+      {loading&&<p role="status" className="mb-5 min-h-36 text-muted-foreground">{t("detail.roster")}</p>}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy={loading}>
         {members.map((member) => (
           <Link
