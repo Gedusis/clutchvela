@@ -84,8 +84,9 @@
 .is-services button[aria-pressed=true] .service-scene {opacity:.78}
 @media(min-width:700px){
   .boost-segmented.is-services {grid-template-columns:repeat(12,minmax(0,1fr))}
-  .is-services button {grid-column:span 3}
-  .is-services button:nth-of-type(n+5) {grid-column:span 4}
+  .is-services button {grid-column:span 4}
+  .is-services button:nth-of-type(n+4),.is-services button:nth-last-of-type(2):first-of-type,.is-services button:first-of-type:nth-last-of-type(2)~button{grid-column:span 6}
+  .is-services button:only-of-type {grid-column:1/-1;min-height:110px}
 }
 @media(max-width:699px){
   .is-services button:last-child:nth-of-type(odd){grid-column:1/-1}

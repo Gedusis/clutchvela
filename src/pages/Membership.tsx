@@ -1,11 +1,12 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {PlanComparison} from "@/components/PlanComparison";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import { Crown, Check, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useMembership } from "@/hooks/useMembership";
-import { useState,useRef } from "react";
-import { applyMembershipDiscounts, MEMBERSHIP_TIERS, type MembershipTierConfig } from "@/lib/membership";
+import { useEffect,useState,useRef } from "react";
+import { MEMBERSHIP_TIERS, type MembershipTierConfig } from "@/lib/membership";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocale } from "@/i18n/LocaleContext";
 import { CheckoutCurrency } from "@/components/CheckoutCurrency";
@@ -20,14 +21,36 @@ const Membership = () => {
   const billing = useBilling();
   const [busyTier, setBusyTier] = useState<number | null>(null);
   const [cancelling, setCancelling] = useState(false);
-  const [confirmCancel,setConfirmCancel]=useState(false),[cancelError,setCancelError]=useState(false),[checkoutError,setCheckoutError]=useState(false),[cancelled,setCancelled]=useState(false);
+  const [confirmCancel,setConfirmCancel]=useState(false),[cancelError,setCancelError]=useState(false),[cancelled,setCancelled]=useState(false);
+  const [checkoutError,setCheckoutError]=useState<number|null>(null);
+  const [params]=useSearchParams();
+  const orderCents=Number(params.get("order"));
+  const fromOrder=Number.isSafeInteger(orderCents)&&orderCents>0&&orderCents<=100000000;
+  const orderAmount=fromOrder?orderCents/100:20;
+  const feeCents=Number(params.get("fee"));
+  const fee=fromOrder&&Number.isSafeInteger(feeCents)&&feeCents>0&&feeCents<=orderCents?feeCents/100:0;
+  const discount=Number(params.get("discount"));
+  const friendPct=fromOrder&&discount>0&&discount<=100?discount:0;
+  const restoredTier=MEMBERSHIP_TIERS.find(plan=>String(plan.tier)===params.get("tier"))?.tier;
+  const guest=!user||user.is_anonymous;
+  const errorRef=useRef<HTMLParagraphElement>(null);
+  const restoredButton=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(checkoutError!==null)errorRef.current?.focus();
+    else if(restoredTier&&!loading&&!isMember){
+      const button=restoredButton.current;
+      button?.focus({preventScroll:true});
+      const frame=requestAnimationFrame(()=>button?.scrollIntoView?.({block:"center",behavior:"instant"}));
+      return ()=>cancelAnimationFrame(frame);
+    }
+  },[checkoutError,restoredTier,loading,isMember]);
   const paymentLock=useRef(false),cancelLock=useRef(false);
   const cancelButtonRef=useRef<HTMLButtonElement>(null),titleRef=useRef<HTMLHeadingElement>(null);
 
   const endDate=t('perks.today',{date:new Intl.DateTimeFormat(language,{dateStyle:'long'}).format(new Date())});
   const tierBenefits = (tier: MembershipTierConfig): string[] => [
     t("membershipPage.benefitDiscount", { percent: tier.discountPercent }),
-    t("perks.credit", { percent: tier.cashbackPercent.toFixed(2).replace(/\.00$/, "") }),
+    t("perks.credit", { percent: tier.cashbackPercent.toLocaleString(language,{minimumFractionDigits:Number.isInteger(tier.cashbackPercent)?0:2}) }),
     tier.priorityPerMonth > 1
       ? t("membershipPage.benefitPriorityMany", { count: tier.priorityPerMonth })
       : t("membershipPage.benefitPriorityOne", { count: tier.priorityPerMonth }),
@@ -37,9 +60,21 @@ const Membership = () => {
   ];
 
   const subscribe = async (tier: MembershipTierConfig) => {
-    if (!user||user.is_anonymous) { navigate("/auth",{state:{from:{pathname:'/membership'}}}); return; }
+    if (guest) {
+      const selected=new URLSearchParams({tier:String(tier.tier)});
+      if(fromOrder)selected.set("order",String(orderCents));
+      if(fee)selected.set("fee",String(feeCents));
+      if(friendPct)selected.set("discount",String(friendPct));
+      const search="?"+selected;
+      // Preserve the choice on both browser Back and the sign-in return path.
+      if(window.location.pathname==="/membership"){
+        window.history.replaceState(window.history.state,"","/membership"+search);
+      }
+      navigate("/auth",{state:{from:{pathname:"/membership",search}}});
+      return;
+    }
     if(loading||membershipError||busyTier!==null||paymentLock.current||isMember)return;
-    paymentLock.current=true;setBusyTier(tier.tier);setCheckoutError(false);
+    paymentLock.current=true;setBusyTier(tier.tier);setCheckoutError(null);
     try{
     const payment = billing.quote(tier.monthlyPrice);
     const { data, error } = await supabase.functions.invoke("stripe-membership-checkout", {
@@ -49,7 +84,7 @@ const Membership = () => {
       throw error||Error('Checkout URL missing');
     }
     window.location.href = data.url as string;
-    }catch{paymentLock.current=false;setBusyTier(null);setCheckoutError(true);}
+    }catch{paymentLock.current=false;setBusyTier(null);setCheckoutError(tier.tier);}
   };
 
   const cancel = async () => {
@@ -70,53 +105,51 @@ const Membership = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <Header variant="product" />
       <main id="main-content" className="container py-12">
         <section className="mx-auto max-w-3xl text-center">
-          <div className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent">
-            <Crown className="h-3.5 w-3.5" /> {t("membershipPage.badge")}
-          </div>
-          <h1 ref={titleRef} tabIndex={-1} className="text-4xl font-extrabold tracking-tight md:text-5xl">
+          <h1 ref={titleRef} tabIndex={-1} className="text-balance text-4xl font-extrabold tracking-tight md:text-5xl">
             {t("membershipPage.titleLine1")} <span className="text-accent">{t("membershipPage.titleHighlight")}</span>
           </h1>
-          <p className="mt-4 text-lg text-muted-foreground">
+          <p className="mt-4 text-pretty text-lg text-muted-foreground">
             {t("detail.intro")}
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">{t("perks.end")}</p>
+          <p className="mt-2 text-sm text-pretty text-muted-foreground">{t("perks.end")}</p>
           {!isMember && <div className="mx-auto mt-5 max-w-xs"><CheckoutCurrency disabled={busyTier!==null}/></div>}
         </section>
 
         {membershipError&&<div role="alert" className="mx-auto mt-8 max-w-3xl rounded-2xl border border-border bg-card/60 p-5"><p className="text-sm">{t('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refresh()}>{t('common.tryAgain')}</Button></div>}
-        {checkoutError&&<p role="alert" className="mx-auto mt-6 max-w-3xl rounded-xl border border-destructive/40 bg-card p-4 text-sm">{t('membershipPage.checkoutErrorDesc')}</p>}
+        {guest&&<p className="mt-4 text-center text-sm text-muted-foreground">{t("purchase.signInHint")}</p>}
         {cancelled&&<p role="status" className="mx-auto mt-6 max-w-3xl rounded-xl border border-success/40 bg-card p-4 text-sm">{t('membershipPage.cancelledDesc')}</p>}
         <section className="mx-auto mt-8 grid max-w-6xl gap-6 lg:grid-cols-3">
           {MEMBERSHIP_TIERS.map((tier) => {
             const isCurrent = isMember && membershipTier === tier.tier;
-            const featured = tier.tier === 2;
+            const selected = tier.tier === restoredTier && !isMember;
             return (
               <div
                 key={tier.tier}
                 className={`relative flex min-w-0 flex-col rounded-2xl border p-6 tabular-nums ${
-                  featured
+                  selected||isCurrent
                     ? "border-accent/60 bg-card"
                     : "border-border bg-card/60"
                 }`}
               >
 
-                <div className="text-xs font-bold uppercase tracking-wider text-accent flex flex-wrap items-center gap-2 lg:min-h-14">
+                <div className="text-xs font-bold uppercase tracking-wider text-accent flex flex-wrap items-center gap-2 lg:min-h-6">
                   <Crown className="h-4 w-4" /> {t("membershipPage.tierLabel", { tier: tier.tier, name: tier.name })}
-                  {tier.badge&&<span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold normal-case tracking-normal text-foreground">{tier.badge}</span>}
+                  {selected&&<span className="text-xs font-medium normal-case tracking-normal">{t("purchase.chosen")}</span>}
                 </div>
-                <div className="mt-3 flex items-baseline gap-2">
+                <div className="mt-3 flex flex-wrap items-baseline gap-2">
                   <span className="text-4xl font-extrabold">{billing.format(tier.monthlyPrice)}</span>
                   <span className="text-sm text-muted-foreground">{t("membershipPage.perMonth")}</span>
                 </div>
 
-                <ul className="mt-6 space-y-2.5 text-sm">
+                <p className="mt-2 text-pretty text-sm text-muted-foreground">{t("purchase.tier"+tier.tier)}</p>
+                <ul className="mt-5 space-y-2.5 text-sm">
                   {tierBenefits(tier).map((b) => (
                     <li key={b} className="flex gap-2">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-                      <span className="text-foreground/90">{b}</span>
+                      <span className="text-pretty text-foreground/90">{b}</span>
                     </li>
                   ))}
                 </ul>
@@ -129,17 +162,20 @@ const Membership = () => {
                       {t("membershipPage.activeTier")}
                       {renewsAt && <div className="mt-0.5 text-xs font-normal text-muted-foreground">{t("membershipPage.renews", { date: new Date(renewsAt).toLocaleDateString() })}</div>}
                     </div>
-                  ) : isMember ? <Button asChild variant="outline" className="w-full"><a href="#membership-management">{t('checkoutContinuity.managePlan')}</a></Button> : (
+                  ) : isMember ? <Button asChild variant="outline" className="min-h-11 w-full"><a href="#membership-management">{t('checkoutContinuity.managePlan')}</a></Button> : (
                     <Button
+                      ref={selected?restoredButton:undefined}
                       onClick={() => subscribe(tier)}
-                      variant={featured ? "hero" : "outline"}
-                      className="w-full gap-2"
+                      variant={selected ? "hero" : "outline"}
+                      aria-describedby={checkoutError===tier.tier?"plan-payment-error":undefined}
+                      className="h-auto min-h-11 w-full scroll-mt-24 whitespace-normal py-3"
                       disabled={busyTier !== null||membershipError}
                     >
                       {busyTier === tier.tier && <Loader2 className="h-4 w-4 animate-spin" />}
-                      {isMember ? t("membershipPage.switchTo", { name: tier.name }) : t("membershipPage.chooseTier", { name: tier.name })}
+                      {t("membershipPage.chooseTier", { name: tier.name })}
                     </Button>
                   )}
+                  {checkoutError===tier.tier&&<p id="plan-payment-error" ref={errorRef} tabIndex={-1} role="alert" className="mt-3 scroll-mt-24 text-sm text-destructive">{t('membershipPage.checkoutErrorDesc')}</p>}
                 </div>
               </div>
             );
@@ -158,25 +194,14 @@ const Membership = () => {
         )}
         <AlertDialog open={confirmCancel} onOpenChange={value=>{if(!cancelling)setConfirmCancel(value);}}><AlertDialogContent className="w-[calc(100%_-_2rem)] rounded-2xl border-border bg-card shadow-2xl sm:rounded-2xl" onCloseAutoFocus={event=>{event.preventDefault();(cancelButtonRef.current||titleRef.current)?.focus();}}><AlertDialogHeader><AlertDialogTitle>{t('membershipPage.cancelButton')}</AlertDialogTitle><AlertDialogDescription>{t('perks.end')} {endDate}</AlertDialogDescription></AlertDialogHeader>{cancelError&&<p role="alert" className="text-sm text-destructive">{t('membershipPage.cancelErrorTitle')}</p>}<AlertDialogFooter><AlertDialogCancel className="bg-secondary text-secondary-foreground hover:bg-secondary/80 hover:text-secondary-foreground" disabled={cancelling}>{t('common.back')}</AlertDialogCancel><AlertDialogAction disabled={cancelling} onClick={event=>{event.preventDefault();void cancel();}}>{cancelling&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{t('membershipPage.cancelButton')}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
 
-        <section className="mx-auto mt-10 max-w-6xl">
-          <h2 className="text-2xl font-bold">{t('perks.example')}</h2>
-          <p className="my-4 max-w-[68ch] text-base leading-relaxed text-muted-foreground">{t('perks.math')}</p>
-          <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-4">
-          {[null,...MEMBERSHIP_TIERS].map(tier=>{
-            const {total,memberDiscount}=applyMembershipDiscounts({subtotal:20,isMember:!!tier,membershipTier:tier?.tier});
-            const euros=(n:number)=>new Intl.NumberFormat(language,{style:'currency',currency:'EUR'}).format(n);
-            return <div key={tier?.name||'base'} className="border-t border-border py-5"><h3 className="font-bold">{tier?.name||t('perks.base')}</h3>
-            <dl className="mt-3 space-y-2 text-sm tabular-nums">
-              {[[t('perks.fee'),euros(tier?.monthlyPrice||0)],[t('perks.discount'),euros(memberDiscount)],[t('perks.paid'),euros(total)],[t('detail.first'),euros(total+(tier?.monthlyPrice||0))],[t('perks.later'),euros(total*(tier?.cashbackPercent||0)/100)]].map(([label,value])=>
-                <div key={label} className="flex items-center justify-between gap-2"><dt className="text-muted-foreground">{label}</dt><dd className="font-semibold">{value}</dd></div>)}
-            </dl></div>
-          })}
-          </div>
+        <section className="mx-auto mt-10 max-w-3xl">
+          <h2 className="mb-3 text-2xl font-bold">{fromOrder?t("purchase.quoteBasis"):t("perks.example",{amount:billing.format(20).replace(/([.,])00(?=\s|$)/,"")})}</h2>
+          <PlanComparison subtotal={orderAmount} flatFee={fee} friendCodeDiscountPct={friendPct}/>
         </section>
 
-        <section className="mx-auto mt-10 max-w-3xl text-center text-xs text-muted-foreground">
-          <Link to="/dashboard" className="underline">{t("membershipPage.manageFromDashboard")}</Link>
-        </section>
+        {!guest&&<section className="mx-auto mt-10 max-w-3xl text-center text-sm text-muted-foreground">
+          <Link to="/dashboard" className="inline-flex min-h-11 items-center underline hover:text-accent focus-visible:text-accent">{t("membershipPage.manageFromDashboard")}</Link>
+        </section>}
       </main>
     </div>
   );

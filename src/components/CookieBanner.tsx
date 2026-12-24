@@ -27,16 +27,16 @@ export const CookieBanner = () => {
   if (!visible) return null;
 
   return (
-    <div className="border-b border-border bg-card p-3 sm:px-6">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 md:flex-row md:items-center md:gap-4">
+    <div className="border-b border-border bg-card px-3 py-2 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 md:flex-row md:items-center md:gap-4">
         <Cookie className="hidden h-5 w-5 shrink-0 text-accent md:block" />
-        <p className="flex-1 text-sm text-muted-foreground">
+        <p className="flex-1 text-pretty text-sm leading-snug text-muted-foreground">
           {t("cookies.text")}{" "}
           <Link to="/privacy" className="font-bold text-accent underline-offset-2 hover:underline">{t("cookies.privacyLink")}</Link>.
         </p>
         <div className="flex shrink-0 gap-2">
-          <Button className="min-h-11 flex-1" variant="outline" onClick={() => decide("essential")}>{t("cookies.essentialOnly")}</Button>
-          <Button className="min-h-11 flex-1" variant="hero" onClick={() => decide("accepted")}>{t("cookies.acceptAll")}</Button>
+          <Button className="h-auto min-h-11 flex-1 whitespace-normal md:flex-auto md:whitespace-nowrap px-2 py-2 sm:px-4" variant="outline" onClick={() => decide("essential")}>{t("cookies.essentialOnly")}</Button>
+          <Button className="h-auto min-h-11 flex-1 whitespace-normal md:flex-auto md:whitespace-nowrap px-2 py-2 sm:px-4" variant="outline" onClick={() => decide("accepted")}>{t("cookies.acceptAll")}</Button>
         </div>
       </div>
     </div>

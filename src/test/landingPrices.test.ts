@@ -50,13 +50,20 @@ it("opens every service from the catalog with the right game and service",()=>{
 it.each(["all","val","cs"])("links each quote directly to its planner with the %s filter",game=>{
  const button=document.createElement("button"),dialog=document.createElement("dialog");
  const escape=script.slice(script.indexOf("const escapeMarkup="),script.indexOf("const avatar="));
- const glyph=script.slice(script.indexOf("const serviceGlyph="),script.indexOf("function serviceHint"));
+ const root=document.createElement("div");
+ root.innerHTML='<section id="catalog"></section>';
+ const catalog=script.slice(script.indexOf("const serviceGlyph="),script.indexOf("// Progressive enhancement"));
  const picker=script.slice(script.indexOf("$('.quoteLink').onclick="),script.indexOf("dialog.addEventListener('click'"));
- new Function("$","dialog","selectedGame","show",games+escape+glyph+picker)(
-  ()=>button,dialog,game,(markup:string)=>{dialog.innerHTML=markup;}
+ new Function("$","dialog","selectedGame","show","document",games+escape+catalog+picker)(
+  (selector:string)=>selector===".quoteLink"?button:root.querySelector(selector),dialog,game,(markup:string)=>{dialog.innerHTML=markup;},root
  );
+ showLandingPrices(root);
  button.click();
- const links=Array.from(dialog.querySelectorAll("a"),link=>[link.dataset.quote,link.textContent,link.getAttribute("href")]);
+ const links=Array.from(dialog.querySelectorAll("a"),link=>{
+  expect(link.querySelector("strong")).toHaveTextContent(/From €[0-9]+\.[0-9]{2}/);
+  expect(link.querySelector("small")?.textContent?.length).toBeGreaterThan(5);
+  return [link.dataset.quote,link.querySelector(":scope > span")?.firstChild?.textContent,link.getAttribute("href")];
+ });
  expect(links).toEqual(plannerLinks.filter(([id])=>game==="all"||id.startsWith(game+"-"))
   .map(([id,name,url])=>[id.split("-")[0],name,url]));
 });

@@ -41,7 +41,7 @@ export function CoachingPreview({game="valorant"}:{game?:"valorant"|"cs2"}={}) {
         <div className="coaching-video-options" role="group" aria-label={copy("choose")}>
           {videos.map((item,index)=><button type="button" key={item.id} aria-pressed={selected===index} onClick={()=>{setSelected(index);setPlaying(false);}}><img src={`https://i.ytimg.com/vi/${item.id}/mqdefault.jpg`} onError={showGameArtwork} alt="" width={120} height={68} loading="lazy" decoding="async" referrerPolicy="no-referrer"/><span><strong>{copy(item.key)}</strong><small>{copy(item.key+"Focus")}</small></span></button>)}
         </div>
-        <p className="coaching-privacy">{copy("privacy")} {copy("reference")}</p>
+        <p className="coaching-privacy text-pretty">{copy("privacy")} {copy("reference")}</p>
       </div>
 
     </section>

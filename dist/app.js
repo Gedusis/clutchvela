@@ -361,10 +361,11 @@ function show(html){
 $('.close').onclick=()=>dialog.close();
 $('.quoteLink').onclick=()=>{
  const groups=Object.entries(games).filter(([key])=>selectedGame==='all'||selectedGame===key).map(([key,g])=>{
-  const choices=g.services.map(([name],index)=>{
+  const choices=g.services.map(([name,,goal],index)=>{
    const url=plannerUrl(key,name);
    if(!url)return '';
-   return '<a data-quote="'+key+'" href="'+escapeMarkup(url)+'">'+serviceGlyph(key,index)+name+'</a>';
+   const price=document.querySelector('[data-service="'+key+'-'+index+'"] .servicePrice')?.textContent;
+   return '<a data-quote="'+key+'" href="'+escapeMarkup(url)+'">'+serviceGlyph(key,index)+'<span>'+escapeMarkup(name)+'<small>'+escapeMarkup(goal)+'</small></span><strong>'+escapeMarkup(price||serviceAction(name))+'</strong></a>';
   });
   return '<section><h4>'+g.title+'</h4>'+choices.join('')+'</section>';
  });

@@ -65,7 +65,8 @@ it('starts with one plan builder and keeps focus changes in place',()=>{
  expect(total()).toBe('41.4');
  fireEvent.click(within(receipt).getByRole('button',{name:'Additional written analysis'}));
  expect(total()).toBe('41.4');
- expect(within(receipt).getByRole('link')).toHaveAttribute('href','/checkout?game=cs2&service=coaching&focus=sense&plan=weekly&region=NA&addons=written');
+ expect(within(receipt).getByRole('link',{name:/Check availability/})).toHaveAttribute('target','_blank');
+ expect(within(receipt).getByRole('link',{name:/Continue to checkout/})).toHaveAttribute('href','/checkout?game=cs2&service=coaching&focus=sense&plan=weekly&region=NA&addons=written');
 });
 
 it('lets the user explore technique videos and examples without altering the plan',()=>{

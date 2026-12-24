@@ -45,6 +45,24 @@ it.each(['valorant','cs2'])('keeps entered %s checkout details and correct place
  }
  expect(api.invoke).not.toHaveBeenCalled();
 });
+it("explains quote conflicts without exposing internal errors and preserves notes on cancelled refresh",async()=>{
+ const confirm=vi.spyOn(window,"confirm").mockReturnValue(false);
+ try{
+  api.invoke.mockResolvedValueOnce({data:null,error:{context:{status:409,json:async()=>({error:'internal error details'})}}});
+  const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=valorant&from=0&to=6']}><Checkout/></MemoryRouter></LocaleProvider>);
+  fireEvent.change(container.querySelector('#email')!,{target:{value:'buyer@example.invalid'}});
+  fireEvent.change(container.querySelector('#country')!,{target:{value:'Canada'}});
+  fireEvent.change(container.querySelector('#notes')!,{target:{value:'Keep my schedule'}});
+  fireEvent.click(container.querySelector('section input[type=checkbox]')!);
+  fireEvent.submit(container.querySelector('form')!);
+  const retry=await screen.findByRole('button',{name:translate('checkoutFeedback.reloadQuote')});
+  expect(container).not.toHaveTextContent('internal error details');
+  fireEvent.click(retry);
+  expect(confirm).toHaveBeenCalledWith(translate('purchase.loseDraft'));
+  expect(container.querySelector('#notes')).toHaveValue('Keep my schedule');
+  expect(api.invoke).toHaveBeenCalledTimes(1);
+ }finally{confirm.mockRestore();}
+});
 
 it('requires a billing country before sending a guest order and focuses the missing field',()=>{
  const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=valorant&from=0&to=6']}><Languages/><Checkout/></MemoryRouter></LocaleProvider>);
@@ -85,4 +103,58 @@ it('reviews the FACEIT plan and feedback without collecting a game login',()=>{
  expect(container.textContent).toContain('Voice-call analysis · Additional written analysis');
  expect(container.querySelector('#accUser,#accPass,input[type=password]')).toBeNull();
  expect(container.querySelector('a[href^="/coaching?"]')?.getAttribute('href')).toContain('plan=weekly');
+});
+
+it("keeps the order and notes when comparing memberships or switching to a bundle",()=>{
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=valorant&from=0&to=6&region=EU&mode=solo']}><Checkout/></MemoryRouter></LocaleProvider>);
+ const notes=screen.getByLabelText(translate('checkout.notesLabel'));
+ fireEvent.change(notes,{target:{value:'Do not persist this note'}});
+ const summary=container.querySelector('aside')!;
+ expect(summary).toHaveTextContent('Save €2.70');
+ fireEvent.click(within(summary).getByRole('button',{name:translate('journey.switch')}));
+ expect(summary.querySelector('.checkout-total')).toHaveTextContent('€11.00');
+ fireEvent.click(screen.getByRole('button',{name:translate('orderGuide.plans')}));
+ const comparison=screen.getByRole('dialog');
+ expect(comparison).toHaveTextContent('€11.00');
+ expect(comparison).toHaveTextContent('€14.65');
+ expect(within(comparison).getByRole('link')).toHaveAttribute('href','/membership?order=1100');
+ fireEvent.click(within(comparison).getByRole('button',{name:'Return to order'}));
+ expect(screen.queryByRole('dialog')).toBeNull();
+ fireEvent.click(within(summary).getByRole('button',{name:/Use custom price/}));
+ expect(summary.querySelector('.checkout-total')).toHaveTextContent('€13.70');
+ expect(screen.getByLabelText(translate('checkout.notesLabel'))).toHaveValue('Do not persist this note');
+ expect(JSON.stringify([localStorage,sessionStorage])).not.toContain('Do not persist this note');
+ expect(api.invoke).not.toHaveBeenCalled();
+});
+it('shows login inclusion while collapsed and lets the buyer remove both optional fields',()=>{
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=valorant&from=0&to=6&addons=specific-agent']}><Checkout/></MemoryRouter></LocaleProvider>);
+ const input=container.querySelector('#accUser')!;
+ const login=input.closest('details')!;
+ fireEvent.click(login.querySelector('summary')!);
+ fireEvent.change(input,{target:{value:'local test only'}});
+ fireEvent.click(login.querySelector('summary')!);
+ expect(login).not.toHaveAttribute('open');
+ expect(login).toHaveTextContent('Game login included');
+ fireEvent.click(screen.getByRole('button',{name:'Remove login'}));
+ expect(input).toHaveValue('');
+ expect(container.querySelector('#accPass')).toHaveValue('');
+ expect(login).toHaveTextContent(translate('orderGuide.add'));
+ expect(container.querySelector('#notes')).toHaveAccessibleDescription(translate('leveling.agentHint'));
+ expect(container.querySelector('#checkout-lines')).toHaveTextContent('1 add-on');
+ expect(container.querySelector('#checkout-lines')).not.toHaveTextContent('1 add-ons');
+ expect(api.invoke).not.toHaveBeenCalled();
+});
+it("sorts billing countries in the active language while preserving the original value",()=>{
+ render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=cs2&service=coaching&plan=single&focus=analysis&region=NA']}><Languages/><Checkout/></MemoryRouter></LocaleProvider>);
+ expect(screen.getByLabelText('Notes for your coach')).toBeVisible();
+ const select=screen.getByRole('combobox',{name:translate('checkoutLabels.country')}) as HTMLSelectElement;
+ expect(select).toHaveValue('');
+ fireEvent.change(select,{target:{value:'Germany'}});
+ for(const lang of ['fr','de','es','en']){
+  fireEvent.click(screen.getByRole('button',{name:lang}));
+  const labels=Array.from(select.options).slice(1,-1).map(option=>option.text);
+  expect(labels).toEqual([...labels].sort((a,b)=>a.localeCompare(b,lang)));
+  expect(select).toHaveValue('Germany');
+  if(lang==='de')expect(select.selectedOptions[0].text).toBe('Deutschland');
+ }
 });

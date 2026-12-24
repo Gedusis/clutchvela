@@ -107,7 +107,7 @@ const LocaleBoundary = ({ children }: { children: React.ReactNode }) => {
   const {pathname}=useLocation();
   // Checkout subscribes to locale itself. Keep its in-memory fields mounted;
   // passwords and notes must not be persisted merely to survive a language switch.
-  return <div key={['/checkout','/configure','/request','/contact','/admin/support','/auth'].includes(pathname)?pathname:`${language}-${currency}`}>{children}</div>;
+  return <div key={['/checkout','/configure','/coaching','/membership','/request','/contact','/admin/support','/auth'].includes(pathname)?pathname:`${language}-${currency}`}>{children}</div>;
 };
 
 function ReturnHome() {

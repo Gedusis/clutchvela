@@ -69,7 +69,17 @@ function CoachingPage(){
   for(const node of [hero,summary.current,footer])if(node)observer.observe(node);
   return()=>observer.disconnect();
  },[]);
- const checkout='/checkout?'+new URLSearchParams({game,service:faceit?'faceit':'coaching',focus:service,plan,region,addons:addons.join(',')});
+ const selectionQuery=new URLSearchParams({game,service:faceit?'faceit':'coaching',focus:service,plan,region,addons:addons.join(',')}).toString();
+ const checkout='/checkout?'+selectionQuery;
+ const previousSelection=useRef(selectionQuery);
+ useEffect(()=>{
+  // Mirror the calculator. Preserve the current history entry and scroll position as choices change.
+  if(previousSelection.current===selectionQuery||window.location.pathname!=='/coaching')return;
+  previousSelection.current=selectionQuery;
+  const url=new URL(window.location.href);
+  url.search=selectionQuery;
+  window.history.replaceState(window.history.state,'',url);
+ },[selectionQuery]);
  const focusName=(key:typeof services[number])=>copy(key==='sense'&&game==='cs2'?'utility':key);
  const {aim:[aimX,aimY],angles,live:[callX,callY]}=practiceMarks[game];
  const mapPhoto=game==='cs2'?'/maps/cs2/mirage.jpg':'/maps/valorant/ascent-b.jpg';
@@ -148,12 +158,14 @@ function CoachingPage(){
       <SummaryPrice value={quote.total} announce/>
      </div>
      <Button asChild variant="hero"><Link to={checkout}>{copy('requestPackage')}<ArrowRight size={18}/></Link></Button>
-     <p>{copy('schedule')} {service==='analysis'&&copy('afterPayment')}</p>
+     <p className="text-pretty">{t("purchase.assignment")} {service==='analysis'&&copy('afterPayment')}</p>
+     <Link className="coaching-inline-link inline-flex min-h-11 items-center text-sm" target="_blank" rel="noopener noreferrer"
+      to={"/contact?"+new URLSearchParams({source:"catalog",topic:t("purchase.availability")+" · "+gameLabel+" · "+region+" · "+copy(plan)})}>{t("purchase.availability")}</Link>
     </div>
    </aside>
   </div>
 
-  <section className="coaching-section" aria-labelledby="coaching-session">
+  <section className="coaching-section [&_p]:text-pretty" aria-labelledby="coaching-session">
    <h2 id="coaching-session">{copy('sessionTitle')}</h2>
    <div className="coach-walkthrough">
     <StepTimeline steps={['before','during','after'].map(key=>({title:copy(key),body:copy(key+'Body')}))}/>
@@ -211,7 +223,7 @@ function CoachingPage(){
   </section>
   {COACHES.length>0&&<section className="coaching-section"><h2>{copy('coachesTitle')}</h2><div className="coaching-service-grid">{COACHES.map(coach=><article key={coach.id}><h3>{coach.name}</h3><p>{coach.bio}</p><p>{coach.games.join(' · ')}</p></article>)}</div></section>}
   <section className="coaching-section coaching-faq" aria-labelledby="coaching-faq"><h2 id="coaching-faq">{copy('faqTitle')}</h2><Accordion type="single" collapsible>{['Demo','Plan','Clips','Voice','Refund'].map(key=><AccordionItem value={key} key={key}><AccordionTrigger>{copy('faq'+key+'Q')}</AccordionTrigger><AccordionContent>{copy('faq'+key+'A')}{key==='Refund'&&<> <Link className="coaching-inline-link" to="/refund-policy">{t('footer.refundPolicy')}</Link></>}</AccordionContent></AccordionItem>)}</Accordion></section>
-  <section className="coaching-final"><div><h2>{copy('finalTitle')}</h2><p>{copy('finalBody')}</p></div><Button variant="hero" onClick={demo}>{copy('bookDemo')}</Button></section>
+  <section className="coaching-final"><div><h2>{copy('finalTitle')}</h2><p className="text-pretty">{copy('finalBody')}</p></div><Button variant="hero" onClick={demo}>{copy('bookDemo')}</Button></section>
   {dock&&<div className="coaching-mobile-dock">
    <strong><SummaryPrice value={quote.total}/></strong>
    <Button variant="hero" onClick={()=>scrollToId('coaching-summary')}>{t('productFlow.showDetails')}<ArrowRight size={16}/></Button>

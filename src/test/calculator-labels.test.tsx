@@ -29,11 +29,21 @@ it.each([
 });
 it("explains why the current or lower desired rank cannot be selected", () => {
   mount("valorant", "rank");
+  fireEvent.click(within(screen.getByRole("radiogroup",{name:"Current rank · Tier"})).getByRole("radio",{name:"Iron"}));
   fireEvent.click(within(screen.getByRole("radiogroup",{name:"Desired rank · Tier"})).getByRole("radio",{name:"Iron"}));
   const disabled = screen.getByTitle("Select a higher rank than your current one");
   expect(disabled).toBeDisabled();
   const hint = document.getElementById(disabled.getAttribute("aria-describedby")!);
   expect(hint).toHaveTextContent("Select a higher rank than your current one");
+});
+it("confirms rank choices made with the keyboard and keeps the selected quote active",()=>{
+  const {container}=mount("valorant","rank");
+  const tiers=within(screen.getByRole("radiogroup",{name:"Desired rank · Tier"}));
+  fireEvent.keyDown(tiers.getByRole("radio",{name:"Silver"}),{key:"ArrowRight"});
+  expect(tiers.getByRole("radio",{name:"Gold"})).toHaveAttribute("aria-checked","true");
+  expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
+  expect(container.querySelector(".boost-summary-total")).toHaveTextContent("€13.20");
+  expect(container.querySelectorAll("section.boost-step[data-complete=true]")).toHaveLength(4);
 });
 
 it("applies a Valorant quick route using ordinary pricing and preserves Duo", () => {
@@ -130,3 +140,32 @@ it('confirms explicit choices and clears later progress after a game change',()=
 });
 
 it('opens the rank journey with an accessible accordion trigger',()=>{mount('valorant','rank');const trigger=screen.getByRole('button',{name:'Your rank journey'});expect(trigger).toHaveAttribute('aria-expanded','false');fireEvent.click(trigger);expect(trigger).toHaveAttribute('aria-expanded','true');fireEvent.click(trigger);expect(trigger).toHaveAttribute('aria-expanded','false');});
+
+it.each([["valorant","rank","€3.30"],["cs2","map","€3.60"],["cs2","wingman","€4.50"]])("matches the advertised single-step %s %s amount", (game,service,amount)=>{
+  const {container}=mount(game,service);
+  expect(container.querySelector(".boost-intro")).toHaveTextContent(amount);
+  expect(container.querySelector(".boost-summary-total")).toHaveTextContent(amount);
+  fireEvent.click(screen.getByRole("button",{name:"Use this goal"}));
+  expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
+});
+
+it("shows a real minimum Premier example and requires a goal before checkout",()=>{
+  const {container}=mount("cs2","rank");
+  const summary=within(container.querySelector("aside")!);
+  expect(summary.getByText("€3.00")).toBeVisible();
+  expect(summary.getByRole("button",{name:"Set ratings"})).toBeEnabled();
+  expect(summary.queryByRole("button",{name:"Continue to checkout"})).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Use this goal"}));
+  expect(summary.getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
+});
+it("never displays a calculated fallback price for an invalid Premier range",()=>{
+  const {container}=mount("cs2","rank");
+  fireEvent.change(screen.getByPlaceholderText("e.g. 8200"),{target:{value:"5000"}});
+  fireEvent.change(screen.getByPlaceholderText("e.g. 18500"),{target:{value:"4900"}});
+  const summary=container.querySelector("aside")!;
+  expect(summary).not.toHaveTextContent("€");
+  expect(within(summary).getByRole("button",{name:"Continue to checkout"})).toBeDisabled();
+  fireEvent.change(screen.getByPlaceholderText("e.g. 18500"),{target:{value:"10000"}});
+  expect(summary).toHaveTextContent("€");
+  expect(within(summary).getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
+});
