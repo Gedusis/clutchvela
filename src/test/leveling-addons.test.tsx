@@ -1,0 +1,45 @@
+import {cleanup,fireEvent,render,screen} from "@testing-library/react";
+import {MemoryRouter} from "react-router-dom";
+import {afterEach,expect,it,vi} from "vitest";
+import {LocaleProvider} from "@/i18n/LocaleContext";
+import Leveling from "@/pages/Leveling";
+
+vi.mock("@/components/sections/Header",()=>({Header:()=>null}));
+vi.mock("@/components/sections/Footer",()=>({Footer:()=>null}));
+afterEach(()=>{
+ cleanup();
+ vi.unstubAllGlobals();
+});
+
+function renderLeveling(query:string){
+ // The level slider measures its thumbs, but jsdom has no layout observer.
+ vi.stubGlobal("ResizeObserver",class {observe=vi.fn();unobserve=vi.fn();disconnect=vi.fn()});
+ render(<LocaleProvider><MemoryRouter initialEntries={["/account-leveling?"+query]}><Leveling/></MemoryRouter></LocaleProvider>);
+ const checkout=screen.getByRole("link",{name:"Continue to checkout"});
+ return ()=>new URL((checkout as HTMLAnchorElement).href).searchParams;
+}
+
+it("keeps each leveling extra independently selectable through native checkboxes",()=>{
+ const order=renderLeveling("game=valorant");
+ const priority=screen.getByRole("checkbox",{name:/Priority/});
+ expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+ fireEvent.click(screen.getByText("Specific agent"));
+ fireEvent.click(screen.getByText("Live stream"));
+ priority.focus();
+ expect(priority).toHaveFocus();
+ fireEvent.click(priority);
+ expect(priority).toBeChecked();
+ expect(order().get("priority")).toBe("1");
+ expect(order().get("addons")).toBe("specific-agent,stream");
+ fireEvent.click(screen.getByRole("checkbox",{name:/Specific agent/}));
+ expect(order().get("addons")).toBe("stream");
+ expect(priority).toBeChecked();
+});
+
+it("restores CS2 extras without offering or charging for a Valorant agent",()=>{
+ const order=renderLeveling("game=cs2&addons=specific-agent,stream&priority=1");
+ expect(screen.queryByRole("checkbox",{name:/Specific agent/})).not.toBeInTheDocument();
+ expect(screen.getByRole("checkbox",{name:/Live stream/})).toBeChecked();
+ expect(screen.getByRole("checkbox",{name:/Priority/})).toBeChecked();
+ expect(order().get("addons")).toBe("stream");
+});

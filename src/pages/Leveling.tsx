@@ -6,7 +6,8 @@ import {Link,useSearchParams} from "react-router-dom";
 import {Header} from "@/components/sections/Header";
 import {Footer} from "@/components/sections/Footer";
 import {Button} from "@/components/ui/button";
-import {ArrowRight,ClutchIcon} from "@/components/icons/ClutchIcon";
+import {AddOnArt} from "@/components/calculator/OptionArt";
+import {ArrowRight,Check,ClutchIcon,Zap} from "@/components/icons/ClutchIcon";
 import {SegmentedControl} from "@/components/calculator/SegmentedControl";
 import {StepTimeline} from "@/components/StepTimeline";
 import {Count} from "@/components/MarketCount";
@@ -55,6 +56,29 @@ function LevelInput({label,value,set,max}:{label:string;value:string;set:(v:stri
    <button type="button" aria-label={t("leveling.more")+" · "+label} disabled={n>=max} onClick={()=>set(String(n+1))}>+</button>
   </div>
  </div>;
+}
+
+type LevelExtraProps = {
+ id:"specific-agent"|"priority"|"stream";
+ label:string;
+ price:string;
+ checked:boolean;
+ onChange:(checked:boolean)=>void;
+};
+
+function LevelExtra({id,label,price,checked,onChange}:LevelExtraProps){
+ return <label className="lv-extra" data-selected={checked}>
+  <input type="checkbox" checked={checked} onChange={event=>onChange(event.target.checked)}/>
+  {id==="priority" ? <span className="addon-emblem" aria-hidden="true"><Zap size={34}/></span> : <AddOnArt id={id}/>}
+  <span className="lv-extra-name">{label}</span>
+  <b>{price}</b>
+  <span className="lv-extra-toggle" aria-hidden="true">
+   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+    <path d="M4 10h12M10 4v12"/>
+   </svg>
+   <Check size={18}/>
+  </span>
+ </label>;
 }
 
 export default function Leveling(){
@@ -118,9 +142,11 @@ export default function Leveling(){
        options={[{value:"solo",label:m("pilot")},{value:"duo",label:m("self")+" +"+LEVEL_EXTRAS.self+"%"}]}/>
       <fieldset>
        <legend>{t("polish.addons")}</legend>
-       {game==="valorant"&&<label><input type="checkbox" checked={agents} onChange={e=>setAgents(e.target.checked)}/>{m("agents")}<b>+{LEVEL_EXTRAS.agents}%</b></label>}
-       <label><input type="checkbox" checked={priority} onChange={e=>setPriority(e.target.checked)}/>{m("priority")}<b>+{LEVEL_EXTRAS.priority}%</b></label>
-       <label><input type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)}/>{m("stream")}<b>+{formatPrice(LEVEL_EXTRAS.streamCents/100)}</b></label>
+       <div className="lv-extras">
+        {game==="valorant"&&<LevelExtra id="specific-agent" label={m("agents")} price={`+${LEVEL_EXTRAS.agents}%`} checked={agents} onChange={setAgents}/>}
+        <LevelExtra id="priority" label={m("priority")} price={`+${LEVEL_EXTRAS.priority}%`} checked={priority} onChange={setPriority}/>
+        <LevelExtra id="stream" label={m("stream")} price={`+${formatPrice(LEVEL_EXTRAS.streamCents/100)}`} checked={stream} onChange={setStream}/>
+       </div>
       </fieldset>
      </div>
     </div>
