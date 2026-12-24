@@ -25,3 +25,18 @@ it('resolves every landing footer glyph from the same sprite',()=>{
  for(const node of icons)for(const glyph of node.querySelectorAll('use'))expect(sprite.getElementById(glyph.getAttribute('href')!.split('#')[1])).not.toBeNull();
  expect(landing.querySelector('.footerSocials [data-social="x"] use')?.getAttribute('href')).toBe('/social-icons.svg#x');
 });
+
+it('uses the same multicolor mail glyph for hover and focus on both footers',()=>{
+ const {container}=render(<LocaleProvider><MemoryRouter><Footer/></MemoryRouter></LocaleProvider>);
+ const parser=new DOMParser();
+ const landing=parser.parseFromString(readFileSync('dist/index.html','utf8'),'text/html');
+ const sprite=parser.parseFromString(readFileSync('public/social-icons.svg','utf8'),'image/svg+xml');
+ for(const page of [container,landing]){
+  const link=page.querySelector('[data-social="email"]');
+  expect(link?.getAttribute('href')).toBe('/contact');
+  expect(link?.querySelector('.cv-social-mono use')?.getAttribute('href')).toBe('/social-icons.svg#email');
+  expect(link?.querySelector('.cv-social-color use')?.getAttribute('href')).toBe('/social-icons.svg#email-color');
+ }
+ const fills=Array.from(sprite.querySelectorAll('#email-color path'),path=>path.getAttribute('fill'));
+ expect(fills).toEqual(expect.arrayContaining(['#4285F4','#34A853','#FBBC04','#EA4335']));
+});
