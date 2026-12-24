@@ -1,4 +1,3 @@
-import { BundleMedal } from "./BundleMedal";
 import {RankGlow} from "../RankGlow";
 import { Fragment, useEffect, useRef, useId, type CSSProperties } from "react";
 import { BUNDLES, getRanks, CS2_MAPS, type GameId, type ServiceType, formatEUR } from "@/data/pricing";
@@ -101,7 +100,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
                 </div>
                 <div className="bundle-rank-journey">
                   <div className="bundle-from"><div className="bundle-source-shape">
-                    {from?.image && <BundleMedal rank={from}/>}
+                    {from?.image && <img src={from.image} alt="" width={112} height={112} loading="lazy"/>}
                     {premier&&<PremierRating rating={bundle.fromRating!} language={language}/>}
                     </div>
                   </div>
@@ -113,7 +112,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
                   </span>
                   <div className="bundle-target">
                     <div className="bundle-reward"><span className="bundle-reward-icon"><RankGlow image={to?.image} premier={premier}/>
-                    {to?.image && <BundleMedal rank={to}/>}
+                    {to?.image && <img src={to.image} alt="" width={112} height={112} loading="lazy"/>}
                     {premier&&<PremierRating rating={bundle.toRating!} language={language}/>}
                     </span></div>
                   </div>

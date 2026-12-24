@@ -51,16 +51,17 @@ it('shows actual Valorant savings, a map scene per offer and a single list of sh
  expect(container.querySelectorAll('.bundle-included')).toHaveLength(1);
 });
 
-it('gives each Valorant medal independent lighting and retains the original tier artwork',()=>{
+it('shows the full original Valorant ranks and matches the glow to each target',()=>{
  const {container}=render(<LocaleProvider><MemoryRouter><View/></MemoryRouter></LocaleProvider>);
- const medals=Array.from(container.querySelectorAll('.bundle-medal'));
- expect(medals.map(m=>m.getAttribute('data-tier'))).toEqual([
+ const ranks=Array.from(container.querySelectorAll('.bundle-rank-journey img'));
+ expect(ranks.map(img=>img.getAttribute('src'))).toEqual([
   'iron-1','silver-1','silver-1','platinum-1','gold-1','diamond-1',
- ]);
- const ids=medals.flatMap(m=>Array.from(m.querySelectorAll('[id]'),node=>node.id));
- expect(new Set(ids).size).toBe(ids.length);
- for(const medal of medals){
-  expect(medal).toHaveAttribute('aria-hidden','true');
-  expect(medal.querySelector('image')).toHaveAttribute('href','/ranks/valorant/'+medal.getAttribute('data-tier')+'.png');
+ ].map(id=>'/ranks/valorant/'+id+'.png'));
+ for(const img of ranks) expect(img).toHaveAttribute('alt','');
+ const rewards=container.querySelectorAll('.bundle-reward-icon');
+ expect(rewards).toHaveLength(3);
+ for(const reward of rewards){
+  const mask=reward.querySelector<HTMLElement>('.bundle-silhouette');
+  expect(mask?.style.getPropertyValue('--rank-mask')).toContain(reward.querySelector('img')!.getAttribute('src'));
  }
 });
