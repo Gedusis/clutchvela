@@ -14,12 +14,14 @@ export function readCheckoutDetails(owner:string):SavedDetails|null {
     const value=JSON.parse(raw||'null');
     if(!value||typeof value.savedAt!=='number'||value.savedAt>Date.now()||Date.now()-value.savedAt>lifetime||typeof value.revision!=='string'){forgetCheckoutDetails(owner);return null;}
     if(Object.entries(limits).some(([field,max])=>typeof value[field]!=='string'||value[field].length>max))return null;
-    return {email:value.email,discord:value.discord,country:value.country,savedAt:value.savedAt,revision:value.revision};
+    // Older drafts automatically saved Lithuania even if the buyer never touched the field.
+    const country=value.country==="Lithuania" && value.countrySelected!==true ? "" : value.country;
+    return {email:value.email,discord:value.discord,country,savedAt:value.savedAt,revision:value.revision};
   }catch{return null;}
 }
 export function saveCheckoutDetails(owner:string,details:CheckoutDetails) {
   const clean=Object.fromEntries(Object.entries(limits).map(([field,max])=>[field,details[field as keyof CheckoutDetails].slice(0,max)]));
-  const saved={...clean,savedAt:Date.now(),revision:crypto.randomUUID()};
+  const saved={...clean,countrySelected:Boolean(details.country),savedAt:Date.now(),revision:crypto.randomUUID()};
   return writeSessionValue(key(owner),JSON.stringify(saved));
 }
 export function forgetCheckoutDetails(owner:string){writeSessionValue(key(owner),'');}

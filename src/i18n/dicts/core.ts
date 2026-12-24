@@ -6,7 +6,7 @@ export const core: LangMap = {
     nav: {
       selectGame: "Select Game", home: "Home", pricing: "Pricing", bundles: "Bundles",
       membership: "Membership", howItWorks: "How It Works", faq: "FAQ",
-      memberLogin: "Member Login", dashboard: "Dashboard", boosterPortal: "Booster portal",
+      accounts: "Accounts", memberLogin: "My account", dashboard: "Dashboard", boosterPortal: "Booster portal",
       admin: "Admin", supportInbox: "Support inbox", signOut: "Sign out",
       language: "Language", currency: "Currency", menu: "Menu",
     },
@@ -28,7 +28,7 @@ export const core: LangMap = {
     nav: {
       selectGame: "Choisir un jeu", home: "Accueil", pricing: "Tarifs", bundles: "Packs",
       membership: "Abonnement", howItWorks: "Comment ça marche", faq: "FAQ",
-      memberLogin: "Connexion", dashboard: "Tableau de bord", boosterPortal: "Espace booster",
+      accounts: "Comptes", memberLogin: "Mon compte", dashboard: "Tableau de bord", boosterPortal: "Espace booster",
       admin: "Admin", supportInbox: "Boîte support", signOut: "Se déconnecter",
       language: "Langue", currency: "Devise", menu: "Menu",
     },
@@ -50,7 +50,7 @@ export const core: LangMap = {
     nav: {
       selectGame: "Spiel wählen", home: "Start", pricing: "Preise", bundles: "Pakete",
       membership: "Mitgliedschaft", howItWorks: "So funktioniert's", faq: "FAQ",
-      memberLogin: "Mitglieder-Login", dashboard: "Dashboard", boosterPortal: "Booster-Portal",
+      accounts: "Konten", memberLogin: "Mein Konto", dashboard: "Dashboard", boosterPortal: "Booster-Portal",
       admin: "Admin", supportInbox: "Support-Postfach", signOut: "Abmelden",
       language: "Sprache", currency: "Währung", menu: "Menü",
     },
@@ -72,7 +72,7 @@ export const core: LangMap = {
     nav: {
       selectGame: "Elegir juego", home: "Inicio", pricing: "Precios", bundles: "Packs",
       membership: "Membresía", howItWorks: "Cómo funciona", faq: "FAQ",
-      memberLogin: "Acceso miembros", dashboard: "Panel", boosterPortal: "Portal booster",
+      accounts: "Cuentas", memberLogin: "Mi cuenta", dashboard: "Panel", boosterPortal: "Portal booster",
       admin: "Admin", supportInbox: "Bandeja soporte", signOut: "Cerrar sesión",
       language: "Idioma", currency: "Moneda", menu: "Menú",
     },

@@ -6,6 +6,15 @@ it('keeps bounded contact fields while excluding credentials and notes',()=>{
  saveCheckoutDetails('alice',{...details,email:'x'.repeat(300),account_password:'secret',notes:'private'} as typeof details);
  expect(readCheckoutDetails('alice')?.email).toHaveLength(255);expect(JSON.stringify(sessionStorage)).not.toContain('secret');expect(JSON.stringify(sessionStorage)).not.toContain('private');expect(readCheckoutDetails('bob')).toBeNull();
 });
+it('asks again for the legacy default but keeps a deliberately chosen Lithuania',()=>{
+ const old={...details,savedAt:Date.now(),revision:'old'};
+ sessionStorage.setItem('cv-checkout-details:v1:guest',JSON.stringify(old));
+ expect(readCheckoutDetails('guest')).toMatchObject({...details,country:''});
+ sessionStorage.setItem('cv-checkout-details:v1:guest',JSON.stringify({...old,country:'Canada'}));
+ expect(readCheckoutDetails('guest')).toMatchObject({...details,country:'Canada'});
+ saveCheckoutDetails('guest',details);
+ expect(readCheckoutDetails('guest')).toMatchObject(details);
+});
 it('removes expired drafts and rejects malformed contact values',()=>{
  vi.useFakeTimers();saveCheckoutDetails('alice',details);vi.advanceTimersByTime(2*60*60*1000+1);expect(readCheckoutDetails('alice')).toBeNull();expect(sessionStorage.getItem('cv-checkout-details:v1:alice')).toBeNull();
  sessionStorage.setItem('cv-checkout-details:v1:alice',JSON.stringify({email:[],discord:'a',country:'LT',savedAt:Date.now(),revision:'r'}));expect(readCheckoutDetails('alice')).toBeNull();
