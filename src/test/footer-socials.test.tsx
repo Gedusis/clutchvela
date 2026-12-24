@@ -22,6 +22,7 @@ it('resolves every landing footer glyph from the same sprite',()=>{
  const sprite=new DOMParser().parseFromString(readFileSync('public/social-icons.svg','utf8'),'image/svg+xml');
  expect(landing.querySelector('.footerSocials [data-social="email"]')?.getAttribute('href')).toBe('/contact');
  const icons=landing.querySelectorAll('.footerSocials [data-social]');expect(icons).toHaveLength(6);
+ for(const icon of icons)expect(icon.hasAttribute('hidden')).toBe(false);
  for(const node of icons)for(const glyph of node.querySelectorAll('use'))expect(sprite.getElementById(glyph.getAttribute('href')!.split('#')[1])).not.toBeNull();
  expect(landing.querySelector('.footerSocials [data-social="x"] use')?.getAttribute('href')).toBe('/social-icons.svg#x');
 });
