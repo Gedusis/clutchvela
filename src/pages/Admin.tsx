@@ -1,3 +1,4 @@
+import {filterOrders,orderStatuses} from "@/lib/orderFilters";
 import "@/styles/receipt-admin.css";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -68,6 +69,7 @@ const Admin = () => {
   const {t}=useLocale();
   const { toast } = useToast();
   const { isOwner } = useAuth();
+  const [query,setQuery]=useState(""), [statusFilter,setStatusFilter]=useState("all");
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [boosters, setBoosters] = useState<BoosterRow[]>([]);
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
@@ -188,6 +190,7 @@ const Admin = () => {
     load();
   };
 
+  const visibleOrders=filterOrders(orders.filter(o=>showClosed||!o.closed_at),{game:"all",query,status:statusFilter});
   const totalRevenue = orders.filter((o) => ["paid", "in_progress", "completed"].includes(o.status)).reduce((sum, o) => sum + Number(o.total_price), 0);
   const pendingRequests = orders.filter((o) => o.status === "paid" && !o.booster_id).length;
   const inProgress = orders.filter((o) => o.status === "in_progress").length;
@@ -205,7 +208,17 @@ const Admin = () => {
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{t('adminDesign.description')}</p></div>
           <Button variant="outline" disabled={loading} onClick={()=>void load()}>{loading ? t('common.loading') : t('adminDesign.refresh')}</Button>
         </div>
-        {isOwner && <OwnerPanel />}
+        {!loading && !loadError && <nav aria-label="Admin tasks" className="my-5 flex flex-wrap gap-x-5 border-y border-border py-1 text-sm font-semibold">
+          {[
+            ["order-table-title","Orders",pendingRequests],
+            ["applications","Applications",pendingApps.length],
+            ["booster-table-title","Verification",pendingBoosters.length],
+            ["reward-table-title","Rewards",redemptions.filter(item=>item.status==="requested").length]
+          ].map(([id,label,n])=><a key={id} href={"#"+id} className="py-3 hover:underline">{label} <span className="text-accent">{n} pending</span></a>)}
+          <Link className="py-3 hover:underline" to="/admin/support">Support inbox</Link>
+          <a className="py-3 hover:underline" href="#coaches">Coaching</a>
+          {isOwner && <a className="py-3 hover:underline" href="#access">Staff access</a>}
+        </nav>}
         {loadError&&<StatePanel error body={t('experience.loadError')}><Button onClick={()=>void load()}>{t('common.tryAgain')}</Button></StatePanel>}
         {loading && <div role="status" aria-label={t('common.loading')} className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{Array.from({length:5},(_,i)=><div key={i} className="h-28 rounded-2xl border border-border bg-card/60"><Loader2 className="m-5 h-4 w-4 animate-spin text-muted-foreground" aria-hidden/></div>)}</div>}
         {!loading&&!loadError&&<>
@@ -228,7 +241,7 @@ const Admin = () => {
         <section className="mt-10">
           <div className="mb-3 flex items-center gap-2">
             <FileImage className="h-4 w-4 text-accent" />
-            <h2 className="text-lg font-bold">Booster applications</h2>
+            <h2 id="applications" className="text-lg font-bold">Booster applications</h2>
             {pendingApps.length > 0 && (
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
                 {pendingApps.length} pending
@@ -418,11 +431,24 @@ const Admin = () => {
           )}
         </section>
 
-        <div className="mt-10 flex items-center justify-between gap-3">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
           <h2 id="order-table-title" className="text-lg font-bold">All orders</h2>
           <Button size="sm" variant="ghost" onClick={() => setShowClosed((v) => !v)}>
             {showClosed ? "Hide closed orders" : `Show closed orders (${orders.filter((o) => o.closed_at).length})`}
           </Button>
+        </div>
+        <div className="mt-3 flex flex-wrap items-end gap-4">
+          <label className="grid grow gap-2 text-sm">Search by order number, game or rank
+            <input type="search" value={query} onChange={e=>setQuery(e.target.value)} className="min-h-11 rounded-md border border-input bg-card px-3" />
+          </label>
+          <label className="grid gap-2 text-sm">Order status
+            <select className="min-h-11 rounded-md border border-input bg-card px-3" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>
+              <option value="all">All statuses</option>
+              {orderStatuses.map(item=><option key={item} value={item}>{t("orderFlow.status."+item)}</option>)}
+            </select>
+          </label>
+          <span role="status" className="py-3 text-sm">{visibleOrders.length} results</span>
+          <Button variant="outline" onClick={()=>{setQuery("");setStatusFilter("all")}}>Clear filters</Button>
         </div>
 
         {loading ? (
@@ -434,7 +460,7 @@ const Admin = () => {
                 <tr><th className="p-3 text-left">Order</th><th className="p-3 text-left">Game</th><th className="p-3 text-left">Boost</th><th className="p-3 text-left">Customer</th><th className="p-3 text-right">Total</th><th className="p-3 text-left">Status</th><th className="p-3"></th></tr>
               </thead>
               <tbody>
-                {orders.filter((o) => (showClosed ? true : !o.closed_at)).map((o) => {
+                {visibleOrders.map((o) => {
                   const style = STATUS_STYLES[o.status] ?? STATUS_STYLES.pending;
                   return (
                     <tr key={o.id} className="border-b border-border/50 last:border-0">
@@ -470,7 +496,8 @@ const Admin = () => {
             </table>
           </div>
         )}
-        <CoachingSessions />
+        <div id="coaches"><CoachingSessions /></div>
+        {isOwner && <div id="access"><OwnerPanel /></div>}
         <CoachProfileEditor review />
       </main>
     </div>

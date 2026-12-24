@@ -44,6 +44,19 @@ const AdminSupport = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const drafts = useRef<Record<string,string>>({});
+  useEffect(()=>{
+    const unsent=()=>Object.values(drafts.current).some(value=>value.trim());
+    const warn=(e:BeforeUnloadEvent)=>{if(unsent()){e.preventDefault();e.returnValue=true;}};
+    const navigate=(e:MouseEvent)=>{
+      if(e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(e.target instanceof Element))return;
+      const link=e.target.closest<HTMLAnchorElement>("a[href]");
+      if(!link || link.target==="_blank" || link.origin!==location.origin || link.pathname===location.pathname || !unsent())return;
+      if(!window.confirm(t("access.discard"))){e.preventDefault();e.stopPropagation();}
+    };
+    window.addEventListener("beforeunload",warn);
+    document.addEventListener("click",navigate,true);
+    return ()=>{window.removeEventListener("beforeunload",warn);document.removeEventListener("click",navigate,true);};
+  },[t]);
   const selectedId = useRef<string | null>(null);
   const sendLocks = useRef(new Set<string>());
   const [sending, setSending] = useState<string | null>(null);
@@ -81,7 +94,8 @@ const AdminSupport = () => {
         if (p.eventType === "DELETE") {
           const deletedId = (p.old as { id?: string } | null)?.id;
           if (deletedId) {
-            setThreads((prev) => prev.filter((t) => t.id !== deletedId));
+            delete drafts.current[deletedId];
+    setThreads((prev) => prev.filter((t) => t.id !== deletedId));
             setActive((cur) => (cur?.id === deletedId ? null : cur));
             return;
           }
@@ -183,6 +197,7 @@ const AdminSupport = () => {
           <ShieldCheck className="h-5 w-5" /> <span className="text-xs font-bold uppercase tracking-wider">Admin · Support inbox</span>
         </div>
         <h1 className="mb-6 text-3xl font-extrabold tracking-tight flex items-center gap-2"><Headset className="h-7 w-7 text-accent" /> Support chats</h1>
+        <p className="mb-5 text-sm text-muted-foreground">{t("access.draft")}</p>
         {threadError&&<div role="alert" className="mb-4 rounded-xl border border-border p-4"><p>{t("experience.loadError")}</p><Button variant="outline" className="mt-3" onClick={()=>void loadThreads()}>{t("common.tryAgain")}</Button></div>}
 
         <div className="mb-4 inline-flex rounded-xl border border-border bg-card p-1">

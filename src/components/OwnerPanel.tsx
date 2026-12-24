@@ -1,3 +1,4 @@
+import {CopyValue} from "./CopyValue";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
@@ -6,7 +7,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Crown, Copy, RefreshCw, Loader2 } from "lucide-react";
+import { Crown, RefreshCw, Loader2 } from "lucide-react";
 
 type TargetRole = "admin" | "support" | "owner";
 type ExpiryChoice = "1d" | "7d" | "30d" | "never";
@@ -76,10 +77,6 @@ export const OwnerPanel = () => {
     loadInvites();
   };
 
-  const copy = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast({ title: "Copied", description: text });
-  };
 
   const ym = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long" });
 
@@ -96,15 +93,8 @@ export const OwnerPanel = () => {
           Owner code · {ym}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <code className="rounded-md bg-background/60 px-3 py-2 font-mono text-sm">
-            {busyCode ? "…" : monthCode ?? "—"}
-          </code>
-          {monthCode && (
-            <Button size="sm" variant="ghost" onClick={() => copy(monthCode)}>
-              <Copy className="h-3.5 w-3.5" />
-            </Button>
-          )}
-          <Button size="sm" variant="outline" onClick={loadCode} disabled={busyCode}>
+          {monthCode ? <CopyValue key={monthCode} value={monthCode} label="Owner code"/> : busyCode ? "…" : "—"}
+          <Button size="sm" aria-label="Refresh owner code" variant="outline" onClick={loadCode} disabled={busyCode}>
             <RefreshCw className={`h-3.5 w-3.5 ${busyCode ? "animate-spin" : ""}`} />
           </Button>
         </div>
@@ -144,7 +134,7 @@ export const OwnerPanel = () => {
       </div>
 
       {/* Recent codes */}
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-border bg-card">
+      <div role="region" aria-label="Staff invites" tabIndex={0} className="mt-4 overflow-x-auto rounded-2xl border border-border bg-card">
         <table className="w-full text-sm">
           <thead className="border-b border-border bg-background/40 text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
@@ -153,32 +143,24 @@ export const OwnerPanel = () => {
               <th className="p-3 text-left">Status</th>
               <th className="p-3 text-left">Expires</th>
               <th className="p-3 text-left">Note</th>
-              <th className="p-3"></th>
             </tr>
           </thead>
           <tbody>
             {invites.length === 0 && (
-              <tr><td colSpan={6} className="p-4 text-center text-xs text-muted-foreground">No codes yet.</td></tr>
+              <tr><td colSpan={5} className="p-4 text-center text-xs text-muted-foreground">No codes yet.</td></tr>
             )}
             {invites.map((c) => {
               const expired = c.expires_at && new Date(c.expires_at) < new Date();
               const status = c.redeemed_at ? "Used" : expired ? "Expired" : "Active";
               return (
                 <tr key={c.id} className="border-b border-border/50 last:border-0">
-                  <td className="p-3 font-mono text-xs">{c.code}</td>
+                  <td className="p-3 font-mono text-sm">{c.redeemed_at || expired ? c.code : <CopyValue value={c.code} label=""/>}</td>
                   <td className="p-3 text-xs uppercase">{c.target_role}</td>
                   <td className="p-3 text-xs">{status}</td>
                   <td className="p-3 text-xs text-muted-foreground">
                     {c.expires_at ? new Date(c.expires_at).toLocaleDateString() : "—"}
                   </td>
                   <td className="p-3 text-xs text-muted-foreground">{c.note ?? "—"}</td>
-                  <td className="p-3 text-right">
-                    {!c.redeemed_at && !expired && (
-                      <Button size="sm" variant="ghost" onClick={() => copy(c.code)}>
-                        <Copy className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </td>
                 </tr>
               );
             })}

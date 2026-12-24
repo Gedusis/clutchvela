@@ -116,7 +116,7 @@ const Boosters = () => {
                   {prioritizedQueue.map((o) => (
                     <div key={o.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5">
                       <div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                           <span className="font-mono font-semibold text-foreground">{o.order_number}</span>
                           <span>·</span>
                           <span className="capitalize">{o.game}</span>
@@ -128,8 +128,12 @@ const Boosters = () => {
                           {o.from_rank} <span className="text-muted-foreground">→</span> {o.to_rank}
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <div className="text-lg font-extrabold text-success">{formatPrice(Number(o.total_price))}</div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="text-sm tabular-nums">
+                          <div className="font-bold text-success">{t("access.net")} {formatPrice(Math.round(Math.round(Number(o.total_price)*100)*7/10)/100)}</div>
+                          <div>{t("access.gross")} {formatPrice(Number(o.total_price))} · {t("access.fee")} 30% ({formatPrice(Math.round(Math.round(Number(o.total_price)*100)*3/10)/100)})</div>
+                          <p className="text-muted-foreground">{t("access.exception")}</p>
+                        </div>
                         <Button variant="hero" size="sm" disabled={claiming !== null || verified !== true} onClick={() => claim(o.id)}>
                           {claiming === o.id ? <Loader2 className="h-4 w-4 animate-spin" /> : t("boostersPage.claim")}
                         </Button>
