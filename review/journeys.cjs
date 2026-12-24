@@ -154,9 +154,13 @@ const origin='http://127.0.0.1:4285';
    await p.waitForURL(/checkout/);await L('form').waitFor();assert.equal(here().searchParams.get('bundle'),'iron-silver');
    assert.match(await L('main').innerText(),/11\.00/);
  });
- await run('membership to rewards and back',async()=>{
-   await go('/membership');await hit(btn(/reward catalog/i));assert.equal(here().hash,'#rewards');
-   await hit(btn(/compare tiers/i));assert.match(await L('main').innerText(),/€20/);
+ await run('membership plans and credit without token rewards',async()=>{
+   await go('/membership#rewards');
+   const plans=await L('main').innerText();
+   assert.doesNotMatch(plans,/tokens?|reward catalog|reward requests|compare tiers/i);
+   for(const detail of ['€20','Order credit','Order discount','First month with this order'])assert(plans.includes(detail),detail);
+   assert.equal(await p.getByRole('button',{name:/^Choose (Starter|Premium|Elite)/i}).count(),3);
+   await go(routes[1][1]);assert.doesNotMatch(await L('main').innerText(),/tokens? per|earn tokens/i);
  });
  await run('login, signup and reset recovery',async()=>{
    await go('/dashboard');await p.waitForURL(/auth/);await title('Sign in');

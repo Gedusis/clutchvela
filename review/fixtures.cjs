@@ -48,7 +48,7 @@ const threads=['A','B'].map((name,i)=>({id:name,subject:'Test ticket '+name,user
        await p.getByRole('link',{name:/Open order/i}).first().click();await p.waitForURL(/orders\/111/)}
      if(n===18){await p.locator('a[href*="QA-1001"]').first().click();await p.locator('input[value="QA-1001"]').waitFor()}
      if(n===27)await p.getByText(/Estimated net .*9.59/i).first().waitFor();
-     if(n===28){await p.locator('input[type=search]').first().fill('no match');await p.getByText('0 results').first().waitFor()}
+     if(n===28){if(/reward requests|tokens? spent/i.test(await p.locator("main").innerText()))throw Error("Retired reward queue visible");await p.locator('input[type=search]').first().fill('no match');await p.getByText('0 results').first().waitFor()}
      if(n===29){
       const reply=p.locator('textarea').first();
       await reply.fill('Test A');await p.getByText('Test ticket B',{exact:true}).first().click();await reply.fill('Test B');await p.getByText('Test ticket A',{exact:true}).first().click();

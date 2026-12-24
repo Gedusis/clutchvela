@@ -1,6 +1,6 @@
 # Current app · F1–F60
 
-53 complete, 3 partial, 4 retired, 0 blocked. The four retired findings describe the free aim trainer removed in the current repository. The original critique was for a different demo. Status here applies to the source starting at 9d61dbb.
+51 complete, 3 partial, 6 retired, 0 blocked. Four retired findings describe the removed free aim trainer. Two more concern the token shop, which was withdrawn from the revised site. The original critique was for a different demo. Status here applies to the source starting at 9d61dbb.
 
 | Finding | Priority | Page | Status | Change or remaining check |
 |---|---|---|---|---|
@@ -13,9 +13,9 @@
 | F7 | P1 | Sign-in and registration | Complete | Registration scrolls independently of consent. |
 | F8 | P3 | Sign-in and registration | Complete | Mode-specific tab titles. |
 | F9 | P2 | Password reset | Complete | Direct sign-in follows the new reset action. |
-| F10 | P1 | Membership and rewards | Complete | Cancellation ends access on confirmation. Same sentence in membership, Terms and Refunds. Confirmation shows the date. |
-| F11 | P1 | Membership and rewards | Complete | Worked €20 example distinguishes order credits, tokens, discounts and monthly fees using shared tiers and settlement rules. |
-| F12 | P2 | Membership and rewards | Complete | Separate plans and rewards with an explicit game switch. |
+| F10 | P1 | Membership | Complete | Cancellation ends access on confirmation. Same sentence in membership, Terms and Refunds. Confirmation shows the date. |
+| F11 | P1 | Membership | Complete | Worked €20 example distinguishes order credits, discounts and monthly fees using shared tiers and settlement rules. |
+| F12 | P2 | Token shop | Retired | The token shop and game filters have been removed. Membership links now open the plan comparison directly. |
 | F13 | P1 | About | Complete | Removed unsupported statistics and checkout ETA. Added evidence links and timing guidance. |
 | F14 | P2 | About | Complete | Founder story leads, with two direct routes to profiles and reviews. |
 | F15 | P2 | Contact and support | Complete | Email and dashboard follow-up guidance with optional order number. No unverified reply time. |
@@ -57,7 +57,7 @@
 | F51 | P2 | Support inbox (source) | Complete | Per-ticket drafts, lifetime warning, reload guard and link confirmation. Testing confirmed the correct draft reappears when switching between two tickets. |
 | F52 | P1 | TradeShield | Complete | Assignment tracking replaces blanket start-time and satisfaction claims. |
 | F53 | P2 | Price calculator | Complete | Mobile step jump and readable progress and discount labels. |
-| F54 | P2 | Membership and rewards | Complete | Readable conditions and selection rule before redemption. High-contrast badges and aligned actions. |
+| F54 | P2 | Token shop | Retired | The redemption interface has been removed. The membership cards keep their readable labels and aligned actions. |
 | F55 | P2 | Aim training | Retired | Free local routine building was withdrawn. The app preserves the paid coaching packages and optional analysis instead. |
 | F56 | P2 | Aim training | Retired | The local practice history interface was retired. The paid technique library uses a local fallback poster if remote thumbnails fail. |
 | F57 | P2 | Admin dashboard (source) | Complete | Awaited clipboard results with selectable codes, manual fallback and retry. |

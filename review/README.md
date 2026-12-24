@@ -11,7 +11,7 @@ The revised branch is codex/full-app-improvements-current in the full-app-curren
 ## Reports
 [Page changes](pages.md) · [All 60 findings](findings.md) · [Independent critique](critique.md) · [Technical audit](audit.md) · [Test results](validation.md)
 
-53 findings are complete. F20, F21, F55 and F56 were retired with the free trainer. Three need business or implementation decisions. No claim has been added to fill these gaps.
+51 findings are complete. F20, F21, F55 and F56 were retired with the free trainer. F12 and F54 were retired with the token shop. Three need business or implementation decisions. No claim has been added to fill these gaps.
 | Finding | Decision needed | Current treatment |
 |---|---|---|
 | F23 | Which purchase covers a standalone clip upload, and when should a player expect feedback? | Show existing paid analysis choices and instructions for sharing a view-only link. |
@@ -32,8 +32,11 @@ Remaining usability observations include the space taken by the mobile summary, 
 | 722a2de | Refine level typography, coaching artwork fallback and catalog recovery |
 | e40428d | Show the full cost of leaving a bundle and preserve the route for timing inquiries |
 | 891505c | Connect the keyboard skip link to the Accounts catalog |
+| 47bdb24 | Archive the corrected baseline comparison and current site review |
+| fe7bc31 | Remove the token shop, reward queue and earning claims while keeping membership credit |
+| 8686bf1 | Pause reward accrual and client redemption without changing past balances |
 
-A separate documentation commit adds this local review and its tools. Run `git log --oneline 9d61dbb..HEAD` for the complete history or `git diff --name-only 9d61dbb..HEAD` for the changed files. No changes were made to the Supabase functions, database migrations, settlement logic or Stripe integration.
+Run `git log --oneline 9d61dbb..HEAD` for the complete history or `git diff --name-only 9d61dbb..HEAD` for the changed files. The token shop was subsequently removed from this branch. A separate local migration pauses new awards and blocks redemption by older clients. Existing balances, ledger rows and prior requests are retained. The migration has only run in a disposable test database. Stripe, authentication, membership pricing and order credit remain unchanged.
 ## Local reproduction
 The existing local server uses the sibling latest-homepage-v2/release for the original and the current worktree's release for the revision. If it has stopped, run `node review/serve.cjs` from full-app-current after both local builds exist. It binds to loopback only. The comparison can be used without live services in Captures mode.
 
