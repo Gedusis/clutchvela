@@ -88,6 +88,25 @@ it("keeps the mobile total in sync and lets users inspect and dismiss details", 
   expect(details).not.toBeVisible();
   expect(screen.getByRole("button",{name:"View details"})).toHaveFocus();
 });
+it("keeps the compact total, bundle switch and checkout in sync when details open", () => {
+  mobile();
+  render(<LocaleProvider><MemoryRouter initialEntries={["/configure?game=valorant&service=rank&from=0&to=6&region=EU&mode=solo"]}>
+    <PriceCalculator />
+  </MemoryRouter></LocaleProvider>);
+  const bar = within(document.querySelector<HTMLElement>(".product-mobile-bar")!);
+  const details = bar.getByRole("button", { name: "View details" });
+  expect(details).toHaveTextContent(formatEUR(13.70));
+  fireEvent.click(bar.getByRole("button", { name: /Use bundle.*11\.00.*Save.*2\.70/ }));
+  expect(details).toHaveTextContent(formatEUR(11));
+  expect(bar.getByRole("button", { name: /Checkout.*11\.00/ })).toBeEnabled();
+  fireEvent.click(details);
+  const summary = screen.getByRole("region", { name: "Order summary" });
+  fireEvent.click(within(summary).getByRole("button", { name: /Use custom price.*13\.70/ }));
+  expect(bar.getByRole("button", { name: /Checkout.*13\.70/ })).toBeEnabled();
+  fireEvent.keyDown(summary, { key: "Escape" });
+  expect(details).toHaveFocus();
+  expect(details).toHaveTextContent(formatEUR(13.70));
+});
 it("uses the existing Premier minimum guard for the mobile checkout button", () => {
   mobile(); mount("cs2", "rank");
   fireEvent.change(screen.getByPlaceholderText("e.g. 8200"),{target:{value:"0"}});

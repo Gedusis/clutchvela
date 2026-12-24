@@ -47,7 +47,7 @@ import {
 } from "@/data/pricing";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { ArrowRight, ShoppingCart, Trophy, Target, ChevronDown, ShieldCheck } from '@/components/icons/ClutchIcon';
+import { ArrowRight, ShoppingCart, Trophy, Target, ChevronDown, CaretUp, ShieldCheck } from '@/components/icons/ClutchIcon';
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/i18n/LocaleContext";
 
@@ -198,6 +198,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   const [picked,setPicked]=useState<string|null>(()=>params.get("bundle") ?? (!eligible && match?.id===params.get("preferredBundle") ? match.id : null));
   const chosen=match&&eligible&&picked===match.id?match:null;
   const amount=chosen?.bundlePrice??result.total;
+  const mobileTotal=formatEUR(amount).replace(/\u00a0/g," ");
   const quote=chosen?bundleSelection(chosen,mapId):selectionParams();
   // The chosen bundle stays opt-in. Reverting an extra restores that same eligible offer.
   // An ineligible preference belongs to the editor only, never the saved quote or checkout.
@@ -340,7 +341,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
 
             <div className="boost-save-quote">{!checkoutBlocked && <SaveQuote query={quote.toString()} title={quoteTitle} price={amount}/>}</div>
             </div>
-            {!mobileSummary&&offer}
+            {(!mobileSummary||summaryOpen)&&offer}
 
             <div className="summary-total-row flex items-end justify-between">
               <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t(match ? chosen ? "journey.fixed" : "journey.custom" : "calculator.total")}</div>
@@ -620,13 +621,28 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
       {mobileSummary&&createPortal(<aside className="commerce-type product-mobile-summary" data-boost-game={game} aria-label={t("calculator.orderSummary")} onKeyDown={event=>{if(event.key==="Escape"&&summaryOpen){event.stopPropagation();setSummaryOpen(false);summaryToggle.current?.focus()}}}>
         <div id={summaryId} tabIndex={-1} role="region" aria-label={t("calculator.orderSummary")} className="product-expanded-summary" hidden={!summaryOpen}>{summaryContent}</div>
         <div ref={mobileBar} className="product-mobile-bar">
-          <div className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-2 text-sm font-semibold">
-            <span>{quoteGoal || services.find(s=>s.id===service)?.label}</span>
-            <span>{chosen?t('journey.fixed'):(match?t("journey.custom")+" · ":"")+region+" · "+t("calculator."+mode)}</span>
-          </div>
-          {!summaryOpen&&offer}
-          <div><button ref={summaryToggle} type="button" className="summary-details-toggle" aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);setSummaryOpen(value=>!value)}}>{t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")}<ChevronDown size={14} aria-hidden="true"/></button><strong className="sr-only" aria-live="polite" aria-atomic="true"><SummaryPrice value={amount}/></strong></div>
-          <Button variant="hero" className="product-cta-tone min-h-12 whitespace-normal px-4 text-sm" disabled={checkoutBlocked} aria-describedby={checkoutBlocked?summaryId+"-blocked":undefined} onClick={goToCheckout}><ThemeSurface game={game}/>{checkoutBlocked?t("calculator.continueToCheckout"):t("actions.checkout")+" · "+formatEUR(amount)}<ArrowRight size={16}/></Button>
+          <button ref={summaryToggle} type="button" className="summary-details-toggle"
+            aria-label={t(summaryOpen?"productFlow.hideDetails":"productFlow.showDetails")} aria-describedby={summaryId+"-quote"}
+            aria-expanded={summaryOpen} aria-controls={summaryId} onClick={()=>{setActiveStep(5);setSummaryOpen(value=>!value)}}>
+            <span className="dock-total"><strong aria-live="polite" aria-atomic="true" data-long={mobileTotal.length>7}>{mobileTotal}</strong><CaretUp size={16} aria-hidden="true"/></span>
+            <span id={summaryId+"-quote"} className="dock-goal">
+              {summaryOpen?t("productFlow.hideDetails"):chosen?t("journey.fixed"):quoteGoal || services.find(s=>s.id===service)?.label}
+              {!summaryOpen&&!chosen&&<span className={eligible&&match?"sr-only":"dock-mode"}> · {region} {t("calculator."+mode)}</span>}
+            </span>
+          </button>
+          {!summaryOpen&&!invalidRankRange&&match&&(eligible?
+            <div className="route-offer" data-selected={Boolean(chosen)}>
+              <button type="button" onClick={()=>setPicked(chosen?null:match.id)}
+                aria-label={chosen?t("journey.regular")+" "+formatEUR(result.total):t("journey.switch")+" "+formatEUR(match.bundlePrice)+". "+t("journey.save",{amount:formatEUR(result.total-match.bundlePrice)})}>
+                <span>{chosen?t("journey.custom"):t("bundles.save")+" "+formatEUR(result.total-match.bundlePrice)}</span>
+                <span>{chosen?formatEUR(result.total):region+" "+t("calculator."+mode)+" · "+formatEUR(match.bundlePrice)}</span>
+              </button>
+            </div>:offer)}
+          <Button variant="hero" className="product-cta-tone min-h-12 whitespace-normal px-3 text-sm"
+            disabled={checkoutBlocked} aria-describedby={checkoutBlocked?summaryId+"-blocked":undefined} onClick={goToCheckout}>
+            <ThemeSurface game={game}/>{checkoutBlocked?t("calculator.continueToCheckout"):t("actions.checkout")}
+            {!checkoutBlocked&&<span className="sr-only">{formatEUR(amount)}</span>}<ArrowRight size={16} aria-hidden="true"/>
+          </Button>
           {checkoutBlocked&&<p id={summaryId+"-blocked"} role="status" className="product-mobile-blocked">{blockedReason}</p>}
         </div>
       </aside>,document.body)}
