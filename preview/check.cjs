@@ -115,9 +115,8 @@ async function layout(browser,w,h){
     assert.ok(await page.locator('.zoomed').evaluate(e=>e.scrollWidth>e.clientWidth));
     await page.keyboard.press('Escape');
     await page.locator('.rvAll').click();
-    await page.locator('#rvMore').waitFor();
-    assert.match(await page.locator('#reviewCount').textContent(),/8 of 23/);
-    await page.locator('#rvMore').click();
+    await page.locator('.rvGrid .rvCard').first().waitFor();
+    assert.equal(await page.locator('#reviewCount').textContent(),'23 reviews.');
     assert.equal(await page.locator('.rvGrid .rvCard').count(),23);
     await page.locator('.rvBack').click();
     console.log(w,h,'layout, chat, menu, keyboard and reviews OK');
@@ -128,7 +127,7 @@ async function reviews(browser){
     const page=await localPage(browser,w,h,'no-preference');
     try{
       await page.goto(site+'#reviews');
-      const rail=page.locator('.rvRail'),toggle=page.locator('.rvPlayback');
+      const rail=page.locator('.rvRail');
       const track=rail.locator('.rvTrack');
       const originals=rail.locator('.rvGroup:not([aria-hidden]) .rvCard');
       await originals.first().waitFor();
@@ -142,39 +141,33 @@ async function reviews(browser){
         await page.waitForFunction(left=>document.querySelector('.rvGroup .rvCard').getBoundingClientRect().left<left-10,x);
       };
       await moving();
-      await toggle.evaluate(button=>button.addEventListener('pointerdown',()=>{
-        button.dataset.position=document.querySelector('.rvGroup .rvCard').getBoundingClientRect().left;
-      },{once:true}));
-      if(w===390)await toggle.tap();else await toggle.click();
-      const paused=await offset();
-      const before=Number(await toggle.getAttribute('data-position'));
-      assert.ok(Math.abs(paused-before)<16,'pause preserves the visible card '+before+' to '+paused);
-      await page.waitForTimeout(250);
-      assert.equal(await offset(),paused);
-      assert.equal(await toggle.getAttribute('aria-label'),'Play reviews');
-      await page.getByRole('button',{name:'Next reviews'}).click();
-      await page.waitForFunction(()=>document.querySelector('.rvRail').scrollLeft>=235);
-      await toggle.click();
+      assert.equal(await page.locator('#reviews .rvControls,#reviews .rvPlayback,#reviews a[href="/results"]').count(),0);
+      assert.equal(await page.locator('#reviews .rvLabel').textContent(),'Show all reviews');
+      assert.equal(await page.locator('#reviews .overline').textContent(),'What players say');
+      assert.equal(await page.locator('#reviews .rvHead p').textContent(),'Player feedback from the ClutchVela Discord.');
+      const paused=()=>page.waitForFunction(()=>document.querySelector('.rvTrack').getAnimations()[0].playState==='paused');
+      if(w===390){
+        await rail.dispatchEvent('touchstart',{touches:[{identifier:1,clientX:160,clientY:390}]});
+        await paused();
+        const position=await offset();
+        await page.waitForTimeout(200);
+        assert.equal(await offset(),position);
+        await rail.evaluate(el=>el.scrollBy({left:210,behavior:'instant'}));
+        await rail.dispatchEvent('touchend',{touches:[]});
+      }else{
+        await page.locator('#reviews .skip').focus();
+        await page.keyboard.press('Tab');
+        await paused();
+        await page.keyboard.press('Shift+Tab');
+      }
       await moving();
       // Accelerate the clock to check the actual seam, without waiting 100 seconds.
       await track.evaluate(el=>{el.getAnimations()[0].currentTime=99900});
       await page.waitForFunction(()=>document.querySelector('.rvTrack').getAnimations()[0].currentTime>=100050);
       const first=await originals.first().boundingBox(),bounds=await rail.boundingBox();
       assert.ok(Math.abs(first.x-bounds.x)<60,'first card follows the last without a blank gap');
-      if(w===390){
-        const swipe=async(x,y)=>{
-          await rail.dispatchEvent('touchstart',{touches:[{identifier:1,clientX:150,clientY:360}]});
-          await rail.dispatchEvent('touchmove',{touches:[{identifier:1,clientX:x,clientY:y}]});
-        };
-        await swipe(150,240);
-        assert.equal(await toggle.getAttribute('aria-label'),'Pause reviews');
-        await swipe(70,360);
-        assert.equal(await toggle.getAttribute('aria-label'),'Play reviews');
-        await toggle.tap();
-        await moving();
-      }
       await page.emulateMedia({reducedMotion:'reduce'});
-      await page.locator('.rvPlayback[data-playing=false]').waitFor();
+      await paused();
       const stopped=await offset();
       await page.waitForTimeout(200);
       assert.equal(await offset(),stopped);
@@ -184,7 +177,7 @@ async function reviews(browser){
         const box=await rail.locator('.rvCard:focus').boundingBox();
         assert.ok(box.x>=bounds.x-1&&box.x+box.width<=bounds.x+bounds.width+1,w+' hidden review '+i);
       }
-      console.log(w,'all 23 reviews, autoplay, pause, controls, loop seam and keyboard OK');
+      console.log(w,'all 23 reviews, original header, uncluttered loop, touch/focus and keyboard OK');
     }finally{await page.close()}
   }
 }

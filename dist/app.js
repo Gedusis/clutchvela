@@ -56,7 +56,6 @@ function reviewCard([id,name,date,quote,,result]){
  return '<button class="rvCard" data-review="'+escapeMarkup(id)+'"><span class="rvResult">'+escapeMarkup(result||'Discord feedback')+'</span><span class="rvQuote">“'+escapeMarkup(quote)+'”</span><span class="rvBy">'+avatar(id)+'<span><b>'+escapeMarkup(name)+'</b><time>'+escapeMarkup(date)+'</time></span>'+discordGlyph+'</span></button>';
 }
 const rail=$('.rvRail'),library=$('#all-reviews'),openReviews=$('.rvAll');
-$('.reviewSource').textContent=reviews.length+' Discord reviews. Select one to see the screenshot.';
 const track=document.createElement('div'),group=document.createElement('div');
 track.className='rvTrack';
 group.className='rvGroup';
@@ -68,47 +67,49 @@ copy.querySelectorAll('button').forEach(button=>button.tabIndex=-1);
 track.append(group,copy);
 rail.append(track);
 
-const [previousReviews,reviewPlayback,nextReviews]=$$('.rvControls button');
 const reviewMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const loopDuration=100000;
 const reviewLoop=track.animate(
  [{transform:'translateX(0)'},{transform:'translateX(-50%)'}],
  {duration:loopDuration,iterations:Infinity,easing:'linear'}
 );
-reviewLoop.pause();
-// Transfer the current position between the seamless animation and native swipe scrolling.
-function playReviews(play){
+// Preserve the current card when switching between the loop and native scrolling.
+let touchingReviews=false,reviewIdleTimer;
+function pauseReviews(){
+ clearTimeout(reviewIdleTimer);
+ if(reviewLoop.playState!=='running')return;
  const width=group.getBoundingClientRect().width;
- if(play&&width){
-  reviewLoop.currentTime=(rail.scrollLeft%width)/width*loopDuration;
-  rail.scrollLeft=0;
-  reviewLoop.play();
- }else if(reviewLoop.playState==='running'){
-  const offset=reviewLoop.currentTime%loopDuration/loopDuration*width;
-  reviewLoop.pause();
-  reviewLoop.currentTime=0;
-  rail.scrollLeft=offset;
- }
- const running=reviewLoop.playState==='running';
- reviewPlayback.dataset.playing=String(running);
- reviewPlayback.title=running?'Pause reviews':'Play reviews';
- reviewPlayback.setAttribute('aria-label',reviewPlayback.title);
+ const offset=reviewLoop.currentTime%loopDuration/loopDuration*width;
+ reviewLoop.pause();
+ reviewLoop.currentTime=0;
+ rail.scrollLeft=offset;
 }
-function pauseReviews(){playReviews(false)}
-reviewPlayback.onclick=()=>playReviews(reviewLoop.playState!=='running');
-reviewMotion.addEventListener('change',()=>{if(reviewMotion.matches)pauseReviews()});
-// A vertical swipe through the page should leave the slideshow running.
-let touchStart;
-rail.addEventListener('touchstart',event=>{touchStart=event.touches[0]},{passive:true});
-rail.addEventListener('touchmove',event=>{
- if(!touchStart)return;
- const dx=Math.abs(event.touches[0].clientX-touchStart.clientX);
- const dy=Math.abs(event.touches[0].clientY-touchStart.clientY);
- if(Math.max(dx,dy)<5)return;
- if(dx>dy)pauseReviews();
- touchStart=null;
+function resumeReviews(){
+ clearTimeout(reviewIdleTimer);
+ if(reviewMotion.matches||touchingReviews||rail.querySelector(':focus-visible')||$('dialog[open] .reviewDetail'))return;
+ const width=group.getBoundingClientRect().width;
+ if(!width||reviewLoop.playState==='running')return;
+ reviewLoop.currentTime=(rail.scrollLeft%width)/width*loopDuration;
+ rail.scrollLeft=0;
+ reviewLoop.play();
+}
+function resumeWhenIdle(){
+ clearTimeout(reviewIdleTimer);
+ reviewIdleTimer=setTimeout(resumeReviews,1000);
+}
+if(reviewMotion.matches)pauseReviews();
+reviewMotion.addEventListener('change',()=>reviewMotion.matches?pauseReviews():resumeReviews());
+rail.addEventListener('touchstart',()=>{touchingReviews=true;pauseReviews()},{passive:true});
+function finishTouch(){touchingReviews=false;resumeWhenIdle()}
+rail.addEventListener('touchend',finishTouch);
+rail.addEventListener('touchcancel',finishTouch);
+rail.addEventListener('wheel',event=>{
+ if(event.deltaX||event.shiftKey){pauseReviews();resumeWhenIdle()}
 },{passive:true});
-rail.addEventListener('wheel',event=>{if(event.deltaX||event.shiftKey)pauseReviews()},{passive:true});
+rail.addEventListener('scroll',()=>{
+ if(!touchingReviews&&reviewLoop.playState==='paused')resumeWhenIdle();
+},{passive:true});
+rail.addEventListener('focusout',resumeWhenIdle);
 rail.addEventListener('focusin',event=>{
  if(!event.target.matches(':focus-visible'))return;
  pauseReviews();
@@ -118,20 +119,10 @@ rail.addEventListener('focusin',event=>{
   rail.scrollBy({left:item.left-bounds.left-4,behavior:'instant'});
  }
 });
-function stepReviews(direction){
- pauseReviews();
- const step=group.getBoundingClientRect().width/reviews.length;
- const index=Math.round(rail.scrollLeft/step);
- const target=(index+direction+reviews.length)%reviews.length;
- rail.scrollTo({left:step*target,behavior:reviewMotion.matches||Math.abs(index-target)>1?'instant':'smooth'});
-}
-previousReviews.onclick=()=>stepReviews(-1);
-nextReviews.onclick=()=>stepReviews(1);
-playReviews(!reviewMotion.matches);
-const more=$('#rvMore');
-function renderLibrary(limit){
+function renderLibrary(){
  const grid=$('.rvGrid');
- grid.innerHTML=reviews.slice(0,limit).map(reviewCard).join('');
+ if(grid.childElementCount)return;
+ grid.innerHTML=reviews.map(reviewCard).join('');
  const featured=grid.querySelector('[data-review="immortal-300"]');
  if(featured){
   const photo=new Image();
@@ -141,20 +132,18 @@ function renderLibrary(limit){
   photo.style.cssText='display:block;width:100%;height:auto;border-radius:8px';
   featured.querySelector('.rvQuote').before(photo);
  }
- $('#reviewCount').textContent=Math.min(limit,reviews.length)+' of '+reviews.length+' reviews.';
- more.hidden=limit>=reviews.length;
+ $('#reviewCount').textContent=reviews.length+' reviews.';
 }
-more.onclick=()=>{renderLibrary(reviews.length);$('.rvGrid').children[8]?.focus()};
 let galleryMotion;
 function toggleLibrary(open){
  const startHeight=library.getBoundingClientRect().height;
  const startOpacity=library.hidden?0:Number(getComputedStyle(library).opacity);
  galleryMotion?.cancel();
- if(open && library.hidden)renderLibrary(8);
+ if(open && library.hidden)renderLibrary();
  library.hidden=false;
  library.inert=!open;
  openReviews.setAttribute('aria-expanded',String(open));
- openReviews.querySelector('.rvLabel').textContent=open?'Hide reviews':'Browse reviews';
+ openReviews.querySelector('.rvLabel').textContent=open?'Hide reviews':'Show all reviews';
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const endHeight=open?library.scrollHeight:0;
  const transition=library.animate([
@@ -208,7 +197,7 @@ function animateGameCard(card,delay=0){
  ]:[{opacity:0,transform:'translate3d(0,68px,0)'},{opacity:.45,transform:'translate3d(0,24px,0)',offset:.42},{opacity:1,transform:'translate3d(0,0,0)'}];
  card.animate(frames,{duration:1100,delay,easing:'cubic-bezier(.2,.6,.2,1)',fill:'backwards'});
 }
-const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#why .center,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .orderReviewsLink,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
+const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#why .center,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
 // Animate this disclosure only; preserve the native summary keyboard behavior.
 const orderGuide=$('.orderGuide'),orderPanel=orderGuide.querySelector('.orderGuidePanel'),orderSummary=orderGuide.querySelector('summary');
 let orderExpanded=orderGuide.open,orderTransition=null;
@@ -345,6 +334,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)video.pause
 cardMotion.addEventListener('change',()=>{if(cardMotion.matches)video.pause();else if(clipReady)playHero()});
 filter(history.state?.cvGame,false);
 const dialog=$('dialog');
+rail.addEventListener('click',event=>{if(event.target.closest('[data-review]'))pauseReviews()});
+dialog.addEventListener('close',resumeReviews);
 function show(html){
  const content=$('#dialogBody');
  content.innerHTML=html;

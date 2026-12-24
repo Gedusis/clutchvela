@@ -8,9 +8,9 @@
 .service:is(:hover,:focus-visible) .serviceCost small{color:var(--accent-light)}
 .priceGuide{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;font-size:14px}
 .priceGuide p{max-width:70ch;margin:0;color:var(--cv-muted);line-height:1.55}
-.quoteLink,.orderGuideSteps a,.imageTools a,.orderReviewsLink{color:var(--accent-light);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;font-size:14px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:8px}
+.quoteLink,.orderGuideSteps a,.imageTools a{color:var(--accent-light);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;font-size:14px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:8px}
 .quoteLink{flex:none;outline-offset:-1px;padding:0;border:0;background:none;text-align:left}
-:is(.quoteLink,.orderGuideSteps a,.imageTools a,.orderReviewsLink):hover{color:var(--cv-text)}
+:is(.quoteLink,.orderGuideSteps a,.imageTools a):hover{color:var(--cv-text)}
 .serviceLayout.single .catalog{grid-template-columns:1fr}
 @media(min-width:901px){
  .serviceLayout.single{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(24px,4vw,60px)}
@@ -129,7 +129,7 @@
 @container(max-width:460px){
 .dcPicker:focus-visible{outline:2px solid var(--dc-brand);outline-offset:-3px}.dcTop,.dcChatColumn{grid-column:1/-1}.dcTitlebar .dcInviteMark,.dcTitlebar .dcServerControls>svg{display:none}.dcWindowCounts{gap:7px;font-size:9px}.dcVerificationPost{gap:7px}.dcMessages{padding:14px 12px}.dcWindowCounts>span:first-child{display:none}.dcToolbar{gap:7px}.dcTool:not([data-tool=members]){display:none}.dcSearch{min-width:64px;gap:7px}.dcServerControls{gap:5px}}
 @media(prefers-reduced-motion:reduce){.dcCanvas::after,.dcLiveStatus.is-live::before,.dcOnlineDot,.communityIntro .presencePill i,.dcTypingDots i{animation:none}.dcCategoryAdd{transition:none}.dcChannel{transition:none}.dcChannel:hover{transform:none}}
-.rvHead,.rvBy,.rvAll,.rvControls{display:flex;align-items:center;gap:12px}.rvHead{justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.rvHead h2{margin-bottom:8px}.rvHead p{margin:0}.rvAll,.rvControls button{border:1px solid #383941;border-radius:30px;background:#191a20;color:#efeff6;padding:8px 14px}.rvAll .avatars{display:flex}.rvAll .avatars img{height:25px;width:25px}
+.rvHead,.rvBy,.rvAll{display:flex;align-items:center;gap:12px}.rvHead{justify-content:space-between;flex-wrap:wrap;margin-bottom:24px}.rvHead h2{margin-bottom:8px}.rvHead p{margin:0}.rvAll{border:1px solid #383941;border-radius:30px;background:#191a20;color:#efeff6;padding:8px 14px}.rvAll .avatars{display:flex}.rvAll .avatars img{height:25px;width:25px}
 .rvRail{container-type:inline-size;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:5px 4px;mask-image:linear-gradient(to right,transparent,black 2%,black 98%,transparent)}
 .rvRail:focus-within{mask-image:none}
 .rvTrack{display:flex;width:max-content}
@@ -137,22 +137,14 @@
 .rvCard{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:20px;text-align:left;background:linear-gradient(145deg,#191920,#101117);border:1px solid #30313b;border-radius:17px;color:#c5c6d1;cursor:pointer;font:inherit}.rvRail .rvCard:focus-visible{outline-offset:0}
 .rvCard:hover,.rvCard:focus-visible{border-color:#76748c}
 .rvGroup .rvCard{flex:0 0 min(82cqw,290px);width:min(82cqw,290px);min-height:196px}.rvResult{font-size:15px;letter-spacing:-.02em;color:var(--cv-text);font-weight:750;line-height:1.35}
-.rvResult::before{content:"";display:inline-block;width:3px;height:.86em;border-radius:2px;margin-right:8px;background:var(--accent);vertical-align:-.04em}.rvQuote{font-size:14px;line-height:1.55}.rvBy{border-top:1px solid #30313b;padding-top:12px;margin-top:auto}.rvBy img{width:32px;height:32px;border-radius:50%;object-fit:cover}.rvBy b,.rvBy time{display:block}.rvBy b{font-size:13px;color:#f1f1f4}.rvBy time{font-size:12px;color:#a6a7b7}.rvBy svg{margin-left:auto;color:#8187ff}.rvControls{float:right;gap:8px}
-.rvControls button{cursor:pointer;width:44px;height:44px;padding:0;display:grid;place-items:center}
-.rvControls svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75}
-.rvControls button:first-child svg{transform:rotate(180deg)}
-.rvPlayback[data-playing=true] .playIcon,.rvPlayback[data-playing=false] .pauseIcon{display:none}
-.rvControls .rvPlayback svg{fill:currentColor;stroke:none;width:17px;height:17px}
-.rvControls button:enabled:hover{color:var(--accent-light);border-color:currentColor}
-#reviews .rvRail{clear:both;margin-top:12px}
+.rvResult::before{content:"";display:inline-block;width:3px;height:.86em;border-radius:2px;margin-right:8px;background:var(--accent);vertical-align:-.04em}.rvQuote{font-size:14px;line-height:1.55}.rvBy{border-top:1px solid #30313b;padding-top:12px;margin-top:auto}.rvBy img{width:32px;height:32px;border-radius:50%;object-fit:cover}.rvBy b,.rvBy time{display:block}.rvBy b{font-size:13px;color:#f1f1f4}.rvBy time{font-size:12px;color:#a6a7b7}.rvBy svg{margin-left:auto;color:#8187ff}
 @media(max-width:680px){
- .rvControls{float:none;justify-content:flex-end}
  .rvHead h2{font-size:clamp(29px,8.5vw,39px)}
  .rvHead p{font-size:14px}
  .rvAll{max-width:100%;font-size:14px;min-height:44px}
 }
 
-.reviewLibrary main>section:not(#all-reviews){display:none}#all-reviews[hidden],#rvMore[hidden]{display:none!important}#all-reviews{min-height:80vh;padding-top:110px}#all-reviews>.center{margin:25px auto 42px}.rvGrid{columns:4 210px;column-gap:12px}.rvGrid .rvCard{display:inline-flex;width:100%;margin-bottom:12px;break-inside:avoid}#rvMore{display:block;margin:24px auto}
+.reviewLibrary main>section:not(#all-reviews){display:none}#all-reviews[hidden]{display:none!important}#all-reviews{min-height:80vh;padding-top:110px}#all-reviews>.center{margin:25px auto 42px}.rvGrid{columns:4 210px;column-gap:12px}.rvGrid .rvCard{display:inline-flex;width:100%;margin-bottom:12px;break-inside:avoid}
 .rvAll,.rvBack{cursor:pointer}.rvBack{color:inherit;background:none;border:0;padding:8px 0}
 #all-reviews{scroll-margin-top:64px}
 
