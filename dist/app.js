@@ -57,31 +57,77 @@ function reviewCard([id,name,date,quote,,result]){
 }
 const rail=$('.rvRail'),library=$('#all-reviews'),openReviews=$('.rvAll');
 $('.reviewSource').textContent=reviews.length+' Discord reviews. Select one to see the screenshot.';
-const featuredReviews=['immortal-300','blixy-diamond','bene','equilibre-mar','clark-gold','silver-nov'];
-rail.innerHTML=featuredReviews.map(id=>reviews.find(row=>row[0]===id)).filter(Boolean).map(reviewCard).join('');
-const [previousReviews,nextReviews]=$$('.rvControls button');
-function updateRail(){
- const end=rail.scrollWidth-rail.clientWidth;
- previousReviews.disabled=rail.scrollLeft<=1;
- nextReviews.disabled=rail.scrollLeft>=end-1;
- $('.rvControls').hidden=end<=1;
+const track=document.createElement('div'),group=document.createElement('div');
+track.className='rvTrack';
+group.className='rvGroup';
+group.innerHTML=reviews.map(reviewCard).join('');
+// The second copy fills the seam without adding another set of keyboard stops.
+const copy=group.cloneNode(true);
+copy.setAttribute('aria-hidden','true');
+copy.querySelectorAll('button').forEach(button=>button.tabIndex=-1);
+track.append(group,copy);
+rail.append(track);
+
+const [previousReviews,reviewPlayback,nextReviews]=$$('.rvControls button');
+const reviewMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const loopDuration=100000;
+const reviewLoop=track.animate(
+ [{transform:'translateX(0)'},{transform:'translateX(-50%)'}],
+ {duration:loopDuration,iterations:Infinity,easing:'linear'}
+);
+reviewLoop.pause();
+// Transfer the current position between the seamless animation and native swipe scrolling.
+function playReviews(play){
+ const width=group.getBoundingClientRect().width;
+ if(play&&width){
+  reviewLoop.currentTime=(rail.scrollLeft%width)/width*loopDuration;
+  rail.scrollLeft=0;
+  reviewLoop.play();
+ }else if(reviewLoop.playState==='running'){
+  const offset=reviewLoop.currentTime%loopDuration/loopDuration*width;
+  reviewLoop.pause();
+  reviewLoop.currentTime=0;
+  rail.scrollLeft=offset;
+ }
+ const running=reviewLoop.playState==='running';
+ reviewPlayback.dataset.playing=String(running);
+ reviewPlayback.title=running?'Pause reviews':'Play reviews';
+ reviewPlayback.setAttribute('aria-label',reviewPlayback.title);
 }
-function stepReviews(direction){
- const [first,second]=rail.children;
- const step=second.offsetLeft-first.offsetLeft;
- rail.scrollBy({left:step*direction,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-}
-previousReviews.onclick=()=>stepReviews(-1);
-nextReviews.onclick=()=>stepReviews(1);
-rail.addEventListener('scroll',updateRail,{passive:true});
+function pauseReviews(){playReviews(false)}
+reviewPlayback.onclick=()=>playReviews(reviewLoop.playState!=='running');
+reviewMotion.addEventListener('change',()=>{if(reviewMotion.matches)pauseReviews()});
+// A vertical swipe through the page should leave the slideshow running.
+let touchStart;
+rail.addEventListener('touchstart',event=>{touchStart=event.touches[0]},{passive:true});
+rail.addEventListener('touchmove',event=>{
+ if(!touchStart)return;
+ const dx=Math.abs(event.touches[0].clientX-touchStart.clientX);
+ const dy=Math.abs(event.touches[0].clientY-touchStart.clientY);
+ if(Math.max(dx,dy)<5)return;
+ if(dx>dy)pauseReviews();
+ touchStart=null;
+},{passive:true});
+rail.addEventListener('wheel',event=>{if(event.deltaX||event.shiftKey)pauseReviews()},{passive:true});
 rail.addEventListener('focusin',event=>{
+ if(!event.target.matches(':focus-visible'))return;
+ pauseReviews();
  const item=event.target.getBoundingClientRect();
  const bounds=rail.getBoundingClientRect();
  if(item.left<bounds.left+3||item.right>bounds.right-3){
   rail.scrollBy({left:item.left-bounds.left-4,behavior:'instant'});
  }
 });
-new ResizeObserver(updateRail).observe(rail);
+function stepReviews(direction){
+ pauseReviews();
+ const step=group.getBoundingClientRect().width/reviews.length;
+ const index=Math.round(rail.scrollLeft/step);
+ const target=(index+direction+reviews.length)%reviews.length;
+ rail.scrollTo({left:step*target,behavior:reviewMotion.matches||Math.abs(index-target)>1?'instant':'smooth'});
+}
+previousReviews.onclick=()=>stepReviews(-1);
+nextReviews.onclick=()=>stepReviews(1);
+playReviews(!reviewMotion.matches);
 const more=$('#rvMore');
 function renderLibrary(limit){
  const grid=$('.rvGrid');

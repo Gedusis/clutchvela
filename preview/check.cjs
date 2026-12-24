@@ -123,6 +123,71 @@ async function layout(browser,w,h){
     console.log(w,h,'layout, chat, menu, keyboard and reviews OK');
   }finally{await page.close()}
 }
+async function reviews(browser){
+  for(const [w,h] of [[1440,900],[390,844]]){
+    const page=await localPage(browser,w,h,'no-preference');
+    try{
+      await page.goto(site+'#reviews');
+      const rail=page.locator('.rvRail'),toggle=page.locator('.rvPlayback');
+      const track=rail.locator('.rvTrack');
+      const originals=rail.locator('.rvGroup:not([aria-hidden]) .rvCard');
+      await originals.first().waitFor();
+      assert.equal(await originals.count(),23);
+      assert.equal(await rail.getByRole('button').count(),23);
+      assert.equal(await rail.locator('[aria-hidden] button:not([tabindex="-1"])').count(),0);
+      assert.equal(await track.evaluate(el=>el.getAnimations()[0].effect.getTiming().duration),100000);
+      const offset=()=>originals.first().evaluate(el=>el.getBoundingClientRect().left);
+      const moving=async()=>{
+        const x=await offset();
+        await page.waitForFunction(left=>document.querySelector('.rvGroup .rvCard').getBoundingClientRect().left<left-10,x);
+      };
+      await moving();
+      await toggle.evaluate(button=>button.addEventListener('pointerdown',()=>{
+        button.dataset.position=document.querySelector('.rvGroup .rvCard').getBoundingClientRect().left;
+      },{once:true}));
+      if(w===390)await toggle.tap();else await toggle.click();
+      const paused=await offset();
+      const before=Number(await toggle.getAttribute('data-position'));
+      assert.ok(Math.abs(paused-before)<16,'pause preserves the visible card '+before+' to '+paused);
+      await page.waitForTimeout(250);
+      assert.equal(await offset(),paused);
+      assert.equal(await toggle.getAttribute('aria-label'),'Play reviews');
+      await page.getByRole('button',{name:'Next reviews'}).click();
+      await page.waitForFunction(()=>document.querySelector('.rvRail').scrollLeft>=235);
+      await toggle.click();
+      await moving();
+      // Accelerate the clock to check the actual seam, without waiting 100 seconds.
+      await track.evaluate(el=>{el.getAnimations()[0].currentTime=99900});
+      await page.waitForFunction(()=>document.querySelector('.rvTrack').getAnimations()[0].currentTime>=100050);
+      const first=await originals.first().boundingBox(),bounds=await rail.boundingBox();
+      assert.ok(Math.abs(first.x-bounds.x)<60,'first card follows the last without a blank gap');
+      if(w===390){
+        const swipe=async(x,y)=>{
+          await rail.dispatchEvent('touchstart',{touches:[{identifier:1,clientX:150,clientY:360}]});
+          await rail.dispatchEvent('touchmove',{touches:[{identifier:1,clientX:x,clientY:y}]});
+        };
+        await swipe(150,240);
+        assert.equal(await toggle.getAttribute('aria-label'),'Pause reviews');
+        await swipe(70,360);
+        assert.equal(await toggle.getAttribute('aria-label'),'Play reviews');
+        await toggle.tap();
+        await moving();
+      }
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await page.locator('.rvPlayback[data-playing=false]').waitFor();
+      const stopped=await offset();
+      await page.waitForTimeout(200);
+      assert.equal(await offset(),stopped);
+      await originals.first().focus();
+      for(let i=1;i<23;i++){
+        await page.keyboard.press('Tab');
+        const box=await rail.locator('.rvCard:focus').boundingBox();
+        assert.ok(box.x>=bounds.x-1&&box.x+box.width<=bounds.x+bounds.width+1,w+' hidden review '+i);
+      }
+      console.log(w,'all 23 reviews, autoplay, pause, controls, loop seam and keyboard OK');
+    }finally{await page.close()}
+  }
+}
 async function playback(browser){
   const page=await localPage(browser,1440,900,'no-preference');
   try{
@@ -162,6 +227,7 @@ async function comparison(browser){
       desktop:()=>checkRoutes(browser,1440),
       phone:()=>checkRoutes(browser,390),
       layout:async()=>{for(const dims of [[320,640],[360,780],[390,844],[768,1024],[844,390],[1024,768],[1100,800],[1440,900]])await layout(browser,...dims)},
+      reviews:()=>reviews(browser),
       playback:()=>playback(browser),
       comparison:()=>comparison(browser)
     };
