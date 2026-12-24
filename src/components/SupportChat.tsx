@@ -113,6 +113,11 @@ const SupportChatSession = forwardRef<HTMLDivElement, object>((_, ref) => {
   }, [messages, open]);
 
   // Hide entirely for admins (they have a dedicated inbox in /admin)
+  useEffect(()=>{
+    const show=()=>{followLatest.current=true;setOpen(true)};
+    window.addEventListener('cv-open-support',show);
+    return ()=>window.removeEventListener('cv-open-support',show);
+  },[]);
   if (isAdmin) return null;
 
   const send = async (e: React.FormEvent) => {
@@ -163,7 +168,7 @@ const SupportChatSession = forwardRef<HTMLDivElement, object>((_, ref) => {
         <button
           ref={launcherRef}
           onClick={() => {followLatest.current=true;setOpen(true);}}
-          className="support-launcher fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-accent to-primary text-primary-foreground shadow-[var(--glow-accent,0_10px_30px_-10px_hsl(var(--primary)/0.6))] transition-transform hover:scale-105"
+          className="support-launcher hidden xl:grid fixed bottom-5 right-5 z-50 h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-accent to-primary text-primary-foreground shadow-[var(--glow-accent,0_10px_30px_-10px_hsl(var(--primary)/0.6))] transition-transform hover:scale-105"
           aria-label={t("support.openChatAria")}
         >
           <MessageCircle className="h-6 w-6" />

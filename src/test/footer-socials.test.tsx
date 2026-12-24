@@ -8,7 +8,9 @@ afterEach(cleanup);
 it('uses the shared current brand glyphs and retains footer destinations',()=>{
  const {container}=render(<LocaleProvider><MemoryRouter><Footer/></MemoryRouter></LocaleProvider>);
  expect([...container.querySelectorAll('[data-social]')].map(node=>node.getAttribute('data-social'))).toEqual(['instagram','tiktok','discord','email','x','youtube']);
- expect(screen.getByRole('link',{name:/X \(Twitter\)/})).toHaveAttribute('href','/coming-soon/twitter');
+ expect(screen.getByRole('button',{name:/X \(Twitter\)/})).toBeDisabled();
+ expect(container.querySelectorAll('button[data-social]:disabled')).toHaveLength(4);
+ expect(container.querySelector('a[href^="/coming-soon/"]')).toBeNull();
  expect(screen.getByRole('link',{name:'Discord'})).toHaveAttribute('href','https://discord.gg/N4J4NG8EW');
  const sprite=new DOMParser().parseFromString(readFileSync('public/social-icons.svg','utf8'),'image/svg+xml');
  for(const node of container.querySelectorAll('[data-social]')){

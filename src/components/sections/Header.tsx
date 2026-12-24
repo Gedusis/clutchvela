@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
-import {Menu,X,ChevronDown} from "lucide-react";
+import {MessageCircle,Menu,X,ChevronDown} from "lucide-react";
 import {UserCircle2,LayoutDashboard,LogOut,ShieldCheck,Headset,Hand} from "@/components/icons/ClutchIcon";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -20,7 +20,7 @@ import type { GameId } from "@/data/pricing";
 import {useScrolledNavigation} from '@/hooks/useScrolledNavigation';
 
 const NAV = [
-  { key: "home",       href: "/#top" },
+  { key: "home",       href: "/#home" },
   { key: "pricing",    href: "/configure#calculator" },
   { key: "bundles",    href: "/configure#bundles" },
   { key: "membership", href: "/membership" },
@@ -52,6 +52,12 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
     try { await signOut(); } catch { toast({ title: t("accountSettings.exitFailed"), variant: "destructive" }); }
     finally { setLeaving(false); }
   };
+  const helpButton = !isAdmin && (
+    <button type="button" className="grid min-h-11 min-w-11 place-items-center rounded-lg hover:bg-accent/10 xl:hidden"
+      aria-label={t("support.openChatAria")} onClick={()=>window.dispatchEvent(new Event("cv-open-support"))}>
+      <MessageCircle size={19}/>
+    </button>
+  );
   const accountControl = (<>{user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -74,7 +80,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
               <Link to="/auth" aria-label={t("nav.memberLogin")}><UserCircle2 className="h-4 w-4" /><span>{t("nav.memberLogin")}</span></Link>
             </Button>
           )}</>);
-  if(variant==="product")return <ProductNavigation account={accountControl} game={game}/>;
+  if(variant==="product")return <ProductNavigation help={helpButton} account={accountControl} game={game}/>;
   return (
     <div className="cv-nav-slot cv-nav-slot--default"><header ref={header} onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }} className={`siteNav relative z-50 ${scrolled ? "isScrolled" : ""}`}>
       <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>
@@ -103,6 +109,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
               </DropdownMenuItem>
               <DropdownMenuSeparator/>
               <DropdownMenuItem asChild><Link to="/accounts">{t("market.nav")}</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link to="/account-leveling">{t("productFlow.leveling")}</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to="/coaching">{t("coachingPage.nav")}</Link></DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -123,6 +130,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
 
         <div className="flex items-center gap-1 xl:hidden">
           <LocaleSwitcher />
+          {helpButton}
           <button ref={menuButton} onClick={() => setOpen(!open)} className="rounded-lg p-3 text-foreground" aria-label={t("nav.menu")} aria-expanded={open} aria-controls="mobile-navigation">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -133,6 +141,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
         <div className="border-t border-border/40 bg-card xl:hidden">
           <nav id="mobile-navigation" className="mobile-navigation container flex flex-col overflow-auto overscroll-contain py-3">
             <Link to="/accounts" onClick={()=>setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("market.nav")}</Link>
+            <Link to="/account-leveling" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("productFlow.leveling")}</Link>
             <Link to="/coaching" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("coachingPage.nav")}</Link>
             {NAV.map((n) => (
               <Link key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground">

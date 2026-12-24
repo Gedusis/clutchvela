@@ -1,4 +1,4 @@
-import { useLocation, Link } from "react-router-dom";
+import { useLocation, Link, Navigate } from "react-router-dom";
 import { PageShell } from "@/components/sections/PageShell";
 import { Button } from "@/components/ui/button";
 import { Hourglass, MessageCircle } from "lucide-react";
@@ -10,6 +10,7 @@ const ComingSoon = () => {
   const { pathname } = useLocation();
   const slug = pathname.split("/").pop() || "";
   const { t } = useLocale();
+  if(slug==="faceit")return <Navigate to="/coaching?game=cs2&service=faceit" replace/>;
   const title=TITLES[slug]||t("comingSoon.defaultTitle");
 
   return (

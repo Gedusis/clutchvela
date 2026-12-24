@@ -18,7 +18,7 @@ export const LocaleSwitcher = ({ className = "" }: { className?: string }) => {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${className}`}
+          className={`flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${className}`}
           aria-label={`${activeLang?.flag || ""} ${currency} · ${t("nav.language")} / ${t("nav.currency")}`}
         >
           <Globe className="h-4 w-4" />

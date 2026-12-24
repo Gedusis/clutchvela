@@ -4,6 +4,8 @@ export const leveling:LangMap = {
   "en": {
     "leveling": {
       "planner": "Level planner",
+      "optional": "Optional add-ons",
+      "levelRange": "Set your level range to see your price.",
       "intro": "Set your level range to see your price. Volume discounts apply automatically in Valorant.",
       "current": "Current level",
       "target": "Target level",
@@ -43,6 +45,8 @@ export const leveling:LangMap = {
   "fr": {
     "leveling": {
       "planner": "Planificateur de niveaux",
+      "optional": "Options supplémentaires",
+      "levelRange": "Choisissez vos niveaux pour voir le prix.",
       "intro": "Choisissez vos niveaux pour voir le prix. Les remises de volume sont automatiques sur Valorant.",
       "current": "Niveau actuel",
       "target": "Niveau visé",
@@ -82,6 +86,8 @@ export const leveling:LangMap = {
   "de": {
     "leveling": {
       "planner": "Levelplaner",
+      "optional": "Optionale Extras",
+      "levelRange": "Wähle deine Level, um den Preis zu sehen.",
       "intro": "Wähle deine Level, um den Preis zu sehen. Mengenrabatte für Valorant gelten automatisch.",
       "current": "Aktuelles Level",
       "target": "Ziellevel",
@@ -121,6 +127,8 @@ export const leveling:LangMap = {
   "es": {
     "leveling": {
       "planner": "Planificador de niveles",
+      "optional": "Extras opcionales",
+      "levelRange": "Elige tus niveles para ver el precio.",
       "intro": "Elige tus niveles para ver el precio. Los descuentos por volumen se aplican automáticamente en Valorant.",
       "current": "Nivel actual",
       "target": "Nivel objetivo",

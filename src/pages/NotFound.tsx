@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { PageShell } from '@/components/sections/PageShell';
 import { StatePanel } from '@/components/StatePanel';
@@ -7,8 +8,9 @@ import { useLocale } from '@/i18n/LocaleContext';
 const NotFound = () => {
   const {t}=useLocale();
 
+  useEffect(()=>{document.title=t("brief.missing")+" — ClutchVela"},[t]);
   return (
-    <PageShell title="404" subtitle={t('polish.notFound')}><StatePanel body={t('polish.notFoundHint')}><Button asChild><Link to="/configure">{t('polish.services')}</Link></Button><Button asChild variant="outline"><Link to="/contact">{t('polish.contact')}</Link></Button></StatePanel></PageShell>
+    <PageShell eyebrow="404" title={t("brief.missing")}><StatePanel body={t('detail.guide')}><Button asChild><Link to="/configure">{t('brief.open')}</Link></Button><Button asChild variant="outline"><Link to="/contact">{t('polish.contact')}</Link></Button></StatePanel></PageShell>
   );
 };
 

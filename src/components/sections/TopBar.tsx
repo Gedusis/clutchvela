@@ -6,9 +6,9 @@ export const TopBar = () => {
   const online = useBoostersOnline();
   const { t } = useLocale();
   const staticItems = [
-    { icon: ShieldCheck, label: t("topbar.guarantee") },
-    { icon: Clock,       label: t("topbar.startTime") },
-    { icon: Headphones,  label: t("topbar.support") },
+    { icon: ShieldCheck, label: t("journey.privacy") },
+    { icon: Clock,       label: t("journey.assignment") },
+    { icon: Headphones,  label: t("journey.orderHelp") },
   ];
   return (
     <div className="hidden border-b border-border/50 bg-card/40 backdrop-blur-sm md:block">

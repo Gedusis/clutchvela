@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {ThemeTone} from '../calculator/ThemeTone';
 import {Menu,X} from '@/components/icons/ClutchIcon';
 import { ChevronDown, ArrowRight } from '@/components/icons/ClutchIcon';
@@ -10,8 +10,11 @@ import type { GameId } from "@/data/pricing";
 import "./product-navigation.css";
 import {useScrolledNavigation} from '@/hooks/useScrolledNavigation';
 
-export function ProductNavigation({ account, game }: { account: ReactNode; game: GameId }) {
+export function ProductNavigation({ account, game, help }: { help?:ReactNode; account: ReactNode; game: GameId }) {
   const {t}=useLocale();
+  const {pathname}=useLocation();
+  const isService=["/configure","/coaching","/account-leveling","/checkout"].includes(pathname)||pathname.startsWith("/bundles/");
+  const active=(href:string)=>href===pathname||(href==="/accounts"&&pathname.startsWith("/accounts/"));
   const [open,setOpen]=useState(false);
   const scrolled=useScrolledNavigation();
   const header=useRef<HTMLElement>(null),toggle=useRef<HTMLButtonElement>(null);
@@ -22,9 +25,9 @@ export function ProductNavigation({ account, game }: { account: ReactNode; game:
     document.addEventListener("pointerdown",dismiss);desktop.addEventListener("change",resize);
     return()=>{document.removeEventListener("pointerdown",dismiss);desktop.removeEventListener("change",resize)};
   },[]);
-  const links=[{href:"/#why",label:t("productFlow.why")},{href:"/#reviews",label:t("productFlow.reviews")},{href:"/#faq",label:t("nav.faq")}];
+  const links=[{href:"/accounts",label:t("market.heading")},{href:"/contact",label:t("journey.help")},{href:"/#reviews",label:t("productFlow.reviews")},{href:"/#faq",label:t("nav.faq")}];
   const services=()=> <DropdownMenu>
-    <DropdownMenuTrigger asChild><button type="button" className="product-nav-link is-active" aria-current="page">{t("productFlow.services")}<ChevronDown size={12}/></button></DropdownMenuTrigger>
+    <DropdownMenuTrigger asChild><button type="button" className={"product-nav-link"+(isService?" is-active":"")}>{t("productFlow.services")}<ChevronDown size={12}/></button></DropdownMenuTrigger>
     <DropdownMenuContent align="start" className="w-72 max-h-[65dvh] overflow-y-auto rounded-xl border-border bg-card p-2">
       <DropdownMenuItem asChild><Link to="/accounts" onClick={()=>setOpen(false)}>{t("market.heading")}</Link></DropdownMenuItem>
       <DropdownMenuItem asChild><Link to="/#services" onClick={()=>setOpen(false)}>{t("productFlow.services")}<ArrowRight/></Link></DropdownMenuItem>
@@ -43,9 +46,9 @@ export function ProductNavigation({ account, game }: { account: ReactNode; game:
     <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>
     <div className="product-nav-inner">
       <Link to="/" className="product-brand" aria-label="ClutchVela"><img src="/clutchvela.svg" alt="" width={37} height={30}/><span>Clutch<b><ThemeTone game={game}>Vela</ThemeTone></b></span></Link>
-      <nav className="product-nav-desktop" aria-label={t("productFlow.navigation")}>{services()}{links.map(link=><Link className="product-nav-link" key={link.href} to={link.href}>{link.label}</Link>)}</nav>
-      <div className="product-nav-tools"><LocaleSwitcher/><div className="product-account">{account}</div><a className="product-discord" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer">{t("productFlow.joinDiscord")}</a><button type="button" ref={toggle} className="product-nav-toggle" onClick={()=>setOpen(value=>!value)} aria-label={t("nav.menu")} aria-expanded={open} aria-controls="product-navigation-drawer">{open?<X size={20}/>:<Menu size={20}/>}</button></div>
+      <nav className="product-nav-desktop" aria-label={t("productFlow.navigation")}>{services()}{links.map(link=><Link aria-current={active(link.href)?"page":undefined} className={"product-nav-link"+(active(link.href)?" is-active":"")} key={link.href} to={link.href}>{link.label}</Link>)}</nav>
+      <div className="product-nav-tools"><LocaleSwitcher/>{help}<div className="product-account">{account}</div><a className="product-discord" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer">{t("productFlow.joinDiscord")}</a><button type="button" ref={toggle} className="product-nav-toggle" onClick={()=>setOpen(value=>!value)} aria-label={t("nav.menu")} aria-expanded={open} aria-controls="product-navigation-drawer">{open?<X size={20}/>:<Menu size={20}/>}</button></div>
     </div>
-    {open&&<nav id="product-navigation-drawer" className="product-nav-drawer" aria-label={t("productFlow.navigation")}>{services()}{links.map(link=><Link key={link.href} className="product-nav-link" to={link.href} onClick={()=>setOpen(false)}>{link.label}</Link>)}<a className="product-nav-link" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer" onClick={()=>setOpen(false)}>{t("productFlow.joinDiscord")}<ArrowRight/></a></nav>}
+    {open&&<nav id="product-navigation-drawer" className="product-nav-drawer" aria-label={t("productFlow.navigation")}>{services()}{links.map(link=><Link key={link.href} aria-current={active(link.href)?"page":undefined} className="product-nav-link" to={link.href} onClick={()=>setOpen(false)}>{link.label}</Link>)}<a className="product-nav-link" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer" onClick={()=>setOpen(false)}>{t("productFlow.joinDiscord")}<ArrowRight/></a></nav>}
   </header></div>;
 }

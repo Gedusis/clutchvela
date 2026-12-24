@@ -8,16 +8,17 @@ interface PageShellProps {
   subtitle?: string;
   eyebrow?: string;
   children: ReactNode;
+  game?: "cs2"|"valorant";
+  reading?: boolean;
   heroAside?: ReactNode;
   heroActions?: ReactNode;
   className?: string;
 }
 
-export const PageShell = ({ title, subtitle, eyebrow, children, heroAside, heroActions, className="" }: PageShellProps) => {
+export const PageShell = ({ title, subtitle, eyebrow, children, heroAside, heroActions, game, reading, className="" }: PageShellProps) => {
   useEffect(() => {
-    // Always start sub-pages at the top so anchor links from the homepage
-    // land on the page hero rather than mid-content.
-    window.scrollTo({ top: 0, behavior: "auto" });
+    const target=document.getElementById(location.hash.slice(1));
+    if(target) target.scrollIntoView(); else window.scrollTo({top:0,behavior:"auto"});
   }, []);
   const hero=<>
       {eyebrow&&<div className="page-eyebrow mb-3 inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-glow">{eyebrow}</div>}
@@ -27,15 +28,14 @@ export const PageShell = ({ title, subtitle, eyebrow, children, heroAside, heroA
     </>;
   return (
   <div className={"min-h-screen bg-background text-foreground "+className}>
-    <TopBar />
-    <Header />
+    {game ? <Header game={game} variant="product"/> : <><TopBar/><Header/></>}
     <main id="main-content">
       <section className="border-b border-border/40 bg-gradient-to-b from-card/40 to-background">
-        <div className="container py-16 sm:py-20">
+        <div className={"container py-8 sm:py-12 "+(reading?"reading-width":"")}>
           {heroAside?<div className="grid items-stretch gap-8 lg:grid-cols-[1.4fr_1fr]"><div className="flex min-w-0 flex-col justify-center">{hero}</div>{heroAside}</div>:hero}
         </div>
       </section>
-      <section className="container py-12 sm:py-16">{children}</section>
+      <section className={"container py-7 sm:py-10 "+(reading?"reading-width reading-copy":"")}>{children}</section>
     </main>
     <Footer />
   </div>

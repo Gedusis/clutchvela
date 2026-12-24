@@ -31,6 +31,7 @@ export const Footer = () => {
         { labelKey: "footer.wingman",         to: "/configure?game=cs2&service=wingman#calculator" },
         { labelKey: "footer.mapBoost",        to: "/configure?game=cs2&service=map#calculator" },
         { labelKey: "footer.faceit",          to: "/coaching?game=cs2&service=faceit" },
+        { labelKey: "productFlow.leveling", to: "/account-leveling" },
         { labelKey: "coachingPage.nav",        to: "/coaching" },
       ],
     },
@@ -72,13 +73,18 @@ export const Footer = () => {
           </div>
         </div>
         <p className="mt-3 max-w-xs text-sm text-muted-foreground">
-          {t("footer.tagline")}
+          {t("detail.tagline")}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {socials.map(({ brand, href, to, labelKey }) => {
             const label = t(labelKey);
             const cls =
               "cv-social-link";
+            if (to?.startsWith("/coming-soon/")) return (
+              <button key={labelKey} type="button" disabled aria-label={label} title={label} className={cls} data-social={brand}>
+                <SocialIcon brand={brand}/>
+              </button>
+            );
             return to ? (
               <Link key={labelKey} to={to} aria-label={label} className={cls} data-social={brand}>
                 <SocialIcon brand={brand}/>

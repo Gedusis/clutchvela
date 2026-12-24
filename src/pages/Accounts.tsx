@@ -104,7 +104,7 @@ function ListingMeta({item}:{item?:Listing}){
 }
 
 export default function Accounts(){
- const {slug}=useParams(),m=useMarket();
+ const {slug}=useParams(),m=useMarket(),{t}=useLocale();
  const [items,set]=useState<Listing[]|null>(null),[error,fail]=useState(false),[retry,reload]=useState(0);
  useEffect(()=>{
   let active=true;
@@ -129,11 +129,18 @@ export default function Accounts(){
  useMarketEffects(root,slug,!!items);
  const item=items?.find(a=>a.slug===slug);
  const similar=item&&item.status!=="sold"?items?.filter(x=>x.slug!==slug&&x.status==="available"&&((item.rank&&x.rank===item.rank)||(item.region&&x.region===item.region))).slice(0,4):[];
- return <><Header/><main ref={root} className="market mk-page" style={item?{"--tier":rankAccent(item.rank)} as CSSProperties:undefined}>
+ return <><Header variant="product" game="valorant"/><main ref={root} className="market mk-page" style={item?{"--tier":rankAccent(item.rank)} as CSSProperties:undefined}>
  {item&&<span className="mk-progress" aria-hidden="true"/>}
  {slug&&<ListingMeta item={item}/>}
  {slug&&!item&&<Link className="mk-back" to="/accounts">‹ {m("heading")}</Link>}
- {error?<div role="alert">{m("error")} <Button onClick={()=>reload(retry+1)}>{m("retry")}</Button></div>
+ {(error || !items) && <header className="mk-hero"><div>
+   <h1>{m("heading")}<em>.</em></h1><p>{m("intro")}</p>
+ </div></header>}
+ {error?<div className="mk-panel flex flex-wrap items-center gap-5" role="alert">
+    <p>{m("error")}</p>
+    <Button onClick={()=>reload(retry+1)}>{m("retry")}</Button>
+    <Link className="context-link inline-flex min-h-11 items-center" to="/contact">{t("journey.help")}</Link>
+  </div>
  :!items?<div className="mk-cards" aria-busy="true">{[1,2,3].map(i=><div key={i} className="mk-skeleton"/>)}</div>
  :!slug?<Catalog items={items}/>:item?<><Details key={slug} item={item}/>
  {!!similar?.length&&<><h2>{m("similar")}</h2><div className="mk-cards">{similar.map(x=><Card key={x.slug} item={x}/>)}</div></>}
