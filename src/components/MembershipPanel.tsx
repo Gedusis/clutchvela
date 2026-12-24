@@ -39,8 +39,9 @@ export const MembershipPanel = () => {
     );
   }
 
-  const copy = (code: string) => {
-    navigator.clipboard.writeText(code);
+  const copy = async (code: string) => {
+    try {await navigator.clipboard.writeText(code);}
+    catch {toast({title:t("orderGuide.manual"),description:t("common.tryAgain")});return;}
     setCopied(code);
     toast({ title: t("membershipPanel.toastCodeCopiedTitle"), description: code });
     setTimeout(() => setCopied(null), 1800);
@@ -80,7 +81,7 @@ export const MembershipPanel = () => {
                 className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background/40 p-3 text-left transition-colors hover:border-accent/50"
               >
                 <div>
-                  <div className="font-mono text-sm font-bold text-foreground">{c.code}</div>
+                  <div className="select-all font-mono text-sm font-bold text-foreground">{c.code}</div>
                   <div className="text-[10px] uppercase text-muted-foreground">{t("membershipPanel.offSuffix").replace("{value}", String(c.discount_percent))} · {t("membershipPanel.singleUse")}</div>
                 </div>
                 {copied === c.code ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4 text-muted-foreground" />}

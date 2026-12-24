@@ -19,6 +19,7 @@ const DashboardSession = () => {
   const { t } = useLocale();
   const { orders, loading, error, refresh } = useCustomerOrders(user?.id);
 
+  const active = orders.find(item=>!item.closed_at && ["paid","in_progress"].includes(item.status));
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -37,25 +38,17 @@ const DashboardSession = () => {
               </Button>
             )}
             <Button variant="hero" asChild className="gap-2">
-              <Link to="/#calculator"><Plus className="h-4 w-4" /> {t("dashboard.newOrder")}</Link>
+              <Link to="/configure"><Plus className="h-4 w-4" /> {t("dashboard.newOrder")}</Link>
             </Button>
           </div>
         </div>
 
-        <div className="mb-6">
-          <MembershipPanel />
-        </div>
-
-        <div className="mb-6">
-          <ReferralPanel />
-        </div>
-
-        {!isAdmin && (
-          <div className="mb-6">
-            <AdminCodeRedeem />
-          </div>
-        )}
-
+        {!loading && !error && active && <section className="mb-7 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5">
+          <div><h2 className="font-semibold text-accent">{t("access.active")} · {active.order_number}</h2>
+          <p className="mt-2 text-lg font-bold">{active.from_rank} → {active.to_rank}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{active.game} · {t("orderFlow.status."+active.status)}</p></div>
+          <Button asChild variant="hero"><Link to={"/orders/"+active.id}>{t("checkoutSuccess.openOrder")}</Link></Button>
+        </section>}
         {loading ? (
           <div role="status" aria-label={t("common.loading")} className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
         ) : error ? (
@@ -69,14 +62,27 @@ const DashboardSession = () => {
             <Package className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
             <h3 className="text-lg font-bold">{t("dashboard.noOrdersTitle")}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.noOrdersSubtitle")}</p>
-            <Button variant="hero" className="mt-5" onClick={() => navigate("/#calculator")}>{t("dashboard.startOrder")}</Button>
+            <Button variant="hero" className="mt-5" onClick={() => navigate("/configure")}>{t("dashboard.startOrder")}</Button>
           </div>
         ) : (
           <CustomerOrderList key={user?.id} orders={orders} owner={user?.id} />
         )}
         <NotificationInbox />
-        <SavedQuotes />
+        <SavedQuotes key={user?.id} />
         <SupportTickets />
+        <div className="mb-6">
+          <MembershipPanel />
+        </div>
+
+        <div className="mb-6">
+          <ReferralPanel />
+        </div>
+
+        {!isAdmin && (
+          <div className="mb-6">
+            <AdminCodeRedeem />
+          </div>
+        )}
       </main>
     </div>
   );

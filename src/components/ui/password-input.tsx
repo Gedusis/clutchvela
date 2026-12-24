@@ -16,7 +16,7 @@ export const PasswordInput = React.forwardRef<
       <Input
         ref={ref}
         type={show ? "text" : "password"}
-        className={cn("pr-10", className)}
+        className={cn("min-h-11 pr-12", className)}
         {...props}
       />
       <button
@@ -25,7 +25,7 @@ export const PasswordInput = React.forwardRef<
         disabled={props.disabled}
         aria-pressed={show}
         aria-label={t(show ? "authFlow.hidePassword" : "authFlow.showPassword")}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+        className="absolute right-0 grid size-11 place-items-center top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
       >
         {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>

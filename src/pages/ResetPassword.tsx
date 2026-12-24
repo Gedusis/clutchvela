@@ -92,7 +92,7 @@ const ResetPassword = () => {
         <p className="mt-1 text-sm text-muted-foreground">
           {t(ready ? "resetPassword.subtitleReady" : status === "expired" ? "authFlow.expiredBody" : status === "unavailable" ? "authFlow.unavailableBody" : "resetPassword.subtitleVerifying")}
         </p>
-        {(status === "expired" || status === "unavailable") ? <Button asChild variant="hero" className="mt-6 w-full"><Link to="/auth?mode=recovery">{t("authFlow.newLink")}</Link></Button> : <form onSubmit={submit} className="mt-6 space-y-4" aria-busy={busy}>
+        {(status === "expired" || status === "unavailable") ? <><Button asChild variant="hero" className="mt-6 w-full"><Link to="/auth?mode=recovery">{t("authFlow.newLink")}</Link></Button><Button asChild variant="ghost" className="mt-2 min-h-11 w-full"><Link to="/auth">{t("brief.signin")}</Link></Button></> : <form onSubmit={submit} className="mt-6 space-y-4" aria-busy={busy}>
           <div>
             <Label htmlFor="pwd">{t("resetPassword.newPasswordLabel")}</Label>
             <PasswordInput autoComplete="new-password" minLength={8} pattern="(?=.*[A-Z]).{8,}" title={t("authFlow.rules")} aria-describedby="password-requirements" id="pwd" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("resetPassword.newPasswordPlaceholder")} maxLength={72} required disabled={!ready || busy} />

@@ -30,11 +30,15 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [recoveryResult,setRecoveryResult]=useState<"sent"|"error"|null>(null);
   const [forgotBusy, setForgotBusy] = useState(false);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const { t } = useLocale();
   const { user, loading } = useAuth();
   const recovering = params.get("mode") === "recovery";
+  useEffect(() => {
+    document.title = t(recovering ? "authFlow.recoveryTitle" : mode === "signup" ? "auth.createAccount" : "auth.signIn") + " — ClutchVela";
+  }, [recovering, mode, t]);
   const navigate = useNavigate();
   const from = useLocation().state?.from;
   const destination = from?.pathname?.startsWith("/") && !from.pathname.startsWith("//")
@@ -104,15 +108,17 @@ const Auth = () => {
       toast({ title: t("auth.toastEnterEmailTitle"), description: t(trimmed ? "auth.invalidEmail" : "auth.toastEnterEmailDesc"), variant: "destructive" });
       return;
     }
-    setForgotBusy(true);
+    setRecoveryResult(null);setForgotBusy(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) throw error;
+      setRecoveryResult("sent");
       toast({ title: t("auth.toastCheckEmailTitle"), description: t("auth.toastCheckEmailDesc") });
-    } catch (error) {
-      toast({ title: t("auth.toastResetFailTitle"), description: error instanceof Error ? error.message : t("auth.toastSomethingWrong"), variant: "destructive" });
+    } catch {
+      setRecoveryResult("error");
+      toast({ title: t("auth.toastResetFailTitle"), description: t("auth.toastSomethingWrong"), variant: "destructive" });
     } finally {
       setForgotBusy(false);
     }
@@ -121,7 +127,7 @@ const Auth = () => {
   if (params.get("mode") === "recovery") return (
     <main id="main-content" className="flex min-h-screen items-center justify-center bg-background px-4 py-16">
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8">
-        <Link to="/auth" className="text-sm text-muted-foreground hover:text-foreground">← {t("auth.signIn")}</Link>
+        <Link to="/auth" state={{from}} className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground">← {t("auth.signIn")}</Link>
         <h1 className="mb-3 mt-6 text-2xl font-bold">{t("authFlow.recoveryTitle")}</h1>
         <p className="mb-6 text-sm text-muted-foreground">{t("authFlow.recoveryBody")}</p>
         <form onSubmit={event => {event.preventDefault();void handleForgotPassword();}} aria-busy={forgotBusy}>
@@ -129,6 +135,8 @@ const Auth = () => {
           <Input id="recovery-email" className="mb-5 mt-2" type="email" autoComplete="email" required value={email} onChange={event=>setEmail(event.target.value)} />
           <Button className="w-full" disabled={forgotBusy} type="submit">{t(forgotBusy ? "auth.sending" : "authFlow.sendLink")}</Button>
         </form>
+        {recoveryResult && <p role={recoveryResult==="error"?"alert":"status"} className="mt-4 text-sm">
+          {t(recoveryResult==="sent"?"auth.toastCheckEmailDesc":"auth.toastResetFailTitle")}</p>}
         <Link to="/contact?topic=Account+recovery" className="mt-5 block text-sm text-accent">{t("authFlow.support")}</Link>
       </div>
     </main>
@@ -187,9 +195,9 @@ const Auth = () => {
             {mode === "signin" && (
               <button
                 type="button"
-                onClick={handleForgotPassword}
+                onClick={()=>{setRecoveryResult(null);setPassword("");navigate("/auth?mode=recovery",{state:{from}})}}
                 disabled={forgotBusy}
-                className="mt-2 text-xs font-semibold text-accent hover:underline disabled:opacity-50"
+                className="min-h-11 text-sm font-semibold text-accent hover:underline disabled:opacity-50"
               >
                 {t(forgotBusy ? "auth.sending" : "auth.forgotPassword")}
               </button>
@@ -203,9 +211,9 @@ const Auth = () => {
 
         <div className="mt-6 text-center text-sm text-muted-foreground">
           {mode === "signin" ? (
-            <>{t("auth.noAccount")} <button onClick={() => setMode("signup")} className="font-semibold text-accent hover:underline">{t("auth.signUp")}</button></>
+            <>{t("auth.noAccount")} <button onClick={() => setMode("signup")} className="min-h-11 font-semibold text-accent hover:underline">{t("auth.signUp")}</button></>
           ) : (
-            <>{t("auth.haveAccount")} <button onClick={() => setMode("signin")} className="font-semibold text-accent hover:underline">{t("auth.signIn")}</button></>
+            <>{t("auth.haveAccount")} <button onClick={() => setMode("signin")} className="min-h-11 font-semibold text-accent hover:underline">{t("auth.signIn")}</button></>
           )}
         </div>
         </>}

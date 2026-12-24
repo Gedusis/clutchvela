@@ -148,7 +148,14 @@ const OrderDetailSession = () => {
           <ArrowLeft className="h-4 w-4" /> {t("orderDetail.backToDashboard")}
         </Link>
 
-        {order.user_id===user?.id&&<OrderNextStep order={order} canReview={canReview}/>}
+        {order.user_id===user?.id&&<>
+          <OrderNextStep order={order} canReview={canReview}/>
+          <div className="mb-5 flex flex-wrap items-center gap-x-4">
+            <span className="text-sm font-semibold">{order.order_number} · {t("orderFlow.status."+order.status)}</span>
+            <Link className="context-link py-3" to={"/contact?"+new URLSearchParams({topic:"Order question",order:order.order_number})}>{t(["paid","in_progress","completed"].includes(order.status)?"access.help":"journey.orderHelp")}</Link>
+            {["paid","in_progress","completed"].includes(order.status) && <Link className="context-link py-3" to="/refund-policy#stages">{t("footer.refundPolicy")}</Link>}
+          </div>
+        </>}
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
           {/* Chat */}
           <div id="order-chat" className="scroll-mt-24 rounded-2xl border border-border bg-card/60 p-5">
@@ -165,7 +172,7 @@ const OrderDetailSession = () => {
                   const mine = m.sender_id === user?.id;
                   return (
                     <div key={m.id} className={cn("flex flex-col gap-1 max-w-[80%]", mine ? "ml-auto items-end" : "items-start")}>
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{roleLabel(m.sender_role, t)}</div>
+                      <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{roleLabel(m.sender_role, t)}</div>
                       <div className={cn("whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm", mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
                         {m.message}
                       </div>
@@ -209,7 +216,7 @@ const OrderDetailSession = () => {
             <div className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between">
                 <div className="font-mono text-sm font-bold">{order.order_number}</div>
-                <span className={cn("rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider", style.className)}>
+                <span className={cn("rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-wider", style.className)}>
                   {style.label}
                 </span>
               </div>
@@ -251,11 +258,11 @@ const OrderDetailSession = () => {
                 ) : (
                   <div className="space-y-2">
                     <div>
-                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("orderDetail.usernameLabel")}</div>
+                      <div className="text-xs uppercase tracking-wider text-muted-foreground">{t("orderDetail.usernameLabel")}</div>
                       <div className="font-mono text-foreground">{creds.username || <span className="text-muted-foreground">{t("orderDetail.notProvided")}</span>}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("orderDetail.passwordLabel")}</div>
+                      <div className="text-xs uppercase tracking-wider text-muted-foreground">{t("orderDetail.passwordLabel")}</div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-foreground">
                           {creds.password ? (showPwd ? creds.password : "•".repeat(Math.min(12, creds.password.length))) : <span className="text-muted-foreground">{t("orderDetail.notProvided")}</span>}

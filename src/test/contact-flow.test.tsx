@@ -30,8 +30,8 @@ it("shows a persistent ticket receipt and links signed-in requests to the accoun
  fireEvent.click(screen.getByRole("button",{name:"Send another request"}));expect(screen.getByLabelText("Message")).toHaveValue("");
 });
 it("retains the request and releases the submit button after a network failure",async()=>{
- api.rpc.mockRejectedValue(Error("Connection interrupted"));mount();fill();fireEvent.click(screen.getByRole("button",{name:"Request a personal quote"}));
- expect(await screen.findByRole("alert")).toHaveTextContent("Connection interrupted");
+ api.rpc.mockRejectedValue(Error("couldn’t confirm delivery"));mount();fill();fireEvent.click(screen.getByRole("button",{name:"Request a personal quote"}));
+ expect(await screen.findByRole("alert")).toHaveTextContent("couldn’t confirm delivery");
  expect(screen.getByRole("button",{name:"Request a personal quote"})).toBeEnabled();expect(screen.getByLabelText("Message")).toHaveValue("Improve my first shot control");
 });
 it("blocks duplicate submissions while the first request is pending",async()=>{

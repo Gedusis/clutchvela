@@ -23,6 +23,19 @@ function AccountSession() {
   const [exitBusy, setExitBusy] = useState(false), [exitError, setExitError] = useState(false), [confirmExit, setConfirmExit] = useState(false);
   const nameLock = useRef(false), passwordLock = useRef(false), exitLock = useRef(false), active = useRef(true);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const [saving,setSaving]=useState(false), [saveError,setSaveError]=useState(false);
+  const [options,setOptions]=useState<{id:string;order_number:string}[] | null>(null);
+  async function findOrders() {
+    if (!user?.is_anonymous || saving) return;
+    setSaving(true);setSaveError(false);setConfirmExit(false);
+    try {
+      const result=await supabase.from("orders").select("id,order_number")
+        .eq("user_id",user.id).in("status",["paid","in_progress","completed"]).order("created_at",{ascending:false});
+      if(result.error)throw result.error;
+      if(active.current)setOptions(result.data);
+    } catch { if(active.current)setSaveError(true); }
+    finally {if(active.current)setSaving(false);}
+  }
   const registered = Boolean(user && !user.is_anonymous && user.email);
 
   useEffect(() => {
@@ -90,8 +103,15 @@ function AccountSession() {
         </form><Link to="/auth?mode=recovery" className="mt-5 block text-sm text-accent hover:underline">{t("accountSettings.forgot")}</Link>
       </section>
     </div>}
-    <section id="session" className="mt-6 rounded-2xl border border-border bg-card/70 p-6"><h2 className="text-xl font-bold">{t("accountSettings.session")}</h2><p className="mt-2 text-sm text-muted-foreground">{t(registered ? "accountSettings.exitBody" : "accountSettings.guestExit")}</p>{exitError && <p role="alert" className="mt-3 text-sm text-destructive">{t("accountSettings.exitFailed")}</p>}<Button type="button" variant="outline" className="mt-5" disabled={exitBusy || nameBusy || passwordBusy} onClick={() => { if (registered) void exit(); else setConfirmExit(true); }}><LogOut aria-hidden className="h-4 w-4" />{t(exitBusy ? "common.loading" : "nav.signOut")}</Button></section>
-    <AlertDialog open={confirmExit} onOpenChange={setConfirmExit}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{t("accountSettings.leaveGuest")}</AlertDialogTitle><AlertDialogDescription>{t("accountSettings.guestExit")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel><AlertDialogAction disabled={exitBusy} onClick={event => { event.preventDefault(); void exit(); }}>{t("nav.signOut")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <section id="session" className="mt-6 rounded-2xl border border-border bg-card/70 p-6"><h2 className="text-xl font-bold">{t("accountSettings.session")}</h2><p className="mt-2 text-sm text-muted-foreground">{t(registered ? "accountSettings.exitBody" : "accountSettings.guestExit")}</p>{user?.is_anonymous && <div className="mt-4">
+      <Button variant="hero" type="button" disabled={saving||exitBusy} onClick={findOrders}>{t(saving?"common.loading":"access.access")}</Button>
+      {saveError&&<p role="alert">{t("orderFlow.ordersError")} <Link className="context-link" to="/contact">{t("orderFlow.support")}</Link></p>}
+      {options && <div className="mt-3 grid gap-2" role="status">
+        {options.length===0 && <Link className="context-link" to="/contact?topic=Order+question">{t("orderFlow.support")}</Link>}
+        {options.map(o=><Link className="context-link py-2" key={o.id} to={"/checkout/success/"+o.id}>{o.order_number} · {t("orderFlow.saveEmail")}</Link>)}
+      </div>}
+    </div>}{exitError && <p role="alert" className="mt-3 text-sm text-destructive">{t("accountSettings.exitFailed")}</p>}<Button type="button" variant="outline" className="mt-5" disabled={saving || exitBusy || nameBusy || passwordBusy} onClick={() => { if (registered) void exit(); else setConfirmExit(true); }}><LogOut aria-hidden className="h-4 w-4" />{t(exitBusy ? "common.loading" : "nav.signOut")}</Button></section>
+    <AlertDialog open={confirmExit} onOpenChange={setConfirmExit}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{t("accountSettings.leaveGuest")}</AlertDialogTitle><AlertDialogDescription>{t("accountSettings.guestExit")}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter className="flex-wrap gap-2"><Button disabled={saving||exitBusy} onClick={findOrders}>{t("access.access")}</Button><AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel><AlertDialogAction disabled={exitBusy} onClick={event => { event.preventDefault(); void exit(); }}>{t("nav.signOut")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </main></div>;
 }
 export default function Account() { const { user } = useAuth(); return <AccountSession key={user?.id || "guest"} />; }

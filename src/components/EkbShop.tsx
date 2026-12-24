@@ -103,6 +103,7 @@ const EkbShopSession = () => {
   const { user } = useAuth();
   const { tokenBalance, refresh,loading:balanceLoading,error:balanceError } = useMembership();
   const {t}=useLocale();
+  const [game,setGame]=useState<RewardGame>('cs2');
   const { toast } = useToast();
   const [open, setOpen] = useState<Reward | null>(null);
   const [info, setInfo] = useState<Partial<Record<FieldKey, string>>>({});
@@ -197,10 +198,10 @@ const EkbShopSession = () => {
           </div>
         </div>
 
-        <span className={`inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${kind.tone}`}>
+        <span className={`inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${kind.tone}`}>
           <KindIcon className="h-3 w-3" /> {kind.label}
         </span>
-        <p className="text-[10px] leading-relaxed text-muted-foreground">{kind.hint}</p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{kind.hint}</p>
 
         <div className="mt-auto space-y-2 pt-1">
           {!can&&!balanceLoading&&!balanceError && (
@@ -208,8 +209,8 @@ const EkbShopSession = () => {
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                 <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
               </div>
-              <div className="mt-1 text-[10px] text-muted-foreground">
-                {tokenBalance.toFixed(0)} / {r.cost.toLocaleString()} ClutchVela · {shortBy.toLocaleString()} to go
+              <div className="mt-1 text-xs text-muted-foreground">
+                {tokenBalance.toLocaleString(undefined,{maximumFractionDigits:2})} / {r.cost.toLocaleString()} ClutchVela · {shortBy.toLocaleString()} to go
               </div>
             </div>
           )}
@@ -233,10 +234,10 @@ const EkbShopSession = () => {
   };
 
   const section = (title: string, game: RewardGame) => (
-    <div className="mt-10">
-      <div className="mb-4 flex items-center gap-2 border-b border-border pb-2">
+    <div className="mt-6">
+      <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-border pb-2">
         <h3 className="text-lg font-extrabold">{title}</h3>
-        <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+        <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
           100 → 1,000 ClutchVela
         </span>
       </div>
@@ -248,7 +249,7 @@ const EkbShopSession = () => {
 
   return (
     <section className="mx-auto mt-12 max-w-6xl">
-      <div className="rounded-3xl border border-accent/30 bg-gradient-to-br from-card to-background p-7">
+      <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent">
@@ -256,24 +257,24 @@ const EkbShopSession = () => {
             </div>
             <h2 className="mt-3 text-2xl font-extrabold">Spend your ClutchVela Tokens</h2>
             <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-              Earn 10% of every purchase in ClutchVela Tokens and trade them for CS2 and Valorant rewards.
-              Every reward is open to <span className="font-semibold text-foreground">all customers</span> — no membership
-              required. Just reach the token amount shown on the reward.
+              {t('perks.earn')}
             </p>
           </div>
           <div className="rounded-2xl border border-border bg-background/40 px-5 py-4 text-right">
-            <div className="flex items-center justify-end gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="flex items-center justify-end gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
               <Coins className="h-3.5 w-3.5" /> Token balance
             </div>
-            <div className="mt-1 text-3xl font-extrabold text-accent">{balanceLoading||balanceError?'—':tokenBalance.toFixed(0)}</div>
-            <div className="text-[10px] text-muted-foreground">ClutchVela Tokens</div>
+            <div className="mt-1 text-3xl font-extrabold text-accent">{balanceLoading||balanceError?'—':tokenBalance.toLocaleString(undefined,{maximumFractionDigits:2})}</div>
+            <div className="text-xs text-muted-foreground">ClutchVela Tokens</div>
           </div>
         </div>
 
         {balanceLoading&&<p role="status" className="mt-5 text-sm text-muted-foreground">{t('common.loading')}</p>}
         {balanceError&&<div role="alert" className="mt-5 rounded-xl border border-border p-4"><p className="text-sm">{t('experience.loadError')}</p><Button type="button" className="mt-3" variant="outline" onClick={()=>void refresh()}>{t('common.tryAgain')}</Button></div>}
-        {section("CS2 Rewards", "cs2")}
-        {section("Valorant Rewards", "valorant")}
+        <div className="mt-6 flex flex-wrap gap-2">
+          {(['cs2','valorant'] as const).map(key=><Button key={key} type="button" className="min-h-11" disabled={busy} aria-pressed={game===key} variant={game===key?'hero':'outline'} onClick={()=>{setOpen(null);setGame(key)}}>{t('calculator.game.'+key)}</Button>)}
+        </div>
+        {section(t('calculator.game.'+game),game)}
 
         <div className="mt-8 grid gap-2 rounded-2xl border border-border bg-background/40 p-4 sm:grid-cols-2 xl:grid-cols-4">
           {(Object.keys(KIND_META) as RewardKind[]).map((k) => {
@@ -281,10 +282,10 @@ const EkbShopSession = () => {
             const I = m.icon;
             return (
               <div key={k} className="flex gap-2">
-                <span className={`mt-0.5 inline-flex h-fit items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${m.tone}`}>
+                <span className={`mt-0.5 inline-flex h-fit items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${m.tone}`}>
                   <I className="h-3 w-3" /> {m.label}
                 </span>
-                <p className="flex-1 text-[10px] leading-relaxed text-muted-foreground">{m.hint}</p>
+                <p className="flex-1 text-sm leading-relaxed text-muted-foreground">{m.hint}</p>
               </div>
             );
           })}
@@ -296,7 +297,7 @@ const EkbShopSession = () => {
               <div className="font-bold">Redeem: {open.label}</div>
               <button disabled={busy} onClick={() => setOpen(null)} className="text-sm text-muted-foreground hover:text-foreground disabled:opacity-50">{t('common.cancel')}</button>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">{KIND_META[open.kind].hint}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{KIND_META[open.kind].hint}</p>
             <p className="mt-1 text-xs text-muted-foreground">
               {open.cost.toLocaleString()} ClutchVela Tokens will be deducted immediately and your request is sent to our team.
             </p>
@@ -343,17 +344,17 @@ const EkbShopSession = () => {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <div className="font-bold text-foreground">{h.reward_label}</div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           {new Date(h.created_at).toLocaleString()} · {Number(h.tokens_spent).toFixed(0)} ClutchVela spent
                           {deliveryInfo.game ? ` · ${String(deliveryInfo.game).toUpperCase()}` : ""}
                         </div>
                       </div>
-                      <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${meta.tone}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${meta.tone}`}>
                         <Icon className="h-3 w-3" /> {meta.label}
                       </span>
                     </div>
                     {Object.keys(deliveryInfo).length > 0 && (
-                      <div className="mt-3 grid gap-1 text-[11px] sm:grid-cols-2">
+                      <div className="mt-3 grid gap-1 text-xs sm:grid-cols-2">
                         {Object.entries(deliveryInfo)
                           .filter(([k]) => k in FIELD_LABEL)
                           .map(([k, v]) => (
@@ -365,7 +366,7 @@ const EkbShopSession = () => {
                       </div>
                     )}
                     {h.admin_note && (
-                      <div className="mt-2 rounded-lg bg-secondary/60 px-3 py-2 text-[11px] text-foreground/80">
+                      <div className="mt-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-foreground/80">
                         <span className="font-semibold text-muted-foreground">Staff note: </span>{h.admin_note}
                       </div>
                     )}

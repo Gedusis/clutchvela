@@ -1,6 +1,6 @@
-export type ContactDraft = Partial<Record<"name" | "email" | "subject" | "msg", string>>;
+export type ContactDraft = Partial<Record<"name" | "email" | "subject" | "order" | "msg", string>>;
 export type ContactReceipt = { id: string; email: string; submittedAt: string };
-const limits = { name: 100, email: 255, subject: 200, msg: 2000 };
+const limits = { name: 100, email: 255, subject: 200, order: 48, msg: 2000 };
 export function readSessionValue(key: string) {
   try { return sessionStorage.getItem(key) || ""; } catch { return ""; }
 }
