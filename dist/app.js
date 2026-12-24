@@ -251,7 +251,7 @@ $$('[data-service]').forEach(b=>b.onclick=()=>{const [key,index]=b.dataset.servi
  const catalogServices={'val-0':['valorant','rank'],'cs-0':['cs2','rank'],'cs-1':['cs2','map']};
  if(title==='Account leveling'){location.assign('/account-leveling?game='+(key==='val'?'valorant':'cs2'));return}
  if(title==='Online coaching'||title==='FACEIT coaching'){
-  location.assign('/coaching?'+new URLSearchParams({game:key==='val'?'valorant':'cs2',service:title==='FACEIT coaching'?'faceit':'coaching'})+'#coaching-packages');
+  location.assign('/coaching?'+new URLSearchParams({game:key==='val'?'valorant':'cs2',service:title==='FACEIT coaching'?'faceit':'coaching'}));
   return
  }
  const selection=catalogServices[b.dataset.service];
