@@ -28,3 +28,13 @@ export function rememberCheckoutSelection(id: string, query: string) {
 export function cachedCalculatorPath(id: string | null | undefined) {
   return calculatorReturnPath(isOrderId(id) ? readSessionValue("cv-checkout-return:" + id) : null);
 }
+
+const lastQuoteKey='cv-last-quote';
+export function rememberQuote(query:string){
+  const valid=cleanSelection(query);
+  if(valid)writeSessionValue(lastQuoteKey,valid.params.toString());
+}
+export function lastQuote(){
+  const valid=cleanSelection(readSessionValue(lastQuoteKey));
+  return valid?'/checkout?'+valid.params.toString():null;
+}

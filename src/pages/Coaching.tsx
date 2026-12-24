@@ -79,7 +79,7 @@ function CoachingPage(){
  const gameIcon=(id:'valorant'|'cs2')=><span className="boost-game-icon" data-game={id}>
   <img alt="" width="22" height="22" src={id==='valorant'?'/games/valorant.svg':'/games/counterstrike.svg'}/>
  </span>;
- return <PageShell className="coaching-page coaching-sales" eyebrow={faceit?t('productFlow.faceit'):copy('nav')}
+ return <PageShell game={game} className="coaching-page coaching-sales" eyebrow={faceit?t('productFlow.faceit'):copy('nav')}
    title={copy('plans')} subtitle={copy('heroBody')}>
   <div id="coaching-packages" className="coaching-plan-grid" data-boost-game={game}>
    <div className="coaching-choices">

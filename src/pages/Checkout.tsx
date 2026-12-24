@@ -8,7 +8,7 @@ import { StatePanel } from '@/components/StatePanel';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { readSelection, selectionPrice } from "../../supabase/functions/_shared/selection";
-import { rememberCheckoutSelection,calculatorReturnPath } from "@/lib/checkoutReturn";
+import { rememberCheckoutSelection,calculatorReturnPath,lastQuote,rememberQuote } from "@/lib/checkoutReturn";
 import { readSessionValue, writeSessionValue } from "@/lib/supportState";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,8 +24,7 @@ import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@/compo
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Check, Crown, Gift, Loader2, Lock, ShieldCheck, Zap, Coins, CreditCard, MessageCircle } from "lucide-react";
-import { MembershipUpsell } from "@/components/MembershipUpsell";
+import { ArrowLeft, Crown, Gift, Loader2, Lock, ShieldCheck, Zap, Coins, CreditCard, MessageCircle } from "lucide-react";
 import { applyMembershipDiscounts, MEMBERSHIP } from "@/lib/membership";
 import {
   ADDONS,
@@ -209,7 +208,16 @@ const Checkout = ({owner}:{owner:string}) => {
     } finally { setBusy(false); }
   };
 
-  if (!selection) return <><Header/><main id="main-content" className="container max-w-2xl py-24"><h1 className="mb-6 text-3xl font-bold">{translate('polish.failed')}</h1><StatePanel body={translate('polish.notFoundHint')}><Button asChild><Link to="/configure">{translate('polish.services')}</Link></Button><Button asChild variant="outline"><Link to="/contact">{translate('polish.contact')}</Link></Button></StatePanel></main></>;
+  useEffect(()=>{if(selection)rememberQuote(params.toString())},[params,selection]);
+  if (!selection) {
+    const resume=lastQuote();
+    return <><Header variant="product"/><main id="main-content" className="container max-w-2xl py-24">
+      <h1 className="mb-6 text-3xl font-bold">{translate('orderGuide.first')}</h1>
+      <StatePanel body={translate('orderGuide.hint')}>
+        <Button asChild><Link to="/configure">{translate('polish.services')}</Link></Button>
+        {resume&&<Button asChild variant="outline"><Link to={resume}>{translate('orderGuide.restore')}</Link></Button>}
+      </StatePanel></main></>;
+  }
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -223,30 +231,32 @@ const Checkout = ({owner}:{owner:string}) => {
 
   return (
     <div data-boost-game={game} className="commerce-type checkout-page min-h-screen bg-background">
-      <Header />
-      <main id="main-content" className="container py-10">
+      <Header variant="product" game={game}/>
+      <main id="main-content" className="container max-w-[1212px] py-8">
         <Link to={editPath} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> {translate(coaching?'coachingPage.plans':selection.bundle?'checkoutContinuity.backBundle':'checkoutCancel.backToCalculator')}
         </Link>
 
-        <section aria-labelledby="checkout-review-title" className="mb-6 rounded-2xl border border-accent/30 bg-card/70 p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="checkout-review-title" className="text-xl font-bold">{translate(coaching||service==='leveling'?'calculator.orderSummary':'polish.review')}</h2><p className="mt-1 text-sm text-muted-foreground">{translate('polish.reviewHint')}</p></div><Button asChild variant="outline" size="sm"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button></div>
-          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-3"><div><dt className="text-muted-foreground">{game==='cs2'?'Counter-Strike 2':'Valorant'}</dt><dd className="mt-1 font-semibold">{coaching?coachingLabel:translate('experience.service'+service)} · {region} · {coaching||service==="leveling"?modeLabel:mode}</dd></div><div><dt className="text-muted-foreground">{coaching?focusLabel:service==="leveling"?translate("leveling.level")+" "+fromIndex:selection.from}</dt><dd className="mt-1 font-semibold">{coaching?planLabel:"→ "+(service==="leveling"?translate("leveling.level")+" "+toIndex:selection.to)}</dd></div><div><dt className="text-muted-foreground">{translate('polish.addons')}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{addOns.map(id=>coaching?translate("coachingPage."+id+"Addon"):translate(ADDONS.find(addon=>addon.id===id)!.labelKey)).join(' · ')||translate('polish.none')}{priority?' · '+translate('calculator.priorityOrder'):''}</dd></div></dl>
-          <div className="mt-4 border-t border-border pt-4 text-right text-accent"><SummaryPrice className="checkout-total" value={breakdown.total}/></div>
+        <h1 className="mb-5 text-3xl font-extrabold">{translate('checkout.placeYourOrder')}</h1>
+        <section aria-labelledby="checkout-review-title" className="mb-6 border-y border-border py-5">
+          <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 id="checkout-review-title" className="text-xl font-bold">{translate(coaching||service==='leveling'?'calculator.orderSummary' :'polish.review')}{!coaching && service!=='leveling' && <span className="mt-1 block text-sm font-semibold text-accent">{translate(selection.bundle?'journey.fixed':'journey.custom')}</span>}</h2><p className="mt-1 text-sm text-muted-foreground">{translate('polish.reviewHint')}</p></div><Button asChild variant="outline" size="sm"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button></div>
+          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3"><div><dt className="text-muted-foreground">{game==='cs2'?'Counter-Strike 2':'Valorant'}</dt><dd className="mt-1 font-semibold">{coaching?coachingLabel:translate('experience.service'+service)} · {region} · {modeLabel}</dd></div><div><dt className="text-muted-foreground">{coaching?focusLabel:service==="leveling"?translate("leveling.level")+" "+fromIndex:selection.from}</dt><dd className="mt-1 font-semibold">{coaching?planLabel:"→ "+(service==="leveling"?translate("leveling.level")+" "+toIndex:selection.to)}</dd></div><div><dt className="text-muted-foreground">{translate('polish.addons')}</dt><dd className="mt-1 font-semibold [overflow-wrap:anywhere]">{addOns.map(id=>coaching?translate("coachingPage."+id+"Addon"):translate(ADDONS.find(addon=>addon.id===id)!.labelKey)).join(' · ')||translate('polish.none')}{priority?' · '+translate('calculator.priorityOrder'):''}</dd></div></dl>
+          <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-right text-accent lg:hidden"><span className="text-sm font-bold text-foreground">{translate("checkout.total")}</span><SummaryPrice className="checkout-total" value={breakdown.total}/></div>
         </section>
-        <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div>
           {/* LEFT: details + payment */}
-          <form ref={formRef} noValidate onSubmit={handleSubmit} className="min-w-0 space-y-6">
-            {benefitsLoading?<p role="status" className="rounded-2xl border border-border bg-card/60 p-5 text-sm text-muted-foreground">{translate('checkoutContinuity.benefitsLoading')}</p>:benefitsError?<div role="alert" className="rounded-2xl border border-destructive/40 bg-card/60 p-5"><p className="text-sm">{translate('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refreshMembership()}>{translate('common.tryAgain')}</Button></div>:!isMember&&<MembershipUpsell subtotal={result.total} flatFee={priorityIsCharged?priorityFee:0}/>}
+          <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="min-w-0 space-y-6">
+            {benefitsLoading?<p role="status" className="rounded-2xl border border-border bg-card/60 p-5 text-sm text-muted-foreground">{translate('checkoutContinuity.benefitsLoading')}</p>:benefitsError?<div role="alert" className="rounded-2xl border border-destructive/40 bg-card/60 p-5"><p className="text-sm">{translate('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refreshMembership()}>{translate('common.tryAgain')}</Button></div>:null}
 
-            <div className="space-y-6 rounded-2xl border border-border bg-card/60 p-6">
-              <h1 className="text-2xl font-bold">{translate('checkout.placeYourOrder')}</h1>
+            <div className="space-y-5 rounded-2xl border border-border bg-card/60 p-4 sm:p-6">
+
               {Object.keys(fieldErrors).length>0&&<p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">{translate('checkoutFeedback.checkFields')}</p>}
               {import.meta.env.VITE_APP_ENV === "staging" && <p role="status" className="rounded-lg border border-accent/30 bg-accent/5 p-3 text-sm">{translate("experience.testCheckout")}</p>}
 
+                  {(!user || user.is_anonymous) && <p className="mb-3 text-sm text-muted-foreground">Guest orders are accessible in this browser. <Link className="text-accent underline underline-offset-4" to="/auth" state={{from:{pathname:location.pathname,search:location.search,restoreGuestCheckout:rememberDetails}}}>Sign in</Link> for access across devices.</p>}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  {(!user || user.is_anonymous) && <p className="mb-3 text-sm text-muted-foreground">Guest orders are accessible in this browser. <Link className="text-accent underline underline-offset-4" to="/auth" state={{from:{pathname:location.pathname,search:location.search,restoreGuestCheckout:rememberDetails}}}>Sign in</Link> for access across devices.</p>}
                   <Label htmlFor="email">{translate('checkout.contactEmail')}</Label>
                   <Input id="email" {...errorProps('contact_email')} type="email" autoComplete="email" inputMode="email" value={contactEmail} onChange={(e) => {setContactEmail(e.target.value);clearFieldError('contact_email');}} required maxLength={255} />
                   <FieldError field="contact_email" error={fieldErrors.contact_email}/>
@@ -258,13 +268,27 @@ const Checkout = ({owner}:{owner:string}) => {
                 </div>
               </div>
 
+              <div>
+                <div className="checkout-field-heading"><Label htmlFor="country">{translate('checkoutLabels.country')}</Label><CheckoutHelp label={translate('checkoutLabels.country')}>{translate("finish.countryHelp")}</CheckoutHelp></div>
+                <Select value={country} onValueChange={value=>{setCountry(value);clearFieldError('country');}} required>
+                  <SelectTrigger id="country" {...errorProps('country')} className="min-h-12"><SelectValue/></SelectTrigger>
+                  <SelectContent>{COUNTRIES.map(c=><SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
+                <FieldError field="country" error={fieldErrors.country}/>
+              </div>
+
               <label className="flex items-start gap-3 rounded-xl border border-border bg-background/40 p-3 text-sm text-muted-foreground"><input type="checkbox" checked={rememberDetails} onChange={event=>setRememberDetails(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-accent"/><span><span className="block font-semibold text-foreground">{translate('checkoutContinuity.remember')}</span>{translate('checkoutContinuity.rememberHint')}</span></label>
 
-              {mode === "solo" && (
+              {!coaching && <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <ShieldCheck className="h-4 w-4 shrink-0" />
+                <Link className="context-link" to="/disclaimer" target="_blank" rel="noopener">{translate('journey.risk')}</Link>
+              </p>}
+              {!coaching && mode === "solo" && (
                 <div className="space-y-3 rounded-xl border border-border bg-background/40 p-4">
-                  <div className="flex items-center gap-2 text-sm font-bold text-accent">
-                    <Lock className="h-4 w-4" /> {translate("checkout.accountLoginSolo")}
-                  </div>
+                  <p className="text-sm leading-relaxed">{translate('orderGuide.optional')}</p>
+                  <p className="text-sm text-muted-foreground">{translate('journey.handoff')} <Link className="context-link" to="/privacy#credentials" target="_blank" rel="noopener">{translate('checkout.privacyNotice')}</Link></p>
+                  <details open={fieldErrors.account_username||fieldErrors.account_password?true:undefined}>
+                    <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-accent"><Lock size={16}/> {translate("orderGuide.add")}</summary>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <Label htmlFor="accUser">{translate('checkout.username')}</Label>
@@ -277,7 +301,7 @@ const Checkout = ({owner}:{owner:string}) => {
                       <FieldError field="account_password" error={fieldErrors.account_password}/>
                     </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">{translate('checkout.encryptedNote')}</p>
+                  </details>
                 </div>
               )}
 
@@ -289,6 +313,7 @@ const Checkout = ({owner}:{owner:string}) => {
               </div>
             </div>
 
+            {!isMember&&!benefitsLoading&&!benefitsError&&<Link className="context-link inline-flex min-h-11 items-center text-sm" to="/membership">{translate('orderGuide.plans')}</Link>}
             {/* Member-only redemption controls */}
             {isMember && (
               <div className="space-y-4 rounded-2xl border border-accent/30 bg-gradient-to-br from-accent/5 to-card p-6">
@@ -333,7 +358,7 @@ const Checkout = ({owner}:{owner:string}) => {
                       onValueChange={([v]) => setCreditsToSpend(v)}
                       className="mt-3"
                     />
-                    <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+                    <div className="mt-1 flex justify-between text-sm text-muted-foreground">
                       <span>Balance: {formatEUR(creditBalance)}</span>
                       <span>Max {MEMBERSHIP.creditCapPercent}% of order</span>
                     </div>
@@ -368,113 +393,9 @@ const Checkout = ({owner}:{owner:string}) => {
               {codeError&&<p id="friend-code-error" role="alert" className="mt-2 text-sm text-destructive">{translate('checkoutContinuity.'+codeError)}</p>}
             </div>
 
-            {/* Eldorado-style payment layout */}
-            <div className="space-y-5 rounded-2xl border border-border bg-card/60 p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold">{translate("finish.paymentTitle")}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">{translate("finish.paymentIntro")}</p>
-                </div>
-                <span className="inline-flex items-center gap-1 text-xs text-success">
-                  <Lock className="h-3 w-3" /> {translate("payment.secureCheckout")}
-                </span>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="relative overflow-hidden rounded-xl border-2 border-primary bg-primary/10 p-4 text-left ring-2 ring-primary/30">
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary-foreground">
-                    <Check className="h-3 w-3" /> {translate("payment.selected")}
-                  </span>
-                  <CreditCard className="mb-2 h-5 w-5 text-primary" />
-                  <div className="text-sm font-bold text-foreground">{translate('payment.creditDebitCard')}</div>
-                  <div className="text-sm text-muted-foreground">{translate("finish.walletAvailability")}</div>
-                </div>
-                <a
-                  href="https://discord.gg/N4J4NG8EW"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block rounded-xl border border-border bg-background/40 p-4 text-left transition-colors hover:border-accent/60 hover:bg-accent/5"
-                >
-                  <MessageCircle className="mb-2 h-5 w-5 text-accent" />
-                  <div className="text-sm font-bold text-foreground">PayPal</div>
-                  <div className="text-[11px] text-muted-foreground">
-                    {translate('payment.joinDiscordTicket')}
-                  </div>
-                </a>
-              </div>
-
-              <details className="checkout-explanation"><summary><CreditCard size={16} aria-hidden="true"/><span>{translate('payment.secureCardPaymentTitle')}</span><ChevronDown size={16} aria-hidden="true"/></summary><p>{translate('payment.secureCardPaymentDesc')}</p></details>
-
-              <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
-                <div className="flex items-start gap-3">
-                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-                  <div>
-                    <div className="text-sm font-bold text-foreground">{translate('payment.tradeshieldTitle')}</div>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                    {translate("finish.refundNotice")}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <div className="checkout-field-heading"><Label htmlFor="country">{translate('checkoutLabels.country')}</Label><CheckoutHelp label={translate('checkoutLabels.country')}>{translate("finish.countryHelp")}</CheckoutHelp></div>
-                <Select value={country} onValueChange={value=>{setCountry(value);clearFieldError('country');}} required>
-                  <SelectTrigger id="country" {...errorProps('country')} className="min-h-12"><SelectValue/></SelectTrigger>
-                  <SelectContent>{COUNTRIES.map(c=><SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-                </Select>
-                <FieldError field="country" error={fieldErrors.country}/>
-              </div>
-
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background/40 p-4 text-sm">
-                <input
-                  type="checkbox"
-                  checked={acceptedTerms}
-                  onChange={(e) => setAcceptedTerms(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--success))]"
-                />
-                <span className="text-muted-foreground">
-                  {translate('checkout.termsConfirmPrefix')}{" "}
-                  <Link to="/terms" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.termsOfService')}</Link>,{" "}
-                  <Link to="/refund-policy" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.refundPolicy')}</Link>,{" "}
-                  <Link to="/privacy" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.privacyNotice')}</Link> {translate('checkout.and')}{" "}
-                  <Link to="/disclaimer" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.disclaimer')}</Link>.
-                </span>
-              </label>
-
-              {paymentError&&<div ref={paymentErrorRef} tabIndex={-1} role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4"><h3 className="font-bold">{translate(quoteChanged?'checkoutFeedback.quoteChanged':'checkoutFeedback.paymentFailed')}</h3><p className="mt-2 text-sm text-muted-foreground">{paymentError}</p><p className="mt-2 text-sm text-muted-foreground">{translate('checkoutFeedback.retryHint')}</p><div className="mt-4 flex flex-wrap gap-2">{quoteChanged&&<Button type="button" variant="outline" size="sm" onClick={()=>window.location.reload()}>{translate('checkoutFeedback.reloadQuote')}</Button>}<Button asChild type="button" variant="outline" size="sm"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button>{user&&<Button type="button" variant="outline" size="sm" disabled={benefitsLoading} onClick={()=>void refreshMembership()}>{translate('checkoutFeedback.recheckBenefits')}</Button>}<Button asChild type="button" variant="outline" size="sm"><Link to="/contact?topic=Checkout+support">{translate('orderFlow.support')}</Link></Button></div></div>}
-              <Button type="submit" variant="hero" size="lg" className="w-full gap-2" disabled={busy || checkingCode || benefitsLoading || benefitsError || !acceptedTerms || breakdown.total < MIN_BOOST_PRICE}>
-                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                {translate('payment.payWithStripe',undefined,{value:formatEUR(breakdown.total)})}
-              </Button>
-              <p className="text-center text-sm text-muted-foreground">{translate('checkoutContinuity.billingCurrency',undefined,{amount:new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(breakdown.total)})}</p>
-              {breakdown.total < MIN_BOOST_PRICE && (
-                <p className="text-center text-[11px] font-semibold text-coral">
-                  Minimum purchase is {formatEUR(MIN_BOOST_PRICE)}.
-                </p>
-              )}
-
-              <div className="flex items-start gap-2 rounded-lg border border-border bg-background/40 p-3 text-xs text-muted-foreground">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-                <span>
-                  {translate("finish.paymentSecurity")}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs uppercase tracking-wider text-muted-foreground">
-                <span className="rounded bg-background/60 px-2 py-1">VISA</span>
-                <span className="rounded bg-background/60 px-2 py-1">Mastercard</span>
-                <span className="rounded bg-background/60 px-2 py-1">Amex</span>
-                <span className="rounded bg-background/60 px-2 py-1">Apple Pay</span>
-                <span className="rounded bg-background/60 px-2 py-1">G Pay</span>
-              </div>
-              {import.meta.env.VITE_APP_ENV === "staging" && <p className="text-center text-sm text-muted-foreground">{translate("finish.testCardHint")}</p>}
             </div>
-          </form>
-
-          {/* RIGHT: order summary */}
-          <aside className="lg:sticky lg:top-24 lg:self-start">
-            <div className="rounded-2xl border border-accent/30 bg-gradient-to-b from-card to-background p-6 shadow-[var(--shadow-card)]">
+          <aside className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-start lg:sticky lg:top-24">
+            <div className="rounded-2xl border border-border bg-card/60 p-5 sm:p-6">
               <div className="checkout-summary-heading"><h2>{translate('calculator.orderSummary')}</h2><PriceInformation/></div>
               <div className="mt-3 text-sm">
                 <div className="font-semibold capitalize text-foreground">{game === "cs2" ? "Counter-Strike 2" : game}</div>
@@ -540,11 +461,82 @@ const Checkout = ({owner}:{owner:string}) => {
                   You're saving {formatEUR(breakdown.savings + breakdown.creditsApplied)}
                 </div>
               )}
-              <div className="mt-5 flex items-center gap-2 text-xs text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 text-success" /> 100% safe & private
-              </div>
             </div>
           </aside>
+            <section className="lg:col-start-1">
+            <div className="space-y-5 rounded-2xl border border-border bg-card/60 p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold">{translate("finish.paymentTitle")}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{translate("finish.paymentIntro")}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 border-y border-border py-4">
+                <CreditCard className="mt-1 h-5 w-5 shrink-0 text-accent" aria-hidden/>
+                <div>
+                  <h3 className="font-semibold">{translate('payment.creditDebitCard')}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{translate("finish.walletAvailability")}</p>
+                </div>
+              </div>
+
+              <details className="checkout-explanation"><summary><CreditCard size={16} aria-hidden="true"/><span>{translate('payment.secureCardPaymentTitle')}</span><ChevronDown size={16} aria-hidden="true"/></summary><p>{translate('payment.secureCardPaymentDesc')}</p></details>
+
+              {!coaching && <div className="rounded-xl border border-border/60 bg-muted/30 p-4">
+                <div className="flex items-start gap-3">
+                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+                  <div>
+                    <div className="text-sm font-bold text-foreground">{translate('payment.tradeshieldTitle')}</div>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                    {translate("finish.refundNotice")}
+                    </p>
+                  </div>
+                </div>
+              </div>}
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-background/40 p-4 text-sm">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--success))]"
+                />
+                <span className="text-muted-foreground">
+                  {translate('checkout.termsConfirmPrefix')}{" "}
+                  <Link to="/terms" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.termsOfService')}</Link>,{" "}
+                  <Link to="/refund-policy" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.refundPolicy')}</Link>,{" "}
+                  <Link to="/privacy" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.privacyNotice')}</Link> {translate('checkout.and')}{" "}
+                  <Link to="/disclaimer" target="_blank" className="font-bold text-accent underline-offset-2 hover:underline">{translate('checkout.disclaimer')}</Link>.
+                </span>
+              </label>
+
+              {paymentError&&<div ref={paymentErrorRef} tabIndex={-1} role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4"><h3 className="font-bold">{translate(quoteChanged?'checkoutFeedback.quoteChanged':'checkoutFeedback.paymentFailed')}</h3><p className="mt-2 text-sm text-muted-foreground">{paymentError}</p><p className="mt-2 text-sm text-muted-foreground">{translate('checkoutFeedback.retryHint')}</p><div className="mt-4 flex flex-wrap gap-2">{quoteChanged&&<Button type="button" variant="outline" size="sm" onClick={()=>window.location.reload()}>{translate('checkoutFeedback.reloadQuote')}</Button>}<Button asChild type="button" variant="outline" size="sm"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button>{user&&<Button type="button" variant="outline" size="sm" disabled={benefitsLoading} onClick={()=>void refreshMembership()}>{translate('checkoutFeedback.recheckBenefits')}</Button>}<Button asChild type="button" variant="outline" size="sm"><Link to="/contact?topic=Checkout+support">{translate('orderFlow.support')}</Link></Button></div></div>}
+              <Button type="submit" variant="hero" size="lg" className="w-full gap-2" disabled={busy || checkingCode || benefitsLoading || benefitsError || !acceptedTerms || breakdown.total < MIN_BOOST_PRICE}>
+                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                {translate('payment.payWithStripe',undefined,{value:formatEUR(breakdown.total)})}
+              </Button>
+              <p className="text-center text-sm text-muted-foreground">{translate('checkoutContinuity.billingCurrency',undefined,{amount:new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(breakdown.total)})}</p>
+              {breakdown.total < MIN_BOOST_PRICE && (
+                <p className="text-center text-sm font-semibold text-coral">
+                  Minimum purchase is {formatEUR(MIN_BOOST_PRICE)}.
+                </p>
+              )}
+
+
+
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1 text-xs uppercase tracking-wider text-muted-foreground">
+                <span className="rounded bg-background/60 px-2 py-1">VISA</span>
+                <span className="rounded bg-background/60 px-2 py-1">Mastercard</span>
+                <span className="rounded bg-background/60 px-2 py-1">Amex</span>
+                <span className="rounded bg-background/60 px-2 py-1">Apple Pay</span>
+                <span className="rounded bg-background/60 px-2 py-1">G Pay</span>
+              </div>
+              {import.meta.env.VITE_APP_ENV === "staging" && <p className="text-center text-sm text-muted-foreground">{translate("finish.testCardHint")}</p>}
+            </div>
+            <a className="context-link inline-flex min-h-11 items-center gap-2 text-sm" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/>{translate('orderGuide.external')}</a>
+            </section>
+          </form>
+
+
         </div>
       </main>
     </div>

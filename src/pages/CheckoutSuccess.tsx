@@ -1,3 +1,5 @@
+import {CopyValue} from "@/components/CopyValue";
+import {isOrderId} from "@/lib/checkoutReturn";
 import { useLocale } from "@/i18n/LocaleContext";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -42,7 +44,7 @@ function CheckoutSuccessSession() {
 
   return (
     <div data-boost-game={order?.game === "cs2" ? "cs2" : "valorant"} className="min-h-screen bg-background">
-      <Header />
+      <Header variant="product" game={order?.game==="cs2"?"cs2":"valorant"}/>
       <main id="main-content" className="container max-w-2xl py-16">
         {loading ? <div role="status" aria-label={t("common.loading")} className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
           : error || !confirmed ? (
@@ -50,12 +52,11 @@ function CheckoutSuccessSession() {
               <Clock3 className="mx-auto mb-4 h-10 w-10 text-accent" aria-hidden />
               <h1 className="text-2xl font-extrabold">{t(error ? "orderFlow.checkError" : order?.status === "pending" ? "orderFlow.waiting" : order ? "orderFlow.status." + order.status : "orderFlow.unavailable")}</h1>
               <p role="status" className="mt-3 text-sm leading-relaxed text-muted-foreground">{t(error ? "orderFlow.checkErrorHint" : order?.status === "pending" ? polling ? "orderFlow.waitingHint" : "orderFlow.waitingLong" : order ? "orderFlow.viewCurrent" : "orderFlow.unavailableHint")}</p>
-              {order?.status === "pending" && <p className="mt-4 font-mono text-sm">{order.order_number}</p>}
+              {isOrderId(id)&&<div className="mt-4"><CopyValue label={t('orderGuide.reference')} value={order?.order_number||id}/></div>}
               <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <Button type="button" variant="hero" onClick={refresh}>{t("orderFlow.checkAgain")}</Button>
-                {order && <Button asChild variant="outline"><Link to={`/orders/${order.id}`}>{t("checkoutSuccess.openOrder")}</Link></Button>}
-                <Button asChild variant="outline"><Link to="/dashboard">{t("checkoutSuccess.goToDashboard")}</Link></Button>
-                <Button asChild variant="outline"><Link to="/contact?chat=open">{t("orderFlow.support")}</Link></Button>
+                {order && order.status!=="pending" && <Button asChild><Link to={"/orders/"+order.id}>{t("checkoutSuccess.openOrder")}</Link></Button>}
+                <Button type="button" variant={polling||error?"hero":"outline"} onClick={refresh}>{t("orderFlow.checkAgain")}</Button>
+                {!polling&&<Button asChild variant={error?"outline":"hero"}><Link to={"/contact?topic=Checkout+support"+(order?.order_number?"&order="+encodeURIComponent(order.order_number):"")}>{t("orderFlow.support")}</Link></Button>}
               </div>
             </section>
           ) : order && (
@@ -63,6 +64,7 @@ function CheckoutSuccessSession() {
               <div className="cv-receipt-check mx-auto mb-6 grid h-16 w-16 place-items-center rounded-full bg-success/15 text-success"><CheckCircle2 className="h-9 w-9" /></div>
               <h1 className="text-3xl font-extrabold tracking-tight">{t("checkoutSuccess.orderConfirmed")}</h1>
               <p className="mt-2 text-muted-foreground">{t("orderFlow.confirmedBody").replace("{value}", order.order_number)}</p>
+              <CopyValue label={t('orderGuide.reference')} value={order.order_number}/>
               <dl className="mt-7 grid gap-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/60 p-3"><dt className="text-muted-foreground">{t("checkoutSuccess.boost")}</dt><dd className="font-bold">{order.from_rank} → {order.to_rank}</dd></div>
                 <div className="flex items-center justify-between rounded-xl border border-border bg-card/60 p-3"><dt className="text-muted-foreground">{t("checkoutSuccess.totalPaid")}</dt><dd className="text-xl font-extrabold tabular-nums text-foreground">{new Intl.NumberFormat(undefined, {style:"currency", currency:"EUR"}).format(Number(order.total_price))}</dd></div>

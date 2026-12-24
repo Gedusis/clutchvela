@@ -254,6 +254,9 @@ function StudioForm() {
     <div className="coaching-workspace">
       <section id="coaching-clip-workspace" className="studio-upload-flow" aria-labelledby="studio-upload-title">
       <span id="studio-upload-title" className="sr-only">{t("coachingPage.sendClip")}</span>
+      <p className="mb-5 max-w-prose text-sm leading-relaxed text-muted-foreground">
+        {t("coachingPage.faqClipsA")} <Link className="context-link" to="/coaching?focus=analysis">{t("coachingPage.plans")}</Link>
+      </p>
       <CoachingSessions />
       {error && (
         <p
@@ -265,7 +268,7 @@ function StudioForm() {
       )}
       {!user || user.is_anonymous ? (
         <div className="studio-signin-card"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><p>{copy("studioIntro")}</p><Button asChild>
-          <Link to="/auth">{copy("signInUpload")}</Link>
+          <Link to="/auth" state={{from:{pathname:"/coaching-studio",hash:"#coaching-clip-workspace"}}}>{copy("signInUpload")}</Link>
         </Button></div>
       ) : (
         <>

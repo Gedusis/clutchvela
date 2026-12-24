@@ -114,7 +114,7 @@ export default function Leveling(){
     <div className="lv-form">
      <p className="lv-label"><ClutchIcon name="progress" size={18}/>{m("planner")}</p>
      <h1>{t("productFlow.leveling")}<em>.</em></h1>
-     <p>{m("intro")}</p>
+     <p>{m(game==="cs2"?"levelRange":"intro")}</p>
      <SegmentedControl<LevelGame> label={t("productFlow.game")} value={game}
       onChange={id=>change({game:id},{replace:true,preventScrollReset:true})}
       options={([ "valorant","cs2" ] as const).map(id=>({value:id,label:t("calculator.game."+id),
@@ -141,7 +141,7 @@ export default function Leveling(){
       <SegmentedControl label={m("method")} value={mode} onChange={setMode}
        options={[{value:"solo",label:m("pilot")},{value:"duo",label:m("self")+" +"+LEVEL_EXTRAS.self+"%"}]}/>
       <fieldset>
-       <legend>{t("polish.addons")}</legend>
+       <legend>{m("optional")}</legend>
        <div className="lv-extras">
         {game==="valorant"&&<LevelExtra id="specific-agent" label={m("agents")} price={`+${LEVEL_EXTRAS.agents}%`} checked={agents} onChange={setAgents}/>}
         <LevelExtra id="priority" label={m("priority")} price={`+${LEVEL_EXTRAS.priority}%`} checked={priority} onChange={setPriority}/>
