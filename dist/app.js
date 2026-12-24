@@ -14,6 +14,9 @@ const games = {
 };
 function plannerUrl(key,name){
  const game=key==='val'?'valorant':'cs2';
+ if(name==='Rank boosting'||name==='Premier boosting'||name==='Competitive boosting'){
+  return '/configure?'+new URLSearchParams({game,service:name==='Competitive boosting'?'map':'rank'});
+ }
  if(name==='Account leveling')return '/account-leveling?game='+game;
  if(name==='Online coaching'||name==='FACEIT coaching'){
   return '/coaching?'+new URLSearchParams({game,service:name==='FACEIT coaching'?'faceit':'coaching'});
@@ -51,7 +54,7 @@ const faq=[
  ['What can I work on in coaching?','Choose Valorant or CS2 online coaching for individual feedback on positioning, mechanics, utility, or a specific match. For FACEIT games, select FACEIT coaching.'],
  ['How long will my order take?','Timing depends on your game, region and goal. If you have a deadline, ask the team for an estimate in a Discord ticket before paying. Include your current rank or level, target and availability.'],
  ['Where can I see player results?','Select a review to see the original Discord message, match history or both. Each screenshot is labeled. Verified order reviews are listed separately.'],
- ['Who can access my game account?','For Solo orders, your game login is encrypted at rest and available only to your assigned booster for the order. Duo lets you play on your own account. Never send a password in a quote request.']
+ ['Who can access my game account?','For Solo orders, you, your assigned booster and administrators can access the saved game login. Duo lets you play on your own account. Never send a password in a quote request.']
 ];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const escapeMarkup=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
@@ -187,7 +190,7 @@ function serviceHint(key,index){
 function serviceAction(name){
  return name.endsWith('coaching')?'Choose a plan':'Calculate price';
 }
-$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'"><span class="serviceLabel">'+serviceGlyph(key,i)+'<span>'+name+(serviceHint(key,i)?'<small>'+serviceHint(key,i)+'</small>':'')+'</span></span><span class="serviceCost"><span class="servicePrice"></span><small>'+serviceAction(name)+'</small></span><svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></button>').join('')+(key==='val'?'<a class="gameCardHighlight" href="/configure?game=valorant&amp;service=rank#calculator"><span><small>Featured service</small><b>Explore rank boosting</b></span><svg class="cv-icon cv-icon-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use class="cv-arrow-shaft" href="/clutch-icons.svg#arrow-shaft"/><use class="cv-arrow-head" href="/clutch-icons.svg#arrow-head"/></svg></a>':'')+'</article>').join('');
+$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'"><span class="serviceLabel">'+serviceGlyph(key,i)+'<span>'+name+(serviceHint(key,i)?'<small>'+serviceHint(key,i)+'</small>':'')+'</span></span><span class="serviceCost"><span class="servicePrice"></span><small>'+serviceAction(name)+'</small></span><svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></button>').join('')+(key==='val'?'<a class="gameCardHighlight" hidden><span class="climbRoute"></span><span class="climbRate"></span><svg class="cv-icon cv-icon-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use class="cv-arrow-shaft" href="/clutch-icons.svg#arrow-shaft"/><use class="cv-arrow-head" href="/clutch-icons.svg#arrow-head"/></svg></a>':'')+'</article>').join('');
 // Progressive enhancement: content stays visible without JS/observer/motion support.
 const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const seenGameCards=new WeakSet();
@@ -335,7 +338,11 @@ function selectGame(key){
  clearTimeout(clipTimer);clipReady=false;
  if(config.clips[key]){motion.hidden=false;motion.textContent='Play clip';clipTimer=setTimeout(()=>{clipReady=true;playHero()},1400);}
 }
-video.onplaying=()=>motion.textContent='Pause clip';video.onpause=()=>motion.textContent='Play clip';
+function syncPlayback(){
+ motion.textContent=video.paused?'Play clip':'Pause clip';
+ motion.classList.toggle('isPlaying',!video.paused);
+}
+video.onplaying=video.onpause=syncPlayback;
 video.onerror=()=>{video.hidden=true;motion.hidden=true};motion.onclick=()=>{userPaused=!video.paused;saveHomeState();if(video.paused)playHero(true);else video.pause();};
 new IntersectionObserver(entries=>{heroVisible=entries[0].isIntersecting;if(!heroVisible)video.pause();else if(clipReady)playHero();},{threshold:.08}).observe($('.hero'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)video.pause();else if(clipReady)playHero();});
@@ -361,7 +368,7 @@ $('.quoteLink').onclick=()=>{
   });
   return '<section><h4>'+g.title+'</h4>'+choices.join('')+'</section>';
  });
- show('<div class="quoteDialog"><h3>Get an instant quote</h3><p>Choose a service, then pick a coaching plan or set your target level to see your price.</p>'+groups.join('')+'</div>');
+ show('<div class="quoteDialog"><h3>Get an instant quote</h3><p>Choose a service to set your goal and see the price.</p>'+groups.join('')+'</div>');
  dialog.querySelectorAll('[data-quote]').forEach(link=>link.onclick=()=>{filter(link.dataset.quote,false);dialog.close()});
 };
 dialog.addEventListener('click',event=>{
@@ -394,9 +401,6 @@ $$('[data-service]').forEach(b=>b.onclick=()=>{
  const [key,index]=b.dataset.service.split('-'), g=games[key], [title]=g.services[index];
  const planner=plannerUrl(key,title);
  if(planner){location.assign(planner);return}
- const catalogServices={'val-0':['valorant','rank'],'cs-0':['cs2','rank'],'cs-1':['cs2','map']};
- const selection=catalogServices[b.dataset.service];
- if(selection){location.assign('/configure?'+new URLSearchParams({game:selection[0],service:selection[1]}));return}
  selectGame(key);
  location.assign('/request?'+new URLSearchParams({game:g.title,topic:title}));
 });

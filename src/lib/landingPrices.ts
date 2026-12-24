@@ -1,4 +1,4 @@
-import { MIN_BOOST_PRICE, MAP_STEP_PRICES, VALORANT_STEP_PRICES, levelPrice } from "../../supabase/functions/_shared/pricing";
+import { BUNDLES, VALORANT_RANKS, MIN_BOOST_PRICE, MAP_STEP_PRICES, VALORANT_STEP_PRICES, levelPrice } from "../../supabase/functions/_shared/pricing";
 import { coachingQuote } from "@/data/coachingPackages";
 
 // First purchasable single step at the standard EU solo rate, before extras.
@@ -27,4 +27,29 @@ export function showLandingPrices(root: ParentNode) {
     const label = row.querySelector(".servicePrice");
     if (label) label.textContent = value == null ? "Get a quote" : "From " + euro.format(value);
   });
+
+  const link = root.querySelector<HTMLAnchorElement>(".gameCardHighlight");
+  const route = link?.querySelector(".climbRoute");
+  const rate = link?.querySelector(".climbRate");
+  const offer = BUNDLES.find(b => b.id === "iron-silver" && b.game === "valorant");
+  if (!link || !route || !rate || !offer) return;
+  const from = VALORANT_RANKS.find(r => r.id === offer.fromRankId);
+  const to = VALORANT_RANKS.find(r => r.id === offer.toRankId);
+  if (!from || !to) return;
+  const medal = document.createElement("img");
+  medal.src = to.image;
+  medal.alt = "";
+  medal.width = medal.height = 52;
+  const title = document.createElement("strong");
+  title.textContent = from.name+" "+from.tier+" → "+to.name+" "+to.tier;
+  const terms = document.createElement("small");
+  terms.textContent = "EU Solo bundle";
+  const price = document.createElement("strong");
+  price.textContent = euro.format(offer.bundlePrice);
+  const savings = document.createElement("small");
+  savings.textContent = "Save " + euro.format(offer.originalPrice - offer.bundlePrice);
+  route.replaceChildren(medal, title, terms);
+  rate.replaceChildren(price, savings);
+  link.href = "/bundles/" + offer.id;
+  link.hidden = false;
 }

@@ -26,6 +26,10 @@ describe("Assistant flows",()=>{
   expect((await guideReply("saved quotes",{language:"en"}))?.actions[0].href).toBe("/configure#saved-quotes");
   expect((await guideReply("book a coaching session",{language:"en"}))?.actions[0].href).toBe("/coaching#coaching-packages");
  });
+ it("keeps the game on the leveling planner", async()=>{
+   const reply=await guideReply("CS2 account leveling",{language:"en"});
+   expect(reply?.actions[0].href).toBe("/account-leveling?game=cs2");
+ });
  it("does not fetch orders before sign-in",async()=>{
   api.getUser.mockResolvedValue({data:{user:null},error:null});
   const result=await guideReply("Where is my order?",{language:"en"});

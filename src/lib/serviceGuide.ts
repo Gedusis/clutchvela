@@ -72,6 +72,9 @@ export async function guideReply(question: string, previous: GuideContext): Prom
   if (context.game && (context.service==="Online coaching"||context.service==="FACEIT coaching") && /coach|trener|aim|faceit|valoran|cs2|counter|cese|continue|tesk/.test(q)) return make(text(
     "Choose a focus and a session package to see your total.","Pasirink temą ir užsiėmimų paketą, kad matytum kainą."),
     [{label:text("Build my plan","Sudaryti planą"),href:"/coaching?service="+(context.service==="FACEIT coaching"?"faceit":"coaching")+"#coaching-packages"},support]);
+  if (context.service==="Account leveling" && context.game && /leveling|lygi|valoran|cs2|counter|cese|continue|tesk/.test(q)) return make(text(
+    "Set your current and target levels to see your price.", "Pasirink dabartinį ir norimą lygį, kad matytum kainą."),
+    [{label:text("Calculate price","Skaičiuoti kainą"),href:"/account-leveling?game="+context.game},support]);
   if (context.service && context.game && /coach|trener|aim|faceit|leveling|lygi|valoran|cs2|counter|cese|continue|tesk/.test(q)) return make(text(
     "Tell the team your goal, current rank or level, region and preferred times. Staff will confirm the plan and price before payment.",
     "Aprašyk tikslą, dabartinį ranką arba lygį, regioną ir tinkamą laiką. Komanda patvirtins planą ir kainą prieš mokėjimą."),

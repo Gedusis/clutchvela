@@ -53,7 +53,7 @@ async function checkRoutes(browser,width) {
     }
     await page.locator('[data-filter=all]').click();
     await selection(page,'all');
-    const quoteRoutes=routes.filter(([,path])=>!path.startsWith('configure?'));
+    const quoteRoutes=routes;
     for(const [i,[id,path,title]] of quoteRoutes.entries()){
       await page.locator('.quoteLink').click();
       const links=page.locator('dialog [data-quote]');
@@ -67,7 +67,7 @@ async function checkRoutes(browser,width) {
       await page.goBack();await ready(page);
       await page.locator('[data-filter=all]').click();
     }
-    console.log(width,'All 5 instant quote links OK');
+    console.log(width,'All 8 instant quote links OK');
   }finally{await page.close()}
 }
 async function checkServicesLanding(page,w){

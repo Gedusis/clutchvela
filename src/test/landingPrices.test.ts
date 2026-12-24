@@ -7,8 +7,11 @@ const script = readFileSync("dist/app.js","utf8");
 const html = readFileSync("dist/index.html","utf8");
 const games=script.slice(script.indexOf("const games ="),script.indexOf("const reviews ="));
 const plannerLinks=[
+ ["val-0","Rank boosting","/configure?game=valorant&service=rank"],
  ["val-1","Account leveling","/account-leveling?game=valorant"],
  ["val-2","Online coaching","/coaching?game=valorant&service=coaching"],
+ ["cs-0","Premier boosting","/configure?game=cs2&service=rank"],
+ ["cs-1","Competitive boosting","/configure?game=cs2&service=map"],
  ["cs-2","Online coaching","/coaching?game=cs2&service=coaching"],
  ["cs-3","FACEIT coaching","/coaching?game=cs2&service=faceit"],
  ["cs-4","Account leveling","/account-leveling?game=cs2"],
@@ -22,12 +25,19 @@ it("shows the purchasable starting prices including coaching",()=>{
  showLandingPrices(root);
  const labels=Array.from(root.querySelectorAll(".servicePrice"),node=>node.textContent);
  expect(labels).toEqual(["From €3.30","From €3.49","From €7.50","From €3.00","From €3.60","From €7.50","From €7.50","From €3.00"]);
+ const offer = root.querySelector<HTMLAnchorElement>(".gameCardHighlight");
+ expect(offer?.getAttribute("href")).toBe("/bundles/iron-silver");
+ expect(offer?.hidden).toBe(false);
+ expect(offer?.textContent).toContain("€11.00");
+ expect(offer?.textContent).toContain("Save €2.70");
+ expect(html).not.toMatch(/aim-training|trainingSample|free aim trainer/i);
+ expect(html).toContain('href="/accounts"');
  const premier=calcBoostPrice({game:"cs2",service:"rank",mode:"solo",region:"EU",fromRating:1000,toRating:1667,priority:false,addOns:[]});
  expect(premier.total).toBeGreaterThanOrEqual(MIN_BOOST_PRICE);
  expect(premier.total.toFixed(2)).toBe("3.00");
 });
 
-it("opens coaching and leveling from the catalog with the right game and service",()=>{
+it("opens every service from the catalog with the right game and service",()=>{
  const start=script.indexOf("$$('[data-service]').forEach");
  const handler=script.slice(start,script.indexOf("\n});",start)+4);
  const buttons=plannerLinks.map(([service])=>({dataset:{service},onclick:()=>{}}));
