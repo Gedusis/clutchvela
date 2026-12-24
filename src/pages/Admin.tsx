@@ -7,7 +7,7 @@ import { Header } from "@/components/sections/Header";
 import {OperationalStatus} from '@/components/OperationalStatus';
 import {OrderWorkflow} from '@/components/OrderWorkflow';
 import { Button } from "@/components/ui/button";
-import { Loader2, ShieldCheck, BadgeCheck, Hand, Users, Package, TrendingUp, Clock, Gift, Trash2, Archive } from "lucide-react";
+import { Loader2, ShieldCheck, BadgeCheck, Hand, Users, Package, TrendingUp, Clock, Trash2, Archive } from "lucide-react";
 import { CheckCircle2, XCircle, FileImage, UserMinus } from "lucide-react";
 import { STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import type { TablesUpdate } from "@/integrations/supabase/types";
@@ -52,19 +52,6 @@ interface ApplicationRow {
   created_at: string;
 }
 
-type RedemptionStatus = "requested" | "awaiting_customer" | "fulfilled" | "delivered" | "rejected";
-const REDEMPTION_STATUSES: RedemptionStatus[] = ["requested", "awaiting_customer", "fulfilled", "delivered", "rejected"];
-interface RedemptionRow {
-  id: string;
-  user_id: string;
-  reward_label: string;
-  tokens_spent: number;
-  status: RedemptionStatus;
-  delivery_info: Record<string, string> | null;
-  admin_note: string | null;
-  created_at: string;
-}
-
 const Admin = () => {
   const {t}=useLocale();
   const { toast } = useToast();
@@ -73,7 +60,6 @@ const Admin = () => {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [boosters, setBoosters] = useState<BoosterRow[]>([]);
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
-  const [redemptions, setRedemptions] = useState<RedemptionRow[]>([]);
   const [showClosed, setShowClosed] = useState(false);
   const [proofUrls, setProofUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -82,17 +68,15 @@ const Admin = () => {
   const load = async () => {
     setLoading(true);
     setLoadError(false);
-    try {const [{ data: o,error:oe }, { data: b,error:be }, { data: a,error:ae }, { data: r,error:re }] = await Promise.all([
+    try {const [{ data: o,error:oe }, { data: b,error:be }, { data: a,error:ae }] = await Promise.all([
       boundedRead(signal=>supabase.from("orders").select("*").order("created_at", { ascending: false }).abortSignal(signal)),
       boundedRead(signal=>supabase.from("booster_profiles").select("id, user_id, display_name, is_verified, is_active, peak_rank, main_games, created_at").order("created_at", { ascending: false }).abortSignal(signal)),
       boundedRead(signal=>supabase.from("booster_applications").select("id, user_id, display_name, peak_rank, main_games, languages, pitch, proof_url, status, created_at").order("created_at", { ascending: false }).abortSignal(signal)),
-      boundedRead(signal=>supabase.from("token_redemptions").select("id, user_id, reward_label, tokens_spent, status, delivery_info, admin_note, created_at").order("created_at", { ascending: false }).abortSignal(signal)),
     ]);
-    if(oe||be||ae||re)throw Error('Unavailable');
+    if(oe||be||ae)throw Error('Unavailable');
     setOrders((o ?? []) as OrderRow[]);
     setBoosters((b ?? []) as BoosterRow[]);
     setApplications((a ?? []) as ApplicationRow[]);
-    setRedemptions((r ?? []) as unknown as RedemptionRow[]);
 
     // Generate signed URLs for proof images so admins can preview them.
     const apps = (a ?? []) as ApplicationRow[];
@@ -183,13 +167,6 @@ const Admin = () => {
     load();
   };
 
-  const setRedemptionStatus = async (r: RedemptionRow, status: RedemptionStatus) => {
-    const { error } = await supabase.from("token_redemptions").update({ status }).eq("id", r.id);
-    if (error) { toast({ title: "Update failed", description: error.message, variant: "destructive" }); return; }
-    toast({ title: "Reward request updated", description: `${r.reward_label} → ${status}` });
-    load();
-  };
-
   const visibleOrders=filterOrders(orders.filter(o=>showClosed||!o.closed_at),{game:"all",query,status:statusFilter});
   const totalRevenue = orders.filter((o) => ["paid", "in_progress", "completed"].includes(o.status)).reduce((sum, o) => sum + Number(o.total_price), 0);
   const pendingRequests = orders.filter((o) => o.status === "paid" && !o.booster_id).length;
@@ -213,7 +190,6 @@ const Admin = () => {
             ["order-table-title","Orders",pendingRequests],
             ["applications","Applications",pendingApps.length],
             ["booster-table-title","Verification",pendingBoosters.length],
-            ["reward-table-title","Rewards",redemptions.filter(item=>item.status==="requested").length]
           ].map(([id,label,n])=><a key={id} href={"#"+id} className="py-3 hover:underline">{label} <span className="text-accent">{n} pending</span></a>)}
           <Link className="py-3 hover:underline" to="/admin/support">Support inbox</Link>
           <a className="py-3 hover:underline" href="#coaches">Coaching</a>
@@ -352,76 +328,6 @@ const Admin = () => {
                             <Trash2 className="h-3.5 w-3.5" /> Delete
                           </Button>
                         </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        {/* Reward requests */}
-        <section className="mt-10">
-          <div className="mb-3 flex items-center gap-2">
-            <Gift className="h-4 w-4 text-accent" />
-            <h2 id="reward-table-title" className="text-lg font-bold">Reward requests</h2>
-            {redemptions.filter((r) => r.status === "requested").length > 0 && (
-              <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
-                {redemptions.filter((r) => r.status === "requested").length} new
-              </span>
-            )}
-          </div>
-          {redemptions.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border bg-card/40 p-6 text-center text-sm text-muted-foreground">
-              No ClutchVela Token rewards requested yet.
-            </div>
-          ) : (
-            <div tabIndex={0} role="region" aria-labelledby="reward-table-title" className="overflow-x-auto rounded-2xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <table className="w-full text-sm">
-                <thead className="border-b border-border bg-background/40 text-xs uppercase tracking-wider text-muted-foreground">
-                  <tr><th className="p-3 text-left">Reward</th><th className="p-3 text-left">Delivery details</th><th className="p-3 text-right">Tokens</th><th className="p-3 text-left">Requested</th><th className="p-3 text-left">Status</th></tr>
-                </thead>
-                <tbody>
-                  {redemptions.map((r) => (
-                    <tr key={r.id} className="border-b border-border/50 last:border-0">
-                      <td className="p-3 font-semibold">
-                        {r.reward_label}
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {r.delivery_info?.game && (
-                            <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                              {String(r.delivery_info.game)}
-                            </span>
-                          )}
-                          {r.delivery_info?.kind && (
-                            <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
-                              {String(r.delivery_info.kind) === "random"
-                                ? "random"
-                                : String(r.delivery_info.kind) === "choice"
-                                  ? "customer choice"
-                                  : "contact customer"}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-3 text-xs text-muted-foreground">
-                        {r.delivery_info && Object.keys(r.delivery_info).length > 0
-                          ? Object.entries(r.delivery_info)
-                              .filter(([k]) => !["game", "kind", "tier"].includes(k))
-                              .map(([k, v]) => <div key={k}><span className="uppercase">{k}</span>: {String(v)}</div>)
-                          : "—"}
-                      </td>
-                      <td className="p-3 text-right font-bold text-accent">{Number(r.tokens_spent).toFixed(0)}</td>
-                      <td className="p-3 text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString()}</td>
-                      <td className="p-3">
-                        <Select value={r.status} onValueChange={(v) => setRedemptionStatus(r, v as RedemptionStatus)}>
-                          <SelectTrigger className="h-8 w-40 border border-border"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {REDEMPTION_STATUSES.map((s) => (
-                              <SelectItem key={s} value={s} className="capitalize">{s.replace("_", " ")}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
                       </td>
                     </tr>
                   ))}

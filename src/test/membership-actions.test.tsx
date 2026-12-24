@@ -6,12 +6,22 @@ vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:api.user})}));
 vi.mock('@/hooks/useMembership',()=>({useMembership:()=>({...api.membership,refresh:api.refresh})}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{functions:{invoke:api.invoke}}}));
 vi.mock('@/components/sections/Header',()=>({Header:()=>null}));
-vi.mock('@/components/EkbShop',()=>({EkbShop:()=>null}));
 import Membership from '@/pages/Membership';
 import {LocaleProvider} from '@/i18n/LocaleContext';
 function Where(){const location=useLocation();return <output data-testid="where">{location.pathname+' '+JSON.stringify(location.state)}</output>;}
 function mount(){return render(<LocaleProvider><MemoryRouter><Membership/><Where/></MemoryRouter></LocaleProvider>);}
 beforeEach(()=>{localStorage.clear();vi.clearAllMocks();api.user={id:'alice'};Object.assign(api.membership,{isMember:true,membershipTier:2,loading:false,error:false});api.refresh.mockResolvedValue(undefined);});afterEach(cleanup);
+it('keeps discounts and future order credit separate from the retired token shop',()=>{
+ api.membership.isMember=false;
+ mount();
+ const main=screen.getByRole('main');
+ expect(main).not.toHaveTextContent(/token|reward catalog|reward requests/i);
+ expect(main).toHaveTextContent('Compare a €20 order');
+ expect(main).toHaveTextContent('Order discount');
+ expect(main).toHaveTextContent('Order credit');
+ expect(main).toHaveTextContent('6.70% back as order credit');
+ expect(api.invoke).not.toHaveBeenCalled();
+});
 it('routes active members to management instead of offering an unsupported plan switch',()=>{
  mount();expect(screen.getAllByRole('link',{name:'Manage current membership'})).toHaveLength(2);expect(screen.getByText('Active tier ✓')).toBeInTheDocument();expect(api.invoke).not.toHaveBeenCalled();
 });

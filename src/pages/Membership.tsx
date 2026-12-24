@@ -7,7 +7,6 @@ import { useMembership } from "@/hooks/useMembership";
 import { useState,useRef } from "react";
 import { applyMembershipDiscounts, MEMBERSHIP_TIERS, type MembershipTierConfig } from "@/lib/membership";
 import { supabase } from "@/integrations/supabase/client";
-import { EkbShop } from "@/components/EkbShop";
 import { useLocale } from "@/i18n/LocaleContext";
 import {AlertDialog,AlertDialogContent,AlertDialogHeader,AlertDialogTitle,AlertDialogDescription,AlertDialogFooter,AlertDialogCancel,AlertDialogAction} from '@/components/ui/alert-dialog';
 
@@ -22,7 +21,6 @@ const Membership = () => {
   const paymentLock=useRef(false),cancelLock=useRef(false);
   const cancelButtonRef=useRef<HTMLButtonElement>(null),titleRef=useRef<HTMLHeadingElement>(null);
 
-  const [section,setSection]=useState(location.hash==='#rewards'?'shop':'plans');
   const endDate=t('perks.today',{date:new Intl.DateTimeFormat(language,{dateStyle:'long'}).format(new Date())});
   const tierBenefits = (tier: MembershipTierConfig): string[] => [
     t("membershipPage.benefitDiscount", { percent: tier.discountPercent }),
@@ -86,12 +84,6 @@ const Membership = () => {
         {membershipError&&<div role="alert" className="mx-auto mt-8 max-w-3xl rounded-2xl border border-border bg-card/60 p-5"><p className="text-sm">{t('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refresh()}>{t('common.tryAgain')}</Button></div>}
         {checkoutError&&<p role="alert" className="mx-auto mt-6 max-w-3xl rounded-xl border border-destructive/40 bg-card p-4 text-sm">{t('membershipPage.checkoutErrorDesc')}</p>}
         {cancelled&&<p role="status" className="mx-auto mt-6 max-w-3xl rounded-xl border border-success/40 bg-card p-4 text-sm">{t('membershipPage.cancelledDesc')}</p>}
-        <div className="mx-auto mt-6 flex w-fit flex-wrap justify-center gap-2">
-          {['plans','shop'].map(id=><Button type="button" className="min-h-11" key={id} variant={section===id?'hero':'outline'} aria-pressed={section===id} onClick={()=>{
-            setSection(id);history.replaceState(history.state,'',id==='shop'?'#rewards':'#plans');
-          }}>{t('perks.'+id)}</Button>)}
-        </div>
-        <div hidden={section!=='plans'}>
         <section className="mx-auto mt-8 grid max-w-6xl gap-6 lg:grid-cols-3">
           {MEMBERSHIP_TIERS.map((tier) => {
             const isCurrent = isMember && membershipTier === tier.tier;
@@ -170,13 +162,12 @@ const Membership = () => {
             const euros=(n:number)=>new Intl.NumberFormat(language,{style:'currency',currency:'EUR'}).format(n);
             return <div key={tier?.name||'base'} className="border-t border-border py-5"><h3 className="font-bold">{tier?.name||t('perks.base')}</h3>
             <dl className="mt-3 space-y-2 text-sm tabular-nums">
-              {[[t('perks.fee'),euros(tier?.monthlyPrice||0)],[t('perks.discount'),euros(memberDiscount)],[t('perks.paid'),euros(total)],[t('detail.first'),euros(total+(tier?.monthlyPrice||0))],['Tokens',(total/10).toLocaleString(language)],[t('perks.later'),euros(total*(tier?.cashbackPercent||0)/100)]].map(([label,value])=>
+              {[[t('perks.fee'),euros(tier?.monthlyPrice||0)],[t('perks.discount'),euros(memberDiscount)],[t('perks.paid'),euros(total)],[t('detail.first'),euros(total+(tier?.monthlyPrice||0))],[t('perks.later'),euros(total*(tier?.cashbackPercent||0)/100)]].map(([label,value])=>
                 <div key={label} className="flex items-center justify-between gap-2"><dt className="text-muted-foreground">{label}</dt><dd className="font-semibold">{value}</dd></div>)}
             </dl></div>
           })}
           </div>
-        </section></div>
-        {section==='shop'&&<EkbShop />}
+        </section>
 
         <section className="mx-auto mt-10 max-w-3xl text-center text-xs text-muted-foreground">
           <Link to="/dashboard" className="underline">{t("membershipPage.manageFromDashboard")}</Link>

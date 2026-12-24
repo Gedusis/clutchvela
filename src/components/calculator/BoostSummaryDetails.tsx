@@ -3,7 +3,7 @@ import {Popover,PopoverTrigger,PopoverContent,PopoverClose} from '@/components/u
 import {SummaryPrice} from './SummaryPrice';
 export {SummaryPrice} from './SummaryPrice';
 import {Link} from 'react-router-dom';
-import { CreditCard, Gift, Headphones, Route, ShieldCheck, Globe, Users, Info, X } from '@/components/icons/ClutchIcon';
+import { CreditCard, Headphones, Route, ShieldCheck, Globe, Users, Info, X } from '@/components/icons/ClutchIcon';
 import {useBoostersOnline} from '@/components/BoostersOnline';
 import {formatEUR,getAddOns,type CalcInput} from '@/data/pricing';
 import {useLocale} from '@/i18n/LocaleContext';
@@ -41,7 +41,6 @@ export function SummaryTrust(){
  return <ul className="boost-summary-trust" aria-label={t('boostSummary.included')}>
   <li><CreditCard aria-hidden="true"/><span>{t('boostSummary.payment')}</span></li>
   <li><Route aria-hidden="true"/><span>{t('boostSummary.tracking')}</span></li>
-  <li><Gift aria-hidden="true"/><span>{t('boostSummary.tokens')}</span></li>
  </ul>;
 }
 

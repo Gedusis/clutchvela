@@ -9,7 +9,7 @@ ClutchVela is a full-stack marketplace for Valorant and Counter-Strike 2 ranked 
 - **Storefront** — Switching games changes the hero clip, colour palette and available services. The interactive Discord preview lets visitors explore channels and browse player feedback.
 - **Calculator and checkout** — The browser and server share pricing rules for rank ranges, Premier ratings, bundles and game-specific add-ons. Checkout supports accounts and guests.
 - **Order fulfilment** — Verified boosters can claim an order, post progress and complete it. Customers can follow the timeline and chat with their booster. Completion records the payout once.
-- **Membership and support** — Subscription tiers, referral credits and a token shop sit alongside customer support threads and a staff inbox.
+- **Membership and support** — Subscription tiers and referral credits sit alongside customer support threads and a staff inbox.
 - **Aim practice** — A 30-second interactive flicking or tracking drill, personal routine builder, a scheduled seven-day plan with completion controls and accuracy history. Plans and results are browser-local and separated by signed-in account; pointer and touch results have separate filters.
 - **Coaching studio** — Private video uploads with timestamp notes, optional publication consent and clip comparison. Staff publish available times; customers reserve, reschedule or cancel in their timezone. Booking is transactional and rejects overlapping coach/customer sessions. A time reservation is separate from agreeing the coaching scope and price.
 - **Returning customers** — Saved calculator quotes, order-again links, private order attachments, dashboard status notifications and a support ticket inbox.

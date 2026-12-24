@@ -18,8 +18,8 @@ const ROUTE_META: Record<string, Meta> = {
   "/team": {title:"Meet the Team | ClutchVela",description:"Active verified boosters, their games, languages and profiles."},
   "/results": {title:"Verified Order Reviews | ClutchVela",description:"Customer feedback for completed ClutchVela orders, filtered by game and service."},
   "/membership": {
-    title: "ClutchVela Membership — Cashback, Priority Boosts & Tokens",
-    description: "Three membership tiers with boost discounts, ClutchVela Token cashback and priority queue slots. Cancel any time.",
+    title: "ClutchVela Membership — Discounts, Order Credit & Priority Boosts",
+    description: "Three membership tiers with boost discounts, credit for future orders and priority queue slots. Cancel any time.",
   },
   "/about": {
     title: "About ClutchVela — Verified Pro Boosters",
@@ -47,13 +47,13 @@ const ROUTE_META: Record<string, Meta> = {
   },
   "/terms": {
     title: "Terms of Service — ClutchVela",
-    description: "The terms that govern boosting orders, memberships and ClutchVela Token rewards at ClutchVela.",
+    description: "The terms that govern boosting orders and memberships at ClutchVela.",
   },
   "/become-a-booster": {
     title: "Become a ClutchVela Booster — Apply & Get Paid",
     description: "Apply to boost for ClutchVela. Submit your peak rank proof, get verified and claim paid orders.",
   },
-  "/auth": { title: "Sign in — ClutchVela", description: "Sign in or create your ClutchVela account to track boosts and rewards.", noindex: true },
+  "/auth": { title: "Sign in — ClutchVela", description: "Sign in or create your ClutchVela account to track your orders.", noindex: true },
   "/account": { title: "Account Settings | ClutchVela", description: "Manage your ClutchVela profile, password and current session.", noindex: true },
 };
 
@@ -62,7 +62,7 @@ const PREFIX_META: [string, Meta][] = [
   ["/boosters/", { title: "Booster Profile — ClutchVela", description: "Verified ClutchVela booster profile with rank, games, languages and reviews." }],
   ["/coming-soon/", { title: "Coming Soon — ClutchVela", description: "This ClutchVela service is launching soon.", noindex: true }],
   ["/checkout", { title: "Checkout — ClutchVela", description: "Complete your boosting order securely.", noindex: true }],
-  ["/dashboard", { title: "Dashboard — ClutchVela", description: "Your orders, rewards and referrals.", noindex: true }],
+  ["/dashboard", { title: "Dashboard — ClutchVela", description: "Your orders, membership and referrals.", noindex: true }],
   ["/orders/", { title: "Order — ClutchVela", description: "Track your boost progress.", noindex: true }],
   ["/admin", { title: "Admin — ClutchVela", description: "Staff area.", noindex: true }],
   ["/boosters", { title: "Open Orders — ClutchVela", description: "Claimable boost orders for verified boosters.", noindex: true }],

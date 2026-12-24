@@ -10,7 +10,6 @@ export interface MembershipSnapshot {
   renewsAt: string | null;
   creditBalance: number;
   priorityRemaining: number;
-  tokenBalance: number;
 }
 
 export interface FriendCode {
@@ -35,7 +34,6 @@ const empty: MembershipSnapshot = {
   renewsAt: null,
   creditBalance: 0,
   priorityRemaining: 0,
-  tokenBalance: 0,
 };
 
 export function useMembership() {
@@ -55,7 +53,7 @@ export function useMembership() {
     const results = await boundedRead(signal=>Promise.all([
       supabase
         .from("profiles")
-        .select("is_member, membership_tier, member_since, member_renews_at, credit_balance, priority_boosts_remaining, token_balance")
+        .select("is_member, membership_tier, member_since, member_renews_at, credit_balance, priority_boosts_remaining")
         .eq("user_id", uid)
         .abortSignal(signal).maybeSingle(),
       supabase
@@ -80,7 +78,6 @@ export function useMembership() {
       renewsAt: profile?.member_renews_at ?? null,
       creditBalance: Number(profile?.credit_balance ?? 0),
       priorityRemaining: Number(profile?.priority_boosts_remaining ?? 0),
-      tokenBalance: Number(profile?.token_balance ?? 0),
     },codes:(codeRows??[]) as FriendCode[],ledger:(ledgerRows??[]) as CreditEntry[],loading:false,error:false});
     }catch{if(current===version.current)setState({...initial,loading:false,error:true});}
   }, [uid]);
