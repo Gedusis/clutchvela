@@ -8,7 +8,7 @@
 .lv-stage{display:grid;grid-template-columns:1.13fr 1fr;align-items:center;gap:clamp(36px,6vw,92px)}
 .lv-stage>*{min-width:0}
 .lv-label,.lv-art>span{display:flex;align-items:center;gap:10px;font:700 .75rem/1.5 var(--cv-font-heading);letter-spacing:.13em;text-transform:uppercase;color:var(--tone)}
-.lv-form h1{font:800 italic clamp(3rem,5.6vw,5.3rem)/.97 var(--cv-font-display);text-transform:uppercase;letter-spacing:-.04em;margin:16px 0;overflow-wrap:anywhere;text-wrap:balance}
+.lv-form h1{font:400 clamp(3rem,5.2vw,4.7rem)/1.08 'Anton',var(--cv-font-display);text-transform:uppercase;letter-spacing:-.012em;transform:skewX(-9deg);margin:14px 8px;overflow-wrap:anywhere;text-wrap:balance}
 .lv-wrap em{color:var(--tone)}
 .lv-form>p:not(.lv-label),.lv-summary small{color:var(--cv-muted);line-height:1.6}
 .lv-form h1+p{font-size:1rem;max-width:48ch;margin-bottom:28px}
@@ -64,7 +64,7 @@
  .lv-stage{grid-template-columns:1fr;gap:24px}
  .lv-wrap{max-width:620px}
  .lv-emblem{max-width:310px}
- .lv-form h1{font-size:clamp(2.4rem,10vw,4.5rem)}
+ .lv-form h1{font-size:clamp(2.1rem,9.8vw,4rem);margin-inline:5px}
 }
 @media(max-width:520px){
  .lv-wrap{width:calc(100% - 32px);padding-top:32px}

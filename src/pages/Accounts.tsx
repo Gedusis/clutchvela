@@ -136,10 +136,12 @@ export default function Accounts(){
  {(error || !items) && <header className="mk-hero"><div>
    <h1>{m("heading")}<em>.</em></h1><p>{m("intro")}</p>
  </div></header>}
- {error?<div className="mk-panel flex flex-wrap items-center gap-5" role="alert">
-    <p>{m("error")}</p>
+ {error?<div className="max-w-2xl border-y border-border py-6" role="alert">
+    <p className="mb-4 max-w-prose leading-relaxed">{m("listingsUnavailable")}</p>
+    <div className="flex flex-wrap items-center gap-5">
     <Button onClick={()=>reload(retry+1)}>{m("retry")}</Button>
     <Link className="context-link inline-flex min-h-11 items-center" to="/contact">{t("journey.help")}</Link>
+    </div>
   </div>
  :!items?<div className="mk-cards" aria-busy="true">{[1,2,3].map(i=><div key={i} className="mk-skeleton"/>)}</div>
  :!slug?<Catalog items={items}/>:item?<><Details key={slug} item={item}/>
