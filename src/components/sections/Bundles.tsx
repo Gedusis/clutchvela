@@ -63,7 +63,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
           {t("calculator.game."+game)}
         </span>
         <h2>{t("bundles.heading")} <span>{t("bundles.headingAccent")}</span></h2>
-        <p>{t("bundles.subtitle")}</p>
+        <p>{t("journey.only")}</p>
         {game==='cs2'&&<div className="bundle-switch">
           <SegmentedControl label={t('bundleOffers.mode')} value={mode} onChange={next=>switchMode(next)}
             options={[{value:'rank',label:t('calculator.service.premierBoost')},{value:'map',label:t('calculator.service.mapRank')}]}/>
@@ -77,6 +77,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
           const fromIndex = ranks.findIndex(rank => rank.id === bundle.fromRankId);
           const toIndex = ranks.findIndex(rank => rank.id === bundle.toRankId);
           const from = ranks[fromIndex], to = ranks[toIndex];
+          const title = game==="valorant" && from && to ? from.name+" "+from.tier+" → "+to.name+" "+to.tier : bundle.title;
           const savings = bundle.originalPrice - bundle.bundlePrice;
           const percentage = Math.round(savings / bundle.originalPrice * 100);
           const premier=game==='cs2'&&mode==='rank';
@@ -120,7 +121,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
               </div>
 
               <div className="bundle-content">
-                <h3 aria-label={bundle.title}>{bundle.title.split("→").map((part,index)=><Fragment key={index}>{index>0&&<> <ArrowRight size={18}/> </>}{part.trim()}</Fragment>)}</h3>
+                <h3 aria-label={title}>{title.split("→").map((part,index)=><Fragment key={index}>{index>0&&<> <ArrowRight size={18}/> </>}{part.trim()}</Fragment>)}</h3>
                 <div className="bundle-price-row">
                   <div className="bundle-prices">
                     <strong>{formatEUR(bundle.bundlePrice)}</strong>

@@ -13,6 +13,7 @@ afterEach(cleanup);
 function mount(query:string){return render(<LocaleProvider><MemoryRouter initialEntries={['/configure?'+query]}><PriceCalculator/></MemoryRouter></LocaleProvider>)}
 it('counts a repeated add-on in a copied URL only once in the selection and total',()=>{
  const {container}=mount('game=valorant&service=rank&addons=stream,stream');
+ fireEvent.click(screen.getByRole('button',{name:/price breakdown/i}));
  expect(container.querySelectorAll('[data-price-line=stream]')).toHaveLength(1);
  const price=calcBoostPrice({game:'valorant',service:'rank',fromIndex:0,toIndex:3,region:'EU',mode:'solo',addOns:['stream'],priority:false}).total;
  expect(container.querySelector('.boost-summary-total')).toHaveTextContent(formatEUR(price));

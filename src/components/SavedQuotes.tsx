@@ -91,7 +91,18 @@ export function SavedQuotes({compact=false}:{compact?:boolean}) {
   const owner = user?.id || "guest";
   const [open, setOpen] = useState(() => hash === "#saved-quotes");
   useEffect(()=>{ if(hash==="#saved-quotes") setOpen(true); },[hash]);
-  const [, setRevision] = useState(0);
+  const [removed,setRemoved]=useState<SavedQuote|null>(null);
+  const [error,setError]=useState(false);
+  function change(row:SavedQuote,undo=false){
+    try{
+      const items=read(owner).filter(item=>item.query!==row.query);
+      if(undo)items.unshift(row);
+      localStorage.setItem(key(owner),JSON.stringify(items.slice(0,10)));
+      setRemoved(undo?null:row);setError(false);
+      window.dispatchEvent(new Event('cv-quotes-changed'));
+    }catch{setError(true);}
+  }
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
     const refresh = () => setRevision((value) => value + 1);
     window.addEventListener("cv-quotes-changed", refresh);
@@ -127,11 +138,12 @@ export function SavedQuotes({compact=false}:{compact?:boolean}) {
       </summary>
       {open && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {removed && <div role="status" className="sm:col-span-2">{removed.title} <Button variant="outline" type="button" onClick={()=>change(removed,true)}>{t("actions.undo")}</Button></div>}
+          {error && <p role="alert">{t("training.saveError")}</p>}
           {rows.length ? (
             rows.map((row) => (
-              <Link
-                className="rounded-xl border border-border p-4 text-sm transition hover:border-accent/50"
-                key={row.query}
+              <div key={row.query} className="rounded-xl border border-border p-4">
+              <Link className="block text-sm hover:underline"
                 to={"/configure?" + row.query}
               >
                 <b>{row.title}</b>
@@ -140,6 +152,8 @@ export function SavedQuotes({compact=false}:{compact?:boolean}) {
                   {new Date(row.at).toLocaleDateString(language)}
                 </span>
               </Link>
+              <Button variant="ghost" type="button" className="mt-2" onClick={()=>change(row)}>{t("actions.remove")}</Button>
+              </div>
             ))
           ) : (
             <p className="text-sm text-muted-foreground">

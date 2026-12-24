@@ -10,7 +10,8 @@ export function useStickySummary(enabled: boolean) {
     let frame = 0;
     const measure = () => {
       frame = 0;
-      const available = Math.max(240, innerHeight - Math.max(96, node.getBoundingClientRect().top) - 16);
+      const available = Math.max(550, innerHeight - Math.max(96, node.getBoundingClientRect().top) - 16);
+      node.toggleAttribute("data-compact",available<625);
       node.style.setProperty("--summary-available", `${Math.floor(available)}px`);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };

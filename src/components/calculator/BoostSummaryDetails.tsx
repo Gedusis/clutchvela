@@ -48,7 +48,7 @@ export function SummaryTrust(){
 export function BoostNextSteps(){
  const {t}=useLocale();
  return <section className="boost-next-steps" aria-labelledby="boost-next-title">
-  <div className="boost-next-heading"><div><p>{t('boostSummary.nextEyebrow')}</p><h2 id="boost-next-title">{t('boostSummary.nextTitle')}</h2></div><Link to="/contact"><Headphones size={16} aria-hidden="true"/>{t('boostSummary.help')}</Link></div>
+  <div className="boost-next-heading"><div><h2 id="boost-next-title">{t('boostSummary.nextTitle')}</h2></div><Link to="/contact"><Headphones size={16} aria-hidden="true"/>{t('boostSummary.help')}</Link></div>
   <ol>{['checkout','assignment','progress'].map((step,index)=><li key={step}><span aria-hidden="true">0{index+1}</span><div><h3>{t('boostSummary.'+step+'Title')}</h3><p>{t('boostSummary.'+step+'Text')}</p></div></li>)}</ol>
   <div className="boost-policy-links"><ShieldCheck size={16} aria-hidden="true"/><Link to="/refund-policy">{t('checkout.refundPolicy')}</Link><Link to="/terms">{t('checkout.termsOfService')}</Link><Link to="/privacy">{t('checkout.privacyNotice')}</Link></div>
  </section>;
