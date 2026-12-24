@@ -129,7 +129,7 @@ export default function Accounts(){
  useMarketEffects(root,slug,!!items);
  const item=items?.find(a=>a.slug===slug);
  const similar=item&&item.status!=="sold"?items?.filter(x=>x.slug!==slug&&x.status==="available"&&((item.rank&&x.rank===item.rank)||(item.region&&x.region===item.region))).slice(0,4):[];
- return <><Header variant="product" game="valorant"/><main ref={root} className="market mk-page" style={item?{"--tier":rankAccent(item.rank)} as CSSProperties:undefined}>
+ return <><Header variant="product" game="valorant"/><main id="main-content" ref={root} className="market mk-page" style={item?{"--tier":rankAccent(item.rank)} as CSSProperties:undefined}>
  {item&&<span className="mk-progress" aria-hidden="true"/>}
  {slug&&<ListingMeta item={item}/>}
  {slug&&!item&&<Link className="mk-back" to="/accounts">‹ {m("heading")}</Link>}
