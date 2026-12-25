@@ -2,26 +2,21 @@
 const config = { discordInvite: document.body.dataset.discordInvite || '', clips: { val: 'assets/valorant.mp4', cs: 'assets/cs2.mp4' } };
 const games = {
  val: {title:'Valorant', art:'valorant.webp', services:[
- ['Rank boosting','Set your current rank and the division you want to reach.','Current rank and target rank'],
- ['Account leveling','Set your current and target levels for an instant price.','Current account level and target level'],
- ['Online coaching','Work one-on-one on aim, positioning, utility, and round decisions.','Current rank and coaching focus']]},
+  ['Rank boosting','rank','Current and target rank'],
+  ['Account leveling','leveling','Level 1 → 2'],
+  ['Online coaching','coaching','One-on-one session']]},
  cs: {title:'Counter-Strike 2', art:'cs2.webp', services:[
- ['Premier boosting','Plan a climb toward your target CS Rating.','Current CS Rating and target rating'],
- ['Competitive boosting','Choose a map and the Competitive rank you want to reach.','Map, current rank, and target rank'],
- ['Online coaching','Review your decisions, utility usage, and mechanics with a coach.','Current rank and coaching focus'],
- ['FACEIT coaching','Work on map control, trading, and communication for FACEIT matches.','FACEIT level and coaching focus'],
- ['Account leveling','Choose your profile levels and see the total before checkout.','Current profile level and target level']]}
+  ['Premier boosting','rank','CS Rating'],
+  ['Competitive boosting','map','Map rank'],
+  ['Online coaching','coaching','One-on-one session'],
+  ['FACEIT coaching','faceit','One-on-one session'],
+  ['Account leveling','leveling','Level 1 → 2']]}
 };
-function plannerUrl(key,name){
+function plannerUrl(key,service){
  const game=key==='val'?'valorant':'cs2';
- if(name==='Rank boosting'||name==='Premier boosting'||name==='Competitive boosting'){
-  return '/configure?'+new URLSearchParams({game,service:name==='Competitive boosting'?'map':'rank'});
- }
- if(name==='Account leveling')return '/account-leveling?game='+game;
- if(name==='Online coaching'||name==='FACEIT coaching'){
-  return '/coaching?'+new URLSearchParams({game,service:name==='FACEIT coaching'?'faceit':'coaching'});
- }
- return null;
+ if(service==='leveling')return '/account-leveling?'+new URLSearchParams({game,from:'1',to:'2'});
+ const path=service==='coaching'||service==='faceit'?'/coaching':'/configure';
+ return path+'?'+new URLSearchParams({game,service});
 }
 const reviews = [
  ["immortal-300","Nerf_Viego","8 February 2025","Ordered solo boost to Immortal III, 300rr. Boosters were very good. Very fast and cheap boost! Recommended","Discord message and match history",'Immortal 3 · 300 RR'],
@@ -59,7 +54,7 @@ const faq=[
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const escapeMarkup=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const avatar=id=>'<img alt="" loading="lazy" decoding="async" src="assets/avatar-'+escapeMarkup(id)+'.png">';
-document.querySelector(".proofCount").textContent=reviews.length+" Discord reviews";
+document.querySelector(".proofCount").textContent=reviews.length+" ClutchVela reviews";
 const people=['immortal-300','blixy-diamond','quinn','clark-gold'].map(avatar).join('');
 $$('.avatars').forEach(el=>el.innerHTML=people);
 const discordGlyph='<svg width="17" height="14" viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M5 2 9 1l.6 1.4a15 15 0 0 1 4.8 0L15 1l4 1c2.7 3.6 4 7.7 4 11.6a16 16 0 0 1-5.8 3l-1.3-2 2-1.1-.5-.4a14.5 14.5 0 0 1-10.8 0l-.5.4 2 1.1-1.3 2a16 16 0 0 1-5.8-3C1 9.7 2.3 5.6 5 2Z"/><g fill="#12131a"><ellipse cx="8.5" cy="9.3" rx="1.5" ry="1.9"/><ellipse cx="15.5" cy="9.3" rx="1.5" ry="1.9"/></g></svg>';
@@ -180,17 +175,22 @@ function toggleLibrary(open){
 openReviews.onclick=()=>toggleLibrary(openReviews.getAttribute('aria-expanded')!=='true');
 library.querySelector('.rvBack').onclick=()=>toggleLibrary(false);
 $('#questions').innerHTML=faq.map(([q,a])=>'<details><summary>'+q+'<svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></summary><p>'+a+'</p></details>').join('');
-const serviceGlyph=(key,index)=>{const name=(key==='val'?['rank','progress','coaching']:['rank','map','coaching','faceit','progress'])[index]||'target';return `<svg class="cv-icon cv-icon-${name}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${name==='faceit'?'<path d="m12 3 8 5v8l-8 5-8-5V8Z" fill="currentColor" fill-opacity=".16"/><path d="m8 14 4-5 4 5m-8 3h8"/>':'<use href="/clutch-icons.svg#'+name+'"/>'}</svg>`};
-function serviceHint(key,index){
- const name=games[key].services[index][0];
- if(name==='Premier boosting')return 'CS Rating';
- if(name==='Competitive boosting')return 'Map rank';
- return name==='Account leveling'?'Existing account':'';
+const serviceGlyph=(key,index)=>{const type=games[key].services[index][1],name=type==='leveling'?'progress':type;return `<svg class="cv-icon cv-icon-${name}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${name==='faceit'?'<path d="m12 3 8 5v8l-8 5-8-5V8Z" fill="currentColor" fill-opacity=".16"/><path d="m8 14 4-5 4 5m-8 3h8"/>':'<use href="/clutch-icons.svg#'+name+'"/>'}</svg>`};
+function gameContext(key){
+ return '<span class="gameContext"> · '+games[key].title+'</span>';
 }
-function serviceAction(name){
- return name.endsWith('coaching')?'Choose a plan':'Calculate price';
+function serviceLink(key,index){
+ const [name,service,hint]=games[key].services[index];
+ const coaching=service==='coaching'||service==='faceit';
+ return '<a class="service" id="service-'+key+'-'+index+'" data-service="'+key+'-'+index+'" href="'+plannerUrl(key,service)+'">'+
+  '<span class="serviceLabel">'+serviceGlyph(key,index)+'<span>'+name+'<small class="serviceExample">'+hint+'</small>'+gameContext(key)+'</span></span>'+
+  '<span class="serviceCost"><span class="servicePrice">Loading…</span><small>'+(coaching?'1-on-1':'EU Solo')+'</small></span>'+
+  '<svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><use href="/clutch-icons.svg#chevron"/></svg></a>';
 }
-$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>'<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,#101116dc,transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+g.services.map(([name],i)=>'<button class="service" data-service="'+key+'-'+i+'"><span class="serviceLabel">'+serviceGlyph(key,i)+'<span>'+name+(serviceHint(key,i)?'<small>'+serviceHint(key,i)+'</small>':'')+'</span></span><span class="serviceCost"><span class="servicePrice"></span><small>'+serviceAction(name)+'</small></span><svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></button>').join('')+(key==='val'?'<a class="gameCardHighlight" hidden><span class="climbRoute"></span><span class="climbRate"></span><svg class="cv-icon cv-icon-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use class="cv-arrow-shaft" href="/clutch-icons.svg#arrow-shaft"/><use class="cv-arrow-head" href="/clutch-icons.svg#arrow-head"/></svg></a>':'')+'</article>').join('');
+$('#catalog').innerHTML=Object.entries(games).map(([key,g])=>
+ '<article class="gameCard" data-card="'+key+'"><div class="gameArt" style="background-image:linear-gradient(0deg,color-mix(in srgb,var(--cv-surface) 86%,transparent),transparent 90%),url(assets/'+g.art+')"><h3>'+g.title.toUpperCase()+'</h3></div>'+
+ g.services.map((_,i)=>serviceLink(key,i)).join('')+
+ (key==='val'?'<a class="gameCardHighlight" id="ironSilver" href="/bundles/iron-silver"><span class="climbRoute"><strong>Iron I → Silver I</strong></span><span class="climbRate"><small>View bundle</small></span><svg class="cv-icon cv-icon-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use class="cv-arrow-shaft" href="/clutch-icons.svg#arrow-shaft"/><use class="cv-arrow-head" href="/clutch-icons.svg#arrow-head"/></svg></a>':'')+'</article>').join('');
 // Progressive enhancement: content stays visible without JS/observer/motion support.
 const cardMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const seenGameCards=new WeakSet();
@@ -211,12 +211,12 @@ function animateGameCard(card,delay=0){
 const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#why .center,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
 // Animate this disclosure only; preserve the native summary keyboard behavior.
 const orderGuide=$('.orderGuide'),orderPanel=orderGuide.querySelector('.orderGuidePanel'),orderSummary=orderGuide.querySelector('summary');
-let orderExpanded=orderGuide.open,orderTransition=null;
+let orderExpanded=orderGuide.open,orderTransition=null,guideChoice=history.state?.cvGuideChoice;
 orderPanel.inert=!orderExpanded;
 orderSummary.addEventListener('click',event=>{
  event.preventDefault();
  const opacity=orderGuide.open?getComputedStyle(orderPanel).opacity:0;
- orderTransition?.cancel();orderExpanded=!orderExpanded;
+ orderTransition?.cancel();orderExpanded=!orderExpanded;guideChoice=orderExpanded;saveHomeState();
  orderGuide.dataset.expanded=String(orderExpanded);orderPanel.inert=!orderExpanded;
  if(orderExpanded)orderGuide.open=true;
  if(cardMotion.matches||!orderPanel.animate){orderGuide.open=orderExpanded;orderTransition=null;return}
@@ -243,15 +243,15 @@ if('IntersectionObserver' in window&&!cardMotion.matches){
 document.addEventListener('focusin',event=>{const node=revealTargets.find(node=>node.contains(event.target));if(node)revealNow(node)});
 const serviceDrop=$('#serviceDrop'),serviceTrigger=$('.serviceTrigger');
 $('.serviceChoices').innerHTML=Object.entries(games).map(([key,game])=>{
- const links=game.services.map(([name],index)=>{
-  const hint=name==='Account leveling'?'':serviceHint(key,index);
-  return '<button type="button" data-service="'+key+'-'+index+'">'+serviceGlyph(key,index)+'<span>'+name+(hint?' · '+hint:'')+'</span></button>';
+ const links=game.services.map(([name,service,hint],index)=>{
+  const detail=key==='cs'&&(service==='map'||service==='rank')?' · '+hint:'';
+  return '<a href="'+plannerUrl(key,service)+'" data-service="'+key+'-'+index+'">'+serviceGlyph(key,index)+'<span>'+name+detail+gameContext(key)+'</span></a>';
  }).join('');
  const footer=$('[data-footer="'+key+'"]');
- footer.insertAdjacentHTML('beforeend',game.services.map(([name],index)=>
-  '<button type="button" data-service="'+key+'-'+index+'">'+name+'</button>'
+ footer.insertAdjacentHTML('beforeend',game.services.map(([name,service],index)=>
+  '<a href="'+plannerUrl(key,service)+'" id="footer-'+key+'-'+index+'" data-service="'+key+'-'+index+'">'+name+gameContext(key)+'</a>'
  ).join(''));
- return '<div role="group" aria-label="'+game.title+'"><strong><img src="assets/'+game.art+'" alt="">'+game.title+'</strong>'+links+'</div>';
+ return '<div data-theme="'+key+'" role="group" aria-label="'+game.title+'"><strong><img src="assets/'+game.art+'" alt="">'+game.title+'</strong>'+links+'</div>';
 }).join('');
 serviceDrop.querySelectorAll('a,button').forEach((row,index)=>row.style.setProperty('--service-order',String(index)));
 serviceDrop.addEventListener('focusin',event=>{
@@ -265,59 +265,82 @@ function setServiceMenu(open){
 }
 serviceTrigger.onclick=()=>setServiceMenu(serviceDrop.hidden);
 document.addEventListener('click',event=>{
- if(!event.target.closest('.serviceNav')||event.target.closest('#serviceDrop a,#serviceDrop button'))setServiceMenu(false);
+ if(!event.target.closest('.serviceNav'))setServiceMenu(false);
 });
 document.addEventListener('focusin',event=>{
  if(!event.target.closest('.serviceNav'))setServiceMenu(false);
+ if(!event.target.closest('.navlinks,.menu')&&$('.navlinks').classList.contains('open'))closeMobileNav();
 });
 serviceTrigger.closest('.serviceNav').addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!serviceDrop.hidden){setServiceMenu(false);serviceTrigger.focus();event.stopPropagation()}
 });
-serviceDrop.addEventListener('click',event=>{
- if(event.target.closest('.allServices'))filter('all');
- if(event.target.closest('button')){
-  $('.navlinks').classList.remove('open');
-  $('.menu').setAttribute('aria-expanded','false');
- }
-});
 let selectedGame;
 function saveHomeState(){
- history.replaceState({...history.state,cvGame:selectedGame,cvPaused:userPaused},'');
+ history.replaceState({...history.state,cvGame:selectedGame,cvPaused:userPaused,cvGuide:orderExpanded,cvGuideChoice:guideChoice},'');
 }
-function filter(key,animate=true){
+function filter(key,animate=true,guide){
  if(!Object.hasOwn(games,key))key='all';
- if(selectedGame===key)return;
+ if(selectedGame===key&&guide===undefined)return;
  selectedGame=key;
  const single=key!=='all';
  selectGame(single?key:'val');
  $$('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===key)));
  $$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));
- const label=single?'Explore '+(key==='cs'?'CS2':'Valorant')+' services':'Explore services';
+ const gameName=key==='cs'?'CS2':'Valorant';
+ $('#serviceHeading').firstChild.nodeValue=single?gameName+' prices':'Services & prices';
+ const label=single?'View '+gameName+' prices':'View services & prices';
  $('.heroCopy .red').textContent=label;
  $('.orbitCopy .red').textContent=single?label:'Browse services';
  $('.serviceLayout').classList.toggle('single',single);
  orderTransition?.cancel();
  orderTransition=null;
- orderGuide.open=orderExpanded=single;
- orderGuide.dataset.expanded=String(single);
- orderPanel.inert=!single;
- let stagger=0;
+ orderGuide.open=orderExpanded=guide??guideChoice??single;
+ orderGuide.dataset.expanded=String(orderExpanded);
+ orderPanel.inert=!orderExpanded;
  $$('[data-card]').forEach(card=>{
+  const wasHidden=card.hidden;
   card.hidden=single&&card.dataset.card!==key;
-  if(animate&&!card.hidden){seenGameCards.add(card);animateGameCard(card,stagger++*220)}
+  if(!animate||card.hidden)return;
+  // Keep the current prices readable during comparison. Reserve the full entrance for first sight.
+  revealNow(card);
+  if(wasHidden&&!cardMotion.matches)card.animate?.([{opacity:.7,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
  });
  saveHomeState();
 }
 $$('[data-filter]').forEach(b=>b.onclick=()=>filter(b.dataset.filter));
 $$('[data-game]').forEach(b=>b.onclick=()=>filter(b.dataset.game));
-document.addEventListener('click',event=>{
- const choice=event.target.closest('[data-service],.gameCardHighlight');
- if(choice)filter(choice.dataset.service?.split('-')[0]||'val',false);
-},true);
+// A planner's game belongs to its URL. Only explicit filters change this history entry.
 window.addEventListener('popstate',event=>{
- if(event.state?.cvGame)filter(event.state.cvGame,false);
+ if(!event.state?.cvGame)return;
+ guideChoice=event.state.cvGuideChoice;
+ filter(event.state.cvGame,false,event.state.cvGuide);
+ if(event.state.cvOrigin){
+  const origin=document.getElementById(event.state.cvOrigin);
+  origin?.focus({preventScroll:true});
+ }
 });
+$$('a[href="#services"]').forEach(link=>link.addEventListener('click',event=>{
+ if(location.hash==='#services'||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ const origin=link.id||($('.menu').offsetHeight?'mobileMenu':'servicesMenu');
+ history.replaceState({...history.state,cvOrigin:origin},'');
+}));
 window.addEventListener('hashchange',saveHomeState);
+orderGuide.addEventListener('toggle',saveHomeState);
+window.addEventListener('pagehide',()=>{
+ const active=document.activeElement;
+ const focus=active.closest('header')?'homeMenu':active.id;
+ history.replaceState({...history.state,cvGuide:orderExpanded,cvReturn:{y:scrollY,focus}},'');
+});
+function restoreHome(){
+ const {cvReturn,...state}=history.state||{};
+ if(!cvReturn)return;
+ history.replaceState(state,'');
+ let target=document.getElementById(cvReturn.focus);
+ if(cvReturn.focus==='homeMenu')target=$('.menu').offsetHeight?$('.menu'):serviceTrigger;
+ target?.focus({preventScroll:true});
+ window.scrollTo({top:cvReturn.y,behavior:'instant'});
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)restoreHome()});
 const video=$('video'), motion=$('.motion');
 video.loop=true;
 video.preload='none';
@@ -347,7 +370,9 @@ video.onerror=()=>{video.hidden=true;motion.hidden=true};motion.onclick=()=>{use
 new IntersectionObserver(entries=>{heroVisible=entries[0].isIntersecting;if(!heroVisible)video.pause();else if(clipReady)playHero();},{threshold:.08}).observe($('.hero'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)video.pause();else if(clipReady)playHero();});
 cardMotion.addEventListener('change',()=>{if(cardMotion.matches)video.pause();else if(clipReady)playHero()});
-filter(history.state?.cvGame,false);
+filter(history.state?.cvGame,false,history.state?.cvGuide);
+$$('[data-filter],[data-game],.menu,.serviceTrigger,.launcher').forEach(button=>{button.disabled=false});
+if(history.state?.cvReturn)restoreHome();
 const dialog=$('dialog');
 rail.addEventListener('click',event=>{if(event.target.closest('[data-review]'))pauseReviews()});
 dialog.addEventListener('close',resumeReviews);
@@ -359,27 +384,11 @@ function show(html){
  dialog.scrollTop=0;
 }
 $('.close').onclick=()=>dialog.close();
-$('.quoteLink').onclick=()=>{
- const groups=Object.entries(games).filter(([key])=>selectedGame==='all'||selectedGame===key).map(([key,g])=>{
-  const choices=g.services.map(([name,,goal],index)=>{
-   const url=plannerUrl(key,name);
-   if(!url)return '';
-   const price=document.querySelector('[data-service="'+key+'-'+index+'"] .servicePrice')?.textContent;
-   return '<a data-quote="'+key+'" href="'+escapeMarkup(url)+'">'+serviceGlyph(key,index)+'<span>'+escapeMarkup(name)+'<small>'+escapeMarkup(goal)+'</small></span><strong>'+escapeMarkup(price||serviceAction(name))+'</strong></a>';
-  });
-  return '<section><h4>'+g.title+'</h4>'+choices.join('')+'</section>';
- });
- show('<div class="quoteDialog"><h3>Get an instant quote</h3><p>Choose a service to set your goal and see the price.</p>'+groups.join('')+'</div>');
- dialog.querySelectorAll('[data-quote]').forEach(link=>link.onclick=()=>{filter(link.dataset.quote,false);dialog.close()});
-};
 dialog.addEventListener('click',event=>{
  if(event.target!==dialog)return;
  const bounds=dialog.getBoundingClientRect();
  if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)dialog.close();
 });
-const discordNote=config.discordInvite?'Open the server and choose #ticket-for-order.':'The public invite is coming soon. Existing members can use #ticket-for-order in the server.';
-function discord(){if(config.discordInvite){window.open(config.discordInvite,'_blank','noopener');return}show('<small>Community</small><h3>Discord server invite</h3><p>'+discordNote+'</p>')}
-$('.discordAction').innerHTML=discordGlyph+'<span>Join server</span>'; $('.discordAction').onclick=discord;
 document.addEventListener('click',event=>{const b=event.target.closest('[data-review]');
  if(!b)return;
  const [id,name,date,quote,kind='Match history',result]=reviews.find(r=>r[0]===b.dataset.review);
@@ -398,15 +407,9 @@ document.addEventListener('click',event=>{const b=event.target.closest('[data-re
   image.scrollTo(0,0);
  };
 });
-$$('[data-service]').forEach(b=>b.onclick=()=>{
- const [key,index]=b.dataset.service.split('-'), g=games[key], [title]=g.services[index];
- const planner=plannerUrl(key,title);
- if(planner){location.assign(planner);return}
- selectGame(key);
- location.assign('/request?'+new URLSearchParams({game:g.title,topic:title}));
-});
 const requestedService=new URLSearchParams(location.search).get('request');
-if (requestedService) [...document.querySelectorAll('#catalog [data-service]')].find(button=>button.dataset.service===requestedService)?.click();
+const requestedLink=requestedService&&document.getElementById('service-'+requestedService);
+if(requestedLink?.matches('a.service'))location.replace(requestedLink.href);
 const orbitGroups=[
  ['bene','clark-gold','omar','kwan-plat','silver-nov','blixy-diamond','equilibre-mar','jolox-silver','gold-aug'],
  ['quinn','azuroo','lacks-asc','seiki','nedz']
@@ -436,7 +439,12 @@ document.addEventListener('keydown',event=>{
 document.addEventListener('click',event=>{
  if(!event.target.closest('.menu,.navlinks')&&$('.navlinks').classList.contains('open'))closeMobileNav();
 });
-$$('.navlinks a').forEach(a=>a.onclick=()=>{$('.navlinks').classList.remove('open');$('.menu').setAttribute('aria-expanded','false')});
+$$('.navlinks a').forEach(a=>a.onclick=event=>{
+ if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ if(a.classList.contains('allServices'))filter('all');
+ if(a.closest('#serviceDrop'))($('.menu').offsetHeight?$('.menu'):serviceTrigger).focus({preventScroll:true});
+ closeMobileNav();
+});
 const compactChat=matchMedia('(max-width:1300px)');
 function placeLauncher(){
  const launcher=$('.launcher');
@@ -513,11 +521,6 @@ $('.chat form').onsubmit=async event=>{
 };
 
 const inlineDiscord=$('.dcCanvas');
-// Copy already received values; subsequent public-invite refreshes update every slot.
-['data-member-total','data-presence-total'].forEach(attribute=>{
- const source=document.querySelector('['+attribute+']');
- inlineDiscord.querySelectorAll('['+attribute+']').forEach(node=>{node.textContent=source?.textContent||'…'});
-});
 $('.dcExpand').onclick=()=>{
  const parent=inlineDiscord.parentElement;
  inlineDiscord.style.removeProperty('transform');

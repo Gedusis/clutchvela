@@ -29,7 +29,7 @@ function avatar(person:PreviewPerson){
 }
 const previewIcons:Record<string,string>={verify:"🔐",tiktok:"💻",instagram:"📱",feedback:"🔥",welcome:"🌞","boost-prices":"📜",faq:"🔺",announcements:"📢"};
 const channelHints:Record<string,string>={
- verify:"Join EloKingsBoosting and follow the instructions in #verify to unlock the server.",
+ verify:"Join the server and follow the instructions in #verify to unlock the server.",
  tiktok:"Find the team’s TikTok links in Discord.",instagram:"Find the team’s Instagram links in Discord.",
  feedback:"Read player feedback in Discord or browse the reviews below.",
  welcome:"Meet the community and find out how to get started in Discord.",
@@ -40,7 +40,7 @@ const channelHints:Record<string,string>={
 export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,source:PreviewResult["source"],endpoint=""){
  const previous=canvas.dataset.channel;
  const sidebar=canvas.querySelector<HTMLElement>(".dcChannels")!,roster=canvas.querySelector<HTMLElement>(".dcMembers")!,messages=canvas.querySelector<HTMLElement>(".dcMessages")!;
- canvas.removeAttribute("aria-hidden");canvas.setAttribute("role","region");canvas.setAttribute("aria-label","ClutchVela Discord preview");
+ canvas.removeAttribute("aria-hidden");canvas.setAttribute("role","region");canvas.setAttribute("aria-label","Discord channel preview");
  messages.tabIndex=0;
  messages.setAttribute("role","region");
  messages.setAttribute("aria-label","Discord messages");
@@ -102,13 +102,10 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
   if(guide){
    welcome.append(el("span","dcWelcomeMark","#"),el("h3","",channel.name),el("p","","Channel guide"));
    const panel=el("div","dcLiveEmbed dcGuide");
-   panel.append(el("b","","EloKingsBoosting"),el("p","",channelHints[channel.name]??"Join Discord to view this channel."));
-   const counts=el("div","dcGuideStats");
-   counts.append(el("span","",data.guild.members.toLocaleString()+" members"),el("span","",data.guild.online.toLocaleString()+" online"));
-   panel.append(counts);
+   panel.append(el("p","",channelHints[channel.name]??"Join Discord to view this channel."));
    welcome.append(panel);
   }else if(channel.id==="sample-verify"){
-   welcome.append(el("h3","","Welcome to ClutchVela"),el("p","","This is the beginning of this server."));
+   welcome.append(el("h3","","Verification"),el("p","","Example channel and messages"));
   }else{
    welcome.append(el("span","dcWelcomeMark",channel.kind==="voice"?"◖":"#"),el("h3","",channel.name));
   }
@@ -195,45 +192,16 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
 /** Poll only while visible, with one request at a time; the browser never receives a bot credential. */
 export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
  let stopped=false,visible=typeof IntersectionObserver==="undefined",pending=false,timer:ReturnType<typeof setTimeout>,freshness:ReturnType<typeof setTimeout>,controller:AbortController|undefined;
- let lastLiveAt=0;const frames=new Set<number>();
- // Only the renderer writes these counters. The public invite can supply counts even without the bot.
- for(const [attribute,key] of [["data-member-total","members"],["data-presence-total","online"]]){
-  const node=canvas.querySelector<HTMLElement>("["+attribute+"]");
-  if(node){node.removeAttribute(attribute);node.dataset.previewCount=key;node.removeAttribute("data-status");node.removeAttribute("title");}
- }
- const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+ let lastLiveAt=0;
+ // Community totals come exclusively from the public invite. Bot snapshots can be older.
  const indicator=el("span","dcLiveStatus","Example preview");canvas.querySelector(".dcTitlebar")?.append(indicator);
- const showFreshness=()=>{clearTimeout(freshness);const live=lastLiveAt>0&&Date.now()-lastLiveAt<120000;indicator.textContent=live?(canvas.dataset.directory==="true"?"Live counts":"Live"):canvas.dataset.previewSource==="fallback"?"Example preview":"Cached preview";indicator.classList.toggle("is-live",live);if(live)freshness=setTimeout(showFreshness,Math.max(1,120000-(Date.now()-lastLiveAt)));};
- const tween=(selector:string,value:number)=>{
-  const node=canvas.querySelector<HTMLElement>(selector);if(!node)return;
-  const from=Number(node.textContent?.replace(/,/g,""));
-  if(reduced.matches||!Number.isFinite(from)||from===value){node.textContent=value.toLocaleString("en-US");return;}
-  const start=performance.now();
-  const tick=(now:number)=>{const progress=reduced.matches?1:Math.min(1,(now-start)/650);node.textContent=Math.round(from+(value-from)*(1-Math.pow(1-progress,3))).toLocaleString("en-US");if(progress<1&&!stopped&&!document.hidden&&visible){const id=requestAnimationFrame(t=>{frames.delete(id);tick(t);});frames.add(id);}else node.textContent=value.toLocaleString("en-US");};tick(start);
- };
- const counts=canvas.querySelector<HTMLElement>(".dcWindowCounts");
- const syncInvite=()=>{
-  if(canvas.dataset.previewSource!=="fallback")return;
-  const {inviteMembers,inviteOnline}=canvas.dataset;
-  if(counts)counts.hidden=inviteMembers===undefined||inviteOnline===undefined;
-  if(inviteMembers===undefined||inviteOnline===undefined)return;
-  for(const frame of frames)cancelAnimationFrame(frame);frames.clear();
-  tween('[data-preview-count="members"]',Number(inviteMembers));
-  tween('[data-preview-count="online"]',Number(inviteOnline));
- };
- canvas.addEventListener("discord-invite-counts",syncInvite);
+ const showFreshness=()=>{clearTimeout(freshness);const live=lastLiveAt>0&&Date.now()-lastLiveAt<120000;indicator.textContent=live?(canvas.dataset.directory==="true"?"Channel guide":"Live"):canvas.dataset.previewSource==="fallback"?"Example preview":"Cached preview";indicator.classList.toggle("is-live",live);if(live)freshness=setTimeout(showFreshness,Math.max(1,120000-(Date.now()-lastLiveAt)));};
  const apply=(result:PreviewResult)=>{
   // Preserve channel focus and scroll when the same snapshot is returned.
   if(result.source==="fallback"&&canvas.dataset.previewSource==="fallback")return;
   if(result.source!=="fallback"&&canvas.dataset.previewSource===result.source&&canvas.dataset.snapshot===result.data.generatedAt)return;
   canvas.dataset.snapshot=result.data.generatedAt;
-  for(const frame of frames)cancelAnimationFrame(frame);frames.clear();
   renderDiscordPreview(canvas,result.data,result.source,endpoint);
-  if(counts)counts.hidden=result.source==="fallback";
-  if(result.source==="fallback"&&canvas.dataset.inviteMembers!==undefined)syncInvite();
-  else {
-   tween('[data-preview-count="members"]',result.data.guild.members);tween('[data-preview-count="online"]',result.data.guild.online);
-  }
   if(result.source==="live")lastLiveAt=Date.parse(result.data.generatedAt);else lastLiveAt=0;
   showFreshness();
  };
@@ -249,5 +217,5 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
  apply({data:fallback as DiscordPreview,source:"fallback"});
  const observer=typeof IntersectionObserver==="undefined"?null:new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);sync();});observer?.observe(canvas);
  document.addEventListener("visibilitychange",sync);if(visible)void refresh();
- return()=>{canvas.removeEventListener("discord-invite-counts",syncInvite);stopped=true;controller?.abort();clearTimeout(timer);clearTimeout(freshness);for(const frame of frames)cancelAnimationFrame(frame);observer?.disconnect();document.removeEventListener("visibilitychange",sync);};
+ return()=>{stopped=true;controller?.abort();clearTimeout(timer);clearTimeout(freshness);observer?.disconnect();document.removeEventListener("visibilitychange",sync);};
 }

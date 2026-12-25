@@ -17,11 +17,11 @@
           "messages": [
             {
               "author": {
-                "name": "ClutchVela Services",
+                "name": "Server guide",
                 "avatar": null,
                 "bot": true
               },
-              "content": "Welcome to ClutchVela! To get started and access the server, verify yourself with the check mark in Discord. This helps keep the community safe for everyone.",
+              "content": "Follow the instructions in Discord to verify your account and see the available channels.",
               "timestamp": "2026-01-01T12:00:00.000Z",
               "embeds": [],
               "image": null,
@@ -118,7 +118,7 @@
       "count": 1,
       "members": [
         {
-          "name": "ClutchVela Services",
+          "name": "Server guide",
           "avatar": null,
           "bot": true
         }

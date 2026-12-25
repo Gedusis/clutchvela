@@ -52,19 +52,9 @@ import { Label } from "@/components/ui/label";
 import { ArrowRight, ShoppingCart, Trophy, Target, ChevronDown, CaretUp, ShieldCheck } from '@/components/icons/ClutchIcon';
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/i18n/LocaleContext";
+import { premierExample, premierGoal, premierStart, starterRange } from "@/lib/startingGoals";
 
 const games: GameId[] = ['valorant','cs2'];
-// A concrete, purchasable Premier example, priced by the same rules as every other goal.
-const premierStart=1000, premierGoal=1667;
-const premierExample=calcBoostPrice({game:"cs2",service:"rank",mode:"solo",region:"EU",fromRating:premierStart,toRating:premierGoal,priority:false,addOns:[]});
-
-function starterRange(game:GameId, service:ServiceType) {
-  const steps=getStepPrices(game,service);
-  const lowest=Math.min(...steps.filter(step=>step>=MIN_BOOST_PRICE));
-  const from=steps.indexOf(lowest);
-  return from<0 ? [0,3] : [from,from+1];
-}
-
 const MAX_VALORANT_RR=Math.max(...VALORANT_RANKS.map((_,index)=>valorantRRRange(index).max));
 
 export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:GameId,service:ServiceType,mapId:string)=>void}) => {

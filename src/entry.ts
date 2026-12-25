@@ -44,9 +44,65 @@ if (location.pathname !== "/") {
   mountStarfield();
   const script = document.createElement("script");
   script.src = versionedUrl(page.querySelector<HTMLScriptElement>("script[src]")!.src);
-  const prices = import("./lib/landingPrices");
+  // Attach a rejection handler before app.js loads, even on a slow connection.
+  const prices = import("./lib/landingPrices").catch(() => null);
+  const returning = history.state?.cvReturn;
+  const status = document.querySelector<HTMLElement>(".priceStatus")!;
+  const catalog = document.getElementById("catalog")!;
+  const retry = status.querySelector("button")!;
+  const message = status.querySelector("span")!;
+  let retrying = Boolean(history.state?.cvRetry);
+  let scriptReady = false;
+
+  // A reload clears the browser's failed module cache. Return the keyboard to the result.
+  retry.onclick = () => {
+    history.replaceState({...history.state, cvRetry: true}, "");
+    location.reload();
+  };
+  const finishPrices = (success: boolean) => {
+    const restoreFocus = retrying || document.activeElement === retry;
+    if (retrying) {
+      history.replaceState({...history.state, cvRetry: false}, "");
+      retrying = false;
+    }
+    catalog.setAttribute("aria-busy", "false");
+    retry.hidden = success;
+    if (returning?.focus?.startsWith("example-") && document.activeElement === document.body) {
+      document.getElementById(success ? returning.focus : "heroPrices")?.focus({preventScroll: true});
+    }
+    if (restoreFocus) {
+      const target = success ? catalog.querySelector<HTMLElement>(".gameCard:not([hidden]) .service") : retry;
+      target?.focus({preventScroll:true});
+      target?.scrollIntoView({block:"nearest", behavior:"instant"});
+    }
+  };
+  const unavailable = () => {
+    if (!scriptReady) {
+      document.body.classList.add("catalogOffline");
+      const fallback = catalog.querySelector<HTMLElement>(".backupPlans");
+      if (fallback) fallback.hidden = false;
+      message.textContent = "Services couldn’t load. Open a calculator below or reload prices.";
+    } else {
+      document.querySelectorAll(".servicePrice").forEach(label => { label.textContent = "View price"; });
+      message.textContent = "Starting prices couldn’t load. Open a service to check its price.";
+    }
+    finishPrices(false);
+  };
+  const timeout = setTimeout(unavailable, 8000);
+  script.onerror = () => {
+    clearTimeout(timeout);
+    unavailable();
+    if (!returning && location.hash === "#services") document.getElementById("services")?.scrollIntoView();
+  };
   script.onload = async () => {
-    void prices.then(({showLandingPrices}) => showLandingPrices(document));
+    scriptReady = true;
+    document.body.classList.remove("catalogOffline");
+    void prices.then(module => {
+      if (!module) return unavailable();
+      module.showLandingPrices(document);
+      message.textContent = "Starting prices loaded.";
+      finishPrices(true);
+    }).catch(unavailable).finally(() => clearTimeout(timeout));
     const canvas = document.querySelector<HTMLElement>(".dcCanvas");
     if (canvas) void import("./lib/discordPreview").then(({mountDiscordPreview}) => {
       const origin = import.meta.env.VITE_SUPABASE_URL;
@@ -54,6 +110,7 @@ if (location.pathname !== "/") {
       window.addEventListener("pagehide", stop, {once:true});
       if (import.meta.hot) import.meta.hot.dispose(stop);
     });
+    if (returning || retrying) return;
     const target = document.getElementById(location.hash.slice(1));
     if (target?.id === "services") {
       // The landing markup can mount after the browser resolves :target.

@@ -8,13 +8,13 @@ const html = readFileSync("dist/index.html","utf8");
 const games=script.slice(script.indexOf("const games ="),script.indexOf("const reviews ="));
 const plannerLinks=[
  ["val-0","Rank boosting","/configure?game=valorant&service=rank"],
- ["val-1","Account leveling","/account-leveling?game=valorant"],
+ ["val-1","Account leveling","/account-leveling?game=valorant&from=1&to=2"],
  ["val-2","Online coaching","/coaching?game=valorant&service=coaching"],
  ["cs-0","Premier boosting","/configure?game=cs2&service=rank"],
  ["cs-1","Competitive boosting","/configure?game=cs2&service=map"],
  ["cs-2","Online coaching","/coaching?game=cs2&service=coaching"],
  ["cs-3","FACEIT coaching","/coaching?game=cs2&service=faceit"],
- ["cs-4","Account leveling","/account-leveling?game=cs2"],
+ ["cs-4","Account leveling","/account-leveling?game=cs2&from=1&to=2"],
 ];
 
 it("shows the purchasable starting prices including coaching",()=>{
@@ -37,35 +37,40 @@ it("shows the purchasable starting prices including coaching",()=>{
  expect(premier.total.toFixed(2)).toBe("3.00");
 });
 
-it("opens every service from the catalog with the right game and service",()=>{
- const start=script.indexOf("$$('[data-service]').forEach");
- const handler=script.slice(start,script.indexOf("\n});",start)+4);
- const buttons=plannerLinks.map(([service])=>({dataset:{service},onclick:()=>{}}));
- const destinations:string[]=[];
- new Function("$$","location",games+handler)(()=>buttons,{assign:(url:string)=>destinations.push(url)});
- buttons.forEach(button=>button.onclick());
- expect(destinations).toEqual(plannerLinks.map(([, ,url])=>url));
-});
-
-it.each(["all","val","cs"])("links each quote directly to its planner with the %s filter",game=>{
- const button=document.createElement("button"),dialog=document.createElement("dialog");
- const escape=script.slice(script.indexOf("const escapeMarkup="),script.indexOf("const avatar="));
+it("links each catalog, menu and footer service to its exact starting plan",()=>{
  const root=document.createElement("div");
- root.innerHTML='<section id="catalog"></section>';
+ root.innerHTML=html;
  const catalog=script.slice(script.indexOf("const serviceGlyph="),script.indexOf("// Progressive enhancement"));
- const picker=script.slice(script.indexOf("$('.quoteLink').onclick="),script.indexOf("dialog.addEventListener('click'"));
- new Function("$","dialog","selectedGame","show","document",games+escape+catalog+picker)(
-  (selector:string)=>selector===".quoteLink"?button:root.querySelector(selector),dialog,game,(markup:string)=>{dialog.innerHTML=markup;},root
- );
+ const nav=script.slice(script.indexOf("const serviceDrop="),script.indexOf("serviceDrop.querySelectorAll"));
+ new Function("$",games+catalog+nav)((selector:string)=>root.querySelector(selector));
+ expect(root.querySelector(".quoteLink")).toBeNull();
+ for(const [id,name,url] of plannerLinks){
+  const anchors=root.querySelectorAll<HTMLAnchorElement>('a[data-service="'+id+'"]');
+  expect(anchors.length).toBe(3);
+  anchors.forEach(anchor=>{
+   expect(anchor.textContent).toContain(name);
+   expect(anchor.getAttribute("href")).toBe(url);
+  });
+ }
+ expect(root.querySelectorAll(".servicePrice")).toHaveLength(8);
+ expect(root.querySelector("#example-cs")).toHaveAttribute("hidden");
+ expect(root.querySelectorAll("button[data-game]:disabled,button[data-filter]:disabled")).toHaveLength(5);
+ expect(root.querySelector("[data-game=cs]")).toHaveAccessibleName(/CS2/);
+ expect(root.querySelector("#soloRole")).toHaveTextContent("your booster plays on your account");
+ expect(root.querySelector("#service-cs-2 .gameContext")).toHaveTextContent("Counter-Strike 2");
+ expect(root.querySelector(".servicePrice")).toHaveTextContent("Loading");
  showLandingPrices(root);
- button.click();
- const links=Array.from(dialog.querySelectorAll("a"),link=>{
-  expect(link.querySelector("strong")).toHaveTextContent(/From €[0-9]+\.[0-9]{2}/);
-  expect(link.querySelector("small")?.textContent?.length).toBeGreaterThan(5);
-  return [link.dataset.quote,link.querySelector(":scope > span")?.firstChild?.textContent,link.getAttribute("href")];
- });
- expect(links).toEqual(plannerLinks.filter(([id])=>game==="all"||id.startsWith(game+"-"))
-  .map(([id,name,url])=>[id.split("-")[0],name,url]));
+ for(const key of ["val","cs"]){
+  const example=root.querySelector<HTMLAnchorElement>("#example-"+key)!;
+  const row=root.querySelector<HTMLAnchorElement>("#service-"+key+"-0")!;
+  expect(example.hidden).toBe(false);
+  expect(example.href).toEqual(row.href);
+  expect(example).toHaveTextContent(row.querySelector(".servicePrice")!.textContent!.replace("From ",""));
+ }
+ const demo="30 min demo session";
+ expect(Array.from(root.querySelectorAll(".serviceExample"),el=>el.textContent)).toEqual([
+  "Bronze III → Silver I","Level 1 → 2",demo,"CS Rating 1,000 → 1,667","Mirage · Silver I → Silver II",demo,demo,"Level 1 → 2",
+ ]);
 });
 
 it("shows review outcomes only for specific claims and advertises card checkout",()=>{

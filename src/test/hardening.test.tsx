@@ -74,7 +74,7 @@ it("renders hostile review fields as text in both cards and dialogs",()=>{
   const fragment=(a:string,b:string)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
   const helpers=fragment("const escapeMarkup","document.querySelector(\".proofCount");
   const review=fragment("function reviewCard","const rail=");
-  const click=fragment("document.addEventListener('click',event=>{const b=event.target.closest('[data-review]')","$$('[data-service]')");
+  const click=fragment("document.addEventListener('click',event=>{const b=event.target.closest('[data-review]')","const requestedService=");
   const row=Array(5).fill(hostile);
   const root=document.createElement("div");
   const card=new Function("document","reviews","show",helpers+"\nconst discordGlyph='';\n"+review+click+"\nreturn reviewCard;");

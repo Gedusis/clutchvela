@@ -46,13 +46,11 @@ it("disables simulated reactions and typing when live or sample DTO rendering ta
  expect(canvas.querySelector(".dcVerificationReaction")).toHaveTextContent("420");expect(canvas.querySelector<HTMLElement>(".dcTyping")?.hidden).toBe(true);
 });
 
-it("owns fallback counters without competing with the legacy public-invite updater",async()=>{
+it("never presents sample activity totals as real Discord counts",async()=>{
  vi.useFakeTimers();vi.stubGlobal("IntersectionObserver",undefined);vi.stubGlobal("fetch",vi.fn().mockRejectedValue(Error("offline")));
  const canvas=mount(),stop=mountDiscordPreview(canvas,"https://example.test/preview");await vi.advanceTimersByTimeAsync(700);
  expect(canvas.querySelector("[data-member-total]")).toBeNull();
- expect(canvas.querySelector(".dcWindowCounts")).not.toBeVisible();
- expect(canvas.querySelector('[data-preview-count="members"]')).toHaveTextContent("197");
- expect(canvas.querySelector('[data-preview-count="online"]')).toHaveTextContent("22");
+ expect(canvas.querySelector(".dcWindowCounts,[data-preview-count]")).toBeNull();
  expect(canvas.querySelector(".dcLiveStatus")).toHaveTextContent("Example preview");
  expect(document.querySelectorAll("[data-member-total]").length).toBeGreaterThan(0);stop();
 });
@@ -69,10 +67,11 @@ it("keeps the public invite counts and selected channel on failed bot refreshes"
  feedback.click();feedback.focus();
  await vi.advanceTimersByTimeAsync(61000);
  expect(document.activeElement).toBe(feedback);
- expect(canvas.querySelector(".dcWindowCounts")).toBeVisible();
+ expect(canvas.querySelector(".dcWindowCounts,[data-preview-count]")).toBeNull();
  expect(canvas.querySelectorAll(".dcCategory")).toHaveLength(4);
- expect(canvas.querySelector('[data-preview-count="members"]')).toHaveTextContent("231");
- expect(canvas.querySelector('[data-preview-count="online"]')).toHaveTextContent("19");
+ expect(document.querySelector(".joinRoster [data-member-total]")).toHaveTextContent("231");
+ expect(document.querySelectorAll("[data-presence-total]")).toHaveLength(2);
+ for(const count of document.querySelectorAll("[data-presence-total]"))expect(count).toHaveTextContent("19");
  expect(document.querySelector(".dcDestination")).toHaveTextContent("Opens Guild in #feedback");
  expect(canvas.querySelector(".dcLiveStatus")).toHaveTextContent("Example preview");
  stopStats();stop();
@@ -91,14 +90,14 @@ it("lets mobile users choose the same channels as the desktop sidebar",()=>{
  expect(picker.value).toBe("sample-verify");
 });
 
-it("keeps a guide with live counts when no channels are public, without sample posts",()=>{
+it("keeps a channel guide without duplicate totals or sample posts when no channels are public",()=>{
  const canvas=mount(),value=data();
  value.categories=[];
  value.groups=[{name:"EloKing",color:"#ff5544",count:6,members:[]}];
  renderDiscordPreview(canvas,value,"live");
  expect(canvas.querySelector(".dcRoleTotal")).toHaveTextContent("EloKing — 6");
  expect(canvas.querySelector(".dcMessages")).toHaveTextContent("Channel guide");
- expect(canvas.querySelector(".dcVerificationPost,.dcMember")).toBeNull();
+ expect(canvas.querySelector(".dcVerificationPost,.dcMember,.dcGuideStats")).toBeNull();
  canvas.querySelector<HTMLButtonElement>('[data-channel="sample-feedback"]')!.click();
  expect(canvas.querySelector(".dcMessages")).toHaveTextContent("Read player feedback");
  expect(value.categories).toEqual([]);

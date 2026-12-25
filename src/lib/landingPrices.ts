@@ -1,32 +1,56 @@
-import { BUNDLES, VALORANT_RANKS, MIN_BOOST_PRICE, MAP_STEP_PRICES, VALORANT_STEP_PRICES, levelPrice } from "../../supabase/functions/_shared/pricing";
+import { BUNDLES, CS2_MAPS, VALORANT_RANKS, getRanks, getStepPrices, levelPrice } from "../../supabase/functions/_shared/pricing";
 import { coachingQuote } from "@/data/coachingPackages";
+import { premierExample, premierGoal, premierStart, starterRange } from "./startingGoals";
 
-// First purchasable single step at the standard EU solo rate, before extras.
-function startingStep(steps: number[]) {
-  return Math.min(...steps.filter(price => price >= MIN_BOOST_PRICE));
+function rankOffer(game: "valorant" | "cs2", service: "rank" | "map") {
+  const [from, to] = starterRange(game, service);
+  const ranks = getRanks(game, service);
+  const name = (index: number) => [ranks[index].name, ranks[index].tier].filter(Boolean).join(" ");
+  const map = service === "map" ? CS2_MAPS[0].name + " · " : "";
+  return { total: getStepPrices(game, service)[from], goal: map + name(from) + " → " + name(to) };
 }
-function firstLevel(game: "valorant" | "cs2") {
-  return levelPrice({game,service:"leveling",region:"EU",mode:"solo",fromIndex:1,toIndex:2,priority:false,addOns:[]}).total;
+
+function levelOffer(game: "valorant" | "cs2") {
+  const { total } = levelPrice({game,service:"leveling",region:"EU",mode:"solo",fromIndex:1,toIndex:2,priority:false,addOns:[]});
+  return { total, goal: "Level 1 → 2" };
 }
-const coaching = coachingQuote("demo").total;
-const prices: Record<string,number|null> = {
-  "val-0": startingStep(VALORANT_STEP_PRICES),
-  "val-1": firstLevel("valorant"),
+
+const demo = coachingQuote("demo");
+const coaching = { total: demo.total, goal: demo.minutes + " min demo session" };
+const prices: Record<string, { total: number | null; goal: string }> = {
+  "val-0": rankOffer("valorant", "rank"),
+  "val-1": levelOffer("valorant"),
   "val-2": coaching,
-  "cs-0": MIN_BOOST_PRICE,
-  "cs-1": startingStep(MAP_STEP_PRICES),
+  "cs-0": { total: premierExample.total, goal: "CS Rating " + premierStart.toLocaleString("en-US") + " → " + premierGoal.toLocaleString("en-US") },
+  "cs-1": rankOffer("cs2", "map"),
   "cs-2": coaching,
   "cs-3": coaching,
-  "cs-4": firstLevel("cs2"),
+  "cs-4": levelOffer("cs2"),
 };
 
 export function showLandingPrices(root: ParentNode) {
   const euro = new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR"});
   root.querySelectorAll<HTMLElement>("#catalog [data-service]").forEach(row => {
-    const value = prices[row.dataset.service ?? ""];
+    const offer = prices[row.dataset.service ?? ""];
     const label = row.querySelector(".servicePrice");
-    if (label) label.textContent = value == null ? "Get a quote" : "From " + euro.format(value);
+    const example = row.querySelector(".serviceExample");
+    if (label) label.textContent = offer?.total == null ? "View price" : "From " + euro.format(offer.total);
+    if (example && offer) example.textContent = offer.goal;
   });
+
+  for (const key of ["val", "cs"]) {
+    const example = root.querySelector<HTMLAnchorElement>("#example-" + key);
+    const service = root.querySelector<HTMLAnchorElement>('a[data-service="' + key + '-0"].service');
+    const offer = prices[key + "-0"];
+    if (!example || !service || offer.total == null) continue;
+    const goal = document.createElement("span");
+    goal.textContent = (key === "val" ? "Valorant" : "CS2 Premier") + " · " + offer.goal.replace("CS Rating ", "");
+    const amount = document.createElement("strong");
+    amount.textContent = euro.format(offer.total) + " · EU Solo";
+    example.replaceChildren(goal, amount);
+    example.href = service.href;
+    example.hidden = false;
+  }
 
   const link = root.querySelector<HTMLAnchorElement>(".gameCardHighlight");
   const route = link?.querySelector(".climbRoute");

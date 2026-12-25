@@ -89,28 +89,16 @@ export function mountDiscordStats(root: ParentNode, invite: string) {
       const counts = readDiscordCounts(inviteInfo);
       if (stopped) return;
       latest = counts;
-      const preview = root.querySelector<HTMLElement>(".dcCanvas");
-      if (preview) {
-        preview.dataset.inviteMembers = String(counts.members);
-        preview.dataset.inviteOnline = String(counts.online);
-        preview.dispatchEvent(new Event("discord-invite-counts"));
-      }
       const intro = root.querySelector(".communityIntro");
       const name = inviteInfo.guild?.name, channel = inviteInfo.channel?.name;
       if (intro && typeof name === "string" && typeof channel === "string") {
         const destination = intro.querySelector(".dcDestination") ?? document.createElement("p");
         destination.className = "dcDestination";
         destination.textContent = "Opens " + name + " in #" + channel;
-        if (!destination.parentNode) intro.querySelector(".joinActions")?.after(destination);
+        if (!destination.parentNode) intro.querySelector(".joinActions")?.before(destination);
       }
       render("ready");
     } catch {
-      const preview = root.querySelector<HTMLElement>(".dcCanvas");
-      if (!stopped && preview) {
-        delete preview.dataset.inviteMembers;
-        delete preview.dataset.inviteOnline;
-        preview.dispatchEvent(new Event("discord-invite-counts"));
-      }
       failed = true;
       if (!stopped) render("retrying");
     } finally {

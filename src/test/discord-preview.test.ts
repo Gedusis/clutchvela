@@ -9,7 +9,7 @@ function mount(){document.body.innerHTML=html;return document.querySelector<HTML
 it('provides a text-based decorative preview with no inaccessible controls or screenshot roster',()=>{
  const canvas=mount();expect(canvas).toHaveAttribute('aria-hidden','true');
  expect(canvas.querySelector('img,image,button,a,input,textarea,[tabindex]')).toBeNull();
- expect(canvas.querySelector('.dcWelcome')).toHaveTextContent('Welcome to ClutchVela');
+ expect(canvas.querySelector('.dcWelcome')).toHaveTextContent('Example channel and messages');
  expect(canvas.querySelector('.dcVerificationNotice')).toHaveTextContent('Complete verification in Discord');
  expect([...canvas.querySelectorAll('.dcChannel span')].map(node=>node.textContent)).toEqual(['verify','tiktok','instagram','ticket-for-order','feedback','welcome','boost-prices','faq','announcements','support-ticket']);
  expect(canvas.querySelectorAll('.dcMembers .dcGenericAvatar')).toHaveLength(34);
@@ -21,7 +21,7 @@ it('provides a text-based decorative preview with no inaccessible controls or sc
  expect(canvas.querySelector('.dcVerificationReaction')).toHaveTextContent('✅420');
  expect(document.querySelector('.discordAction')?.closest('[aria-hidden=true]')).toBeNull();
 });
-it('updates preview and accessible community counters together through the existing public invite mechanism',async()=>{
+it('updates all public community counters together through the existing invite mechanism',async()=>{
  vi.useFakeTimers();mount();
  vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,json:async()=>({approximate_member_count:198,approximate_presence_count:22})}));
  const stop=mountDiscordStats(document,'https://discord.gg/example');
