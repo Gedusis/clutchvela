@@ -18,6 +18,7 @@ function plannerUrl(key,service){
  const path=service==='coaching'||service==='faceit'?'/coaching':'/configure';
  return path+'?'+new URLSearchParams({game,service});
 }
+/* full-app:start */
 const reviews = [
  ["immortal-300","Nerf_Viego","8 February 2025","Ordered solo boost to Immortal III, 300rr. Boosters were very good. Very fast and cheap boost! Recommended","Discord message and match history",'Immortal 3 · 300 RR'],
  ["blixy-diamond","! Blixy†","25 August 2025","P1 to D1 , done in 3 days as they said , fast and trustable totally reccomend to buy from them","Discord message and match history",'Platinum 1 → Diamond 1'],
@@ -51,13 +52,17 @@ const faq=[
  ['Where can I see player results?','Select a review to see the original Discord message, match history or both. Each screenshot is labeled. Verified order reviews are listed separately.'],
  ['Who can access my game account?','For Solo orders, you, your assigned booster and administrators can access the saved game login. Duo lets you play on your own account. Never send a password in a quote request.']
 ];
+/* full-app:end */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const escapeMarkup=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+/* full-app:start */
 const avatar=id=>'<img alt="" loading="lazy" decoding="async" src="assets/avatar-'+escapeMarkup(id)+'.png">';
 document.querySelector(".proofCount").textContent=reviews.length+" ClutchVela reviews";
 const people=['immortal-300','blixy-diamond','quinn','clark-gold'].map(avatar).join('');
 $$('.avatars').forEach(el=>el.innerHTML=people);
+/* full-app:end */
 const discordGlyph='<svg width="17" height="14" viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M5 2 9 1l.6 1.4a15 15 0 0 1 4.8 0L15 1l4 1c2.7 3.6 4 7.7 4 11.6a16 16 0 0 1-5.8 3l-1.3-2 2-1.1-.5-.4a14.5 14.5 0 0 1-10.8 0l-.5.4 2 1.1-1.3 2a16 16 0 0 1-5.8-3C1 9.7 2.3 5.6 5 2Z"/><g fill="#12131a"><ellipse cx="8.5" cy="9.3" rx="1.5" ry="1.9"/><ellipse cx="15.5" cy="9.3" rx="1.5" ry="1.9"/></g></svg>';
+/* full-app:start */
 function reviewCard([id,name,date,quote,,result]){
  return '<button class="rvCard" data-review="'+escapeMarkup(id)+'"><span class="rvResult">'+escapeMarkup(result||'Discord feedback')+'</span><span class="rvQuote">“'+escapeMarkup(quote)+'”</span><span class="rvBy">'+avatar(id)+'<span><b>'+escapeMarkup(name)+'</b><time>'+escapeMarkup(date)+'</time></span>'+discordGlyph+'</span></button>';
 }
@@ -174,6 +179,7 @@ function toggleLibrary(open){
 }
 openReviews.onclick=()=>toggleLibrary(openReviews.getAttribute('aria-expanded')!=='true');
 library.querySelector('.rvBack').onclick=()=>toggleLibrary(false);
+/* full-app:end */
 $('#questions').innerHTML=faq.map(([q,a])=>'<details><summary>'+q+'<svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></summary><p>'+a+'</p></details>').join('');
 const serviceGlyph=(key,index)=>{const type=games[key].services[index][1],name=type==='leveling'?'progress':type;return `<svg class="cv-icon cv-icon-${name}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${name==='faceit'?'<path d="m12 3 8 5v8l-8 5-8-5V8Z" fill="currentColor" fill-opacity=".16"/><path d="m8 14 4-5 4 5m-8 3h8"/>':'<use href="/clutch-icons.svg#'+name+'"/>'}</svg>`};
 function gameContext(key){
@@ -373,6 +379,7 @@ cardMotion.addEventListener('change',()=>{if(cardMotion.matches)video.pause();el
 filter(history.state?.cvGame,false,history.state?.cvGuide);
 $$('[data-filter],[data-game],.menu,.serviceTrigger,.launcher').forEach(button=>{button.disabled=false});
 if(history.state?.cvReturn)restoreHome();
+/* full-app:start */
 const dialog=$('dialog');
 rail.addEventListener('click',event=>{if(event.target.closest('[data-review]'))pauseReviews()});
 dialog.addEventListener('close',resumeReviews);
@@ -407,9 +414,11 @@ document.addEventListener('click',event=>{const b=event.target.closest('[data-re
   image.scrollTo(0,0);
  };
 });
+/* full-app:end */
 const requestedService=new URLSearchParams(location.search).get('request');
 const requestedLink=requestedService&&document.getElementById('service-'+requestedService);
 if(requestedLink?.matches('a.service'))location.replace(requestedLink.href);
+/* full-app:start */
 const orbitGroups=[
  ['bene','clark-gold','omar','kwan-plat','silver-nov','blixy-diamond','equilibre-mar','jolox-silver','gold-aug'],
  ['quinn','azuroo','lacks-asc','seiki','nedz']
@@ -427,10 +436,13 @@ document.querySelectorAll('.orbit').forEach((ring,index)=>{
   ring.append(icon);
  });
 });
+/* full-app:end */
 function closeMobileNav(){setServiceMenu(false);$('.navlinks').classList.remove('open');$('.menu').setAttribute('aria-expanded','false')}
 $('.menu').onclick=()=>{
  if($('.navlinks').classList.contains('open')){closeMobileNav();return}
+/* full-app:start */
  if(!$('.chat').hidden)toggleChat(false);
+/* full-app:end */
  $('.navlinks').classList.add('open');$('.menu').setAttribute('aria-expanded','true');serviceTrigger.focus();
 };
 document.addEventListener('keydown',event=>{
@@ -445,6 +457,7 @@ $$('.navlinks a').forEach(a=>a.onclick=event=>{
  if(a.closest('#serviceDrop'))($('.menu').offsetHeight?$('.menu'):serviceTrigger).focus({preventScroll:true});
  closeMobileNav();
 });
+/* full-app:start */
 const compactChat=matchMedia('(max-width:1300px)');
 function placeLauncher(){
  const launcher=$('.launcher');
@@ -546,6 +559,7 @@ inlineDiscord.addEventListener('pointermove',event=>{
 inlineDiscord.addEventListener('pointerleave',()=>{previewTargetX=previewTargetY=0;wakePreview()});
 function resetPreview(){cancelAnimationFrame(previewFrame);previewFrame=0;previewX=previewY=previewTargetX=previewTargetY=0;inlineDiscord.style.removeProperty('transform')}
 previewMotion.addEventListener('change',resetPreview);previewPointer.addEventListener('change',resetPreview);document.addEventListener('visibilitychange',resetPreview);
+/* full-app:end */
 
 $$('[data-discord-join]').forEach(link=>{
  if(config.discordInvite){link.href=config.discordInvite;link.target='_blank';link.rel='noopener'}
@@ -562,10 +576,14 @@ window.addEventListener('scroll',scheduleHeaderUpdate,{passive:true});
 window.addEventListener('pageshow',scheduleHeaderUpdate);
 
 
+/* full-app:start */
 const feedbackAuthors=new Map(reviews.map(([id,name])=>[name,id]));
 $('.communityStack').innerHTML=[...feedbackAuthors.values()].map(avatar).join('');
 $('#feedbackTotal').textContent=reviews.length;
 $('.joinFaces').innerHTML=[...feedbackAuthors.values()].slice(0,5).map(avatar).join('');
+/* full-app:end */
 
 $$('[data-discord-icon]').forEach(icon=>icon.innerHTML=discordGlyph);
+/* full-app:start */
 $('.footerMethods').append($('.cardMarks').cloneNode(true));
+/* full-app:end */

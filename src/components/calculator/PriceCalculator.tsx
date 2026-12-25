@@ -215,10 +215,11 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   if (!eligible && match && picked===match.id) editorParams.set("preferredBundle",match.id);
   const query = editorParams.toString();
   const previousQuery = useRef(query);
+  const preview = import.meta.env.MODE === "public-preview";
   const goToCheckout = () => {
     if (checkoutBlocked) return;
     if (needsGoal) {focusGoal();return;}
-    navigate("/checkout?" + quote);
+    if (!preview) navigate("/checkout?" + quote);
   };
 
   // Service tab definitions, filtered per game below.
@@ -410,11 +411,11 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             {(() => {
               const belowPremierMin = belowPremierMinimum;
               const belowMin = result.total < MIN_BOOST_PRICE;
-              const blocked = checkoutBlocked;
+              const blocked = checkoutBlocked || (preview && !needsGoal);
               return (
                 <>
                   <Button variant="hero" size="lg" className="summary-checkout product-cta-tone mt-3 h-auto min-h-12 w-full gap-2 whitespace-normal py-3" onClick={goToCheckout} disabled={blocked}>
-                    <ThemeSurface game={game}/>{needsGoal?<>{setGoalLabel}<ArrowRight size={16}/></>:<><ShoppingCart className="h-4 w-4" /> {t("calculator.continueToCheckout")}</>}
+                    <ThemeSurface game={game}/>{needsGoal?<>{setGoalLabel}<ArrowRight size={16}/></>:preview?t("experience.closed"):<><ShoppingCart className="h-4 w-4" /> {t("calculator.continueToCheckout")}</>}
                   </Button>
                   {belowPremierMin && (
                     <p className="mt-3 text-center text-xs font-semibold text-coral">
@@ -447,7 +448,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           {t("calculator.titlePrefix")} <ThemeTone game={game}>{t("calculator.titleAccent")}</ThemeTone>
         </h1>
         <p className="mt-3 text-muted-foreground text-pretty">{needsGoal&&sampleCaption?sampleCaption:t("calculator.subtitle")}</p>
-        <div className="product-intro-meta"><BoostAvailability /><Link className="product-trust min-h-11" to="/protection"><ShieldCheck size={14} aria-hidden="true"/>TradeShield</Link></div>
+        <div className="product-intro-meta">{preview ? <span className="text-sm font-bold text-accent">{t("experience.previewTitle")}</span> : <BoostAvailability />}<Link className="product-trust min-h-11" to="/protection"><ShieldCheck size={14} aria-hidden="true"/>TradeShield</Link></div>
         {resume&&<Link className="context-link inline-flex min-h-11 items-center gap-2 text-sm" to={resume}>{t("orderGuide.restore")} <ArrowRight size={16}/></Link>}
       </div>
 
@@ -716,9 +717,9 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
               </button>
             </div>:offer)}
           <Button variant="hero" className={cn("product-cta-tone min-h-12 whitespace-normal px-3 text-sm",eligible&&match&&!checkoutBlocked&&"flex-col gap-0 py-1")}
-            disabled={checkoutBlocked} aria-describedby={checkoutBlocked?summaryId+"-blocked":undefined} onClick={goToCheckout}>
-            <ThemeSurface game={game}/>{needsGoal?setGoalLabel:checkoutBlocked?t("calculator.continueToCheckout"):t("actions.checkout")}
-            {!needsGoal&&!checkoutBlocked&&<span className={eligible&&match?"block text-xs font-semibold":"sr-only"}>{formatEUR(amount)}</span>}{(!eligible||!match||checkoutBlocked)&&<ArrowRight size={16} aria-hidden="true"/>}
+            disabled={checkoutBlocked || (preview && !needsGoal)} aria-describedby={checkoutBlocked?summaryId+"-blocked":undefined} onClick={goToCheckout}>
+            <ThemeSurface game={game}/>{needsGoal?setGoalLabel:preview?t("experience.closed"):checkoutBlocked?t("calculator.continueToCheckout"):t("actions.checkout")}
+            {!preview&&!needsGoal&&!checkoutBlocked&&<span className={eligible&&match?"block text-xs font-semibold":"sr-only"}>{formatEUR(amount)}</span>}{(!preview||needsGoal)&&(!eligible||!match||checkoutBlocked)&&<ArrowRight size={16} aria-hidden="true"/>}
           </Button>
           {checkoutBlocked&&<p id={summaryId+"-blocked"} role="status" className="product-mobile-blocked">{blockedReason}</p>}
         </div>

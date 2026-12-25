@@ -13,6 +13,7 @@ type FooterLink = { labelKey: string; to: string };
 export const Footer = () => {
   const { t } = useLocale();
 
+  const visible = (url?:string) => import.meta.env.MODE !== "public-preview" || !["/team","/results","/about","/become-a-booster","/contact"].includes(url ?? "");
   const COLUMNS: { titleKey: string; links: FooterLink[] }[] = [
     {
       titleKey: "footer.colGames",
@@ -76,7 +77,7 @@ export const Footer = () => {
           {t("detail.tagline")}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {socials.map(({ brand, href, to, labelKey }) => {
+          {socials.filter(link=>visible(link.to)).map(({ brand, href, to, labelKey }) => {
             const label = t(labelKey);
             const cls =
               "cv-social-link";
@@ -109,7 +110,7 @@ export const Footer = () => {
         <div key={col.titleKey}>
           <div className="mb-3 text-sm font-bold uppercase tracking-wider text-foreground">{t(col.titleKey)}</div>
           <ul className="space-y-2 text-sm text-muted-foreground">
-            {col.links.map((l) => (
+            {col.links.filter(link=>visible(link.to)).map((l) => (
               <li key={l.labelKey}>
                 <Link to={l.to} className="cv-footer-link hover:text-accent">{t(l.labelKey)}</Link>
               </li>

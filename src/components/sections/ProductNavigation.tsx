@@ -25,7 +25,7 @@ export function ProductNavigation({ account, game, help }: { help?:ReactNode; ac
     document.addEventListener("pointerdown",dismiss);desktop.addEventListener("change",resize);
     return()=>{document.removeEventListener("pointerdown",dismiss);desktop.removeEventListener("change",resize)};
   },[]);
-  const links=[{href:"/accounts",label:t("nav.accounts")},{href:"/contact",label:t("journey.help")},{href:"/#reviews",label:t("productFlow.reviews")},{href:"/#faq",label:t("nav.faq")}];
+  const links=[{href:"/accounts",label:t("nav.accounts")},{href:"/contact",label:t("journey.help")},{href:"/#reviews",label:t("productFlow.reviews")},{href:"/#faq",label:t("nav.faq")}].filter(link=>import.meta.env.MODE !== "public-preview" || !["/contact","/#reviews"].includes(link.href));
   const services=()=> <DropdownMenu>
     <DropdownMenuTrigger asChild><button type="button" className={"product-nav-link"+(isService?" is-active":"")}>{t("productFlow.services")}<ChevronDown size={12}/></button></DropdownMenuTrigger>
     <DropdownMenuContent align="start" className="w-72 max-h-[65dvh] overflow-y-auto rounded-xl border-border bg-card p-2">

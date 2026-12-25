@@ -23,7 +23,7 @@ import "@/styles/market-effects.css";
 
 export function useMarket(){
  const {t}=useLocale();
- return (k:string)=>label(k)||t("market."+k);
+ return (k:string)=>import.meta.env.MODE === "public-preview" && k==="available" ? t("experience.previewListing") : label(k)||t("market."+k);
 }
 export function Choice({title,value,options,change,raw=false,showRank=false}:{title:string;value:string;options:readonly string[];change:(v:string)=>void;raw?:boolean;showRank?:boolean}){
  const m=useMarket();
@@ -332,6 +332,8 @@ function Price({cents}:{cents:number}){
 }
 function Primary({item,preview=false}:{item:Listing;preview?:boolean}){
  const m=useMarket();
+ const {t}=useLocale();
+ if(import.meta.env.MODE === "public-preview")return <Button disabled>{t("experience.closed")}</Button>;
  const buy=item.status==="available";
  if(preview)return <Button disabled>{m("buy")}</Button>;
  const text=m(buy?"buy":"ask");
@@ -351,7 +353,7 @@ export function FinalOffer({item}:{item:Listing}){
  return <section ref={band} className="mk-panel mk-line mk-end" hidden={visible}>
   <strong className="mk-price">{formatPrice(item.price_cents/100)}</strong><span className="mk-pill" data-available={item.status==="available"}>{m(item.status)}</span>
   <div className="mk-actions"><Primary item={item}/>
-  {item.status==="available"&&<Button asChild variant="outline"><Link to={request(m("ask")+" · "+item.slug)}>{m("ask")}</Link></Button>}</div>
+  {import.meta.env.MODE !== "public-preview" && item.status==="available"&&<Button asChild variant="outline"><Link to={request(m("ask")+" · "+item.slug)}>{m("ask")}</Link></Button>}</div>
  </section>;
 }
 function BuyBox({item:a,preview}:{item:Listing;preview:boolean}){
@@ -372,7 +374,7 @@ function BuyBox({item:a,preview}:{item:Listing;preview:boolean}){
  {!preview&&<b className="mk-mobile">{formatPrice(a.price_cents/100)}</b>}
  <Primary item={a} preview={preview}/>
  </div>
- {!preview&&a.status==="available"&&<Button asChild variant="outline"><Link to={contact("ask")}>{m("ask")}</Link></Button>}
+ {import.meta.env.MODE !== "public-preview" && !preview&&a.status==="available"&&<Button asChild variant="outline"><Link to={contact("ask")}>{m("ask")}</Link></Button>}
  <a className="mk-trust" href={discord}><ClutchIcon name="chat" size={18}/>{m("support")}</a></>}
  </aside>;
 }

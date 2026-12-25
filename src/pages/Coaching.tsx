@@ -37,7 +37,7 @@ function scrollToId(id:string){
 export default function Coaching(){
  const {pathname,search}=useLocation();
  const {t}=useLocale();
- if(pathname==='/coaching-studio')return <PageShell className="coaching-page" title={t('coachingPage.sendClip')} subtitle={t('coachingPage.uploadHint')}><CoachingWorkspace/></PageShell>;
+ if(import.meta.env.MODE !== 'public-preview' && pathname==='/coaching-studio')return <PageShell className="coaching-page" title={t('coachingPage.sendClip')} subtitle={t('coachingPage.uploadHint')}><CoachingWorkspace/></PageShell>;
  return <CoachingPage key={search}/>;
 }
 function CoachingPage(){
@@ -157,10 +157,11 @@ function CoachingPage(){
       <span>{copy('total')}</span>
       <SummaryPrice value={quote.total} announce/>
      </div>
+     {import.meta.env.MODE === "public-preview" ? <Button disabled>{t("experience.closed")}</Button> : <>
      <Button asChild variant="hero"><Link to={checkout}>{copy('requestPackage')}<ArrowRight size={18}/></Link></Button>
      <p className="text-pretty">{t("purchase.assignment")} {service==='analysis'&&copy('afterPayment')}</p>
      <Link className="coaching-inline-link inline-flex min-h-11 items-center text-sm" target="_blank" rel="noopener noreferrer"
-      to={"/contact?"+new URLSearchParams({source:"catalog",topic:t("purchase.availability")+" · "+gameLabel+" · "+region+" · "+copy(plan)})}>{t("purchase.availability")}</Link>
+      to={"/contact?"+new URLSearchParams({source:"catalog",topic:t("purchase.availability")+" · "+gameLabel+" · "+region+" · "+copy(plan)})}>{t("purchase.availability")}</Link></>}
     </div>
    </aside>
   </div>

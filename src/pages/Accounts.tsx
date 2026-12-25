@@ -18,7 +18,7 @@ import {filters,catalogResults,catalogRegions,setPriceRange} from "@/lib/catalog
 import {supabase} from "@/integrations/supabase/client";
 
 export function Catalog({items}:{items:Listing[]}){
- const m=useMarket(),{formatPrice}=useLocale();
+ const m=useMarket(),{formatPrice,t}=useLocale();
  const [q,set]=useSearchParams();
  const f=filters(q),results=catalogResults(items,q);
  const active=Object.keys(f).length;
@@ -61,10 +61,10 @@ export function Catalog({items}:{items:Listing[]}){
  {reset}</div>;
  return <>
  <header className="mk-hero"><div>
- <h1>{m("heading")}<em>.</em></h1><p>{m("intro")}</p></div>
- <Link to={request(m("sell"))}>{m("sell")}</Link>
+ <h1>{m("heading")}<em>.</em></h1><p>{import.meta.env.MODE === "public-preview" ? t("experience.previewInfo") : m("intro")}</p></div>
+ {import.meta.env.MODE !== "public-preview" && <Link to={request(m("sell"))}>{m("sell")}</Link>}
  <div className="mk-line mk-strip">
- <div className="mk-count" role="status" data-stock={available>0}><Count value={available}/>{m("available")}<span className="mk-source">{m("stock")}</span></div>
+ <div className="mk-count" role="status" data-stock={available>0}><Count value={available}/>{m("available")}{import.meta.env.MODE !== "public-preview" && <span className="mk-source">{m("stock")}</span>}</div>
  <Sheet><SheetTrigger asChild><Button className="mk-mobile" variant="outline"><SlidersHorizontal size={16} aria-hidden="true"/>{m("filters")}{active>0&&" ("+active+")"}</Button></SheetTrigger>
  <SheetContent side="bottom" aria-describedby={undefined} className="market mk-panel mk-drawer"><SheetTitle>{m("filters")}</SheetTitle>{controls(groupId+"-drawer")}<SheetClose asChild><Button>{m("apply")} ({results.length})</Button></SheetClose></SheetContent></Sheet>
  {items.length>1&&<Choice title={m("sort")} options={["newest","low","high","most"]} value={["low","high","most"].includes(sort)?sort:"newest"} change={v=>change("sort",v)}/>}
@@ -111,6 +111,11 @@ export default function Accounts(){
   const controller=new AbortController();
   fail(false);
   async function fetchRows(){
+   if (import.meta.env.MODE === "public-preview") {
+    const catalog: Parameters<typeof publicRow>[0][] = import.meta.env.VITE_PREVIEW_LISTINGS;
+    set(catalog.map(row=>withCounts(publicRow(row))));
+    return;
+   }
    const rows:Listing[]=[];
    for(;;){
     const {data,error}=await supabase.from("account_listings_public").select("*").order("slug")
@@ -134,7 +139,7 @@ export default function Accounts(){
  {slug&&<ListingMeta item={item}/>}
  {slug&&!item&&<Link className="mk-back" to="/accounts">‹ {m("heading")}</Link>}
  {(error || !items) && <header className="mk-hero"><div>
-   <h1>{m("heading")}<em>.</em></h1><p>{m("intro")}</p>
+   <h1>{m("heading")}<em>.</em></h1><p>{import.meta.env.MODE === "public-preview" ? t("experience.previewInfo") : m("intro")}</p>
  </div></header>}
  {error?<div className="max-w-2xl border-y border-border py-6" role="alert">
     <p className="mb-4 max-w-prose leading-relaxed">{m("listingsUnavailable")}</p>

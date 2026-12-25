@@ -4,7 +4,7 @@ import { useLocale } from "@/i18n/LocaleContext";
 import { watchPresence } from "@/lib/boosterPresence";
 export function useBoostersOnline(){
   const [count,setCount]=useState<number|null>(null);
-  useEffect(()=>watchPresence(setCount),[]);
+  useEffect(()=>import.meta.env.MODE === "public-preview" ? undefined : watchPresence(setCount),[]);
   return count;
 }
 interface Props {
@@ -16,6 +16,7 @@ export const BoostersOnline = ({ className = "", variant = "pill" }: Props) => {
   const count = useBoostersOnline();
   const { t } = useLocale();
 
+  if(import.meta.env.MODE === "public-preview")return <span className={className}>{t("experience.closed")}</span>;
   if(typeof count!=='number'||!Number.isInteger(count)||count<=0)return <span className={`booster-idle ${className}`}><span aria-hidden="true"/>{t('boostersOnline.ordersOpen')}</span>;
 
   if (variant === "inline") {

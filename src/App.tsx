@@ -8,19 +8,19 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { LocaleProvider, useLocale } from "@/i18n/LocaleContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 const Index = lazy(() => import("./pages/Index.tsx"));
-const Auth = lazy(() => import("./pages/Auth.tsx"));
-const Account = lazy(() => import("./pages/Account.tsx"));
-const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
-const Checkout = lazy(() => import("./pages/Checkout.tsx"));
-const OrderDetail = lazy(() => import("./pages/OrderDetail.tsx"));
-const Admin = lazy(() => import("./pages/Admin.tsx"));
+const Auth = /* @__PURE__ */ lazy(() => import("./pages/Auth.tsx"));
+const Account = /* @__PURE__ */ lazy(() => import("./pages/Account.tsx"));
+const Dashboard = /* @__PURE__ */ lazy(() => import("./pages/Dashboard.tsx"));
+const Checkout = /* @__PURE__ */ lazy(() => import("./pages/Checkout.tsx"));
+const OrderDetail = /* @__PURE__ */ lazy(() => import("./pages/OrderDetail.tsx"));
+const Admin = /* @__PURE__ */ lazy(() => import("./pages/Admin.tsx"));
 const Leveling = lazy(() => import("./pages/Leveling.tsx"));
 const Accounts = lazy(() => import("./pages/Accounts.tsx"));
-const Membership = lazy(() => import("./pages/Membership.tsx"));
-const About = lazy(() => import("./pages/About.tsx"));
-const Contact = lazy(() => import("./pages/Contact.tsx"));
-const Team = lazy(() => import("./pages/Team"));
-const CustomerResults = lazy(() => import("./pages/CustomerResults"));
+const Membership = /* @__PURE__ */ lazy(() => import("./pages/Membership.tsx"));
+const About = /* @__PURE__ */ lazy(() => import("./pages/About.tsx"));
+const Contact = /* @__PURE__ */ lazy(() => import("./pages/Contact.tsx"));
+const Team = /* @__PURE__ */ lazy(() => import("./pages/Team"));
+const CustomerResults = /* @__PURE__ */ lazy(() => import("./pages/CustomerResults"));
 const Coaching = lazy(() => import("./pages/Coaching"));
 
 const Refund = lazy(() => import("./pages/Refund.tsx"));
@@ -28,16 +28,16 @@ const Protection = lazy(() => import("./pages/Protection.tsx"));
 const Disclaimer = lazy(() => import("./pages/Disclaimer.tsx"));
 const Privacy = lazy(() => import("./pages/Privacy.tsx"));
 const Terms = lazy(() => import("./pages/Terms.tsx"));
-const BecomeBooster = lazy(() => import("./pages/BecomeBooster.tsx"));
+const BecomeBooster = /* @__PURE__ */ lazy(() => import("./pages/BecomeBooster.tsx"));
 const ComingSoon = lazy(() => import("./pages/ComingSoon.tsx"));
 const BundleDetail = lazy(() => import("./pages/BundleDetail.tsx"));
-const NotFound = lazy(() => import("./pages/NotFound.tsx"));
-const Boosters = lazy(() => import("./pages/Boosters.tsx"));
-const BoosterProfile = lazy(() => import("./pages/BoosterProfile.tsx"));
-const CheckoutSuccess = lazy(() => import("./pages/CheckoutSuccess.tsx"));
-const AdminSupport = lazy(() => import("./pages/AdminSupport.tsx"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword.tsx"));
-const CheckoutCancel = lazy(() => import("./pages/CheckoutCancel.tsx"));
+const NotFound = /* @__PURE__ */ lazy(() => import("./pages/NotFound.tsx"));
+const Boosters = /* @__PURE__ */ lazy(() => import("./pages/Boosters.tsx"));
+const BoosterProfile = /* @__PURE__ */ lazy(() => import("./pages/BoosterProfile.tsx"));
+const CheckoutSuccess = /* @__PURE__ */ lazy(() => import("./pages/CheckoutSuccess.tsx"));
+const AdminSupport = /* @__PURE__ */ lazy(() => import("./pages/AdminSupport.tsx"));
+const ResetPassword = /* @__PURE__ */ lazy(() => import("./pages/ResetPassword.tsx"));
+const CheckoutCancel = /* @__PURE__ */ lazy(() => import("./pages/CheckoutCancel.tsx"));
 import { SupportChat } from "@/components/SupportChat";
 import { CookieBanner } from "@/components/CookieBanner";
 import { Seo } from "@/components/Seo";
@@ -117,6 +117,18 @@ function ReturnHome() {
   return null;
 }
 
+const preview = import.meta.env.MODE === "public-preview";
+
+function PreviewNotice() {
+  const {t} = useLocale();
+  return <main className="container flex min-h-screen max-w-2xl flex-col justify-center gap-5">
+    <a className="font-bold text-accent" href="/">ClutchVela</a>
+    <h1 className="text-4xl font-bold">{t("experience.previewTitle")}</h1>
+    <p>{t("experience.previewInfo")}</p>
+    <a className="context-link self-start py-3" href="/#services">{t("productFlow.services")}</a>
+  </main>;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <LocaleProvider>
@@ -135,83 +147,91 @@ const App = () => (
                 <Routes>
                   <Route path="/" element={<ReturnHome />} />
                   <Route path="/configure" element={<ConfigureRoute />} />
-                  <Route path="/auth" element={<Auth />} />
-                  <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
-                  <Route path="/reset-password" element={<ResetPassword />} />
+                  {!preview && <>
+                    <Route path="/auth" element={<Auth />} />
+                    <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
+                  </>}
                   <Route path="/account-leveling" element={<Leveling />} />
                   <Route path="/accounts/:slug?" element={<Accounts />} />
-                  <Route path="/membership" element={<Membership />} />
-                  <Route path="/about" element={<About />} />
-                  <Route path="/contact" element={<Contact />} />
-                  <Route path="/request" element={<Contact />} />
+                  {!preview && <>
+                    <Route path="/membership" element={<Membership />} />
+                    <Route path="/about" element={<About />} />
+                    <Route path="/contact" element={<Contact />} />
+                    <Route path="/request" element={<Contact />} />
+                  </>}
                   <Route path="/coaching" element={<Coaching />} /><Route path="/aim-training" element={<Navigate to="/coaching" replace/>} />
-                  <Route path="/coaching-studio" element={<Coaching/>} />
-                  <Route path="/team" element={<Team />} />
-                  <Route path="/results" element={<CustomerResults />} />
+                  {!preview && <>
+                    <Route path="/coaching-studio" element={<Coaching/>} />
+                    <Route path="/team" element={<Team />} />
+                    <Route path="/results" element={<CustomerResults />} />
+                  </>}
                   <Route path="/protection" element={<Protection />} />
                   <Route path="/refund-policy" element={<Refund />} />
                   <Route path="/disclaimer" element={<Disclaimer />} />
                   <Route path="/privacy" element={<Privacy />} />
                   <Route path="/terms" element={<Terms />} />
-                  <Route path="/become-a-booster" element={<BecomeBooster />} />
+                  {!preview && <Route path="/become-a-booster" element={<BecomeBooster />} />}
                   <Route path="/coming-soon/:slug" element={<ComingSoon />} />
                   <Route path="/bundles/:id" element={<BundleDetail />} />
-                  <Route path="/boosters/:id" element={<BoosterProfile />} />
-                  <Route path="/checkout" element={<Checkout />} />
-                  <Route
-                    path="/checkout/success/:id"
-                    element={
-                      <ProtectedRoute>
-                        <CheckoutSuccess />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route path="/checkout/cancel" element={<CheckoutCancel />} />
-                  <Route
-                    path="/dashboard"
-                    element={
-                      <ProtectedRoute>
-                        <Dashboard />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/orders/:id"
-                    element={
-                      <ProtectedRoute>
-                        <OrderDetail />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/boosters"
-                    element={
-                      <ProtectedRoute requireBooster>
-                        <Boosters />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin"
-                    element={
-                      <ProtectedRoute requireAdmin>
-                        <Admin />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin/support"
-                    element={
-                      <ProtectedRoute requireStaff>
-                        <AdminSupport />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route path="*" element={<NotFound />} />
+                  {!preview && <>
+                    <Route path="/boosters/:id" element={<BoosterProfile />} />
+                    <Route path="/checkout" element={<Checkout />} />
+                    <Route
+                      path="/checkout/success/:id"
+                      element={
+                        <ProtectedRoute>
+                          <CheckoutSuccess />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route path="/checkout/cancel" element={<CheckoutCancel />} />
+                    <Route
+                      path="/dashboard"
+                      element={
+                        <ProtectedRoute>
+                          <Dashboard />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/orders/:id"
+                      element={
+                        <ProtectedRoute>
+                          <OrderDetail />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/boosters"
+                      element={
+                        <ProtectedRoute requireBooster>
+                          <Boosters />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/admin"
+                      element={
+                        <ProtectedRoute requireAdmin>
+                          <Admin />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/admin/support"
+                      element={
+                        <ProtectedRoute requireStaff>
+                          <AdminSupport />
+                        </ProtectedRoute>
+                      }
+                    />
+                  </>}
+                  <Route path="*" element={preview ? <PreviewNotice/> : <NotFound />} />
                 </Routes>
               </Suspense></RouteBoundary>
             </LocaleBoundary>
-            <SupportChat />
+            {!preview && <SupportChat />}
             </NotificationProvider>
           </AuthProvider>
         </BrowserRouter>

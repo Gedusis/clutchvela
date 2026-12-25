@@ -162,7 +162,7 @@ export default function Leveling(){
        <dt>{m(line.label)}</dt><dd>{formatPrice(line.amount)}</dd>
       </div>)}</dl>}
       <div aria-live="polite"><span>{m("total")}</span><strong>{quote?formatPrice(quote.total):"–"}</strong></div>
-      {quote?<Button asChild><Link to={"/checkout?"+query}>{m("quote")} <ArrowRight size={20}/></Link></Button>:<Button disabled>{m("quote")}</Button>}
+      {import.meta.env.MODE === "public-preview" ? <Button disabled>{t("experience.closed")}</Button> : quote?<Button asChild><Link to={"/checkout?"+query}>{m("quote")} <ArrowRight size={20}/></Link></Button>:<Button disabled>{m("quote")}</Button>}
       <small>{m("note")}</small>
      </div>
     </aside>

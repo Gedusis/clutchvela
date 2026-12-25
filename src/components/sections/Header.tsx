@@ -52,13 +52,14 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
     try { await signOut(); } catch { toast({ title: t("accountSettings.exitFailed"), variant: "destructive" }); }
     finally { setLeaving(false); }
   };
-  const helpButton = !isAdmin && (
+  const preview = import.meta.env.MODE === "public-preview";
+  const helpButton = !preview && !isAdmin && (
     <button type="button" className="grid min-h-11 min-w-11 place-items-center rounded-lg hover:bg-accent/10 xl:hidden"
       aria-label={t("support.openChatAria")} onClick={()=>window.dispatchEvent(new Event("cv-open-support"))}>
       <MessageCircle size={19}/>
     </button>
   );
-  const accountControl = (<>{user ? (
+  const accountControl = preview ? <span className="text-xs font-bold text-accent">{t("experience.previewTitle")}</span> : (<>{user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button aria-label={user.email ? user.email.split("@")[0]+" · "+t("nav.dashboard") : t("nav.dashboard")} variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
@@ -80,7 +81,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
               <Link to="/auth" aria-label={t("nav.memberLogin")}><UserCircle2 className="h-4 w-4" /><span>{t("nav.memberLogin")}</span></Link>
             </Button>
           )}</>);
-  if(variant==="product")return <ProductNavigation help={helpButton} account={accountControl} game={game}/>;
+  if(preview || variant==="product")return <ProductNavigation help={helpButton} account={accountControl} game={game}/>;
   return (
     <div className="cv-nav-slot cv-nav-slot--default"><header ref={header} onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }} className={`siteNav relative z-50 ${scrolled ? "isScrolled" : ""}`}>
       <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>

@@ -2,6 +2,10 @@ import type { LangMap } from "./types";
 export const experience: LangMap = {
   en: {
     experience: {
+      previewTitle: "Public preview",
+      previewInfo: "Browse services and compare prices. Sign-in and ordering are closed during the preview.",
+      closed: "Orders closed",
+      previewListing: "Preview listing",
       staging: "Test environment",
       testCheckout: "Test checkout · Use test cards only. No real money is charged.",
       loadError: "Could not load this section. Please try again later.",
@@ -63,6 +67,10 @@ export const experience: LangMap = {
   },
   fr: {
     experience: {
+      previewTitle: "Aperçu public",
+      previewInfo: "Découvrez les services et comparez les prix. La connexion et les commandes sont désactivées pendant cet aperçu.",
+      closed: "Commandes fermées",
+      previewListing: "Annonce en aperçu",
       staging: "Environnement de test",
       testCheckout: "Paiement de test · Utilisez uniquement des cartes de test. Aucun argent réel ne sera débité.",
       loadError: "Impossible de charger cette section. Réessayez plus tard.",
@@ -124,6 +132,10 @@ export const experience: LangMap = {
   },
   de: {
     experience: {
+      previewTitle: "Öffentliche Vorschau",
+      previewInfo: "Sieh dir die Dienste an und vergleiche Preise. Anmeldung und Bestellungen sind in der Vorschau deaktiviert.",
+      closed: "Bestellungen pausiert",
+      previewListing: "Angebotsvorschau",
       staging: "Testumgebung",
       testCheckout: "Testzahlung · Nur Testkarten verwenden. Es wird kein echtes Geld abgebucht.",
       loadError:
@@ -186,6 +198,10 @@ export const experience: LangMap = {
   },
   es: {
     experience: {
+      previewTitle: "Vista previa pública",
+      previewInfo: "Explora servicios y compara precios. El inicio de sesión y los pedidos están desactivados durante la vista previa.",
+      closed: "Pedidos cerrados",
+      previewListing: "Anuncio de muestra",
       staging: "Entorno de pruebas",
       testCheckout: "Pago de prueba · Usa solo tarjetas de prueba. No se cobra dinero real.",
       loadError: "No se pudo cargar esta sección. Inténtalo más tarde.",

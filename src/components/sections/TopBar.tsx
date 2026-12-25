@@ -24,7 +24,7 @@ export const TopBar = () => {
           <span>
             <strong className="text-success font-bold">{online ?? "—"}</strong>
             <span className="ml-1">{t("topbar.boostersOnlineSuffix")}</span>
-          </span></>:<span className="booster-idle"><span aria-hidden="true"/>{t('boostersOnline.ordersOpen')}</span>}
+          </span></>:<span className="booster-idle"><span aria-hidden="true"/>{t(import.meta.env.MODE === 'public-preview' ? 'experience.closed' : 'boostersOnline.ordersOpen')}</span>}
         </div>
       </div>
     </div>

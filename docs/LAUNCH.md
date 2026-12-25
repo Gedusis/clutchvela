@@ -1,5 +1,15 @@
 # ClutchVela launch handoff
 
+## Public preview
+
+The public storefront uses `npm run build:public`. It builds into `.openai/public-release/` and runs `scripts/check-public-preview.mjs`. Set the canonical `VITE_SITE_URL` and supply the public catalog's `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the build process. Only available listings and their approved public images are copied. Rebuild to refresh or withdraw a listing.
+
+The preview displays live Discord counts and excludes customer feedback, profiles and proof images. The website does not make the separate Discord Edge Function private. Review that service's permissions separately. Public visitors can calculate prices but cannot sign in, share credentials, upload files, start orders or pay. The preview requests no search indexing.
+
+Publish only the checked preview output through an isolated Sites snapshot. Preserve the four attribution notices as plain text in that snapshot. Before granting public access, verify the hosted HTML and script against the release. Test signed-out access to the homepage, calculators, account gallery and closed checkout. Keep the full application build (`release/`) and prior test deployments restricted. If restoring a test build, restrict access **before** restoring it.
+
+The historical staging notes below describe private testing. The production database, merchant account, live webhooks, mail delivery, privacy approvals and end-to-end ordering still require separate verification before opening sales.
+
 ## Email delivery — account setup still required
 
 The deployed `notification-email` worker is disabled until `RESEND_API_KEY`, `EMAIL_FROM` and an HTTPS `SITE_URL` are present. Calling it while unconfigured returns 503 without consuming queued work. Its endpoint and queue RPCs accept server credentials only.

@@ -111,8 +111,8 @@ const BundleDetail = () => {
               <li className="flex items-center gap-2"><Check aria-hidden="true" size={16}/> {t("journey.assignment")}</li>
             </ul>
 
-            <Button variant="hero" size="lg" className="mt-5 w-full gap-2" onClick={goToCheckout}>
-              {t("bundleDetail.getThisBundle")} <ArrowRight className="h-4 w-4" />
+            <Button variant="hero" size="lg" className="mt-5 w-full gap-2" disabled={import.meta.env.MODE === "public-preview"} onClick={goToCheckout}>
+              {import.meta.env.MODE === "public-preview" ? t("experience.closed") : <>{t("bundleDetail.getThisBundle")} <ArrowRight className="h-4 w-4" /></>}
             </Button>
             <p className="mt-3 text-center text-sm text-muted-foreground">
               <Link className="context-link inline-block py-2" to={'/configure?'+custom+'#calculator'}>{t('journey.customize')}</Link><br/>
