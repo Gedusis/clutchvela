@@ -17,6 +17,22 @@ it("distinguishes fresh and cached snapshots and rejects expired data",async()=>
  value.generatedAt=new Date(Date.now()-180000).toISOString();request.mockResolvedValueOnce(Response.json(value));expect((await getPreviewData("https://example.test",undefined,request)).source).toBe("cached");
  value.generatedAt=new Date(Date.now()-400000).toISOString();request.mockResolvedValueOnce(Response.json(value));expect((await getPreviewData("https://example.test",undefined,request)).source).toBe("fallback");
 });
+it("allows small clock differences without extending the live badge",async()=>{
+ vi.useFakeTimers();
+ vi.stubGlobal("IntersectionObserver",undefined);
+ const value=data();
+ value.generatedAt=new Date(Date.now()+31_000).toISOString();
+ const request=vi.fn(async()=>Response.json(value));
+ vi.stubGlobal("fetch",request);
+ const canvas=mount(),stop=mountDiscordPreview(canvas,"https://example.test/preview");
+ await vi.advanceTimersByTimeAsync(0);
+ expect(canvas.dataset.previewSource).toBe("live");
+ await vi.advanceTimersByTimeAsync(120_000);
+ expect(canvas.querySelector(".dcLiveStatus")).toHaveTextContent("Cached preview");
+ stop();
+ value.generatedAt=new Date(Date.now()+61_000).toISOString();
+ expect((await getPreviewData("https://example.test/preview",undefined,request)).source).toBe("fallback");
+});
 it("times out after four seconds without retrying",async()=>{
  vi.useFakeTimers();const request=vi.fn((_url,init:RequestInit)=>new Promise<Response>((_resolve,reject)=>init.signal?.addEventListener("abort",()=>reject(Error("aborted")))));
  const result=getPreviewData("https://example.test",undefined,request);await vi.advanceTimersByTimeAsync(4000);expect((await result).source).toBe("fallback");expect(request).toHaveBeenCalledTimes(1);expect(vi.getTimerCount()).toBe(0);

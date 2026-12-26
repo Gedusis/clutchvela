@@ -27,11 +27,7 @@ function landingMarkup(preview) {
     one('.heroProof').innerHTML='<span class="previewNote">Check your total before you pay</span>';
     one('.orderGuideSteps article:last-child p').textContent='Review the total and currency, then choose a payment method on Stripe. For a custom goal or deadline, confirm the price and timing with support first.';
     one('.cardCheckout').textContent='Cards and wallets via Stripe';
-    one('.cardMarks + p').textContent='Stripe shows eligible payment methods, including PayPal, at checkout.';
   }
-  const [,price,plans] = doc.querySelectorAll('.proofCards article');
-  if(preview) card(price,'Pricing','See the total.','Compare options and check the price for your goal.','#services','Compare prices');
-  card(plans,'Coaching','Plan your session.','Explore coaching formats and practice options for both games.','/coaching','Explore coaching');
   one('.communityIntro > p').textContent='Browse the channels here, then join Discord to ask about services or training.';
   const markup = dom.serialize();
   dom.window.close();
@@ -49,17 +45,6 @@ function previewGuide(one) {
     ['Set your goal','Change your rank, level or session length to see the total.'],
     ['Stay private','No orders or sign-in during the preview. Never share a password in Discord.'],
   ].map(([title,text])=>'<article><h3>'+title+'</h3><p>'+text+'</p></article>').join('')+'</div></div>';
-}
-
-function card(element, label, title, copy, link, action) {
-  element.querySelector('small').textContent = label;
-  element.querySelector('h3').textContent = title;
-  element.querySelector('.proofData').outerHTML = '<p>'+copy+'</p>';
-  element.querySelector('a')?.remove();
-  const a=element.ownerDocument.createElement('a');
-  a.href=link;
-  a.textContent=action;
-  element.append(a);
 }
 
 // Only anonymous rows explicitly listed as available. No session or private storage access.

@@ -14,8 +14,9 @@ export async function getPreviewData(endpoint: string, signal?: AbortSignal, req
   const data:unknown=await response.json();
   if(!isDiscordPreview(data))throw Error("Invalid preview");
   const age=Date.now()-Date.parse(data.generatedAt);
-  if(age < -30000 || age > 360000)throw Error("Expired preview");
-  return {data,source:age>=-30000&&age<120000?"live":"cached"};
+  // A slow device clock can put a newly generated snapshot slightly in the future.
+  if(!Number.isFinite(age) || age < -60_000 || age > 360_000)throw Error("Expired preview");
+  return {data,source:age<120_000?"live":"cached"};
  }catch{return {data:fallback as DiscordPreview,source:"fallback"};}
  finally{clearTimeout(timeout);signal?.removeEventListener("abort",abort);}
 }
@@ -202,7 +203,8 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
   if(result.source!=="fallback"&&canvas.dataset.previewSource===result.source&&canvas.dataset.snapshot===result.data.generatedAt)return;
   canvas.dataset.snapshot=result.data.generatedAt;
   renderDiscordPreview(canvas,result.data,result.source,endpoint);
-  if(result.source==="live")lastLiveAt=Date.parse(result.data.generatedAt);else lastLiveAt=0;
+  // Clock skew must never extend the live badge beyond two minutes from receipt.
+  lastLiveAt=result.source==="live"?Math.min(Date.now(),Date.parse(result.data.generatedAt)):0;
   showFreshness();
  };
  const refresh=async()=>{

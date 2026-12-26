@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountDiscordStats, readDiscordCounts } from "../lib/communityStats";
 
@@ -49,14 +50,15 @@ describe("Discord community counts", () => {
     });
     vi.stubGlobal("matchMedia", () => ({ matches: reduced, addEventListener() {}, removeEventListener() {} }));
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ approximate_member_count: 197, approximate_presence_count: 22 }) }));
-    document.body.innerHTML = '<div class="proofStat"><strong data-member-total></strong></div><b data-member-total></b>';
+    document.body.innerHTML = readFileSync("dist/index.html", "utf8");
     const stop = mountDiscordStats(document, "https://discord.gg/example");
     await vi.advanceTimersByTimeAsync(0);
-    const card = document.querySelector('.proofStat strong')!;
+    const card = document.querySelector('#why .proofStat [data-member-total]')!;
+    expect(card.closest("[data-discord-stat]")).toHaveProperty("hidden", false);
     const show = () => enter([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
     show();
     expect(card.textContent).toBe(reduced ? "197" : "0");
-    expect(document.querySelector('b')?.textContent).toBe("197");
+    expect(document.querySelector('.joinRoster [data-member-total]')?.textContent).toBe("197");
     await vi.advanceTimersByTimeAsync(640);
     if (!reduced) expect(Number(card.textContent)).toBeGreaterThan(0);
     await vi.advanceTimersByTimeAsync(640);

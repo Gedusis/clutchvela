@@ -33,7 +33,7 @@ export function mountDiscordStats(root: ParentNode, invite: string) {
     const start = performance.now();
     const tick = (now: number) => {
       if (stopped) return;
-      const progress = Math.min(1, (now - start) / 1200);
+      const progress = Math.max(0, Math.min(1, (now - start) / 1200));
       paintCount(Math.round(target! * (1 - Math.pow(1 - progress, 3))));
       if (progress < 1) frame = requestAnimationFrame(tick);
       else frame = 0;
