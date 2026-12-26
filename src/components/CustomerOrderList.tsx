@@ -45,7 +45,9 @@ export function CustomerOrderList({ orders, owner }: { orders: OrderRow[]; owner
     </div> : <ul>
       {visible.map(order=><li key={order.id}>
         <Link to={"/orders/"+order.id} state={{dashboardSearch:params.toString()}} className="cv-order-row">
-          <span className="cv-order-number">{order.order_number}</span>
+          <span className="cv-order-number">{order.order_number}
+            {order.created_at && <time dateTime={order.created_at}>{new Date(order.created_at).toLocaleDateString(language,{dateStyle:"medium"})}</time>}
+          </span>
           <OrderRoute order={order}/>
           <span key={order.status} className={cn("cv-order-state rounded-md border px-2 py-1 text-sm font-semibold",(STATUS_STYLES[order.status]??STATUS_STYLES.pending).className)}>{t("orderFlow.status."+order.status)}</span>
           <strong className="cv-order-total">{formatOrderTotal(order,language)}</strong>

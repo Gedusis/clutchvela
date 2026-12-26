@@ -1,14 +1,15 @@
+import { canLeaveWorkspace } from "@/hooks/useUnsavedChanges";
 import {filterOrders,orderStatuses} from "@/lib/orderFilters";
 import "@/styles/receipt-admin.css";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/sections/Header";
 import {OperationalStatus} from '@/components/OperationalStatus';
 import {OrderWorkflow} from '@/components/OrderWorkflow';
 import { Button } from "@/components/ui/button";
 import { Loader2, RefreshCw, ShieldCheck, BadgeCheck, Hand, Users, Package, TrendingUp, Clock, Trash2, Archive } from "lucide-react";
-import { CheckCircle2, XCircle, FileImage, UserMinus } from "lucide-react";
+import { CheckCircle2, XCircle, FileImage, UserMinus, CreditCard, Headset, Tags, GraduationCap, Activity, ChevronRight } from "lucide-react";
 import { STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { formatEUR } from "@/data/pricing";
@@ -54,6 +55,9 @@ interface ApplicationRow {
 
 const Admin = () => {
   const {t,language}=useLocale();
+  const {hash} = useLocation();
+  const navigate = useNavigate();
+  const [paymentCount,setPaymentCount] = useState<number | null>();
   const [snapshot,setSnapshot]=useState<Date>();
   const { toast } = useToast();
   const { isOwner } = useAuth();
@@ -126,7 +130,8 @@ const Admin = () => {
   };
 
   const reviewApplication = async (app: ApplicationRow, decision: "approve" | "reject") => {
-    const note = decision === "reject" ? window.prompt("Reason for rejection (optional)") ?? null : null;
+    const note = decision === "reject" ? window.prompt(t("workspace.reason")) : null;
+    if (decision === "reject" && note === null) return;
     const fnName = decision === "approve" ? "approve_booster_application" : "reject_booster_application";
     const { error } = await supabase.rpc(fnName, { _application_id: app.id, _note: note });
     if (error) { toast({ title: "Update failed", description: error.message, variant: "destructive" }); return; }
@@ -177,34 +182,64 @@ const Admin = () => {
   const pendingBoosters = boosters.filter((b) => !b.is_verified);
   const pendingApps = applications.filter((a) => a.status === "pending");
 
+  const sections = [
+    {id:"orders", label:t("adminDesign.queue"), icon:Package, count:pendingRequests},
+    {id:"listings", label:t("workspace.listings"), icon:Tags},
+    {id:"payments", label:t("workspace.payments"), icon:CreditCard, count:paymentCount},
+    {id:"boosters", label:t("workspace.boosters"), icon:Users, count:pendingApps.length + pendingBoosters.length},
+    {id:"coaching", label:t("coachingPage.nav"), icon:GraduationCap},
+    {id:"support", label:t("adminDesign.support"), icon:Headset},
+    ...(isOwner ? [{id:"staff", label:t("adminDesign.staff"), icon:ShieldCheck}] : []),
+    {id:"system", label:t("polish.diagnostics"), icon:Activity},
+  ];
+  const aliases: Record<string,string> = {
+    "account-listings":"listings", "order-table-title":"orders", "workflow-title":"orders",
+    "booster-table-title":"boosters", applications:"boosters", coaches:"coaching", access:"staff",
+  };
+  const key = hash.slice(1);
+  const panel = sections.find(s=>s.id !== "support" && s.id === (aliases[key] ?? key)) ?? sections[0];
+  const destination = (id:string) => id==="support" ? "/admin/support" : "#"+id;
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main id="main-content" className="container cv-admin py-8 sm:py-10">
+      <main id="main-content" className="container cv-workspace cv-admin py-6 sm:py-8">
         <div className="cv-dash-heading">
-          <div><h1>{t('adminDesign.title')}</h1>
-          <p>{t('adminDesign.description')}</p></div>
-          <div className="cv-dash-actions">
+          <div><h1>{t("nav.admin")}</h1><p>{t("adminDesign.description")}</p></div>
+          {(panel.id==="orders"||panel.id==="boosters")&&<div className="cv-dash-actions">
             <span role="status" className="text-sm text-muted-foreground">
               {!loading&&!loadError&&snapshot&&<span key={snapshot.getTime()} className="cv-snapshot"><CheckCircle2 size={16} aria-hidden/>{t('adminDesign.refreshed',{time:snapshot.toLocaleTimeString(language)})}</span>}
             </span>
             <Button variant="outline" disabled={loading} onClick={()=>void load()}><RefreshCw aria-hidden className={loading?"motion-safe:animate-spin":""}/>{loading?t('common.loading'):t('adminDesign.refresh')}</Button>
-          </div>
+          </div>}
         </div>
-        {!loading && !loadError && <nav aria-label={t("adminDesign.panel")} className="cv-dash-links">
-          {([
-            ["order-table-title","queue",pendingRequests],
-            ["applications","applications",pendingApps.length],
-            ["booster-table-title","verification",pendingBoosters.length],
-          ] as const).map(([id,label,n])=><a key={id} href={"#"+id}>{t("adminDesign."+label)} <span data-pending={n>0}>{t("adminDesign.pending",{count:n})}</span></a>)}
-          <a href="#account-listings">{t("market.nav")}</a>
-          <Link to="/admin/support">{t("adminDesign.support")}</Link>
-          <a href="#coaches">{t("coachingPage.nav")}</a>
-          {isOwner && <a href="#access">{t("adminDesign.staff")}</a>}
-        </nav>}
+        <div className="cv-admin-layout">
+          <nav aria-label={t("adminDesign.panel")} className="cv-admin-nav">
+            {sections.map(({id,label,icon:Icon,count})=>(
+              <Link key={id} to={destination(id)} aria-current={panel.id===id?"page":undefined}>
+                <Icon size={18} aria-hidden/><span>{label}</span>
+                {count===null ? <span className="text-destructive" aria-label={t("finish.issueFailed")}>!</span> :
+                  count ? <b aria-label={t("adminDesign.pending",{count})}>{count}</b> :
+                  panel.id===id && <ChevronRight size={16} aria-hidden/>}
+              </Link>
+            ))}
+          </nav>
+          <label className="cv-admin-switch">{t("adminDesign.panel")}
+            <select value={panel.id} onChange={event=>{
+              if(event.target.value!=="support"||canLeaveWorkspace()) navigate(destination(event.target.value));
+            }}>
+              {sections.map(({id,label,count})=><option key={id} value={id}>{label}{count ? " ("+count+")" : count===null?" (!)":""}</option>)}
+            </select>
+          </label>
+          <div className="cv-admin-content" id={panel.id}>
+          <div hidden={panel.id!=="listings"}><AccountAdmin /></div>
+          <div hidden={panel.id!=="payments"}><PaymentIssues refresh={load} onCount={setPaymentCount} /></div>
+          {panel.id==="system" && <OperationalStatus/>}
+          {panel.id==="coaching" && <div id="coaches"><CoachingSessions /><CoachProfileEditor review /></div>}
+          {panel.id==="staff" && isOwner && <div id="access"><OwnerPanel /></div>}
+          {(panel.id==="orders" || panel.id==="boosters") && <>
         {loadError&&<StatePanel error body={t('experience.loadError')}><Button onClick={()=>void load()}>{t('common.tryAgain')}</Button></StatePanel>}
         {loading && <div role="status" aria-label={t('common.loading')} className="cv-admin-metrics motion-safe:animate-pulse">{Array.from({length:5},(_,i)=><div key={i} className="h-24 bg-muted"/>)}</div>}
-        {!loading&&!loadError&&<>
+        {!loading&&!loadError&&panel.id==="orders"&&<>
           <div className="cv-admin-metrics">
             <StatCard icon={Package} label={t('adminDesign.orders')} value={orders.length} />
             <StatCard icon={Clock} label={t('adminDesign.waiting')} value={pendingRequests} accent="text-accent" />
@@ -213,18 +248,15 @@ const Admin = () => {
             <StatCard icon={ShieldCheck} label={t('adminDesign.paid')} value={formatEUR(totalRevenue)} accent="text-success" />
           </div>
           <p className="mb-6 mt-3 text-sm leading-relaxed text-muted-foreground">{t('adminDesign.scope')}</p>
-          <PaymentIssues refresh={load} />
-          <AccountAdmin />
           <OrderWorkflow orders={orders}/>
         </>}
 
-        <OperationalStatus/>
-
+        {!loading&&!loadError&&panel.id==="boosters" && <>
         {/* Booster applications queue */}
-        <section className="mt-10">
-          <div className="mb-3 flex items-center gap-2">
+        <section className="cv-applications">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
             <FileImage className="h-4 w-4 text-accent" />
-            <h2 id="applications" className="text-lg font-bold">Booster applications</h2>
+            <h2 id="applications" className="text-xl font-bold">{t("adminDesign.applications")}</h2>
             {pendingApps.length > 0 && (
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
                 {pendingApps.length} pending
@@ -284,7 +316,7 @@ const Admin = () => {
         <section className="mt-10">
           <div className="mb-3 flex items-center gap-2">
             <Hand className="h-4 w-4 text-accent" />
-            <h2 id="booster-table-title" className="text-lg font-bold">Booster verification</h2>
+            <h2 id="booster-table-title" className="text-lg font-bold">{t("adminDesign.verification")}</h2>
             {pendingBoosters.length > 0 && (
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
                 {pendingBoosters.length} pending
@@ -344,8 +376,10 @@ const Admin = () => {
           )}
         </section>
 
+        </>}
+        {!loadError&&panel.id==="orders"&&<>
         <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="order-table-title" className="text-lg font-bold">All orders</h2>
+          <h2 id="order-table-title" className="text-xl font-bold">{t("workspace.allOrders")}</h2>
           <Button size="sm" variant="ghost" onClick={() => setShowClosed((v) => !v)}>
             {showClosed ? "Hide closed orders" : `Show closed orders (${orders.filter((o) => o.closed_at).length})`}
           </Button>
@@ -409,9 +443,10 @@ const Admin = () => {
             </table>
           </div>
         )}
-        <div id="coaches"><CoachingSessions /></div>
-        {isOwner && <div id="access"><OwnerPanel /></div>}
-        <CoachProfileEditor review />
+        </>}
+        </>}
+          </div>
+        </div>
       </main>
     </div>
   );

@@ -5,6 +5,7 @@ import {isDemo,packMedia,unpackMedia,blank,numeric,parseSkins,priceCents,states,
 import {Card,Choice,Details,Picture,useMarket} from "./AccountListing";
 import {Button} from "@/components/ui/button";
 import {AlertCircle,ArrowDown,ArrowRight,ArrowUp,Check,CheckCircle2,ChevronRight,Eye,Image as ImageIcon,Loader2,Pencil,Plus,RefreshCw,Save,Tag,X} from "lucide-react";
+import {useUnsavedChanges} from "@/hooks/useUnsavedChanges";
 import {useLocale} from "@/i18n/LocaleContext";
 import {boundedRead} from "@/lib/boundedRead";
 import "@/styles/dashboard.css";
@@ -92,6 +93,9 @@ export function AccountAdmin(){
    focus?.scrollIntoView?.({block:"nearest"});
   });
  }
+ const dirty=!!item&&(!original?.updated_at||JSON.stringify(item)!==JSON.stringify(original));
+ const discard=t("workspace.discard");
+ useUnsavedChanges(dirty,discard);
  if(!item)return <section ref={section} id="account-listings" aria-labelledby="listings-title" className="market mk-panel cv-listings">
   <div className="mk-line"><h2 id="listings-title" tabIndex={-1}>{m("heading")}</h2>
    <Button disabled={loadState==="loading"} onClick={()=>navigateEditor(blank())}><Plus aria-hidden/>{m("add")}</Button>
@@ -112,7 +116,6 @@ export function AccountAdmin(){
    })}</ul>}
  </section>;
  const a=item;
- const dirty=!original?.updated_at||JSON.stringify(a)!==JSON.stringify(original);
  const saved=phase==="saved"&&!dirty;
  const checkOnly=phase==="unverified"||phase==="conflict";
  const patch=(part:Partial<Listing>)=>{
@@ -165,7 +168,8 @@ export function AccountAdmin(){
  const canSave=dirty&&!busy&&!checkOnly&&!blocked&&!issue&&(!publishing||publishable(a,confirmed));
  function showIssue(){
   const input=form.current?.querySelector<HTMLElement>(missing?.[1]??'input[data-review]:required:not(:checked)');
-  input?.focus({preventScroll:true});input?.scrollIntoView?.({block:"center"});
+  const reveal=()=>{input?.focus({preventScroll:true});input?.scrollIntoView?.({block:"center"});};
+  if(preview){toggle(false);requestAnimationFrame(reveal);}else reveal();
  }
  async function verify(reload=false){
   setPhase("checking");
@@ -206,7 +210,11 @@ export function AccountAdmin(){
  const trouble=checkOnly||phase==="failed"||phase==="fileFailed";
  const notice=busy||trouble?m(phase):saved?m("saved"):dirty?m("unsaved"):m("current");
  const StateIcon=busy?Loader2:trouble?AlertCircle:saved?CheckCircle2:dirty?Pencil:Tag;
- const close=()=>{if(checkOnly)void load();navigateEditor(null)};
+ const close=()=>{
+  if(dirty&&!window.confirm(discard))return;
+  if(checkOnly)void load();
+  navigateEditor(null);
+ };
  return <section ref={section} id="account-listings" aria-labelledby="listings-title" className="market mk-panel cv-listings">
  <div className="mk-line"><h2 id="listings-title" tabIndex={-1}>{original?.updated_at?original.title||generatedTitle(original,m("level"))||original.slug:m("add")}</h2>
   <div className="flex flex-wrap gap-2">
@@ -214,8 +222,9 @@ export function AccountAdmin(){
    <Button disabled={busy} variant="ghost" onClick={close}><X aria-hidden/>{m("close")}</Button>
   </div>
  </div>
- {preview?<><div className="max-w-sm"><Card item={a} preview/></div><Details item={a} preview/></>:<form ref={form} onSubmit={e=>{e.preventDefault();void save()}}>
- <fieldset aria-busy={busy} disabled={busy||checkOnly} className="mk-col">
+ {preview&&<><div className="max-w-sm"><Card item={a} preview/></div><Details item={a} preview/></>}
+ <form ref={form} onSubmit={e=>{e.preventDefault();void save()}}>
+ <fieldset hidden={preview} aria-busy={busy} disabled={busy||checkOnly} className="mk-col">
  <div className="mk-grid cv-listing-primary">
  <label>{m("price")} (EUR)<input id="listing-price" type="number" inputMode="decimal" required min=".01" step=".01" key={a.slug+":"+a.updated_at} defaultValue={a.price_cents/100||""} onChange={e=>patch({price_cents:priceCents(e.target.value)})}/></label>
  <Choice title={m("status")} value={a.status} options={isDemo(a)?states.filter(x=>x==='draft'||x==='hidden'):states} change={v=>patch({status:v as Listing["status"]})}/>
@@ -294,5 +303,5 @@ export function AccountAdmin(){
     {!busy&&<Save aria-hidden/>}{m(busy?phase:phase==="failed"?"retry":"save")}
    </Button>}
  </div>
- </form>}</section>
+ </form></section>
 }

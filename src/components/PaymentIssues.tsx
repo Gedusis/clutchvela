@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 type Issue = Database["public"]["Views"]["order_payment_issues"]["Row"];
 
-export function PaymentIssues({ refresh }: { refresh: () => void }) {
+export function PaymentIssues({ refresh, onCount }: { refresh: () => void; onCount?: (count: number | null) => void }) {
   const { t } = useLocale();
   const [rows, setRows] = useState<Issue[]>([]);
   const [busy, setBusy] = useState(false);
@@ -16,7 +16,8 @@ export function PaymentIssues({ refresh }: { refresh: () => void }) {
       .order("updated_at", { ascending: false });
     setFailed(Boolean(error));
     setRows(data ?? []);
-  }, []);
+    onCount?.(error ? null : (data ?? []).length);
+  }, [onCount]);
   useEffect(() => { void load(); }, [load]);
 
   async function review(id: string, decision: "release" | "cancel") {
@@ -34,7 +35,7 @@ export function PaymentIssues({ refresh }: { refresh: () => void }) {
   }
 
   return <section className="space-y-3 rounded-xl border border-border p-4">
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-lg font-bold">{t("finish.paymentIssues")} ({rows.length})</h2>
       <Button size="sm" variant="outline" disabled={busy} onClick={load}>{t("finish.refreshIssues")}</Button>
     </div>

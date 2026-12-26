@@ -1,10 +1,11 @@
 import {cleanup, fireEvent, render, screen, waitFor} from "@testing-library/react";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import Boosters from "@/pages/Boosters";
 
 const api = vi.hoisted(() => ({
   user: {id: "staff"}, admin: false, verified: false,
-  claim: vi.fn(), presence: vi.fn(), toast: vi.fn(),
+  orders: [] as Record<string,unknown>[], claim: vi.fn(), presence: vi.fn(), toast: vi.fn(),
 }));
 vi.mock("@/hooks/useAuth", () => ({useAuth: () => ({user: api.user, isAdmin: api.admin})}));
 vi.mock("@/hooks/use-toast", () => ({useToast: () => ({toast: api.toast})}));
@@ -22,7 +23,7 @@ vi.mock("@/integrations/supabase/client", () => ({supabase: {
   from: (table:string) => ({
     select() {return this;}, eq() {return this;}, order() {return this;},
     abortSignal() {
-      if (table === "orders") return Promise.resolve({data: []});
+      if (table === "orders") return Promise.resolve({data: api.orders});
       return {maybeSingle: () => Promise.resolve({data: api.verified ? {is_verified:true} : null})};
     },
   }),
@@ -31,6 +32,7 @@ vi.mock("@/integrations/supabase/client", () => ({supabase: {
 beforeEach(() => {
   vi.clearAllMocks();
   api.admin = false;
+  api.orders=[];
   api.verified = false;
   api.claim.mockResolvedValue({error:null});
 });
@@ -47,6 +49,22 @@ it("lets an admin claim an order without claiming a verified booster identity", 
   fireEvent.click(claim);
   await waitFor(() => expect(api.toast).toHaveBeenCalledTimes(1));
   expect(api.claim).toHaveBeenCalledWith({_order_id:"order-1"});
+});
+
+it("highlights a confirmed claim in My orders and flags the overdue ETA",async()=>{
+  api.verified=true;
+  api.claim.mockImplementationOnce(async()=>{
+    api.orders=[{id:"order-1",order_number:"CV-1",booster_id:"staff",game:"cs2",status:"in_progress",progress_pct:45,eta_at:"2020-01-01T10:00:00Z"}];
+    return {error:null};
+  });
+  render(<MemoryRouter><Boosters/></MemoryRouter>);
+  fireEvent.click(await screen.findByRole("button",{name:"boostersPage.claim"}));
+  expect(await screen.findByText("workspace.claimedOrder")).toBeVisible();
+  expect(screen.getByRole("link")).toHaveAttribute("data-claimed","true");
+  expect(screen.getByRole("link")).toHaveAttribute("data-late","true");
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow","45");
+  fireEvent.click(screen.getByRole("button",{name:/workflow.completed/}));
+  expect(screen.queryByRole("link")).toBeNull();
 });
 
 it.each([true,false])("keeps the active profile requirement for ordinary boosters (verified %s)", async verified => {

@@ -4,6 +4,7 @@ import { Check, Headset, LayoutDashboard, LogOut, Settings, ShieldCheck, Swords,
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
+import { canLeaveWorkspace } from "@/hooks/useUnsavedChanges";
 import { useLocale } from "@/i18n/LocaleContext";
 import { supabase } from "@/integrations/supabase/client";
 import { boundedRead } from "@/lib/boundedRead";
@@ -75,6 +76,7 @@ export function AccountMenu({leaving, exit, closeDrawer}: Props) {
     return closeDrawer ? link : <DropdownMenuItem asChild>{link}</DropdownMenuItem>;
   }
 
+  const requestExit = () => { if(canLeaveWorkspace()){closeDrawer?.(); exit();} };
   const signOut = <><LogOut aria-hidden/><span>{t("nav.signOut")}</span></>;
   return <div className={closeDrawer ? "cv-account-panel cv-account-inline" : "cv-account-panel"}>
     <div className="cv-account-identity">
@@ -99,8 +101,8 @@ export function AccountMenu({leaving, exit, closeDrawer}: Props) {
     </div>}
     <div className="cv-account-group">
       {closeDrawer
-        ? <button type="button" className="cv-account-row cv-account-exit" disabled={leaving} onClick={() => {closeDrawer(); exit();}}>{signOut}</button>
-        : <DropdownMenuItem className="cv-account-row cv-account-exit" disabled={leaving} onSelect={exit}>{signOut}</DropdownMenuItem>}
+        ? <button type="button" className="cv-account-row cv-account-exit" disabled={leaving} onClick={requestExit}>{signOut}</button>
+        : <DropdownMenuItem className="cv-account-row cv-account-exit" disabled={leaving} onSelect={requestExit}>{signOut}</DropdownMenuItem>}
     </div>
   </div>;
 }

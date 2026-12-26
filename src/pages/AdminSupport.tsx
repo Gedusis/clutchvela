@@ -6,9 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {Textarea} from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
-import { Headset, Loader2, Send, ShieldCheck, Hand, CheckCircle2, Trash2, Mail } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { senderDisplayName, ROLE_BADGE, customerSurname } from "@/lib/displayNames";
+import { Headset, Loader2, Send, Search, Hand, CheckCircle2, Trash2, Mail, ArrowLeft, MessagesSquare } from "lucide-react";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { WorkspaceAvatar } from "@/components/WorkspaceAvatar";
+import "@/styles/dashboard.css";
+import "@/styles/inbox.css";
+import { senderDisplayName, ROLE_BADGE, customerSurname, staffAliasFor } from "@/lib/displayNames";
 import { mergeMessages } from "@/lib/supportState";
 import { useLocale } from "@/i18n/LocaleContext";
 import { loadInboxReads, saveInboxReads, isUnread, prioritizeInbox, matchesInbox, type ReadReceipts } from "@/lib/supportInbox";
@@ -23,14 +26,14 @@ interface Thread {
   guest_name: string | null;
   guest_email: string | null;
   assigned_to: string | null;
-  support_messages?: {sender_role:string;created_at:string}[];
+  support_messages?: {sender_role:string;created_at:string;message:string}[];
 }
 interface Message { id: string; message: string; sender_id: string | null; sender_role: string; created_at: string; }
 
 const AdminSupport = () => {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { t } = useLocale();
+  const { t,language } = useLocale();
   const unreadLabel=t("inboxTools.unread");
   const [reads,setReads]=useState<ReadReceipts>(()=>loadInboxReads(user?.id||'guest'));
   const [onlyUnread,setOnlyUnread]=useState(false);
@@ -39,24 +42,19 @@ const AdminSupport = () => {
   const markRead=useCallback((id:string,time:string)=>{setReads(current=>{if(Date.parse(current[id]||'1970-01-01')>=Date.parse(time))return current;const next={...current,[id]:time};if(owner)saveInboxReads(owner,next);return next;});},[owner]);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [search,setSearch]=useState('');
-  const [people,setPeople]=useState<Record<string,{display_name:string|null;email:string|null}>>({});
-  const [active, setActive] = useState<Thread | null>(null);
+  const [people,setPeople]=useState<Record<string,{display_name:string|null;email:string|null;avatar_url:string|null}>>({});
+  const [selected,setSelected] = useState<string|null>(null);
+  const [claiming,setClaiming] = useState(false);
+  const conversation = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLElement>(null);
+  const [lastSelected,setLastSelected] = useState<string|null>(null);
+  const request = useRef(0);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const drafts = useRef<Record<string,string>>({});
-  useEffect(()=>{
-    const unsent=()=>Object.values(drafts.current).some(value=>value.trim());
-    const warn=(e:BeforeUnloadEvent)=>{if(unsent()){e.preventDefault();e.returnValue=true;}};
-    const navigate=(e:MouseEvent)=>{
-      if(e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(e.target instanceof Element))return;
-      const link=e.target.closest<HTMLAnchorElement>("a[href]");
-      if(!link || link.target==="_blank" || link.origin!==location.origin || link.pathname===location.pathname || !unsent())return;
-      if(!window.confirm(t("access.discard"))){e.preventDefault();e.stopPropagation();}
-    };
-    window.addEventListener("beforeunload",warn);
-    document.addEventListener("click",navigate,true);
-    return ()=>{window.removeEventListener("beforeunload",warn);document.removeEventListener("click",navigate,true);};
-  },[t]);
+  const unsent=useCallback(()=>Object.values(drafts.current).some(value=>value.trim()),[]);
+  useUnsavedChanges(unsent,t("access.discard"));
+  const messagesFor = useRef<string|null>(null);
   const selectedId = useRef<string | null>(null);
   const sendLocks = useRef(new Set<string>());
   const [sending, setSending] = useState<string | null>(null);
@@ -66,22 +64,23 @@ const AdminSupport = () => {
   const [messageLoading,setMessageLoading]=useState(false);
   const [messageRetry,setMessageRetry]=useState(0);
   const [tab, setTab] = useState<"support" | "contact">("support");
-  const [customerProfile, setCustomerProfile] = useState<{ display_name: string | null; email: string | null } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const loadThreads = async () => {
+    const version=++request.current;
     setThreadError(false);
     try {const { data,error } = await supabase
       .from("support_threads")
-      .select("id, user_id, subject, last_message_at, status, ticket_type, guest_name, guest_email, assigned_to, support_messages(sender_role,created_at)")
+      .select("id, user_id, subject, last_message_at, status, ticket_type, guest_name, guest_email, assigned_to, support_messages(sender_role,created_at,message)")
       .order("created_at",{referencedTable:"support_messages",ascending:false})
       .limit(1,{referencedTable:"support_messages"})
       .order("last_message_at", { ascending: false });
+    if(version!==request.current)return;
     if(error)throw error;
     setThreads((data ?? []) as Thread[]);
-    const ids=[...new Set((data??[]).map(row=>row.user_id).filter((id):id is string=>Boolean(id)))];
-    if(ids.length){const profiles=await supabase.from('profiles').select('user_id,display_name,email').in('user_id',ids);if(profiles.error)throw profiles.error;setPeople(Object.fromEntries((profiles.data??[]).map(profile=>[profile.user_id,profile])));}else setPeople({});
-    }catch{setThreadError(true);}finally{setLoading(false);}
+    const ids=[...new Set((data??[]).flatMap(row=>[row.user_id,row.assigned_to]).filter((id):id is string=>Boolean(id)))];
+    if(ids.length){const profiles=await supabase.from('profiles').select('user_id,display_name,email,avatar_url').in('user_id',ids);if(version!==request.current)return;if(profiles.error)throw profiles.error;setPeople(Object.fromEntries((profiles.data??[]).map(profile=>[profile.user_id,profile])));}else setPeople({});
+    }catch{if(version===request.current)setThreadError(true);}finally{if(version===request.current)setLoading(false);}
   };
 
   useEffect(() => { loadThreads(); }, []);
@@ -94,10 +93,10 @@ const AdminSupport = () => {
         if (p.eventType === "DELETE") {
           const deletedId = (p.old as { id?: string } | null)?.id;
           if (deletedId) {
+            request.current++;
             delete drafts.current[deletedId];
-    setThreads((prev) => prev.filter((t) => t.id !== deletedId));
-            setActive((cur) => (cur?.id === deletedId ? null : cur));
-            return;
+            setThreads((prev) => prev.filter((t) => t.id !== deletedId));
+            setSelected(cur=>cur===deletedId?null:cur);
           }
         }
         loadThreads();
@@ -107,42 +106,38 @@ const AdminSupport = () => {
   }, []);
 
   const sortedThreads = prioritizeInbox(threads,reads);
-  const visibleThreads = sortedThreads.filter((t) => t.ticket_type === tab&&(!onlyUnread||isUnread(t,reads))&&matchesInbox(search,[t.id,t.subject,t.guest_email,t.guest_name,t.user_id?people[t.user_id]?.email:null,t.user_id?people[t.user_id]?.display_name:null]));
-
-  useEffect(() => {
-    setActive(current => threads.find(thread => thread.ticket_type === tab && thread.id === current?.id) || prioritizeInbox(threads,loadInboxReads(user?.id||'guest')).find(thread => thread.ticket_type === tab) || null);
-  }, [tab, threads,user?.id]);
+  const matching = sortedThreads.filter(thread=>thread.ticket_type===tab && matchesInbox(search,[
+    thread.id,thread.subject,thread.guest_email,thread.guest_name,
+    thread.user_id?people[thread.user_id]?.email:null,thread.user_id?people[thread.user_id]?.display_name:null,
+  ]));
+  const visibleThreads = matching.filter(thread=>!onlyUnread||isUnread(thread,reads));
+  const active = matching.find(thread=>thread.id===selected);
+  const activeId = active?.id;
 
   useEffect(() => {
     let mounted = true;
-    let historyLoaded=false;
-    selectedId.current = active?.id || null;
+    selectedId.current = activeId || null;
+    messagesFor.current=null;
     setMessages([]);
-    setMessageError(false);setMessageLoading(Boolean(active));
-    setCustomerProfile(null);
-    setDraft(active ? drafts.current[active.id] || "" : "");
-    if (!active) return;
-    if (active.user_id) {
-      supabase.from("profiles").select("display_name, email").eq("user_id", active.user_id).maybeSingle()
-        .then(({ data }) => {if(mounted)setCustomerProfile((data ?? null) as { display_name: string | null; email: string | null } | null);},()=>{});
-    } else if (active.guest_name || active.guest_email) {
-      setCustomerProfile({ display_name: active.guest_name, email: active.guest_email });
-    }
-    supabase.from("support_messages").select("id, message, sender_id, sender_role, created_at").eq("thread_id", active.id).order("created_at").then(({ data,error }) => {
+    setMessageError(false);setMessageLoading(Boolean(activeId));
+
+    setDraft(activeId ? drafts.current[activeId] || "" : "");
+    if (!activeId) return;
+    supabase.from("support_messages").select("id, message, sender_id, sender_role, created_at").eq("thread_id", activeId).order("created_at").then(({ data,error }) => {
       if(!mounted)return;
       setMessageLoading(false);setMessageError(Boolean(error));
-      if(!error){historyLoaded=true;setMessages(current => mergeMessages((data ?? []) as Message[],current));const newest=data?.[data.length-1]?.created_at;if(newest&&document.visibilityState==='visible')markRead(active.id,newest);}
+      if(!error){messagesFor.current=activeId;setMessages(current => mergeMessages((data ?? []) as Message[],current));}
     },()=>{if(mounted){setMessageLoading(false);setMessageError(true);}});
     const ch = supabase
-      .channel(`admin-support-${active.id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages", filter: `thread_id=eq.${active.id}` }, (p) => {
-        if(mounted){setMessages(prev => mergeMessages(prev,[p.new as Message]));if(historyLoaded&&document.visibilityState==='visible')markRead(active.id,(p.new as Message).created_at);}
+      .channel(`admin-support-${activeId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages", filter: `thread_id=eq.${activeId}` }, (p) => {
+        if(mounted) setMessages(prev=>mergeMessages(prev,[p.new as Message]));
       })
       .subscribe();
     return () => { mounted=false; supabase.removeChannel(ch); };
-  }, [active,messageRetry,markRead]);
+  }, [activeId,messageRetry]);
 
-  useEffect(()=>{const onVisible=()=>{const newest=messages[messages.length-1]?.created_at;if(document.visibilityState==='visible'&&active&&newest&&!messageError&&!messageLoading)markRead(active.id,newest);};document.addEventListener('visibilitychange',onVisible);return()=>document.removeEventListener('visibilitychange',onVisible);},[active,messages,messageError,messageLoading,markRead]);
+  useEffect(()=>{const onVisible=()=>{const newest=messages[messages.length-1]?.created_at;if(document.visibilityState==='visible'&&active&&messagesFor.current===active.id&&newest&&!messageError&&!messageLoading)markRead(active.id,newest);};onVisible();document.addEventListener('visibilitychange',onVisible);return()=>document.removeEventListener('visibilitychange',onVisible);},[active,messages,messageError,messageLoading,markRead]);
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight }); }, [messages]);
 
@@ -163,11 +158,16 @@ const AdminSupport = () => {
   };
 
   const claim = async () => {
-    if (!active || !user) return;
-    const { error } = await supabase.from("support_threads").update({ assigned_to: user.id, status: "open" }).eq("id", active.id);
-    if (error) { toast({ title: "Could not claim", description: error.message, variant: "destructive" }); return; }
-    toast({ title: "Claimed" });
-    loadThreads();
+    if (!active || !user || claiming || active.assigned_to) return;
+    setClaiming(true);
+    try {
+      const {data,error} = await supabase.from("support_threads").update({assigned_to:user.id,status:"open"})
+        .eq("id",active.id).is("assigned_to",null).neq("status","closed").select("id").maybeSingle();
+      if(error) throw error;
+      toast({title:t(data?"workspace.claimed":"workspace.changed")});
+      await loadThreads();
+    } catch {toast({title:t("workspace.claimFailed"),variant:"destructive"});}
+    finally {setClaiming(false);}
   };
 
   const close = async () => {
@@ -179,116 +179,179 @@ const AdminSupport = () => {
   };
 
   const remove = async () => {
-    if (!active || !window.confirm("Delete this conversation and all messages?")) return;
+    if (!active || !window.confirm(t("workspace.confirmDelete"))) return;
     const deletedId = active.id;
     // Thread delete cascades to messages via FK
     const { error } = await supabase.from("support_threads").delete().eq("id", deletedId);
     if (error) { toast({ title: "Could not delete", description: error.message, variant: "destructive" }); return; }
+    delete drafts.current[deletedId];
     setThreads((prev) => prev.filter((t) => t.id !== deletedId));
-    setActive(null);
+    setSelected(current=>current===deletedId?null:current);
     toast({ title: "Ticket deleted" });
   };
+
+  const tickets = sortedThreads.filter(thread=>thread.ticket_type===tab);
+  const unreadCount = tickets.filter(thread=>isUnread(thread,reads)).length;
+  function person(thread: Thread) {
+    const profile = thread.user_id ? people[thread.user_id] : null;
+    return {
+      name: profile?.display_name || thread.guest_name || customerSurname(null,profile?.email || thread.guest_email),
+      url: profile?.avatar_url,
+    };
+  }
+  function assignment(thread: Thread) {
+    if (!thread.assigned_to) return t("workspace.unassigned");
+    return thread.assigned_to === user?.id ? t("workspace.mine") :
+      people[thread.assigned_to]?.display_name || staffAliasFor(thread.assigned_to);
+  }
+  const time = (iso:string)=>new Date(iso).toLocaleString(language,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  function openTicket(id:string) {
+    setLastSelected(id);
+    setSelected(id);
+    requestAnimationFrame(()=>conversation.current?.focus({preventScroll:true}));
+  }
+  function backToQueue() {
+    setSelected(null);
+    requestAnimationFrame(()=> {
+      const row = list.current?.querySelector<HTMLButtonElement>('[data-selected="true"]');
+      (row ?? list.current?.querySelector("input"))?.focus();
+    });
+  }
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main id="main-content" className="container py-10">
-        <div className="mb-6 flex items-center gap-2 text-accent">
-          <ShieldCheck className="h-5 w-5" /> <span className="text-xs font-bold uppercase tracking-wider">Admin · Support inbox</span>
-        </div>
-        <h1 className="mb-6 text-3xl font-extrabold tracking-tight flex items-center gap-2"><Headset className="h-7 w-7 text-accent" /> Support chats</h1>
-        <p className="mb-5 text-sm text-muted-foreground">{t("access.draft")}</p>
-        {threadError&&<div role="alert" className="mb-4 rounded-xl border border-border p-4"><p>{t("experience.loadError")}</p><Button variant="outline" className="mt-3" onClick={()=>void loadThreads()}>{t("common.tryAgain")}</Button></div>}
-
-        <div className="mb-4 inline-flex rounded-xl border border-border bg-card p-1">
-          <button onClick={() => setTab("support")} className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold uppercase tracking-wider", tab === "support" ? "bg-accent/15 text-accent" : "text-muted-foreground")}>
-            <Headset className="h-3.5 w-3.5" /> Support ({threads.filter(t => t.ticket_type === "support").length})
-          </button>
-          <button onClick={() => setTab("contact")} className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold uppercase tracking-wider", tab === "contact" ? "bg-accent/15 text-accent" : "text-muted-foreground")}>
-            <Mail className="h-3.5 w-3.5" /> Contact form ({threads.filter(t => t.ticket_type === "contact").length})
-          </button>
-        </div>
-
-        <div className="mb-4 flex flex-wrap items-center gap-3"><Button type="button" variant={onlyUnread?"default":"outline"} aria-pressed={onlyUnread} onClick={()=>setOnlyUnread(value=>!value)}>{t("inboxTools.only")} ({threads.filter(thread=>thread.ticket_type===tab&&isUnread(thread,reads)).length})</Button><p className="text-xs text-muted-foreground">{t("inboxTools.local")}</p></div>
-
-        {loading ? (
-          <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-            <aside className="min-w-0 rounded-2xl border border-border bg-card/60 p-2">
-              <label htmlFor="ticket-search" className="mb-2 block px-2 text-sm font-medium">{t("polish.search")}</label><Input id="ticket-search" type="search" value={search} maxLength={100} onChange={event=>setSearch(event.target.value)} placeholder={t("polish.searchHint")} className="mb-3" />
-              {search&&<Button type="button" variant="ghost" size="sm" className="mb-2" onClick={()=>setSearch('')}>{t("orderTools.clear")}</Button>}
-              {search&&visibleThreads.length===0&&!threadError&&<p role="status" className="p-3 text-sm text-muted-foreground">{t("polish.noTickets")}</p>}
-              {!search&&!threadError&&visibleThreads.length === 0 && <div className="p-4 text-sm text-muted-foreground">{onlyUnread?t("inboxTools.none"):"No "+(tab === "contact" ? "contact messages" : "support chats")+" yet."}</div>}
-              {visibleThreads.map((t) => (
-                <button key={t.id} onClick={() => setActive(t)} className={cn("block w-full rounded-xl px-3 py-2 text-left text-sm transition-colors", active?.id === t.id ? "bg-accent/15 text-foreground" : "hover:bg-secondary")}>
-                  <div className="font-bold truncate">{t.subject ?? "Support"}</div>
-                  <div className="truncate font-mono text-[10px] text-muted-foreground">{t.id}</div>
-                  {isUnread(t,reads)&&<span className="mt-1 inline-block rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">{unreadLabel}</span>}
-                  <div className="truncate text-[11px] text-muted-foreground">
-                    {t.ticket_type === "contact" ? (t.guest_email ?? "Guest") : ""}
-                    {t.status === "closed" && " · closed"}
-                    {t.assigned_to && " · claimed"}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground">{new Date(t.last_message_at).toLocaleString()}</div>
-                </button>
-              ))}
-            </aside>
-
-            <div className="flex h-[560px] flex-col rounded-2xl border border-border bg-card/60">
-              {active ? (
-                <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3">
-                    <div className="text-sm">
-                      <div className="font-bold">{active.subject ?? "Support"}</div>
-                      {active.ticket_type === "contact" && (
-                        <div className="text-xs text-muted-foreground">{active.guest_name} · <a className="underline" href={"mailto:" + encodeURIComponent(active.guest_email ?? "") + "?subject=" + encodeURIComponent("ClutchVela ticket: " + active.subject)}>Reply by email</a></div>
-                      )}
-                      {active.ticket_type === "support" && customerProfile && (
-                        <div className="text-xs text-muted-foreground">Customer: {customerSurname(customerProfile.display_name, customerProfile.email)}</div>
-                      )}
-                    </div>
-                    <div className="flex gap-1.5">
-                      {!active.assigned_to && (
-                        <Button size="sm" variant="outline" className="gap-1" onClick={claim}><Hand className="h-3.5 w-3.5" /> Claim</Button>
-                      )}
-                      {active.status !== "closed" && (
-                        <Button size="sm" variant="outline" className="gap-1" onClick={close}><CheckCircle2 className="h-3.5 w-3.5" /> Close</Button>
-                      )}
-                      <Button size="sm" variant="ghost" className="gap-1 text-destructive hover:text-destructive" onClick={remove}><Trash2 className="h-3.5 w-3.5" /> Delete</Button>
-                    </div>
-                  </div>
-                  <div ref={scrollRef} className="flex-1 space-y-2 overflow-y-auto p-4">
-                    {messageLoading&&<p role="status">{t("common.loading")}</p>}
-                    {messageError&&<div role="alert"><p>{t("experience.loadError")}</p><Button variant="outline" className="mt-3" onClick={()=>setMessageRetry(value=>value+1)}>{t("common.tryAgain")}</Button></div>}
-                    {!messageLoading&&!messageError&&messages.length === 0 && <div className="text-sm text-muted-foreground">No messages yet.</div>}
-                    {messages.map((m) => {
-                      const mine = m.sender_role === "admin";
-                      const name = senderDisplayName({
-                        senderId: m.sender_id,
-                        senderRole: m.sender_role,
-                        profile: m.sender_role === "customer" ? customerProfile : null,
-                      });
-                      return (
-                        <div key={m.id} className={cn("flex flex-col gap-0.5 max-w-[80%]", mine ? "ml-auto items-end" : "items-start")}>
-                          <div className={cn("max-w-full whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-3 py-2 text-sm", mine ? "bg-primary text-primary-foreground" : "bg-secondary")}>{m.message}</div>
-                          <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{name} · {ROLE_BADGE[m.sender_role] ?? m.sender_role}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="border-t border-border px-3 pt-3"><label htmlFor="reply-template" className="mb-2 block text-xs text-muted-foreground">{t('workflow.templates')}</label><select id="reply-template" value="" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" onChange={event=>{const key=event.target.value;if(!['payment','coaching','status'].includes(key))return;const text=t('workflow.'+key+'Template'),next=[draft,text].filter(Boolean).join('\n\n');if(next.length>2000){toast({title:t('common.error'),description:t('workflow.limit'),variant:'destructive'});return;}drafts.current[active.id]=next;setDraft(next);}}><option value="">{t('workflow.choose')}</option><option value="payment">{t('polish.payments')}</option><option value="coaching">{t('workflow.coaching')}</option><option value="status">{t('workflow.status')}</option></select></div>
-                  <form onSubmit={send} className="flex gap-2 p-3">
-                    <Textarea aria-label="Reply to selected ticket" rows={2} className="min-h-16 max-h-40" value={draft} onChange={(e) => {drafts.current[active.id]=e.target.value;setDraft(e.target.value);}} placeholder="Reply…" maxLength={2000} />
-                    <Button type="submit" aria-label="Send reply" variant="hero" disabled={!draft.trim() || sending===active.id}><Send className="h-4 w-4" /></Button>
-                  </form>
-                </>
-              ) : (
-                <div className="m-auto text-sm text-muted-foreground">Select a chat to view messages.</div>
-              )}
-            </div>
+      <main id="main-content" className="container cv-workspace cv-inbox py-6 sm:py-8">
+        <div className="cv-dash-heading">
+          <h1>{t("nav.supportInbox")}</h1>
+          <div className="cv-inbox-tabs" role="group" aria-label={t("nav.supportInbox")}>
+            {(["support","contact"] as const).map(type=>{
+              const Icon = type==="support" ? Headset : Mail;
+              const unread = threads.filter(thread=>thread.ticket_type===type && isUnread(thread,reads)).length;
+              return <Button key={type} variant="ghost" aria-pressed={tab===type} onClick={()=>{
+                if(tab!==type){setTab(type);setSelected(null);setSearch("");}
+              }}>
+                <Icon aria-hidden/>{t("workspace."+type)}
+                {unread>0 && <b><span className="sr-only">{unreadLabel} </span>{unread}</b>}
+              </Button>;
+            })}
           </div>
-        )}
+        </div>
+        {threadError && <div role="alert" className="mb-4 flex flex-wrap items-center gap-3">
+          {t("experience.loadError")}<Button variant="outline" onClick={()=>void loadThreads()}>{t("common.tryAgain")}</Button>
+        </div>}
+        <div className="cv-inbox-split" data-open={!!active}>
+          <aside ref={list} aria-label={t("inboxTools.all")}>
+            <div className="cv-ticket-search">
+              <div className="relative">
+                <Search aria-hidden size={17} className="absolute left-3 top-3.5 text-muted-foreground"/>
+                <Input id="ticket-search" aria-label={t("polish.search")} type="search" value={search} maxLength={100}
+                  onChange={event=>setSearch(event.target.value)} placeholder={t("polish.search")} className="pl-10"/>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <button className="cv-unread-switch" type="button" aria-pressed={onlyUnread} onClick={()=>setOnlyUnread(value=>!value)}>
+                  {onlyUnread?<CheckCircle2 size={16} aria-hidden/>:<Mail size={16} aria-hidden/>}{t("inboxTools.only")} ({unreadCount})
+                </button>
+                {search && <Button variant="ghost" onClick={()=>setSearch("")}>{t("orderTools.clear")}</Button>}
+              </div>
+            </div>
+            <div className="cv-tickets">
+              {loading ? <p role="status">{t("common.loading")}</p> :
+                !threadError && !visibleThreads.length && <p role="status">{t(search?"polish.noTickets":onlyUnread?"inboxTools.none":"workspace.noTickets")}</p>}
+              {visibleThreads.map(thread=>{
+                const customer = person(thread);
+                const unread = isUnread(thread,reads);
+                const last = thread.support_messages?.[0];
+                const title = thread.subject || t("workspace.support");
+                return <button type="button" key={thread.id} onClick={()=>openTicket(thread.id)}
+                  className="cv-ticket" aria-current={active?.id===thread.id?"true":undefined}
+                  data-selected={lastSelected===thread.id} data-unread={unread}>
+                  <WorkspaceAvatar name={customer.name} url={customer.url}/>
+                  <span className="cv-ticket-body">
+                    <strong>{title}</strong>
+                    <span>{customer.name}</span>
+                    {last?.message && <span className="cv-snippet">{last.message.slice(0,160)}</span>}
+                    <span className="cv-ticket-meta">
+                      {unread && <b>{unreadLabel}</b>}
+                      <span>{thread.status==="closed"?t("workflow.closed"):assignment(thread)}</span>
+                      <time dateTime={thread.last_message_at}>{time(thread.last_message_at)}</time>
+                    </span>
+                  </span>
+                </button>;
+              })}
+            </div>
+            <p className="cv-read-note">{t("inboxTools.local")}</p>
+          </aside>
+
+          <section aria-label={t("nav.supportInbox")} className="cv-conversation">
+            {active ? <>
+              <div className="cv-conversation-header">
+                <button type="button" onClick={backToQueue} className="cv-back"><ArrowLeft size={18} aria-hidden/>{t("inboxTools.all")}</button>
+                <div className="cv-ticket-title">
+                  <WorkspaceAvatar name={person(active).name} url={person(active).url}/>
+                  <div>
+                    <h2 ref={conversation} tabIndex={-1}>{active.subject || t("workspace.support")}</h2>
+                    <p>{person(active).name} · {active.status==="closed"?t("workflow.closed"):assignment(active)}</p>
+                    {active.ticket_type==="contact" && active.guest_email &&
+                      <a className="underline" href={"mailto:"+encodeURIComponent(active.guest_email)+"?subject="+encodeURIComponent("ClutchVela · "+(active.subject||""))}>{t("workspace.email")}</a>}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {!active.assigned_to && active.status!=="closed" && <Button disabled={claiming} variant="outline" onClick={claim}><Hand aria-hidden/>{t("workspace.claim")}</Button>}
+                  {active.status!=="closed" && <Button variant="outline" onClick={close}><CheckCircle2 aria-hidden/>{t("common.close")}</Button>}
+                  <Button variant="ghost" className="text-destructive" aria-label={t("workspace.delete")} onClick={remove}><Trash2 aria-hidden/></Button>
+                </div>
+              </div>
+              <div ref={scrollRef} className="cv-messages" role="log" aria-label={active.subject || t("workspace.support")}>
+                {messageLoading&&<p role="status">{t("common.loading")}</p>}
+                {messageError&&<div role="alert">{t("experience.loadError")}<Button variant="outline" className="ml-3" onClick={()=>setMessageRetry(value=>value+1)}>{t("common.tryAgain")}</Button></div>}
+                {!messageLoading&&!messageError&&!messages.length&&<p className="text-muted-foreground">{t("workspace.noMessages")}</p>}
+                {messages.map(m=>{
+                  const customer = ["guest","customer"].includes(m.sender_role);
+                  const name = customer ? person(active).name :
+                    senderDisplayName({senderId:m.sender_id,senderRole:m.sender_role});
+                  return <div key={m.id} className="cv-message" data-mine={m.sender_id===user?.id}>
+                    <WorkspaceAvatar name={name} url={customer?person(active).url:null}/>
+                    <div className="min-w-0">
+                      <div className="cv-byline"><strong>{name}</strong>
+                        {!customer && <span>{ROLE_BADGE[m.sender_role] ?? m.sender_role}</span>}
+                        <time dateTime={m.created_at}>{time(m.created_at)}</time>
+                      </div>
+                      <p dir="auto">{m.message}</p>
+                    </div>
+                  </div>;
+                })}
+              </div>
+              <form className="cv-composer" onSubmit={send}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <select id="reply-template" aria-label={t("workflow.templates")} value="" onChange={event=>{
+                    const key=event.target.value;
+                    if(!["payment","coaching","status"].includes(key))return;
+                    const next=[draft,t("workflow."+key+"Template")].filter(Boolean).join("\n\n");
+                    if(next.length>2000){toast({title:t("common.error"),description:t("workflow.limit"),variant:"destructive"});return;}
+                    drafts.current[active.id]=next;setDraft(next);
+                  }}>
+                    <option value="">{t("workflow.choose")}</option>
+                    <option value="payment">{t("workspace.payments")}</option>
+                    <option value="coaching">{t("workflow.coaching")}</option>
+                    <option value="status">{t("workflow.status")}</option>
+                  </select>
+                  <span className="text-xs text-muted-foreground tabular-nums">{draft.length} / 2000</span>
+                </div>
+                <div className="flex items-end gap-2">
+                  <Textarea aria-label={t("workspace.reply")} rows={2} className="min-h-16 max-h-40 min-w-0" value={draft}
+                    onChange={e=>{drafts.current[active.id]=e.target.value;setDraft(e.target.value);}} placeholder={t("workspace.write")} maxLength={2000}/>
+                  <Button type="submit" aria-label={t("workspace.send")} disabled={!draft.trim() || sending===active.id}>
+                    {sending===active.id?<Loader2 aria-hidden className="motion-safe:animate-spin"/>:<Send aria-hidden/>}
+                  </Button>
+                </div>
+                {draft && <p className="text-xs text-muted-foreground">{t("access.draft")}</p>}
+              </form>
+            </> : <div className="cv-inbox-empty">
+              <MessagesSquare aria-hidden size={32}/><h2>{t("workspace.select")}</h2>
+            </div>}
+          </section>
+        </div>
       </main>
     </div>
   );

@@ -1,5 +1,4 @@
-import { OrderRoute } from "@/components/OrderRoute";
-import { formatOrderTotal } from "@/lib/orderHelpers";
+import { OrderTracker } from "@/components/OrderTracker";
 import { SupportTickets } from "@/components/SupportTickets";
 import { NotificationInbox } from "@/components/NotificationInbox";
 import { SavedQuotes } from "@/components/SavedQuotes";
@@ -10,7 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import "@/styles/dashboard.css";
-import { ArrowUpRight, Plus, ShieldCheck, Package, Bell, Bookmark, MessagesSquare, Settings } from "lucide-react";
+import { Plus, ShieldCheck, Package, Bell, Bookmark, MessagesSquare, Settings } from "lucide-react";
 import { MembershipPanel } from "@/components/MembershipPanel";
 import { AdminCodeRedeem } from "@/components/AdminCodeRedeem";
 import { ReferralPanel } from "@/components/ReferralPanel";
@@ -20,14 +19,15 @@ const DashboardSession = () => {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { t, language } = useLocale();
+  const { t } = useLocale();
   const { orders, loading, error, refresh } = useCustomerOrders(user?.id);
 
-  const active = orders.find(item=>!item.closed_at && ["paid","in_progress"].includes(item.status));
+  const activeOrders = orders.filter(item=>!item.closed_at && ["paid","in_progress"].includes(item.status));
+  const active = activeOrders[0];
   return (
     <div className="min-h-screen bg-background">
       <Header variant="product" game={active?.game}/>
-      <main id="main-content" className="container max-w-6xl py-6 sm:py-10">
+      <main id="main-content" className="container cv-workspace max-w-6xl py-6 sm:py-10">
         <div className="cv-dash-heading">
           <div>
             <h1>{t("dashboard.title")}</h1>
@@ -46,19 +46,7 @@ const DashboardSession = () => {
           <Link to="/account"><Settings aria-hidden/>{t("accountSettings.title")}</Link>
         </nav>
 
-        {!loading && !error && active && <section data-boost-game={active.game} className="cv-active-order" aria-labelledby="active-order-title">
-          <div>
-            <h2 id="active-order-title">{t("access.active")} <span>{active.order_number}</span></h2>
-            <OrderRoute order={active}/>
-          </div>
-          <div className="cv-active-summary">
-            <div aria-live="polite">
-              <strong className="cv-order-state" key={active.status}>{t("orderFlow.status."+active.status)}</strong>
-              <span className="tabular-nums">{formatOrderTotal(active,language)}</span>
-            </div>
-            <Button asChild><Link to={"/orders/"+active.id} state={{dashboardSearch:location.search.slice(1)}}>{t("checkoutSuccess.openOrder")}<ArrowUpRight aria-hidden/></Link></Button>
-          </div>
-        </section>}
+        {!loading && !error && active && <OrderTracker orders={activeOrders} search={location.search}/>}
         {loading ? (
           <div role="status" aria-label={t("common.loading")} className="space-y-3 motion-safe:animate-pulse"><div className="h-28 rounded-2xl bg-card"/><div className="h-16 rounded-xl bg-muted"/><div className="h-16 rounded-xl bg-muted"/></div>
         ) : error ? (

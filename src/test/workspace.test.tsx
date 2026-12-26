@@ -1,0 +1,80 @@
+import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
+import {MemoryRouter} from "react-router-dom";
+import {afterEach,beforeEach,expect,it,vi} from "vitest";
+import {LocaleProvider} from "@/i18n/LocaleContext";
+import {OrderTracker} from "@/components/OrderTracker";
+import {BoosterEarnings} from "@/components/BoosterEarnings";
+import type {OrderRow} from "@/lib/orderHelpers";
+import Admin from "@/pages/Admin";
+
+const api=vi.hoisted(()=>({rpc:vi.fn(),earnings:vi.fn(),profile:vi.fn()}));
+vi.mock("@/components/sections/Header",()=>({Header:()=>null}));
+vi.mock("@/components/AccountAdmin",()=>({AccountAdmin:()=><p>Editor</p>}));
+vi.mock("@/components/PaymentIssues",()=>({PaymentIssues:()=><p>Payment review</p>}));
+vi.mock("@/hooks/useAuth",()=>({useAuth:()=>({user:{id:"staff"},isOwner:false})}));
+vi.mock("@/integrations/supabase/client",()=>({supabase:{
+  rpc:api.rpc,
+  from:(table:string)=>({
+    select(){return this;},order(){return this;},eq(){return this;},
+    abortSignal(){
+      if(table==="booster_earnings")return api.earnings();
+      return {data:table==="booster_applications"?[{
+        id:"pending",display_name:"Test booster",created_at:"2026-01-01",status:"pending",languages:[],main_games:[]
+      }]:[],maybeSingle:api.profile};
+    },
+  }),
+}}));
+function mount(child:React.ReactNode){
+  return render(<LocaleProvider><MemoryRouter initialEntries={["/admin#boosters"]}>{child}</MemoryRouter></LocaleProvider>);
+}
+beforeEach(()=>{localStorage.clear();api.rpc.mockResolvedValue({error:null});});
+afterEach(()=>{cleanup();vi.clearAllMocks();vi.restoreAllMocks();});
+
+it("distinguishes cancelling a rejection from submitting a blank reason",async()=>{
+  mount(<Admin/>);
+  const prompt=vi.spyOn(window,"prompt").mockReturnValueOnce(null).mockReturnValueOnce("");
+  const reject=await screen.findByRole("button",{name:"Reject"});
+  fireEvent.click(reject);
+  expect(prompt).toHaveBeenCalledOnce();
+  expect(api.rpc).not.toHaveBeenCalled();
+  fireEvent.click(reject);
+  await waitFor(()=>expect(api.rpc).toHaveBeenCalledWith("reject_booster_application",{_application_id:"pending",_note:""}));
+});
+
+it("switches admin sections without giving staff access controls to non-owners",async()=>{
+  mount(<Admin/>);
+  expect(await screen.findByText("Test booster")).toBeVisible();
+  expect(screen.queryByRole("link",{name:"Staff access"})).toBeNull();
+  fireEvent.click(screen.getByRole("link",{name:"Account listings"}));
+  expect(await screen.findByText("Editor")).toBeVisible();
+  expect(screen.queryByText("Test booster")).toBeNull();
+  fireEvent.click(screen.getByRole("link",{name:"Payments"}));
+  expect(screen.getByText("Editor")).not.toBeVisible();
+  expect(screen.getByText("Payment review")).toBeVisible();
+});
+
+it("switches tracked orders with the correct booster, progress, ETA and order link",async()=>{
+  const orders=[
+    {id:"a",order_number:"CV-1",game:"cs2",booster_id:"coach",status:"in_progress",progress_pct:60,total_price:50,eta_at:"2020-01-02T09:00:00Z"},
+    {id:"b",order_number:"CV-2",game:"valorant",booster_id:null,status:"paid",progress_pct:0,total_price:15},
+  ] as OrderRow[];
+  api.profile.mockResolvedValue({data:{id:"profile",display_name:"Leo"},error:null});
+  mount(<OrderTracker orders={orders} search="?game=cs2"/>);
+  expect(await screen.findByRole("link",{name:"Leo"})).toHaveAttribute("href","/boosters/profile");
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow","60");
+  expect(document.querySelector("time")).toHaveAttribute("dateTime",orders[0].eta_at);
+  fireEvent.change(screen.getByRole("combobox"),{target:{value:"b"}});
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow","0");
+  expect(screen.getByText("No estimate yet")).toBeVisible();
+  expect(screen.getByRole("link")).toHaveAttribute("href","/orders/b");
+});
+
+it("does not display zero earnings when a payout request fails",async()=>{
+  api.earnings.mockResolvedValueOnce({error:true}).mockResolvedValueOnce({data:[]});
+  mount(<BoosterEarnings/>);
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(screen.queryByText(/0\.00/)).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Try again"}));
+  await waitFor(()=>expect(screen.queryByRole("alert")).toBeNull());
+  expect(api.earnings).toHaveBeenCalledTimes(2);
+});

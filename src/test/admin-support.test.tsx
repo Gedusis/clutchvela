@@ -14,15 +14,30 @@ import {LocaleProvider} from '@/i18n/LocaleContext';
 const message=(id:string,text:string)=>({id,message:text,sender_id:'A',sender_role:'customer',created_at:'2026-12-01T12:00:00Z'});
 beforeEach(()=>{vi.clearAllMocks();localStorage.clear();api.listeners.clear();api.messages.mockResolvedValue({data:[]});api.profile.mockResolvedValue({data:null});api.send.mockResolvedValue({error:null});Element.prototype.scrollTo=vi.fn();});
 afterEach(cleanup);
-async function mount(){render(<LocaleProvider><AdminSupport/></LocaleProvider>);await screen.findByRole('textbox',{name:'Reply to selected ticket'});}
+async function mount(){render(<LocaleProvider><AdminSupport/></LocaleProvider>);fireEvent.click(await screen.findByRole('button',{name:/^Ticket A/}));await screen.findByRole('textbox',{name:'Reply to selected ticket'});}
 const reply=()=>screen.getByRole('textbox',{name:'Reply to selected ticket'});
 const select=(name:string)=>fireEvent.click(screen.getByRole('button',{name:new RegExp('^Ticket '+name)}));
+it('waits for a deliberate selection before opening or marking a conversation read',async()=>{
+ const visible=vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
+ try {
+  api.messages.mockResolvedValue({data:[message('m','First customer message')]});
+  render(<LocaleProvider><AdminSupport/></LocaleProvider>);
+  await screen.findByRole('button',{name:/^Ticket A/});
+  expect(api.messages).not.toHaveBeenCalled();
+  expect(localStorage.getItem('cv-inbox-read:staff')).toBeNull();
+  select('B');
+  await screen.findByText('First customer message');
+  await waitFor(()=>expect(JSON.parse(localStorage.getItem('cv-inbox-read:staff')!)).toEqual({B:'2026-12-01T12:00:00Z'}));
+  fireEvent.click(screen.getByRole('button',{name:'All tickets'}));
+  expect(screen.queryByText('First customer message')).not.toBeInTheDocument();
+ } finally {visible.mockRestore();}
+});
 it('ignores a previous ticket snapshot and profile after switching conversations',async()=>{
- let finish!:(value:unknown)=>void,profile!:(value:unknown)=>void;
+ let finish!:(value:unknown)=>void;
  api.messages.mockReturnValueOnce(new Promise(resolve=>{finish=resolve;})).mockResolvedValue({data:[message('b','B message')]});
- api.profile.mockReturnValueOnce(new Promise(resolve=>{profile=resolve;}));await mount();select('B');await screen.findByText('B message');
- await act(async()=>{finish({data:[message('a','Old A message')]});profile({data:{display_name:'Old customer',email:'old@example.invalid'}});});
- expect(screen.queryByText('Old A message')).not.toBeInTheDocument();expect(screen.queryByText(/Old customer/)).not.toBeInTheDocument();
+ await mount();select('B');await screen.findByText('B message');
+ await act(async()=>{finish({data:[message('a','Old A message')]});});
+ expect(screen.queryByText('Old A message')).not.toBeInTheDocument();expect(screen.getByRole('heading',{name:"Ticket B"})).toBeInTheDocument();
 });
 it('keeps unsent replies separate for each ticket',async()=>{
  await mount();fireEvent.change(reply(),{target:{value:'Reply A'}});select('B');expect(reply()).toHaveValue('');

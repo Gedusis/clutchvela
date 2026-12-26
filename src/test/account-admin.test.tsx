@@ -88,6 +88,17 @@ it("does not claim success when another price is read back",async()=>{
  expect(api.write).toHaveBeenCalledTimes(1);
 });
 
+it("keeps a changed price when the editor close is cancelled",async()=>{
+ await edit();
+ const prompt=vi.spyOn(window,"confirm").mockReturnValue(false);
+ try {
+  fireEvent.click(screen.getByRole("button",{name:/^Close/}));
+  expect(prompt).toHaveBeenCalledOnce();
+  expect(screen.getByRole("spinbutton",{name:"Price (EUR)"})).toHaveValue(150);
+  expect(api.write).not.toHaveBeenCalled();
+ } finally {prompt.mockRestore();}
+});
+
 it("points to the first outstanding photo check and keeps publishing safeguards intact",async()=>{
  const submit=await edit({...listing,status:"available",images:[{storage_path:"one.webp",alt:"Cover image",sort_order:0,is_cover:true}]});
  expect(submit).toBeDisabled();

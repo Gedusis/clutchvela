@@ -1,0 +1,48 @@
+/* Scope the CS2 palette to signed-in workspaces, including Radix portals. */
+:root:has(main.cv-workspace) {
+  --primary:var(--cv-game-cs2-primary);
+  --primary-glow:var(--cv-game-cs2-glow);
+  --primary-foreground:0 0% 5%;
+  --accent:var(--primary-glow);
+  --accent-foreground:var(--primary-foreground);
+  --ring:var(--accent);
+  --coral:var(--accent);
+  --cv-accent:hsl(var(--primary));
+  --cv-accent-hover:hsl(var(--accent));
+  --background:225 15% 5%;
+  --card:228 15% 9%;
+  --secondary:228 13% 13%;
+  --border:230 10% 23%;
+  --input:230 10% 30%;
+  --muted-foreground:225 14% 76%;
+  --success:145 65% 58%;
+  --gradient-accent:linear-gradient(135deg,hsl(var(--primary)),hsl(var(--accent)));
+}
+.cv-workspace { color:var(--cv-text);font-family:var(--cv-font-body);overflow-wrap:anywhere;min-width:0 }
+.cv-workspace :where(button,select,input:not([type=checkbox],[type=radio],[type=file])) {
+  min-height:44px;
+}
+.cv-workspace :where(button) { white-space:normal;height:auto }
+.cv-workspace :where(a,button,select,input,textarea):focus-visible {
+  outline:2px solid hsl(var(--accent));outline-offset:2px
+}
+.cv-workspace :where(button,select):disabled { cursor:default }
+.cv-workspace .cv-person {
+  flex:none; width:40px;height:40px;color:hsl(var(--accent));font-weight:700;font-size:.9375rem;
+}
+.cv-person > span { background:hsl(var(--accent)/.12) }
+.cv-person img {object-fit:cover}
+.cv-result { display:flex;align-items:center;gap:var(--cv-space-2);color:var(--cv-success);font-size:.875rem;font-weight:600 }
+.cv-result svg { flex:none;width:18px;height:18px }
+.cv-edit-notice { color:hsl(var(--accent));font-weight:550;font-size:.875rem }
+.cv-workspace [hidden] { display:none }
+@media(prefers-reduced-motion:no-preference) {
+  .cv-result { animation:cv-confirmed .2s var(--cv-ease) }
+  .cv-result svg path { stroke-dasharray:24; animation:cv-checkmark .24s var(--cv-ease) }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cv-workspace :is(button,input,select,a,svg) { transition:none }
+}
+@media(max-width:767px) {
+  .cv-workspace :is(input,textarea,select) { font-size:1rem }
+}
