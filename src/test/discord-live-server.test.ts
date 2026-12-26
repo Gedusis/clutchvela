@@ -3,7 +3,7 @@ import {makePreview,publicChannel} from "../../supabase/functions/discord-previe
 import type {Role,Channel,Member,RawMessage} from "../../supabase/functions/discord-preview/model";
 import {createPreviewHandler} from "../../supabase/functions/discord-preview/handler";
 import {isDiscordPreview} from "../../supabase/functions/discord-preview/schema";
-import {previewConfig} from "../../supabase/functions/discord-preview/config";
+import {mirrorChannels,mirrorSource,previewConfig} from "../../supabase/functions/discord-preview/config";
 const guild="100", origin="https://clutchvela.com";
 const roles: Role[]=[{id:guild,name:"@everyone",permissions:"66560",position:0,hoist:false,color:0},{id:"200",name:"Support Staff",permissions:"0",position:3,hoist:true,color:0xff5555},{id:"201",name:"Boosters",permissions:"0",position:2,hoist:true,color:0x55ff55},{id:"202",name:"Verified Customers",permissions:"0",position:1,hoist:true,color:0}];
 const channel: Channel={id:"300",name:"welcome",type:0,position:0,nsfw:false,permission_overwrites:[]};
@@ -133,11 +133,12 @@ it("mirrors only approved channel/category pairs, including feedback from custom
  const parent={...channel,type:4,id:"310",name:"🛒 Valorant Order"};
  const feedback={...channel,id:"1300553827514060820",parent_id:parent.id,name:"🔥 ┋ feedback"};
  const info={...parent,id:"311",name:"📢 Server Information"};
- const faq={...channel,id:"312",name:"🔺 ┋ faq",parent_id:info.id};
+ const faq={...channel,id:mirrorChannels.faq[1],name:"🔺 ┋ faq",parent_id:info.id};
  const directory=[parent,feedback,info,faq];
  const allowed=(c:Channel,all=directory)=>publicChannel(c,all,roles,server);
  expect(allowed(feedback)).toBe(true);
  expect(allowed(faq)).toBe(true);
+ expect(allowed({...faq,id:"312"})).toBe(false);
  expect(allowed({...feedback,id:"600"})).toBe(false);
  expect(allowed({...feedback,parent_id:info.id})).toBe(false);
  expect(allowed({...faq,nsfw:true})).toBe(false);
@@ -148,7 +149,7 @@ it("mirrors only approved channel/category pairs, including feedback from custom
  const calls:string[]=[];
  const request=async(url:string|URL|Request)=>{
   const path=String(url);calls.push(path);
-  if(path.includes("/312/messages"))return new Response(null,{status:403});
+  if(path.includes("/"+faq.id+"/messages"))return new Response(null,{status:403});
   return Response.json(path.endsWith("/roles")?roles:path.endsWith("/channels")?[...directory,hidden]:path.includes("/members?")?members:path.includes("/messages")?[message("401","Thanks! info@example.com")]:{guild:{id:server},approximate_member_count:161,approximate_presence_count:3});
  };
  const handler=createPreviewHandler({token:crypto.randomUUID(),guild:server,invite:"invite",origins:[origin]},request);
@@ -167,7 +168,7 @@ it("uses the highest colored role independently from the displayed group",()=>{
 it("paginates only approved channels and leaves the latest snapshot intact",async()=>{
  const server="1300551510991700118";
  const info={...channel,id:"310",type:4,name:"Server Information"};
- const faq={...channel,id:"320",parent_id:"310",name:"faq"};
+ const faq={...channel,id:mirrorChannels.faq[1],parent_id:"310",name:"faq"};
  const request=vi.fn(async(url:string|URL|Request)=>{
   const path=String(url);
   if(path.includes("/messages"))return Response.json([{...message("401"),id:path.includes("before=500")?"499":"500"}]);
@@ -176,7 +177,7 @@ it("paginates only approved channels and leaves the latest snapshot intact",asyn
  const handler=createPreviewHandler({token:crypto.randomUUID(),guild:server,invite:"invite",origins:[origin]},request);
  const page=(id:string)=>handler(req("GET",origin,"?channel="+id+"&before=500"));
  expect((await page("321")).status).toBe(400);
- expect((await (await page("320")).json())[0].id).toBe("499");
+ expect((await (await page(faq.id)).json())[0].id).toBe("499");
  const current=req();current.headers.set("Accept","application/vnd.clutchvela.history+json");
  expect((await (await handler(current)).json()).categories[0].channels[0].messages[0].id).toBe("500");
  expect((await (await handler(req())).json()).categories[0].channels[0].messages[0].id).toBeUndefined();
@@ -210,4 +211,54 @@ it("rejects untrusted directory sources and malformed upstream content",async()=
   expect(await response.text()).not.toContain("never relay");
  }
  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it("relays original posts and older messages only for approved channels in the current snapshot",async()=>{
+ const data=makePreview(roles,[channel],members,new Map([["300",[message("400","EloKings welcome")]]]),{members:200,online:20},guild,Date.now());
+ const post={...data.categories[0].channels[0].messages[0],id:"500"};
+ const feedback={id:mirrorChannels.feedback[1],name:"🔥┋feedback",kind:"text" as const,messages:[post]};
+ data.categories=[
+  {name:"🛒 Valorant Order",channels:[feedback,{...feedback,id:"123",name:"staff-ticket"}]},
+  {name:"Server Information",channels:[{...feedback,id:"124",name:"faq"},{...feedback,id:mirrorChannels.verify[1],name:"verify"}]}
+ ];
+ const older={...post,id:"499"};
+ const request=vi.fn(async(url:string|URL|Request,init?:RequestInit)=>{
+  expect(new Headers(init?.headers).get("authorization")).toBeNull();
+  return Response.json(String(url).includes("before=")?[older]:data);
+ });
+ const handle=createPreviewHandler({directorySource:mirrorSource,origins:[origin]},request);
+ const current=req();
+ current.headers.set("Accept","application/vnd.clutchvela.history+json");
+ current.headers.set("Authorization","Bearer ignored");
+ expect((await (await handle(current)).json()).categories).toEqual([{name:"🛒 Valorant Order",channels:[feedback]}]);
+ expect((await (await handle(req("GET",origin,"?directory=1"))).json()).categories).toEqual([]);
+ const page=(id:string)=>handle(req("GET",origin,"?channel="+id+"&before=500"));
+ for(const id of ["123","124",mirrorChannels.verify[1],mirrorChannels.welcome[1],feedback.id+"&directory=1"])expect((await page(id)).status).toBe(400);
+ expect(await (await page(feedback.id)).json()).toEqual([older]);
+ expect(await (await page(feedback.id)).json()).toEqual([older]);
+ expect(request.mock.calls.map(([url])=>String(url))).toEqual([mirrorSource+"/functions/v1/discord-preview",mirrorSource+"/functions/v1/discord-preview?channel="+feedback.id+"&before=500"]);
+ const other=createPreviewHandler({directorySource:"https://abcdefghijklmnopqrst.supabase.co",origins:[origin]},request);
+ expect((await (await other(current)).json()).categories).toEqual([]);
+});
+
+it("rejects ambiguous channels, invalid history and previously cached pages after a channel disappears",async()=>{
+ let time=Date.now();
+ const data=makePreview(roles,[channel],members,new Map([["300",[message("400")]]]),{members:3,online:1},guild,time);
+ const post={...data.categories[0].channels[0].messages[0],id:"499"};
+ const faq={id:mirrorChannels.faq[1],name:"faq",kind:"text" as const,messages:[post]};
+ data.categories=[{name:"Server Information",channels:[faq]}];
+ let page:unknown=[];
+ const request=vi.fn(async(url:string|URL|Request)=>Response.json(String(url).includes("before=")?page:data));
+ const handle=createPreviewHandler({directorySource:mirrorSource,origins:[origin]},request,()=>time);
+ const history=()=>handle(req("GET",origin,"?channel="+faq.id+"&before=500"));
+ for(const invalid of [[{...post,id:"500"}],[{...post,extra:"unexpected"}],Array(26).fill(post),{error:"upstream"}]){
+  page=invalid;
+  expect((await history()).status).toBe(503);
+ }
+ page=[post];
+ expect(await (await history()).json()).toEqual([post]);
+ time+=61000;
+ data.categories[0].channels.push({...faq,id:"321"});
+ expect((await history()).status).toBe(400);
+ expect((await (await handle(req())).json()).categories).toEqual([]);
 });

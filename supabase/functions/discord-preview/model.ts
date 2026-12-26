@@ -18,14 +18,35 @@ function permissions(base: bigint, overwrites: Overwrite[] | undefined, guild: s
  const row=rows[0];return row?(base&~bits(row.deny)!)|bits(row.allow)!:base;
 }
 const bareName=(name:string)=>name.normalize("NFKC").toLowerCase().replace(/^[^\p{L}\p{N}]+/u,"").trim();
+function approvedPair(key:string,category:string,id:string){
+ if(!Object.prototype.hasOwnProperty.call(mirrorChannels,key))return false;
+ const [parent,pinned]=mirrorChannels[key];
+ return parent===category&&pinned===id;
+}
+
+/** Recheck the public feed against the same directory before allowing posts or history. */
+export function approvedCategories(categories:DiscordPreview["categories"]){
+ const all=categories.flatMap(c=>c.channels);
+ return categories.map(category=>{
+  const parent=bareName(category.name);
+  if(categories.some(c=>c!==category&&bareName(c.name)===parent))return {...category,channels:[]};
+  const channels=category.channels.filter(ch=>{
+   const key=bareName(ch.name);
+   if(!approvedPair(key,parent,ch.id)||ch.kind==="voice")return false;
+   if(previewConfig.excludeChannelNames.includes(ch.name)||previewConfig.excludeChannelIds.includes(ch.id))return false;
+   return !all.some(other=>other!==ch&&(other.id===ch.id||bareName(other.name)===key));
+  });
+  return {...category,channels};
+ }).filter(c=>c.channels.length>0);
+}
+
 function mirrorKey(c:Channel,channels:Channel[],guild:string){
  if(guild!==mirrorGuild||![0,5].includes(c.type)||c.nsfw!==false||excluded.test(c.name))return;
  const key=bareName(c.name);
- if(!Object.prototype.hasOwnProperty.call(mirrorChannels,key))return;
- const [category,id]=mirrorChannels[key];
  const parent=channels.find(p=>p.id===c.parent_id&&p.type===4);
- if(!parent||parent.nsfw===true||excluded.test(parent.name)||bareName(parent.name)!==category)return;
- if(id&&c.id!==id)return;
+ if(!parent||parent.nsfw===true||excluded.test(parent.name))return;
+ const category=bareName(parent.name);
+ if(!approvedPair(key,category,c.id))return;
  if(channels.some(p=>p.type===4&&p.id!==parent.id&&bareName(p.name)===category))return;
  if(channels.some(other=>other.id!==c.id&&bareName(other.name)===key))return;
  return key;

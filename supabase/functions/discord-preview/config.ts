@@ -5,16 +5,17 @@ export const previewConfig = {
  includeChannelIds: [] as string[],
 };
 
-// Exact public website directory approved for this server. Known IDs are pinned.
-// Other pairs require unique channel and parent names once visible to the bot.
+// Only this bot's public feed can supply posts. Other directory sources are roster-only.
+export const mirrorSource="https://vcpbytvylxklxhqbcgdq.supabase.co";
+// Require the original channel ID and unique channel and parent names.
 export const mirrorGuild="1300551510991700118";
 export const mirrorChannels:Record<string,readonly [string,string]>={
  "verify":["verification","1300919861060567091"],
- "tiktok":["servers socials",""],
- "instagram":["servers socials",""],
+ "tiktok":["servers socials","1300583396564799518"],
+ "instagram":["servers socials","1407762318066188309"],
  "feedback":["valorant order","1300553827514060820"],
- "welcome":["server information",""],
- "boost-prices":["server information",""],
- "faq":["server information",""],
- "announcements":["server information",""],
+ "welcome":["server information","1300552926137421824"],
+ "boost-prices":["server information","1300553020613984390"],
+ "faq":["server information","1300554455783182498"],
+ "announcements":["server information","1300554264296558674"],
 };
