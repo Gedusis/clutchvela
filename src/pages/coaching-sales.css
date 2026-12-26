@@ -265,7 +265,8 @@
     border-top:var(--coach-line);
   }
   .coaching-mobile-dock strong {font-size:1.25rem;color:hsl(var(--accent))}
-  .coaching-mobile-dock button {white-space:normal;height:auto}
+  .coaching-mobile-dock small {display:block;font-size:var(--cv-type-label);color:var(--cv-muted);line-height:1.35;overflow-wrap:anywhere}
+  .coaching-mobile-dock button {white-space:normal;height:auto;min-height:44px;max-width:50%}
 }
 @media(max-width:620px) {
   .coaching-sales .container {padding-inline:16px}

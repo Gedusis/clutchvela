@@ -1,3 +1,5 @@
+import { OrderRoute } from "@/components/OrderRoute";
+import { formatOrderTotal } from "@/lib/orderHelpers";
 import { SupportTickets } from "@/components/SupportTickets";
 import { NotificationInbox } from "@/components/NotificationInbox";
 import { SavedQuotes } from "@/components/SavedQuotes";
@@ -16,15 +18,15 @@ import { useLocale } from "@/i18n/LocaleContext";
 const DashboardSession = () => {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const { orders, loading, error, refresh } = useCustomerOrders(user?.id);
 
   const active = orders.find(item=>!item.closed_at && ["paid","in_progress"].includes(item.status));
   return (
     <div className="min-h-screen bg-background">
-      <Header />
-      <main id="main-content" className="container py-10">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <Header variant="product" game={active?.game}/>
+      <main id="main-content" className="container max-w-6xl py-6 sm:py-10">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight">{t("dashboard.title")}</h1>
             <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.subtitle")}</p>
@@ -37,16 +39,16 @@ const DashboardSession = () => {
                 <Link to="/admin"><ShieldCheck className="h-4 w-4" /> {t("dashboard.admin")}</Link>
               </Button>
             )}
-            <Button variant="hero" asChild className="gap-2">
+            <Button variant={active?"outline":"hero"} asChild className="min-h-11 gap-2">
               <Link to="/configure"><Plus className="h-4 w-4" /> {t("dashboard.newOrder")}</Link>
             </Button>
           </div>
         </div>
 
-        {!loading && !error && active && <section className="mb-7 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5">
+        {!loading && !error && active && <section data-boost-game={active.game} className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-accent/30 bg-card p-5">
           <div><h2 className="font-semibold text-accent">{t("access.active")} · {active.order_number}</h2>
-          <p className="mt-2 text-lg font-bold">{active.from_rank} → {active.to_rank}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{active.game} · {t("orderFlow.status."+active.status)}</p></div>
+          <p className="my-2 text-lg"><OrderRoute order={active}/></p>
+          <p className="text-sm">{t("orderFlow.status."+active.status)} · {formatOrderTotal(active,language)}</p></div>
           <Button asChild variant="hero"><Link to={"/orders/"+active.id}>{t("checkoutSuccess.openOrder")}</Link></Button>
         </section>}
         {loading ? (

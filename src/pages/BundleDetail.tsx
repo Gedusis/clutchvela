@@ -15,7 +15,7 @@ const BundleDetail = () => {
   const {state}=useLocation();
   const [query]=useSearchParams();
   const [mapId,setMapId]=useState(CS2_MAPS.some(map=>map.id===query.get('map'))?query.get('map')!:CS2_MAPS[0].id);
-  const { t, formatPrice } = useLocale();
+  const { t, formatPrice, language } = useLocale();
   const bundle = useMemo(() => BUNDLES.find((b) => b.id === id), [id]);
 
   const PERKS = [
@@ -46,6 +46,9 @@ const BundleDetail = () => {
   const pct = Math.round((savings / bundle.originalPrice) * 100);
   const divisions = premier?bundle.toRating!-bundle.fromRating!:Math.max(0, toIndex - fromIndex);
 
+  const title=premier?[bundle.fromRating,bundle.toRating].map(rating=>rating?.toLocaleString(language)).join(" → ")
+    :bundle.game==="valorant" && from && to ? from.name+" "+from.tier+" → "+to.name+" "+to.tier : bundle.title;
+  const timing=new URLSearchParams({source:"catalog",topic:[t("journey.askTiming"),t("calculator.game."+bundle.game),title,t("journey.fixed"),service==="map"&&mapId].filter(Boolean).join(" · ")});
   const custom=bundleSelection(bundle,mapId);
   custom.delete('bundle');
   const goToCheckout = () => {
@@ -56,14 +59,14 @@ const BundleDetail = () => {
   return (
     <div data-boost-game={bundle.game}><PageShell game={bundle.game}
       eyebrow={bundle.game === "valorant" ? t("bundleDetail.eyebrowValorant") : t("bundleDetail.eyebrowCs2")}
-      title={bundle.game==="valorant" && from && to ? from.name+" "+from.tier+" → "+to.name+" "+to.tier : bundle.title}
+      title={title}
       subtitle={t("journey.only")}
     >
-      <Link to={back} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Link to={back} className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> {t("bundleDetail.backToBundles")}
       </Link>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-4">
           <div className="rounded-2xl bg-cover bg-center p-4 sm:p-7"
             style={{backgroundImage:`linear-gradient(hsl(var(--background)/.68), hsl(var(--background)/.94)),url(${bundle.game==='cs2'?'/maps/cs2/mirage.jpg':'/maps/valorant/ascent-b.jpg'})`}}>
@@ -71,7 +74,7 @@ const BundleDetail = () => {
             <div className="mt-4 flex flex-wrap items-center gap-2 sm:gap-4">
               <div className="flex flex-1 flex-col items-center gap-2 text-center sm:flex-row sm:text-left">
                 {from?.image && <img src={from.image} alt="" className="h-12 w-12 object-contain" width={48} height={48} />}
-                {premier&&<PremierRating rating={bundle.fromRating!}/>}
+                {premier&&<PremierRating language={language} rating={bundle.fromRating!}/>}
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("bundleDetail.from")}</div>
                   <div className="text-base font-bold">{from?.name} {from?.tier}</div>
@@ -80,7 +83,7 @@ const BundleDetail = () => {
               <ArrowRight className="h-5 w-5 text-muted-foreground" />
               <div className="flex flex-1 flex-col items-center gap-2 text-center sm:flex-row sm:text-left">
                 {to?.image && <img src={to.image} alt="" className="h-12 w-12 object-contain" width={48} height={48} />}
-                {premier&&<PremierRating rating={bundle.toRating!}/>}
+                {premier&&<PremierRating language={language} rating={bundle.toRating!}/>}
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-accent">{t("bundleDetail.to")}</div>
                   <div className="text-base font-bold">{to?.name} {to?.tier}</div>
@@ -108,18 +111,15 @@ const BundleDetail = () => {
 
             <div className="my-5 h-px bg-border" />
 
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li className="flex items-center gap-2"><Check aria-hidden="true" size={16}/> {t(premier?'bundleOffers.ratingIncluded':"bundleDetail.includedDivisions", { count: divisions })}</li>
-              <li className="flex items-center gap-2"><Check aria-hidden="true" size={16}/> {t("journey.only")}</li>
-              <li className="flex items-center gap-2"><Check aria-hidden="true" size={16}/> {t("journey.assignment")}</li>
-            </ul>
+            <p className="text-sm leading-relaxed text-muted-foreground">{t("purchase.customTerms")}</p>
 
             <Button variant="hero" size="lg" className="mt-5 w-full gap-2" disabled={import.meta.env.MODE === "public-preview"} onClick={goToCheckout}>
               {import.meta.env.MODE === "public-preview" ? t("experience.closed") : <>{t("bundleDetail.getThisBundle")} <ArrowRight className="h-4 w-4" /></>}
             </Button>
             <p className="mt-3 text-center text-sm text-muted-foreground">
-              <Link className="context-link inline-block py-2" to={'/configure?'+custom+'#calculator'}>{t('journey.customize')}</Link><br/>
-              <Link className="context-link" to="/disclaimer">{t('journey.risk')}</Link>
+              <Link className="context-link inline-flex min-h-11 items-center" to={'/configure?'+custom+'#calculator'}>{t('journey.customize')}</Link><br/>
+              {import.meta.env.MODE!=="public-preview"&&<><Link className="context-link inline-flex min-h-11 items-center" to={"/contact?"+timing}>{t("journey.askTiming")}</Link><br/></>}
+              <Link className="context-link inline-flex min-h-11 items-center" to="/disclaimer">{t('journey.risk')}</Link>
             </p>
           </div>
         </aside>

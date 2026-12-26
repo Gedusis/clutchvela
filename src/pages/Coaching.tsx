@@ -128,6 +128,9 @@ function CoachingPage(){
      <ul className="coach-focus-notes" aria-live="polite" aria-atomic="true">
       {copy(service+(game==='cs2'?'Cs':'Val')).split('|').map(item=><li key={item}><Check size={17}/>{item}</li>)}
      </ul>
+     <button type="button" className="coaching-inline-link inline-flex min-h-11 items-center gap-2 text-sm" onClick={()=>scrollToId("coaching-session")}>
+      {copy("exampleSession")} · {focusName(service)} <ArrowRight size={16}/>
+     </button>
     </section>
     <section id="coaching-session-options" tabIndex={-1} aria-labelledby="coach-session-heading">
      <h2 id="coach-session-heading">{copy('sessionOptions')}</h2>
@@ -167,7 +170,7 @@ function CoachingPage(){
   </div>
 
   <section className="coaching-section [&_p]:text-pretty" aria-labelledby="coaching-session">
-   <h2 id="coaching-session">{copy('sessionTitle')}</h2>
+   <h2 id="coaching-session" tabIndex={-1}>{copy('sessionTitle')}</h2>
    <div className="coach-walkthrough">
     <StepTimeline steps={['before','during','after'].map(key=>({title:copy(key),body:copy(key+'Body')}))}/>
     <aside className="round-review">
@@ -226,7 +229,7 @@ function CoachingPage(){
   <section className="coaching-section coaching-faq" aria-labelledby="coaching-faq"><h2 id="coaching-faq">{copy('faqTitle')}</h2><Accordion type="single" collapsible>{['Demo','Plan','Clips','Voice','Refund'].map(key=><AccordionItem value={key} key={key}><AccordionTrigger>{copy('faq'+key+'Q')}</AccordionTrigger><AccordionContent>{copy('faq'+key+'A')}{key==='Refund'&&<> <Link className="coaching-inline-link" to="/refund-policy">{t('footer.refundPolicy')}</Link></>}</AccordionContent></AccordionItem>)}</Accordion></section>
   <section className="coaching-final"><div><h2>{copy('finalTitle')}</h2><p className="text-pretty">{copy('finalBody')}</p></div><Button variant="hero" onClick={demo}>{copy('bookDemo')}</Button></section>
   {dock&&<div className="coaching-mobile-dock">
-   <strong><SummaryPrice value={quote.total}/></strong>
+   <div><strong><SummaryPrice value={quote.total}/></strong><small>{focusName(service)} · {quote.sessions} × {quote.minutes} min</small></div>
    <Button variant="hero" onClick={()=>scrollToId('coaching-summary')}>{t('productFlow.showDetails')}<ArrowRight size={16}/></Button>
   </div>}
  </PageShell>

@@ -2,6 +2,8 @@ import type {LangMap} from "./types";
 
 export const purchase: LangMap = {
   en: {purchase: {
+    customTerms: "Changing the route, region, play method or extras switches to a custom price.",
+    ratingLimit: "Enter a rating of {value} or less.",
     editService: "Change game or service",
     savings: "Membership and discount code",
     selfAccess: "You play on your own account and keep your login private.",
@@ -54,6 +56,8 @@ export const purchase: LangMap = {
     boosts: "Boosting",
   }},
   fr: {purchase: {
+    customTerms: "Si vous modifiez le parcours, la région, le mode de jeu ou les options, un tarif personnalisé s’applique.",
+    ratingLimit: "Saisissez un score de {value} ou moins.",
     editService: "Changer de jeu ou de service",
     savings: "Abonnement et code de réduction",
     selfAccess: "Vous jouez sur votre compte et gardez vos identifiants privés.",
@@ -106,6 +110,8 @@ export const purchase: LangMap = {
     boosts: "Boost de rang",
   }},
   de: {purchase: {
+    customTerms: "Änderst du Route, Region, Spielmodus oder Extras, gilt der individuelle Preis.",
+    ratingLimit: "Gib eine Wertung von höchstens {value} ein.",
     editService: "Spiel oder Service ändern",
     savings: "Mitgliedschaft und Rabattcode",
     selfAccess: "Du spielst auf deinem eigenen Konto und behältst deine Zugangsdaten für dich.",
@@ -158,6 +164,8 @@ export const purchase: LangMap = {
     boosts: "Boosting",
   }},
   es: {purchase: {
+    customTerms: "Si cambias el recorrido, la región, el modo de juego o los extras, se aplica un precio personalizado.",
+    ratingLimit: "Introduce una puntuación de {value} o menos.",
     editService: "Cambiar juego o servicio",
     savings: "Suscripción y código de descuento",
     selfAccess: "Juegas en tu propia cuenta y mantienes tus credenciales en privado.",

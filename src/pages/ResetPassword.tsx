@@ -71,12 +71,11 @@ const ResetPassword = () => {
   };
 
   return (
-    <main id="main-content" className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-24">
-      <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} aria-hidden />
-      <Link to="/" className="absolute left-6 top-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+    <main id="main-content" className="relative flex min-h-screen items-start justify-center bg-background px-4 pb-10 pt-20 sm:items-center sm:py-24">
+      <Link to="/" className="absolute left-5 top-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> {t("resetPassword.backHome")}
       </Link>
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card/80 p-8 backdrop-blur-xl shadow-[var(--shadow-card)]">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
           <img src={logo} alt="ClutchVela" className="h-12 w-12" width={48} height={48} />
           <div>
@@ -92,7 +91,7 @@ const ResetPassword = () => {
         <p className="mt-1 text-sm text-muted-foreground">
           {t(ready ? "resetPassword.subtitleReady" : status === "expired" ? "authFlow.expiredBody" : status === "unavailable" ? "authFlow.unavailableBody" : "resetPassword.subtitleVerifying")}
         </p>
-        {(status === "expired" || status === "unavailable") ? <><Button asChild variant="hero" className="mt-6 w-full"><Link to="/auth?mode=recovery">{t("authFlow.newLink")}</Link></Button><Button asChild variant="ghost" className="mt-2 min-h-11 w-full"><Link to="/auth">{t("brief.signin")}</Link></Button></> : <form onSubmit={submit} className="mt-6 space-y-4" aria-busy={busy}>
+        {(status === "expired" || status === "unavailable") ? <><Button asChild className="mt-6 min-h-11 w-full whitespace-normal bg-accent text-accent-foreground hover:bg-accent/90"><Link to="/auth?mode=recovery">{t("authFlow.newLink")}</Link></Button><Button asChild variant="ghost" className="mt-2 min-h-11 w-full"><Link to="/auth">{t("brief.signin")}</Link></Button></> : <form onSubmit={submit} className="mt-6 space-y-4" aria-busy={busy}>
           <div>
             <Label htmlFor="pwd">{t("resetPassword.newPasswordLabel")}</Label>
             <PasswordInput autoComplete="new-password" minLength={8} pattern="(?=.*[A-Z]).{8,}" title={t("authFlow.rules")} aria-describedby="password-requirements" id="pwd" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t("resetPassword.newPasswordPlaceholder")} maxLength={72} required disabled={!ready || busy} />
@@ -103,7 +102,7 @@ const ResetPassword = () => {
             <PasswordInput id="confirm" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={t("resetPassword.confirmPlaceholder")} maxLength={72} required disabled={!ready || busy} />
           </div>
           {submitError && <p role="alert" className="text-sm text-destructive">{submitError}</p>}
-          <Button type="submit" variant="hero" size="lg" className="w-full" disabled={busy || !ready}>
+          <Button type="submit" size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" disabled={busy || !ready}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {t("resetPassword.submit")}
           </Button>

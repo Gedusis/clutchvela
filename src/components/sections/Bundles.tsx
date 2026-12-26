@@ -63,7 +63,6 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id,edi
           {t("calculator.game."+game)}
         </span>
         <h2>{t("bundles.heading")} <span>{t("bundles.headingAccent")}</span></h2>
-        <p>{t("journey.only")}</p>
         {game==='cs2'&&<div className="bundle-switch">
           <SegmentedControl label={t('bundleOffers.mode')} value={mode} onChange={next=>switchMode(next)}
             options={[{value:'rank',label:t('calculator.service.premierBoost')},{value:'map',label:t('calculator.service.mapRank')}]}/>

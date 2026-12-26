@@ -1,3 +1,4 @@
+import { OrderRoute } from "@/components/OrderRoute";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { OrderAttachments } from "@/components/OrderAttachments";
 import { useEffect, useRef, useState } from "react";
@@ -141,9 +142,9 @@ const OrderDetailSession = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
-      <main id="main-content" className="container py-10">
-        <Link to={dashboardPath} className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Header variant="product" game={order.game}/>
+      <main id="main-content" data-boost-game={order.game} className="container max-w-6xl py-4 sm:py-7">
+        <Link to={dashboardPath} className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> {t("orderDetail.backToDashboard")}
         </Link>
 
@@ -155,15 +156,15 @@ const OrderDetailSession = () => {
             {["paid","in_progress","completed"].includes(order.status) && <Link className="context-link py-3" to="/refund-policy#stages">{t("footer.refundPolicy")}</Link>}
           </div>
         </>}
-        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* Chat */}
-          <div id="order-chat" className="scroll-mt-24 rounded-2xl border border-border bg-card/60 p-5">
+          <div id="order-chat" className="min-w-0 scroll-mt-24 self-start rounded-2xl border border-border bg-card/60 p-4 sm:p-5">
             <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
               <MessageCircle className="h-5 w-5 text-accent" />
               <h2 className="font-bold">{t("orderDetail.orderChat")}</h2>
             </div>
             {requestClip && <p className="mb-4 border-l-2 border-accent pl-3 text-sm leading-relaxed">{t("coachingPage.clipRequest")}</p>}
-            <div tabIndex={0} role="log" aria-label={t("orderDetail.orderChat")} aria-live="polite" className="flex h-[420px] flex-col gap-3 overflow-y-auto pr-2">
+            <div tabIndex={0} role="log" aria-label={t("orderDetail.orderChat")} aria-live="polite" className="flex h-[min(48dvh,420px)] flex-col gap-3 overflow-y-auto pr-2">
               {messages.length === 0 ? (
                 <div className="m-auto text-sm text-muted-foreground">{t("orderDetail.noMessages")}</div>
               ) : (
@@ -192,6 +193,28 @@ const OrderDetailSession = () => {
 
           {/* Order summary */}
           <aside className="space-y-4">
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="break-all font-mono text-sm font-bold">{order.order_number}</div>
+                <span className={cn("rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-wider", style.className)}>
+                  {t("orderFlow.status."+order.status)}
+                </span>
+              </div>
+              <div className="mt-3 text-lg"><OrderRoute order={order}/></div>
+              <ul className="mt-4 space-y-1.5 text-sm">
+                <li className="flex justify-between"><span className="text-muted-foreground">{t("orderDetail.addOns")}</span><span>{order.add_ons.length}</span></li>
+                <li className="flex justify-between"><span className="text-muted-foreground">{t("orderDetail.priority")}</span><span>{order.priority ? t("orderDetail.priorityYes") : t("orderDetail.priorityNo")}</span></li>
+                <li className="flex justify-between"><span className="text-muted-foreground">{t("orderDetail.created")}</span><span>{new Date(order.created_at).toLocaleDateString(language)}</span></li>
+              </ul>
+
+              <div className="mt-4 border-t border-border pt-4">
+                <div className="flex items-end justify-between">
+                  <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("common.total")}</div>
+                  <div className="text-2xl font-extrabold text-success">{formatOrderTotal(order,language)}</div>
+                </div>
+              </div>
+            </div>
+
             <OrderAttachments orderId={order.id}/>
             <OrderProgress
               orderId={order.id}
@@ -212,32 +235,6 @@ const OrderDetailSession = () => {
             {canReview && (
               <div id="order-review" className="scroll-mt-24"><ReviewForm orderId={order.id} boosterId={order.booster_id} customerName={user?.email?.split("@")[0] ?? null} /></div>
             )}
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <div className="flex items-center justify-between">
-                <div className="font-mono text-sm font-bold">{order.order_number}</div>
-                <span className={cn("rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-wider", style.className)}>
-                  {style.label}
-                </span>
-              </div>
-              <div className="mt-3 text-lg font-bold">{order.from_rank} → {order.to_rank}</div>
-              <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">
-                {order.game} · {order.region} · {order.mode}
-              </div>
-
-              <ul className="mt-4 space-y-1.5 text-sm">
-                <li className="flex justify-between"><span className="text-muted-foreground">{t("orderDetail.addOns")}</span><span>{order.add_ons.length || "None"}</span></li>
-                <li className="flex justify-between"><span className="text-muted-foreground">{t("orderDetail.priority")}</span><span>{order.priority ? t("orderDetail.priorityYes") : t("orderDetail.priorityNo")}</span></li>
-                <li className="flex justify-between"><span className="text-muted-foreground">{t("orderDetail.created")}</span><span>{new Date(order.created_at).toLocaleDateString()}</span></li>
-              </ul>
-
-              <div className="mt-4 border-t border-border pt-4">
-                <div className="flex items-end justify-between">
-                  <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("common.total")}</div>
-                  <div className="text-2xl font-extrabold text-success">{formatOrderTotal(order,language)}</div>
-                </div>
-              </div>
-            </div>
-
             {order.notes && (
               <div className="rounded-2xl border border-border bg-card p-5 text-sm">
                 <div className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("orderDetail.notes")}</div>

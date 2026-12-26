@@ -98,14 +98,21 @@ it('keeps map names accessible and updates the background with the selected map'
 });
 it('shows distinct decorative game badges without changing game button names',()=>{
  const {container}=mount('game=valorant&service=rank');
- for(const game of ['valorant','cs2']){const icon=container.querySelector('.boost-game-icon[data-game="'+game+'"] img')!;expect(icon).toHaveAttribute('alt','');expect(icon).toHaveAttribute('src',game==='valorant'?'/games/valorant.svg':'/games/counterstrike.svg');}
+ const change=screen.getByRole("button",{name:/Change game or service/});
+ expect(change).toHaveAttribute("aria-expanded","false");
+ fireEvent.click(change);
+ expect(change).toHaveAttribute("aria-expanded","true");
+ for(const game of ['valorant','cs2']){const icon=container.querySelector('#boost-step-game .boost-game-icon[data-game="'+game+'"] img')!;expect(icon).toHaveAttribute('alt','');expect(icon).toHaveAttribute('src',game==='valorant'?'/games/valorant.svg':'/games/counterstrike.svg');}
  expect(screen.getByRole('button',{name:'Valorant'})).toHaveAttribute('aria-pressed','true');
  expect(screen.getByRole('button',{name:'Counter-Strike 2'})).toHaveAttribute('aria-pressed','false');
 });
 
 it.each([['valorant',4],['cs2',7]] as const)('shows %s service artwork and short descriptions for every option',(game,count)=>{
  const {container}=mount('game='+game+'&service=rank');
- const tiles=within(container.querySelector('.is-services') as HTMLElement).getAllByRole('button');
+ fireEvent.click(screen.getByRole("button",{name:/Change game or service/}));
+ const group=within(container.querySelector('#boost-step-service .is-services') as HTMLElement);
+ expect(group.getByRole("link",{name:"Account leveling"})).toHaveAttribute("href","/account-leveling?game="+game);
+ const tiles=group.getAllByRole('button');
  expect(tiles).toHaveLength(count);
  for (const tile of tiles) {
   expect(tile).toHaveAccessibleName();

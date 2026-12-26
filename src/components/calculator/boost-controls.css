@@ -126,13 +126,6 @@
 .boost-setup button:focus-visible {outline:2px solid hsl(var(--accent));outline-offset:3px}
 
 .boost-extras {container-type:inline-size}
-.product-page main .boost-extras .boost-control-label {
-  display:flex;
-  align-items:center;
-  gap:var(--cv-space-3);
-  margin:var(--cv-space-6) 0 var(--cv-space-3);
-}
-.boost-extras h3::after {content:"";flex:1;height:1px;background:hsl(var(--border))}
 .boost-addon-list {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));

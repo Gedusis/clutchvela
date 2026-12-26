@@ -78,7 +78,7 @@ it.each(["valorant","cs2"])("does not let a priority fee make an invalid %s rang
   if(game==="valorant")fireEvent.click(within(screen.getByRole("radiogroup",{name:"Current rank · Tier"})).getByRole("radio",{name:"Radiant"}));
   else {const input=screen.getByPlaceholderText("e.g. 8200");fireEvent.change(input,{target:{value:"40000"}});fireEvent.blur(input);}
   expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeDisabled();
-  expect(within(container.querySelector("aside")!).getByText("Choose a higher target within the available rank or rating range.")).toBeVisible();
+  expect(within(container.querySelector("aside")!).getByText(game==="cs2"?"Enter a rating of 39,999 or less.":"Choose a higher target within the available rank or rating range.")).toBeVisible();
 });
 
 function mobile() {
@@ -172,11 +172,13 @@ it("never displays a calculated fallback price for an invalid Premier range",()=
   expect(within(summary).getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
 });
 
-it("explains an automatic promotion without reviewing options or blocking the quote",()=>{
+it("asks for confirmation of an automatic promotion and leaves options unreviewed",()=>{
   const {container}=mount("valorant","rank");
   fireEvent.click(within(screen.getByRole("radiogroup",{name:"Current rank · Tier"})).getByRole("radio",{name:"Gold"}));
   expect(screen.getByText(/adjusted to Gold II/)).toBeVisible();
   expect(container.querySelector("#boost-step-options")).toHaveAttribute("data-complete","false");
+  expect(screen.queryByRole("button",{name:"Continue to checkout"})).toBeNull();
+  fireEvent.click(within(container.querySelector("aside")!).getByRole("button",{name:"Use this goal"}));
   expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
 });
 
@@ -200,5 +202,14 @@ it("puts the price guard at both Premier fields without rejecting the range itse
     expect(field).toHaveAttribute("aria-invalid","false");
     expect(field).toHaveAccessibleDescription(/€3.00/);
   }
+  expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeDisabled();
+});
+
+it("explains the Premier ceiling without asking for an even higher rating",()=>{
+  mount("cs2","rank");
+  const goal=screen.getByPlaceholderText("e.g. 18500");
+  fireEvent.change(goal,{target:{value:"41000"}});
+  expect(goal).toHaveAttribute("aria-invalid","true");
+  expect(document.getElementById("premier-validation")).toHaveTextContent("Enter a rating of 40,000 or less.");
   expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeDisabled();
 });

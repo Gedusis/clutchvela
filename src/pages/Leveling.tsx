@@ -1,7 +1,7 @@
 import * as Slider from "@radix-ui/react-slider";
 import {LEVEL_EXTRAS} from "@/data/pricing";
 import {readSelection,selectionPrice} from "../../supabase/functions/_shared/selection";
-import {useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import {Header} from "@/components/sections/Header";
 import {Footer} from "@/components/sections/Footer";
@@ -103,7 +103,17 @@ export default function Leveling(){
  const addons=[...(agents&&game==="valorant"?["specific-agent"]:[]),...(stream?["stream"]:[])];
  const query=new URLSearchParams({game,service:"leveling",from:plan.from,to:plan.to,region,mode,
   priority:priority?"1":"0",addons:addons.join(",")});
- const quote=goal?selectionPrice(readSelection(query.toString()),priority):null;
+ const selection=query.toString();
+ const quote=goal?selectionPrice(readSelection(selection),priority):null;
+ const previous=useRef(selection);
+ useEffect(()=>{
+  // Keep Back and refresh on the last valid quote, even while a number field is empty.
+  if(!goal||previous.current===selection||location.pathname!=="/account-leveling")return;
+  previous.current=selection;
+  const url=new URL(location.href);
+  url.search=selection;
+  window.history.replaceState(window.history.state,"",url);
+ },[goal,selection]);
  const sliderMax=Math.min(limit,Math.max(500,Number(plan.from)+1,target));
  const low=Math.min(sliderMax-1,Math.max(1,Number(plan.from)));
  const high=Math.min(sliderMax,Math.max(low+1,target));
@@ -119,6 +129,10 @@ export default function Leveling(){
       onChange={id=>change({game:id},{replace:true,preventScrollReset:true})}
       options={([ "valorant","cs2" ] as const).map(id=>({value:id,label:t("calculator.game."+id),
        icon:<span className="boost-game-icon" data-game={id}><img alt="" width="22" height="22" src={id==="valorant"?"/games/valorant.svg":"/games/counterstrike.svg"}/></span>}))}/>
+     <div className="lv-running-total">
+      <strong aria-live="polite">{quote?formatPrice(quote.total):"–"}</strong>
+      <button type="button" onClick={()=>{const target=document.getElementById("level-review");target?.focus({preventScroll:true});target?.scrollIntoView({block:"center"})}}>{t("calculator.orderSummary")} <ArrowRight size={16}/></button>
+     </div>
      <div className="lv-fields">
       <LevelInput label={m("current")} value={plan.from} max={limit-1} set={from=>update({from})}/>
       <ArrowRight size={22}/>
@@ -136,8 +150,11 @@ export default function Leveling(){
        </Slider.Root>
       </div>;
      })}
-     <div className="lv-presets">{[5,10,20].map(n=><button type="button" key={n} aria-pressed={goal?.gain===n}
-      disabled={!Number(plan.from)||Number(plan.from)+n>limit} onClick={()=>update({to:String(Number(plan.from)+n)})}>+{n}</button>)}</div>
+     <div className="lv-presets" role="group" aria-label={m("gain")}>
+      <span>{m("gain")}</span>
+      {[5,10,20].map(n=><button type="button" key={n} aria-pressed={goal?.gain===n}
+      aria-label={"+"+n+" · "+m("target")+" "+(Number(plan.from)+n)}
+      disabled={!Number(plan.from)||Number(plan.from)+n>limit} onClick={()=>update({to:String(Number(plan.from)+n)})}><span>+{n}</span>{Number(plan.from)>0&&Number(plan.from)+n<=limit&&<small>→ {Number(plan.from)+n}</small>}</button>)}</div>
      <p className="lv-info" role="status" data-error={!goal}><ClutchIcon name="info" size={17}/>{!goal?m(game==="cs2"&&(target>limit||Number(plan.from)>=limit)?"cap":"invalid"):m(game)}</p>
      <div className="lv-options">
       <span>{t("calculator.region")}</span>
@@ -159,20 +176,20 @@ export default function Leveling(){
       </fieldset>
      </div>
     </div>
-    <aside className="lv-result">
+    <aside className="lv-result" aria-label={t("calculator.orderSummary")}>
      <div className="lv-art" key={game}>
       <img src={"/assets/"+game+".webp"} alt=""/>
       <span>{t("calculator.game."+game)} · {m("target")}</span>
       <Emblem level={goal?.to??0} progress={goal?100*goal.from/goal.to:0}/>
      </div>
-     <div className="lv-summary">
+     <div className="lv-summary" tabIndex={-1} id="level-review">
       {goal&&<p className="text-sm text-muted-foreground">{goal.from} → {goal.to} · {region} · {mode==="solo"?t("calculator.solo"):m("self")}</p>}
       <div aria-live="polite"><span>{m("gain")}</span><strong>{goal?<><span>+</span><Count value={goal.gain}/></>:"–"}</strong></div>
       {quote&&<dl className="lv-lines">{quote.breakdown.map(line=><div key={line.label} data-saving={line.amount<0}>
        <dt>{m(line.label)}</dt><dd>{formatPrice(line.amount)}</dd>
       </div>)}</dl>}
       <div aria-live="polite"><span>{m("total")}</span><strong>{quote?formatPrice(quote.total):"–"}</strong></div>
-      {import.meta.env.MODE === "public-preview" ? <Button disabled>{t("experience.closed")}</Button> : quote?<Button asChild><Link to={"/checkout?"+query}>{m("quote")} <ArrowRight size={20}/></Link></Button>:<Button disabled>{m("quote")}</Button>}
+      {import.meta.env.MODE === "public-preview" ? <Button disabled>{t("experience.closed")}</Button> : quote?<Button asChild><Link to={"/checkout?"+selection}>{m("quote")} <ArrowRight size={20}/></Link></Button>:<Button disabled>{m("quote")}</Button>}
       <small>{m("note")}</small>
      </div>
     </aside>

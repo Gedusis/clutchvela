@@ -87,13 +87,9 @@ export default function Team() {
                 {member.peak_rank}
               </p>
             )}
-            <p className="my-3 text-sm text-muted-foreground">{member.bio}</p>
+            <p className="my-2 text-sm text-muted-foreground">{[member.main_games?.join(" · "),member.languages?.join(" · ")].filter(Boolean).join(" / ")}</p>
             <div className="mb-3 flex flex-wrap gap-2">{member.specialties?.map(value => <span key={value} className="rounded-full bg-secondary px-2 py-1 text-sm">{t("finish." + value)}</span>)}</div>
-            <p className="text-xs text-muted-foreground">
-              {member.main_games?.join(" · ")}
-              <br />
-              {member.languages?.join(" · ")}
-            </p>
+            {member.bio&&<p className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-muted-foreground">{member.bio}</p>}
           </Link>
         ))}
       </div>

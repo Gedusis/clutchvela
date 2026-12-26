@@ -290,7 +290,7 @@ const Checkout = ({owner}:{owner:string}) => {
                       ? `${wins} ${translate(wins>1?'calculator.winsLabel':'calculator.winLabel')}${freeWins(wins)>0?' '+translate('calculator.freeSuffix',undefined,{value:freeWins(wins)}):''}`
                       : service === "placement" ? formatEUR(PLACEMENT_FLAT_PRICE)
                       : `${selection.from} → ${selection.to}`;
-  const orderMode=region+" · "+modeLabel+(selection.bundle?" · "+translate("journey.fixed"):"");
+  const orderMode=selection.bundle?translate("journey.fixed"):region+" · "+modeLabel;
   const agentRequested=addOns.includes("specific-agent");
   // Only the price basis travels to the plan tab. These figures never set a payment amount.
   const comparison=new URLSearchParams({order:String(Math.round(result.total*100))});
@@ -311,8 +311,10 @@ const Checkout = ({owner}:{owner:string}) => {
     if(unsavedDraft()&&!window.confirm(translate("purchase.loseDraft")))return;
     window.location.reload();
   };
-  const extraLabels=addOns.map(id=>coaching ? translate("coachingPage."+id+"Addon") : translate(ADDONS.find(addon=>addon.id===id)!.labelKey));
-  if (priority) extraLabels.push(translate('calculator.priorityOrder'));
+  const extraLabels=addOns.map(id=>coaching ? translate("coachingPage."+id+"Addon")
+    : service==="leveling"?translate(id==="specific-agent"?"leveling.agents":"leveling.stream")
+    : translate(ADDONS.find(addon=>addon.id===id)!.labelKey));
+  if (priority) extraLabels.push(translate(service==="leveling"?"leveling.priority":"calculator.priorityOrder"));
 
   return (
     <div data-boost-game={game} className="commerce-type checkout-page min-h-screen bg-background">
@@ -324,7 +326,7 @@ const Checkout = ({owner}:{owner:string}) => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="min-h-11 bg-accent text-accent-foreground hover:bg-accent/90 hover:text-accent-foreground">{translate("purchase.stay")}</AlertDialogCancel>
-            <AlertDialogAction asChild className="min-h-11 bg-secondary text-foreground hover:bg-secondary/80"><Link to={editPath}>{translate("purchase.discard")}</Link></AlertDialogAction>
+            <AlertDialogAction asChild className="min-h-11 bg-secondary text-foreground hover:bg-secondary/80"><Link state={{editQuote:true}} to={editPath}>{translate("purchase.discard")}</Link></AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -332,7 +334,7 @@ const Checkout = ({owner}:{owner:string}) => {
       <main id="main-content" className="container max-w-[1212px] px-4 py-4 sm:px-8 sm:py-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h1 className="text-3xl font-extrabold">{translate('checkout.placeYourOrder')}</h1>
-          <Link onClick={checkEdit} to={editPath} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <Link onClick={checkEdit} state={{editQuote:true}} to={editPath} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             {translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}
           </Link>
@@ -656,7 +658,7 @@ const Checkout = ({owner}:{owner:string}) => {
                 <p className="mt-2 text-sm text-muted-foreground">{translate(paymentError)}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {quoteChanged&&<Button type="button" variant="outline" className="min-h-11" onClick={refreshQuote}>{translate('checkoutFeedback.reloadQuote')}</Button>}
-                  <Button asChild variant="outline" className="min-h-11"><Link onClick={checkEdit} to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button>
+                  <Button asChild variant="outline" className="min-h-11"><Link onClick={checkEdit} state={{editQuote:true}} to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button>
                   {user&&!user.is_anonymous&&<Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal" disabled={benefitsLoading} onClick={()=>void refreshMembership()}>{translate('checkoutFeedback.recheckBenefits')}</Button>}
                   <Button asChild variant="outline" className="min-h-11"><Link to="/contact?topic=Checkout+support" target="_blank" rel="noopener noreferrer">{translate('orderFlow.support')}</Link></Button>
                 </div>

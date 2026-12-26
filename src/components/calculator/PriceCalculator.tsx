@@ -156,7 +156,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   const [adjusted,setAdjusted]=useState(false);
   const handleFromChange = (i: number) => {
     setFrom(i);
-    setAdjusted(to<=i && i<ranks.length-1);
+    setAdjusted((adjusted || to<=i) && i<ranks.length-1);
     if (to <= i) setTo(Math.min(i + 1, ranks.length - 1));
   };
 
@@ -223,7 +223,8 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   const preview = import.meta.env.MODE === "public-preview";
   const goToCheckout = () => {
     if (checkoutBlocked) return;
-    if (needsGoal) {focusGoal();return;}
+    if (adjusted) {setAdjusted(false);confirmStep(3);return;}
+    if (needsGoal) {focusGoal(true);return;}
     if (!preview) navigate("/checkout?" + quote);
   };
 
@@ -302,7 +303,10 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
     const bundles=document.getElementById("bundles");
     if(!bundles)return;
     // Keep checkout out of the way whenever fixed offers are on screen.
-    const update=()=>setAtBundles(bundles.getBoundingClientRect().top<innerHeight-100);
+    const update=()=>{
+      const offer=bundles.querySelector(".bundle-card");
+      setAtBundles(!!offer && offer.getBoundingClientRect().top<innerHeight);
+    };
     update();
     window.addEventListener("scroll",update,{passive:true});
     window.addEventListener("resize",update);
@@ -324,10 +328,14 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   const belowPremierMinimum=invalidStart && Number(csFromText)<PREMIER_MIN_RATING;
   const invalidRankRange=invalidWins||invalidStart||invalidGoal||(!usePremierNumeric && ["rank","map","wingman"].includes(service)&&to<=from);
   const checkoutBlocked=belowPremierMinimum||invalidRankRange||result.total<MIN_BOOST_PRICE;
-  const blockedReason=belowPremierMinimum?t("calculator.premierMinRequirement").replace("{value}",String(PREMIER_MIN_RATING)):invalidRankRange?t("rankPicker.validRange"):t("calculator.minimumPurchase").replace("{value}",formatEUR(MIN_BOOST_PRICE));
+  const aboveMaximum=invalidStart && !belowPremierMinimum ? 39999
+    : (usePremierNumeric && Number(csToText)>40000) || invalidWins ? 40000 : null;
+  const blockedReason=belowPremierMinimum?t("calculator.premierMinRequirement").replace("{value}",String(PREMIER_MIN_RATING))
+    : aboveMaximum?t("purchase.ratingLimit",{value:aboveMaximum.toLocaleString(language)})
+    : invalidRankRange?t("rankPicker.validRange"):t("calculator.minimumPurchase").replace("{value}",formatEUR(MIN_BOOST_PRICE));
   const isExample = ["rank","map","wingman"].includes(service) && !reviewedSteps.includes(3) && !chosen;
   const needsGoal = isExample && !checkoutBlocked;
-  const editorQuery=query+(isExample?"&example=1":"");
+  const editorQuery=query+(isExample||adjusted?"&example=1":"");
   useEffect(()=>{
     onSelectionChange?.(game,service,mapId,checkoutBlocked?"":editorQuery);
   },[game,service,mapId,onSelectionChange,checkoutBlocked,editorQuery]);
@@ -341,10 +349,24 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
     route:premierStart.toLocaleString(language)+" → "+premierGoal.toLocaleString(language),
     amount:formatEUR(premierExample.total),
   }):starterLabel;
-  const focusGoal=()=>{
+  const focusGoal=(edit=false)=>{
     setSummaryOpen(false);
     setActiveStep(3);
     const goal=document.getElementById("boost-step-goal");
+    opener.current=null;
+    if(edit&&goal){
+      // Wait until a mobile summary has released its focus trap.
+      requestAnimationFrame(()=>{
+        const panel=goal.querySelector<HTMLDetailsElement>(".rank-editor");
+        if(panel)panel.open=true;
+        const field=goal.querySelector<HTMLInputElement>("#premier-start");
+        const control=field??goal.querySelector<HTMLButtonElement>('[data-rank-kind="current"] button[aria-checked=true]');
+        control?.focus({preventScroll:true});
+        field?.select();
+        (panel??goal).scrollIntoView?.({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+      });
+      return;
+    }
     goal?.focus({preventScroll:true});
     goal?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   };
@@ -429,7 +451,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                     {t("calculator.wingman2v2")}
                   </div>
                 )}
-                {usePremierNumeric ? <><div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background/40 p-3 text-sm"><span className="font-bold">{csFromRating.toLocaleString(language)} Premier</span><ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground"/><span className="font-bold text-accent">{csToRating.toLocaleString(language)} Premier</span></div><p className="rank-distance">{t("rankPicker.ratingDistance",{count:Math.max(0,csToRating-csFromRating).toLocaleString(language)})}</p></> : <RankRangeSummary from={ranks[from]} to={ranks[to]} divisions={to-from}/>}
+                {usePremierNumeric ? <><div className="flex items-center justify-between gap-2 py-2 text-xl tabular-nums"><span className="font-bold">{csFromRating.toLocaleString(language)}</span><ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground"/><span className="font-bold text-accent">{csToRating.toLocaleString(language)}</span></div><p className="rank-distance">{t("rankPicker.ratingDistance",{count:Math.max(0,csToRating-csFromRating).toLocaleString(language)})}</p></> : <RankRangeSummary from={ranks[from]} to={ranks[to]} divisions={to-from}/>}
               </div>
             )}
 
@@ -446,25 +468,14 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             </div>}
 
             {(() => {
-              const belowPremierMin = belowPremierMinimum;
-              const belowMin = result.total < MIN_BOOST_PRICE;
               const blocked = checkoutBlocked || (preview && !needsGoal);
               return (
                 <>
                   <Button variant="hero" size="lg" className="summary-checkout product-cta-tone mt-3 h-auto min-h-12 w-full gap-2 whitespace-normal py-3" onClick={goToCheckout} disabled={blocked}>
-                    <ThemeSurface game={game}/>{needsGoal?<>{setGoalLabel}<ArrowRight size={16}/></>:preview?t("experience.closed"):<><ShoppingCart className="h-4 w-4" /> {t("calculator.continueToCheckout")}</>}
+                    <ThemeSurface game={game}/>{adjusted?t("purchase.confirm"):needsGoal?<>{setGoalLabel}<ArrowRight size={16}/></>:preview?t("experience.closed"):<><ShoppingCart className="h-4 w-4" /> {t("calculator.continueToCheckout")}</>}
                   </Button>
-                  {belowPremierMin && (
-                    <p className="mt-3 text-center text-xs font-semibold text-coral">
-                      {t("calculator.premierMinRequirement").replace("{value}", String(PREMIER_MIN_RATING))}
-                    </p>
-                  )}
-                  {!belowPremierMin && invalidRankRange && <p className="mt-3 text-center text-xs text-coral">{t("rankPicker.validRange")}</p>}
-                  {!belowPremierMin && !invalidRankRange && belowMin && (
-                    <p className="mt-3 text-center text-xs font-semibold text-coral">
-                      {t("calculator.minimumPurchase").replace("{value}", formatEUR(MIN_BOOST_PRICE))}
-                    </p>
-                  )}
+                  {checkoutBlocked && <p className="mt-3 text-center text-sm font-semibold text-coral">{blockedReason}</p>}
+                  {adjusted && !checkoutBlocked && <p role="status" className="mt-3 text-sm text-accent">{t("purchase.autoTarget",{rank:rankName(ranks[to])})}</p>}
                   <div className="summary-tools">
                     {!mobileSummary && !invalidRankRange && <button className="min-h-11 text-sm font-semibold text-accent hover:underline" type="button" aria-expanded={showCost} onClick={()=>setShowCost(v=>!v)}>{t(showCost?'actions.back':'boostSummary.breakdown')}</button>}
 
@@ -529,6 +540,9 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                     }))}/>
                 </div>;
               })}
+              <Link className="context-link inline-flex min-h-11 items-center gap-2 text-sm" to={"/account-leveling?game="+game}>
+                {t("productFlow.leveling")} <ArrowRight size={16}/>
+              </Link>
             </div>
           </section>
 
@@ -609,7 +623,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                     panel.parentElement?.querySelectorAll<HTMLDetailsElement>("details").forEach(other=>{if(panel!==other)other.open=false;});
                     panel.scrollIntoView?.({block:"nearest"});
                   }}>
-                    <summary>{label}<strong>{ranks[value]&&rankName(ranks[value])}</strong><ChevronDown size={16}/></summary>
+                    <summary>{label}<strong>{ranks[value]?.image&&<img src={ranks[value].image} alt="" width={32} height={30}/>}{ranks[value]&&rankName(ranks[value])}</strong><ChevronDown size={16}/></summary>
                     {picker}
                   </details>:<div key={field}>{picker}</div>;
                 })
@@ -693,13 +707,12 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           {usePremierNumeric&&<p id="premier-validation" role={mobileSummary?undefined:"status"} className="text-sm font-semibold text-accent empty:hidden">
             {checkoutBlocked?blockedReason:""}
           </p>}
-          {adjusted&&<p role="status" className="text-sm text-accent">{t("purchase.autoTarget",{rank:rankName(ranks[to])})}</p>}
           {["rank","map","wingman"].includes(service)&&!checkoutBlocked&&
             <div className="goal-actions">
               {needsGoal&&<p className="text-muted-foreground text-pretty">{t("purchase.sampleGoal",{goal:quoteGoal})}</p>}
               <Button type="button" className="min-h-11 h-auto whitespace-normal" variant="outline"
-                onClick={event=>needsGoal?confirmStep(3):openReview(event.currentTarget)}>
-                {needsGoal?t("purchase.confirm"):t("calculator.orderSummary")}
+                onClick={event=>{if(adjusted||needsGoal){setAdjusted(false);confirmStep(3)}else openReview(event.currentTarget)}}>
+                {needsGoal||adjusted?t("purchase.confirm"):t("calculator.orderSummary")}
               </Button>
             </div>}
           {["rank","map","wingman"].includes(service)&&<details className="rank-quick-routes">
@@ -726,8 +739,11 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             {t("detail."+mode)} <Link className="context-link" to="/disclaimer" target="_blank" rel="noopener">{t("journey.risk")}</Link>
           </p>
           <ModeComparison mode={mode} onSelect={setMode}/>
-          <div className="boost-extras">
-            <h3 id="boost-extras-title" className="boost-control-label">{t("calculator.addOnsLabel",{percent:(ADDON_MULTIPLIER*100).toLocaleString(language)})}</h3>
+          <details className="boost-extras" open={!mobileSummary || addOns.length>0 || undefined}>
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold hover:text-accent focus-visible:outline focus-visible:outline-accent">
+              {t("calculator.addOnsLabel",{percent:(ADDON_MULTIPLIER*100).toLocaleString(language)})} · {addOns.length}
+            </summary>
+            <h3 id="boost-extras-title" className="sr-only">{t("calculator.addOnsLabel",{percent:(ADDON_MULTIPLIER*100).toLocaleString(language)})}</h3>
             {chosen&&<p id="bundle-extras" className="mb-3 text-sm leading-relaxed text-muted-foreground">
               {t("journey.bundleExtras",{saving:formatEUR(result.total-amount),base:formatEUR(result.total)})}
             </p>}
@@ -743,10 +759,14 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
               <span>{t("boostControls.selected",{count:addOns.length})}</span>
               {!invalidRankRange&&<span>{t("boostControls.total")}: <strong>+{formatEUR(result.total-calcBoostPrice({...priceInput,addOns:[]}).total)}</strong></span>}
             </div>
-          </div>
+          </details>
           <PriorityOption checked={priority} onChange={setPriority} fee={chosen
             ? t("calculator.total")+" "+formatEUR(calcBoostPrice({...priceInput,priority:true}).total)
             : "+"+formatEUR(PRIORITY_FEE)}/>
+          {mobileSummary&&<Button type="button" variant="outline" aria-haspopup="dialog"
+            className="h-auto min-h-11 w-full gap-2 whitespace-normal" onClick={event=>openReview(event.currentTarget)}>
+            {t("productFlow.review")} · {t("calculator.orderSummary")} <ArrowRight size={16}/>
+          </Button>}
           </section>
         </div>
 
@@ -763,7 +783,8 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
               aria-describedby={undefined}
               onCloseAutoFocus={event=>{
                 event.preventDefault();
-                if(activeStep!==3)opener.current?.focus({preventScroll:true});
+                opener.current?.focus({preventScroll:true});
+                opener.current=null;
               }}>
               <Dialog.Title className="sr-only">{t("calculator.orderSummary")}</Dialog.Title>
               <Dialog.Close className="context-link ml-auto flex min-h-11 items-center gap-2 px-2 text-sm">
@@ -774,7 +795,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
           </Dialog.Portal>
         </Dialog.Root>
         <div ref={mobileBar} className="product-mobile-bar">
-          {atBundles?<button type="button" className="quote-return" onClick={focusGoal}>
+          {atBundles?<button type="button" className="quote-return" onClick={()=>focusGoal()}>
             <span>{t("purchase.backQuote")} <CaretUp size={16}/></span>
             <span>{quoteGoal||services.find(s=>s.id===service)?.label}{!invalidRankRange&&" · "+mobileTotal}</span>
           </button>:<>
@@ -797,9 +818,10 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             </div>:offer)}
           <Button variant="hero" className={cn("product-cta-tone min-h-12 whitespace-normal px-3 text-sm",eligible&&match&&!checkoutBlocked&&"flex-col gap-0 py-1")}
             disabled={checkoutBlocked || (preview && !needsGoal)} aria-describedby={checkoutBlocked?summaryId+"-blocked":undefined} onClick={goToCheckout}>
-            <ThemeSurface game={game}/>{needsGoal?setGoalLabel:preview?t("experience.closed"):checkoutBlocked?t("calculator.continueToCheckout"):t("actions.checkout")}
-            {!preview&&!needsGoal&&!checkoutBlocked&&<span className={eligible&&match?"block text-xs font-semibold":"sr-only"}>{formatEUR(amount)}</span>}{(!preview||needsGoal)&&(!eligible||!match||checkoutBlocked)&&<ArrowRight size={16} aria-hidden="true"/>}
+            <ThemeSurface game={game}/>{adjusted?t("purchase.confirm"):needsGoal?setGoalLabel:preview?t("experience.closed"):checkoutBlocked?t("calculator.continueToCheckout"):t("actions.checkout")}
+            {!preview&&!adjusted&&!needsGoal&&!checkoutBlocked&&<span className={eligible&&match?"block text-xs font-semibold":"sr-only"}>{formatEUR(amount)}</span>}{(!preview||needsGoal)&&(!eligible||!match||checkoutBlocked)&&<ArrowRight size={16} aria-hidden="true"/>}
           </Button>
+          {adjusted&&!checkoutBlocked&&<p role="status" className="col-span-full text-sm text-accent">{t("purchase.autoTarget",{rank:rankName(ranks[to])})}</p>}
           {checkoutBlocked&&<p id={summaryId+"-blocked"} role="status" className="product-mobile-blocked">{blockedReason}</p>}
           </>}
         </div>

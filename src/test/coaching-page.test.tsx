@@ -2,6 +2,8 @@ import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,expect,it,vi} from 'vitest';
 vi.mock('@/components/sections/PageShell',()=>({PageShell:({title,subtitle,heroAside,heroActions,children}:{title:string;subtitle:string;heroAside:React.ReactNode;heroActions:React.ReactNode;children:React.ReactNode})=><main><h1>{title}</h1><p>{subtitle}</p>{heroActions}{heroAside}{children}</main>}));
+// The public plan builder has no dependency on the signed-in coaching workspace.
+vi.mock('@/pages/CoachingStudio',()=>({CoachingWorkspace:()=>{throw Error("Unexpected session view")}}));
 import Coaching from '@/pages/Coaching';
 import {LocaleProvider} from '@/i18n/LocaleContext';
 afterEach(()=>{cleanup();localStorage.clear()});

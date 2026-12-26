@@ -54,3 +54,24 @@ it("changes only the chosen level, even when the endpoints are adjacent",()=>{
  expect(order().get("from")).toBe("1");
  expect(order().get("to")).toBe("3");
 });
+
+it("restores the selected levels, access method and extras from the last valid address",()=>{
+ const initial=location.href;
+ history.replaceState(null,"","/account-leveling?game=cs2&from=1&to=2");
+ try {
+  const checkout=renderLeveling(location.search.slice(1));
+  fireEvent.click(screen.getByText("+20"));
+  fireEvent.click(screen.getByText(/Self-play/));
+  fireEvent.click(screen.getByText("Priority"));
+  fireEvent.click(screen.getByText("Live stream"));
+  const valid=checkout().toString();
+  expect(location.search).toBe("?"+valid);
+  fireEvent.change(screen.getAllByRole("spinbutton")[1],{target:{value:""}});
+  expect(location.search).toBe("?"+valid);
+  cleanup();
+  const restored=renderLeveling(location.search.slice(1));
+  expect(restored().toString()).toBe(valid);
+  expect(restored().get("mode")).toBe("duo");
+  expect(restored().get("to")).toBe("21");
+ } finally {history.replaceState(null,"",initial)}
+});

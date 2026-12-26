@@ -85,8 +85,8 @@ function AccountSession() {
     finally { if (active.current) { setExitBusy(false); setConfirmExit(false); } exitLock.current = false; }
   }
 
-  return <div className="min-h-screen bg-background"><Header /><main id="main-content" className="container max-w-4xl py-10">
-    <Link to="/dashboard" className="text-sm text-muted-foreground hover:text-foreground">{t("orderDetail.backToDashboard")}</Link>
+  return <div className="min-h-screen bg-background"><Header variant="product"/><main id="main-content" className="container max-w-4xl py-5 sm:py-10">
+    <Link to="/dashboard" className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground">{t("orderDetail.backToDashboard")}</Link>
     <h1 className="mt-5 text-3xl font-extrabold">{t("accountSettings.title")}</h1><p className="mt-2 text-muted-foreground">{t("accountSettings.subtitle")}</p>
     {!registered ? <section className="mt-8 rounded-2xl border border-accent/30 bg-card/70 p-6"><h2 className="text-xl font-bold">{t("accountSettings.guest")}</h2><p className="mt-3 leading-relaxed text-muted-foreground">{t("accountSettings.guestBody")}</p><Button asChild className="mt-5" variant="outline"><Link to="/dashboard">{t("nav.dashboard")}</Link></Button></section> : <div className="mt-8 grid gap-6 md:grid-cols-2">
       <section className="rounded-2xl border border-border bg-card/70 p-6"><h2 className="flex items-center gap-2 text-xl font-bold"><UserRound aria-hidden className="h-5 w-5 text-accent" />{t("accountSettings.profile")}</h2>

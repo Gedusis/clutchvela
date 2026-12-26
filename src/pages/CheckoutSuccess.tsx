@@ -1,3 +1,4 @@
+import { OrderRoute } from "@/components/OrderRoute";
 import {CopyValue} from "@/components/CopyValue";
 import {formatOrderTotal} from "@/lib/orderHelpers";
 import {isOrderId} from "@/lib/checkoutReturn";
@@ -67,7 +68,7 @@ function CheckoutSuccessSession() {
               <p className="mt-2 text-muted-foreground">{t("orderFlow.confirmedBody").replace("{value}", order.order_number)}</p>
               <CopyValue label={t('orderGuide.reference')} value={order.order_number}/>
               <dl className="mt-7 grid gap-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/60 p-3"><dt className="text-muted-foreground">{t("checkoutSuccess.boost")}</dt><dd className="font-bold">{order.from_rank} → {order.to_rank}</dd></div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/60 p-3"><dt className="text-muted-foreground">{t("productFlow.service")}</dt><dd className="text-left sm:text-right"><OrderRoute order={order}/></dd></div>
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card/60 p-3"><dt className="text-muted-foreground">{t("checkoutSuccess.totalPaid")}</dt><dd className="text-xl font-extrabold tabular-nums text-foreground">{formatOrderTotal(order,language)}</dd></div>
               </dl>
               <div className="mt-6 rounded-xl border border-border bg-background/30 p-5 text-left">

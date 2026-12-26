@@ -218,7 +218,7 @@ function animateGameCard(card,delay=0){
  ]:[{opacity:0,transform:'translate3d(0,68px,0)'},{opacity:.45,transform:'translate3d(0,24px,0)',offset:.42},{opacity:1,transform:'translate3d(0,0,0)'}];
  card.animate(frames,{duration:1100,delay,easing:'cubic-bezier(.2,.6,.2,1)',fill:'backwards'});
 }
-const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#why .center,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
+const revealTargets=$$('#catalog .gameCard,#services .orderGuide,#why h2,#why .proofCards>article,.communityIntro,.dcPreview,#reviews>.overline,#reviews .rvHead,#reviews .rvRail,#faq>.center,#questions>details,#ready .orbitCopy,.footerIntro,.footerCol,.footerBase');
 // Animate this disclosure only; preserve the native summary keyboard behavior.
 const orderGuide=$('.orderGuide'),orderPanel=orderGuide.querySelector('.orderGuidePanel'),orderSummary=orderGuide.querySelector('summary');
 let orderExpanded=orderGuide.open,orderTransition=null,guideChoice=history.state?.cvGuideChoice;
@@ -294,7 +294,7 @@ function filter(key,animate=true,guide){
  selectedGame=key;
  const single=key!=='all';
  selectGame(single?key:'val');
- $$('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===key)));
+ $$('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===(single?key:'val'))));
  $$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));
  const gameName=key==='cs'?'CS2':'Valorant';
  $('#serviceHeading').firstChild.nodeValue=single?gameName+' prices':'Services & prices';
@@ -584,8 +584,18 @@ window.addEventListener('pageshow',scheduleHeaderUpdate);
 
 /* private:start */
 const feedbackAuthors=new Map(reviews.map(([id,name])=>[name,id]));
-$('.communityStack').innerHTML=[...feedbackAuthors.values()].map(avatar).join('');
-$('#feedbackTotal').textContent=reviews.length;
+// Reuse the original Discord evidence and its existing zoom dialog.
+const highlight=reviews.find(([id])=>id==='immortal-300');
+if(highlight){
+ const [id,name,date,quote,,result]=highlight;
+ const proof=$('.player-proof');
+ proof.querySelector('h3').textContent=result;
+ proof.querySelector('small').textContent='Discord · '+name+' · '+date;
+ proof.querySelector('.proofData').innerHTML='<button type="button" class="proof-original" data-review="'+escapeMarkup(id)+'">'+
+  '<img src="assets/review-'+escapeMarkup(id)+'.png" loading="lazy" alt="'+escapeMarkup(quote)+'">'+
+  '<span>Enlarge original</span></button>';
+ proof.querySelector('a').textContent='Read all '+reviews.length+' reviews';
+}
 $('.joinFaces').innerHTML=[...feedbackAuthors.values()].slice(0,5).map(avatar).join('');
 /* private:end */
 

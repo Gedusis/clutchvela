@@ -49,22 +49,28 @@ const queryClient = new QueryClient();
 
 /** Scrolls to `#hash` after each navigation, otherwise to top. */
 const ScrollManager = () => {
-  const { pathname, search, hash } = useLocation();
+  const { pathname, search, hash, state } = useLocation();
+  const editing = state?.editQuote === true;
   useEffect(() => {
-    if (!hash) {
+    if (!hash && !editing) {
       window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
       return;
     }
     let frame = 0;
     const move = () => {
-      const element = document.getElementById(hash.slice(1));
+      const element = hash ? document.getElementById(hash.slice(1)) : document.querySelector<HTMLElement>("main h1");
       if (!element) return false;
-      frame = requestAnimationFrame(() =>
+      frame = requestAnimationFrame(() => {
+        if (editing) {
+          const focus = element.querySelector<HTMLElement>("h1, button[aria-pressed=true]") ?? element;
+          if (!focus.hasAttribute("tabindex") && focus.tabIndex < 0) focus.tabIndex = -1;
+          focus.focus({ preventScroll: true });
+        }
         window.scrollTo({
           top: Math.max(0, element.getBoundingClientRect().top + scrollY - 100),
-          behavior: "smooth",
-        }),
-      );
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
+      });
       return true;
     };
     if (move()) return () => cancelAnimationFrame(frame);
@@ -81,7 +87,7 @@ const ScrollManager = () => {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
-  }, [pathname, search, hash]);
+  }, [pathname, search, hash, editing]);
   return null;
 };
 function RouteLoading() {
@@ -107,7 +113,7 @@ const LocaleBoundary = ({ children }: { children: React.ReactNode }) => {
   const {pathname}=useLocation();
   // Checkout subscribes to locale itself. Keep its in-memory fields mounted;
   // passwords and notes must not be persisted merely to survive a language switch.
-  return <div key={['/checkout','/configure','/coaching','/membership','/request','/contact','/admin/support','/auth'].includes(pathname)?pathname:`${language}-${currency}`}>{children}</div>;
+  return <div key={['/checkout','/configure','/coaching','/account-leveling','/membership','/request','/contact','/admin/support','/auth'].includes(pathname)?pathname:`${language}-${currency}`}>{children}</div>;
 };
 
 function ReturnHome() {

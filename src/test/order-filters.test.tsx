@@ -47,3 +47,13 @@ it('ignores malformed preferences and works when browser storage is blocked',()=
  localStorage.setItem('cv-order-filters:alice','game=admin&status=unknown&redirect=evil');expect(savedOrderFilters('alice').size).toBe(0);
  const deny=vi.spyOn(Storage.prototype,'setItem').mockImplementation(()=>{throw Error('Blocked');});expect(()=>saveOrderFilters('alice',new URLSearchParams('game=cs2'))).not.toThrow();deny.mockRestore();
 });
+
+it("keeps the recorded Premier route and does not invent a service for legacy orders", () => {
+ const premier = { ...orders[2], checkout_selection: "game=cs2&service=rank&region=EU&mode=duo" };
+ render(<LocaleProvider><MemoryRouter><CustomerOrderList orders={[premier, orders[0]]} /></MemoryRouter></LocaleProvider>);
+ const [current, legacy] = screen.getAllByRole("link");
+ expect(current).toHaveTextContent("Counter-Strike 2 · Premier Boost · EU · Duo");
+ expect(current).toHaveTextContent("Premier 5,000 → Premier 8,000");
+ expect(legacy).toHaveTextContent("Mirage · Silver I → Gold Nova I");
+ expect(legacy).not.toHaveTextContent("Premier");
+});

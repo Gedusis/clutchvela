@@ -79,8 +79,8 @@ const BoosterProfile = () => {
   return (
     <PageShell eyebrow={t("boosterProfile.eyebrow")} title={profile.display_name} subtitle={profile.bio ?? t("boosterProfile.defaultBio")}>
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-        <aside className="space-y-4">
-          <div className="rounded-2xl border border-border bg-card p-5 text-center">
+        <aside className="self-start divide-y divide-border rounded-2xl border border-border bg-card">
+          <div className="p-5 text-center">
             <div className="mx-auto mb-3 grid h-24 w-24 place-items-center overflow-hidden rounded-full border-2 border-accent/40 bg-secondary">
               {profile.avatar_url ? (
                 <img src={profile.avatar_url} alt={profile.display_name} className="h-full w-full object-cover" />
@@ -93,19 +93,19 @@ const BoosterProfile = () => {
                 <BadgeCheck className="h-3.5 w-3.5" /> {t("boosterProfile.verifiedBadge")}
               </div>
             )}
-            {!failed && <><div className="flex items-center justify-center gap-1 text-success">
+            {!failed && reviewCount>0 && <><div className="flex items-center justify-center gap-1 text-success">
               {Array.from({ length: 5 }).map((_, i) => (
                 <Star key={i} className={`h-4 w-4 ${i < Math.round(avg) ? "fill-current" : "opacity-30"}`} />
               ))}
             </div>
             <div className="mt-1 text-sm font-bold">{avg ? avg.toFixed(2) : "—"} <span className="text-xs text-muted-foreground">({reviewCount})</span></div></>}
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-lg bg-secondary p-2"><div className="font-extrabold text-accent">{failed?"—":completed}</div><div className="text-muted-foreground">{t("boosterProfile.completed")}</div></div>
-              <div className="rounded-lg bg-secondary p-2"><div className="font-extrabold text-accent">{profile.peak_rank ?? "—"}</div><div className="text-muted-foreground">{t("boosterProfile.peak")}</div></div>
+              <div className="p-2"><div className="font-extrabold text-accent">{failed?"—":completed}</div><div className="text-muted-foreground">{t("boosterProfile.completed")}</div></div>
+              <div className="p-2"><div className="font-extrabold text-accent">{profile.peak_rank ?? "—"}</div><div className="text-muted-foreground">{t("boosterProfile.peak")}</div></div>
             </div>
           </div>
           {profile.languages.length > 0 && (
-            <div className="rounded-2xl border border-border bg-card p-5">
+            <div className="p-5">
               <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground"><Globe className="h-3 w-3" /> {t("boosterProfile.languages")}</div>
               <div className="flex flex-wrap gap-1.5">
                 {profile.languages.map((l) => <span key={l} className="rounded-full bg-secondary px-2.5 py-0.5 text-xs">{l}</span>)}
@@ -113,7 +113,7 @@ const BoosterProfile = () => {
             </div>
           )}
           {profile.main_games.length > 0 && (
-            <div className="rounded-2xl border border-border bg-card p-5">
+            <div className="p-5">
               <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground"><Gamepad2 className="h-3 w-3" /> {t("boosterProfile.games")}</div>
               <div className="flex flex-wrap gap-1.5">
                 {profile.main_games.map((g) => <span key={g} className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs capitalize text-primary-glow">{g}</span>)}

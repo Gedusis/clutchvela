@@ -143,13 +143,12 @@ const Auth = () => {
   );
 
   return (
-    <main id="main-content" className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-24">
-      <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} aria-hidden />
-      <Link to="/" className="absolute left-6 top-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+    <main id="main-content" className="relative flex min-h-screen items-start justify-center bg-background px-4 pb-10 pt-20 sm:items-center sm:py-24">
+      <Link to="/" className="absolute left-5 top-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> {t("auth.backHome")}
       </Link>
 
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card/80 p-8 backdrop-blur-xl shadow-[var(--shadow-card)]">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
           <img src={logo} alt="ClutchVela" className="h-12 w-12" width={48} height={48} />
           <div>
@@ -203,7 +202,7 @@ const Auth = () => {
               </button>
             )}
           </div>
-          <Button type="submit" variant="hero" size="lg" className="w-full" disabled={busy}>
+          <Button type="submit" size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" disabled={busy}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {t(mode === "signin" ? "auth.signIn" : "auth.createAccount")}
           </Button>

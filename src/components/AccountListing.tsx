@@ -139,7 +139,7 @@ export function Gallery({images,demo=false,quick=false,skins=[],children}:{image
  if(!current)return <>{children?.(()=>{})}</>;
  const caption=skins.find(s=>photoIndex(s,images)===idx)?.name||current.alt;
  const keys=(e:React.KeyboardEvent)=>{if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)};
- const nav=<div className="mk-nav"><Button type="button" variant="outline" aria-label={m("prev")} onClick={()=>step(-1)}>‹</Button>
+ const nav=images.length>1&&<div className="mk-nav"><Button type="button" variant="outline" aria-label={m("prev")} onClick={()=>step(-1)}>‹</Button>
  <span aria-live="polite">{idx+1} / {images.length}</span><Button type="button" variant="outline" aria-label={m("next")} onClick={()=>step(1)}>›</Button></div>;
  return <>
  <Dialog open={open} onOpenChange={value=>{if(!value)origin();direction.current=0;setOpen(value)}}>
@@ -154,10 +154,10 @@ export function Gallery({images,demo=false,quick=false,skins=[],children}:{image
  </DialogTrigger>
  {!quick&&<>
  <div className="mk-line"><b>{caption}</b>{nav}</div>
- <div className="mk-film">
+ {images.length>1&&<div className="mk-film">
  {[-1,1].map(d=><Button type="button" key={d} variant="ghost" aria-label={m(d===1?"next":"prev")} onClick={()=>strip.current?.scrollBy({left:d*208})}>{d===1?"›":"‹"}</Button>)}
  <div ref={strip} className="mk-thumbs">{images.map((p,i)=><button type="button" key={p.storage_path} aria-label={p.alt} aria-pressed={i===idx} onClick={()=>select(i)}><Picture photo={p}/></button>)}</div>
- </div></>}
+ </div>}</>}
  </div>
  <DialogContent ref={panel} onOpenAutoFocus={origin} aria-describedby={undefined} className="mk-light" onKeyDown={keys} onCloseAutoFocus={e=>{
   if(returnTo.current){e.preventDefault();returnTo.current.focus();returnTo.current=null}
