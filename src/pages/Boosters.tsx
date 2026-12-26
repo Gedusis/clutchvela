@@ -19,7 +19,7 @@ import {boundedRead} from '@/lib/boundedRead';
 /** Booster portal: queue of unclaimed orders + booster's active orders. */
 type QueueOrder = Pick<OrderRow,"id"|"order_number"|"game"|"region"|"mode"|"from_rank"|"to_rank"|"total_price"|"priority">;
 const Boosters = () => {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { toast } = useToast();
   const { t, formatPrice } = useLocale();
   const [queue, setQueue] = useState<QueueOrder[]>([]);
@@ -30,6 +30,8 @@ const Boosters = () => {
   const claimLock=useRef(false);
   const [claiming, setClaiming] = useState<string | null>(null);
   const [verified, setVerified] = useState<boolean | null>(null);
+  // Match available_boosts and claim_order without presenting admins as verified boosters.
+  const canClaim = isAdmin || verified === true;
   const [mineView,setMineView]=useState<'active'|'overdue'|'completed'>('active');
   const myOrders=mineView==='completed'?mine.filter(order=>order.status==='completed'):workflowQueue(mine,mineView);
   const prioritizedQueue=[...queue].sort((a,b)=>Number(b.priority)-Number(a.priority));
@@ -41,7 +43,7 @@ const Boosters = () => {
     try {const [{ data: q,error:qe }, { data: m,error:me }, { data: prof,error:pe }] = await Promise.all([
       boundedRead(()=> (supabase.rpc as (name:"available_boosts")=>PromiseLike<{data:QueueOrder[] | null;error:{message:string}|null}>)("available_boosts")),
       boundedRead(signal=>supabase.from("orders").select("*").eq("booster_id", user.id).order("created_at", { ascending: false }).abortSignal(signal)),
-      boundedRead(signal=>supabase.from("booster_profiles").select("is_verified").eq("user_id", user.id).abortSignal(signal).maybeSingle()),
+      boundedRead(signal=>supabase.from("booster_profiles").select("is_verified").eq("user_id", user.id).eq("is_active", true).abortSignal(signal).maybeSingle()),
     ]);
     if(qe||me||pe)throw Error('Unavailable');
     setQueue((q ?? []) as QueueOrder[]);
@@ -61,7 +63,7 @@ const Boosters = () => {
   useEffect(() => { load(); }, [user]);
 
   const claim = async (id: string) => {
-    if(claimLock.current)return;claimLock.current=true;
+    if(!canClaim || claimLock.current)return;claimLock.current=true;
     setClaimError('');
     setClaiming(id);
     try {const { error } = await supabase.rpc("claim_order", { _order_id: id });
@@ -86,7 +88,7 @@ const Boosters = () => {
               <BadgeCheck className="h-3.5 w-3.5" /> {t("boostersPage.verifiedBadge")}
             </div>
           )}
-          {verified === false && (
+          {!isAdmin && verified === false && (
             <div className="mt-3 flex items-start gap-2 rounded-2xl border border-accent/40 bg-accent/10 p-4 text-sm text-accent">
               <ShieldAlert className="mt-0.5 h-4 w-4 flex-shrink-0" />
               <div>
@@ -134,7 +136,7 @@ const Boosters = () => {
                           <div>{t("access.gross")} {formatPrice(Number(o.total_price))} · {t("access.fee")} 30% ({formatPrice(Math.round(Math.round(Number(o.total_price)*100)*3/10)/100)})</div>
                           <p className="text-muted-foreground">{t("access.exception")}</p>
                         </div>
-                        <Button variant="hero" size="sm" disabled={claiming !== null || verified !== true} onClick={() => claim(o.id)}>
+                        <Button variant="hero" size="sm" disabled={claiming !== null || !canClaim} onClick={() => claim(o.id)}>
                           {claiming === o.id ? <Loader2 className="h-4 w-4 animate-spin" /> : t("boostersPage.claim")}
                         </Button>
                       </div>

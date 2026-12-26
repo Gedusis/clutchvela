@@ -10,6 +10,16 @@ Publish only the checked preview output through an isolated Sites snapshot. Pres
 
 The historical staging notes below describe private testing. A separate production database now has the storefront migrations, a restricted live Stripe key and a webhook destination. The live key and the public preview do not open sales. Follow [checkout activation](CHECKOUT.md) and verify owner access, customer-facing content, order fulfillment and production delivery before opening checkout.
 
+## Local release candidate
+
+Run `npm run build:storefront` with `VITE_APP_ENV=production`, `VITE_SITE_URL=https://clutchvela.com` and the verified production project's public `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the build environment. The command checks both landing variants and writes the transactional browser app to `.openai/storefront-release/`. Preview it with `npm run preview -- --mode storefront --port 8177`. This is a local frontend with production data. Production functions reject localhost origins. Do not relax origin checks or place a live order to test the preview.
+
+The candidate retains account sign-in, the catalog, support, memberships, calculators and checkout. It displays public Discord counts and links to published order reviews. Private Discord messages, screenshots and avatars stay out of both public builds. The standard `release/` remains for restricted testing.
+
+At the last check Stripe showed PayPal enabled for one-time and recurring payments with settlement in Stripe. The verified owner could open Admin and the support inbox link. An admin can claim paid orders in the booster portal without a public booster profile. Confirm who will monitor that queue before accepting orders.
+
+For a future release, rerun `node .\check-version.cjs` from the workspace root. Verify the existing Sites project and current publication before using an isolated, scanned copy of the storefront output. Keep the four attribution notices as plain text. Check the deployed sign-in, order and membership return URLs, support access and Stripe delivery before completing the [checkout activation steps](CHECKOUT.md). Building or saving a snapshot does not open checkout.
+
 ## Production email delivery
 
 On 26 December 2026 Resend verified the sending subdomain `mail.clutchvela.com` in Ireland. The domain-scoped sending key is in production Supabase Auth SMTP and Edge Function secrets. The confirmation and recovery templates match the project templates. Resend reported delivery of a test message. This check covered the sending API. Browser confirmation and recovery links require separate testing on the published app.

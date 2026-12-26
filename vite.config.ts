@@ -6,7 +6,8 @@ import { cpSync, readFileSync, writeFileSync } from "node:fs";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
-  const output = mode === "public-preview" ? ".openai/public-release" : "release";
+  const storefront = mode === "storefront" || mode === "public-preview";
+  const output = mode === "public-preview" ? ".openai/public-release" : mode === "storefront" ? ".openai/storefront-release" : "release";
   return {
     define: {
       __STOREFRONT_VERSION__: JSON.stringify(createHash("sha256")
@@ -51,7 +52,8 @@ export default defineConfig(({ mode }) => {
         }
         cpSync(path.resolve(import.meta.dirname, "src/assets/ranks"), path.resolve(import.meta.dirname, output, "ranks"), {recursive: true});
         for (const name of ["assets", "app.js", "style.css"]) {
-          cpSync(path.resolve(import.meta.dirname, "dist", name), path.resolve(import.meta.dirname, output, name), { recursive: true, filter: source => mode !== "public-preview" || !/^(?:avatar|career|review)-/.test(path.basename(source)) });
+          if (storefront && name === "app.js") continue; // vite.public.mjs writes the filtered script.
+          cpSync(path.resolve(import.meta.dirname, "dist", name), path.resolve(import.meta.dirname, output, name), { recursive: true, filter: source => !storefront || !/^(?:avatar|career|review)-/.test(path.basename(source)) });
         }
       },
     }, react()],

@@ -1,4 +1,4 @@
-// Public, non-transactional storefront. Only the build process reads the catalog.
+// Both public builds omit the private Discord gallery. Only the price preview freezes the catalog.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
@@ -13,11 +13,33 @@ const faq = [
   ['Can I save a quote?', 'Use Save quote in the calculator to keep your selections in this browser.'],
 ];
 
-function landingMarkup() {
+function landingMarkup(preview) {
   const dom = new JSDOM(readFileSync('dist/index.html','utf8'));
   const doc = dom.window.document;
   const one = selector => doc.querySelector(selector);
-  doc.querySelectorAll('#reviews, #all-reviews, .dcPreview, .joinFaces, .launcher, .chat, dialog, .footerMethods, a[href="#reviews"], a[href="/results"], a[href="/team"], a[href="/become-a-booster"], a[href^="/auth"], a[href="/membership"], a[href^="/contact"]').forEach(node=>node.remove());
+  doc.querySelectorAll('#reviews, #all-reviews, .dcPreview, .joinFaces, dialog').forEach(node=>node.remove());
+  if (preview) {
+    doc.querySelectorAll('.launcher, .chat, .footerMethods, a[href="#reviews"], a[href="/results"], a[href="/team"], a[href="/become-a-booster"], a[href^="/auth"], a[href="/membership"], a[href^="/contact"]').forEach(node=>node.remove());
+    previewGuide(one);
+    for (const slot of doc.querySelectorAll('[data-booster-slot]')) slot.remove();
+  } else {
+    for (const link of doc.querySelectorAll('a[href="#reviews"]')) link.href='/results';
+    one('.heroProof').innerHTML='<span class="previewNote">Check your total before you pay</span>';
+    one('.orderGuideSteps article:last-child p').textContent='Review the total and currency, then choose a payment method on Stripe. For a custom goal or deadline, confirm the price and timing with support first.';
+    one('.cardCheckout').textContent='Cards and wallets via Stripe';
+    one('.cardMarks + p').textContent='Stripe shows eligible payment methods, including PayPal, at checkout.';
+  }
+  const [,price,plans] = doc.querySelectorAll('.proofCards article');
+  if(preview) card(price,'Pricing','See the total.','Compare options and check the price for your goal.','#services','Compare prices');
+  card(plans,'Coaching','Plan your session.','Explore coaching formats and practice options for both games.','/coaching','Explore coaching');
+  one('.communityIntro > p').textContent='Meet the community and ask questions about services or training.';
+  one('.communityIntro').classList.add('publicCommunity');
+  const markup = dom.serialize();
+  dom.window.close();
+  return markup;
+}
+
+function previewGuide(one) {
   const account = one('.accountLink');
   account.href = '#faq';
   account.textContent = 'Public preview';
@@ -28,25 +50,17 @@ function landingMarkup() {
     ['Set your goal','Change your rank, level or session length to see the total.'],
     ['Stay private','No orders or sign-in during the preview. Never share a password in Discord.'],
   ].map(([title,text])=>'<article><h3>'+title+'</h3><p>'+text+'</p></article>').join('')+'</div></div>';
-  for (const slot of doc.querySelectorAll('[data-booster-slot]')) slot.remove();
-  const [,price,plans] = doc.querySelectorAll('.proofCards article');
-  const card = (element, label, title, copy, link, action) => {
-    element.querySelector('small').textContent = label;
-    element.querySelector('h3').textContent = title;
-    element.querySelector('.proofData').outerHTML = '<p>'+copy+'</p>';
-    element.querySelector('a')?.remove();
-    const a=doc.createElement('a');
-    a.href=link;
-    a.textContent=action;
-    element.append(a);
-  };
-  card(price,'Pricing','See the total.','Compare options and check the price for your goal.','#services','Compare prices');
-  card(plans,'Coaching','Plan your session.','Explore coaching formats and practice options for both games.','/coaching','Explore coaching');
-  one('.communityIntro > p').textContent='Meet the community and ask questions about services or training.';
-  one('.communityIntro').classList.add('publicCommunity');
-  const markup = dom.serialize();
-  dom.window.close();
-  return markup;
+}
+
+function card(element, label, title, copy, link, action) {
+  element.querySelector('small').textContent = label;
+  element.querySelector('h3').textContent = title;
+  element.querySelector('.proofData').outerHTML = '<p>'+copy+'</p>';
+  element.querySelector('a')?.remove();
+  const a=element.ownerDocument.createElement('a');
+  a.href=link;
+  a.textContent=action;
+  element.append(a);
 }
 
 // Only anonymous rows explicitly listed as available. No session or private storage access.
@@ -81,25 +95,36 @@ async function readCatalog() {
   return {listings,assets};
 }
 
+export function publicLanding(preview) {
+  const markup=landingMarkup(preview);
+  const shared=readFileSync('dist/app.js','utf8').replace(/\/\* private:start \*\/[\s\S]*?\/\* private:end \*\//g,'');
+  const script=preview
+    ? shared.replace("'use strict';", "'use strict';\nconst faq = "+JSON.stringify(faq)+';').replace(/\/\* full-app:start \*\/[\s\S]*?\/\* full-app:end \*\//g,'')
+    : shared.replace(/\/\* full-app:(?:start|end) \*\//g,'');
+  if(/private:|full-app:|const reviews|assets\/(?:avatar|review|career)-|feedbackRail|dcCanvas|href="#reviews"/.test(script+markup))throw Error('Review public landing assets');
+  return {markup,script};
+}
+
 export default defineConfig(async env=>{
-  if(env.mode!=='public-preview'||env.command!=='build')throw Error('Use npm run build:public');
-  const {listings,assets}=await readCatalog();
-  const markup=landingMarkup();
-  const original=readFileSync('dist/app.js','utf8');
-  const script=original.replace("'use strict';", "'use strict';\nconst faq = "+JSON.stringify(faq)+';').replace(/\/\* full-app:start \*\/[\s\S]*?\/\* full-app:end \*\//g,'');
-  if(script===original || /full-app:|const reviews|avatar-|review-|career-/.test(script))throw Error('Review public landing assets');
-  const output='.openai/public-release';
+  const preview=env.mode==='public-preview';
+  if((!preview && env.mode!=='storefront')||env.command!=='build')throw Error('Use build:public or build:storefront');
+  if(!preview && (process.env.VITE_APP_ENV!=='production' || process.env.VITE_SITE_URL!=='https://clutchvela.com' ||
+    !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(process.env.VITE_SUPABASE_URL||'') ||
+    !process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_')))throw Error('Supply production browser settings for the storefront');
+  const {listings,assets}=preview ? await readCatalog() : {listings:[],assets:[]};
+  const {markup,script}=publicLanding(preview);
   const baseConfig=base(env);
-  baseConfig.define['import.meta.env.VITE_APP_ENV']=JSON.stringify('public-preview');
+  const output=baseConfig.build.outDir;
+  if(preview) baseConfig.define['import.meta.env.VITE_APP_ENV']=JSON.stringify('public-preview');
   baseConfig.define.__STOREFRONT_VERSION__=JSON.stringify(createHash('sha256').update(script).update(baseConfig.define.__STOREFRONT_VERSION__).digest('hex').slice(0,12));
   return mergeConfig(baseConfig,{
-    define:{
+    define:preview ? {
       'import.meta.env.VITE_PREVIEW_LISTINGS':JSON.stringify(listings),
       'import.meta.env.VITE_SUPABASE_URL':JSON.stringify('https://preview.invalid'),
       'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':JSON.stringify('offline-preview'),
-    },
+    } : {},
     plugins:[{
-      name:'clutchvela-preview',
+      name:'clutchvela-public-landing',
       enforce:'pre',
       load(id) {
         if(id.replaceAll('\\','/').endsWith('/dist/index.html?raw'))return 'export default '+JSON.stringify(markup);
@@ -110,14 +135,16 @@ export default defineConfig(async env=>{
       transformIndexHtml:{
         order:'pre',
         handler(html) {
-          return html.replaceAll('__CV_ASSET_VERSION__',JSON.parse(baseConfig.define.__STOREFRONT_VERSION__))
-            .replace('<head>','<head><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="connect-src \'self\' https://discord.com/api/v10/invites/; form-action \'none\'; object-src \'none\'; base-uri \'self\'">');
+          const versioned=html.replaceAll('__CV_ASSET_VERSION__',JSON.parse(baseConfig.define.__STOREFRONT_VERSION__));
+          if(!preview)return versioned;
+          return versioned.replace('<head>','<head><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="connect-src \'self\' https://discord.com/api/v10/invites/; form-action \'none\'; object-src \'none\'; base-uri \'self\'">');
         }
       },
       closeBundle:{
         order:'post',sequential:true,
         handler(){
           writeFileSync(join(output,'app.js'),script);
+          if(!preview)return;
           const map=join(output,'sitemap.xml');
           writeFileSync(map,readFileSync(map,'utf8').replace(/<url>.*?\/(?:membership|about|team|results|contact|become-a-booster)<\/loc>.*?<\/url>/g,''));
         }
