@@ -4,10 +4,15 @@ export type OrderRow = Tables<"orders"> & { checkout_selection?: string | null }
 
 // Receipts always show the amount originally billed, even after a locale switch.
 export function formatOrderTotal(order: Pick<OrderRow, "payment_currency" | "payment_cents" | "total_price">, language: string) {
-  const currency = order.payment_currency?.toUpperCase() ?? "EUR";
+  const amount = order.payment_cents == null ? Number(order.total_price) : order.payment_cents / 100;
+  return formatBilledAmount(amount, order.payment_currency ?? "eur", language);
+}
+
+export function formatBilledAmount(amount: number, code: string, language: string) {
+  const currency = code.toUpperCase();
   return new Intl.NumberFormat(language, {
     style: "currency", currency, currencyDisplay: currency === "EUR" ? "symbol" : "code",
-  }).format(order.payment_cents == null ? Number(order.total_price) : order.payment_cents / 100);
+  }).format(amount);
 }
 
 export const STATUS_STYLES: Record<string, { label: string; className: string }> = {

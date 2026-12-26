@@ -10,6 +10,7 @@ export function edgeHandler(name, Stripe, db, shared = {}) {
     "../_shared/httpPolicy.ts": {protect},
     "../_shared/payments.ts": payments,
     "npm:stripe@14.21.0": {default: Stripe},
+    "npm:stripe@23.4.0": {default: Stripe},
     "https://esm.sh/@supabase/supabase-js@2.45.0": {createClient: () => db},
     "https://esm.sh/zod@4.6.7": {z},
     ...shared,

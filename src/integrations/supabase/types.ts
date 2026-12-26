@@ -837,6 +837,17 @@ export type Database = {
       }
     }
     Views: {
+      my_order_tips: {
+        Row: {
+          id: string
+          order_id: string
+          recipient: "booster" | "team"
+          amount_cents: number
+          currency: string
+          state: "open" | "processing" | "paid"
+        }
+        Relationships: []
+      }
       account_listings_public: {
         Row: {slug:string;status:import("@/lib/catalog").Listing["status"];price_cents:number;created_at:string;details:Json;game:string;currency:string}
         Relationships: []
@@ -871,6 +882,28 @@ export type Database = {
       }
     }
     Functions: {
+      admin_order_tips: {
+        Args: Record<never, never>
+        Returns: {
+          id: string
+          order_id: string
+          order_number: string
+          booster_id: string | null
+          booster_name: string | null
+          recipient: "booster" | "team"
+          amount_cents: number
+          currency: string
+          paid_at: string
+          intent_id: string
+          decision: "kept" | "approved" | null
+          payout_reference: string | null
+          on_hold: boolean
+        }[]
+      }
+      review_order_tip: {
+        Args: { tid: string; action: "kept" | "approved" | "sent"; reference?: string }
+        Returns: undefined
+      }
       save_account_listing: {Args: {payload:Json}; Returns: undefined}
       review_payment_hold: {
         Args: { hold_id: string; decision: string; review_note: string }

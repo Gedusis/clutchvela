@@ -79,6 +79,22 @@ Deno.serve(protect(async (req) => {
     // can still succeed asynchronously and must keep its credits reserved.
     const release = event.type === "checkout.session.expired" ||
       event.type === "checkout.session.async_payment_failed";
+    if (kind === "clutchvela_tip") {
+      const meta = session.metadata!;
+      if (session.mode !== "payment" || !meta.tip_id || meta.tip_id !== session.client_reference_id ||
+          !meta.order_id || !meta.user_id) return new Response("Invalid tip", {status: 400});
+      if (release && session.payment_status !== "unpaid") return new Response("No release");
+      const paid = session.payment_status === "paid";
+      if (!release && !paid && (event.type !== "checkout.session.completed" || session.payment_status !== "unpaid"))
+        return new Response("Awaiting payment");
+      await admin.rpc("settle_tip_checkout", {
+        tid: meta.tip_id, oid: meta.order_id, buyer: meta.user_id, sid: session.id,
+        cents: session.amount_total, currency_code: session.currency,
+        intent: typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null,
+        outcome: release ? "failed" : paid ? "paid" : "processing",
+      }).throwOnError();
+      return Response.json({received: true});
+    }
     if (release && session.payment_status !== "unpaid") return new Response("No release");
     if (!release && session.payment_status !== "paid") return new Response("Awaiting payment");
     if (kind === "membership") {

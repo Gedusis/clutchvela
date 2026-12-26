@@ -2,6 +2,9 @@
 export const centsPerEuro = { EUR: 100, USD: 108, CAD: 148 } as const;
 export type BillingCurrency = keyof typeof centsPerEuro;
 
+// Custom tips are entered in the original order currency, with no conversion.
+export const tipLimits = { min: 100, max: 50000 } as const;
+
 export function isBillingCurrency(code: unknown): code is BillingCurrency {
   return typeof code === "string" && Object.prototype.hasOwnProperty.call(centsPerEuro, code);
 }

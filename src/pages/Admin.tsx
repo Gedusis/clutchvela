@@ -26,6 +26,8 @@ import {boundedRead} from '@/lib/boundedRead';
 
 import { AccountAdmin } from "@/components/AccountAdmin";
 import { PaymentIssues } from "@/components/PaymentIssues";
+import { AdminTips } from "@/components/AdminTips";
+import { Heart } from "lucide-react";
 
 const STATUSES = ["pending", "paid", "in_progress", "completed", "cancelled", "refunded"] as const;
 
@@ -186,6 +188,7 @@ const Admin = () => {
     {id:"orders", label:t("adminDesign.queue"), icon:Package, count:pendingRequests},
     {id:"listings", label:t("workspace.listings"), icon:Tags},
     {id:"payments", label:t("workspace.payments"), icon:CreditCard, count:paymentCount},
+    {id:"tips", label:t("tips.queue"), icon:Heart},
     {id:"boosters", label:t("workspace.boosters"), icon:Users, count:pendingApps.length + pendingBoosters.length},
     {id:"coaching", label:t("coachingPage.nav"), icon:GraduationCap},
     {id:"support", label:t("adminDesign.support"), icon:Headset},
@@ -233,6 +236,7 @@ const Admin = () => {
           <div className="cv-admin-content" id={panel.id}>
           <div hidden={panel.id!=="listings"}><AccountAdmin /></div>
           <div hidden={panel.id!=="payments"}><PaymentIssues refresh={load} onCount={setPaymentCount} /></div>
+          {panel.id==="tips" && <AdminTips/>}
           {panel.id==="system" && <OperationalStatus/>}
           {panel.id==="coaching" && <div id="coaches"><CoachingSessions /><CoachProfileEditor review /></div>}
           {panel.id==="staff" && isOwner && <div id="access"><OwnerPanel /></div>}

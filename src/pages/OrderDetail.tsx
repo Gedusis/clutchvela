@@ -15,6 +15,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { cn } from "@/lib/utils";
 import { OrderTimeline } from "@/components/OrderTimeline";
 import { ReviewForm } from "@/components/ReviewForm";
+import { OrderTip } from "@/components/OrderTip";
 import { OrderProgress } from "@/components/OrderProgress";
 import {OrderNextStep} from '@/components/OrderWorkflow';
 import { useLocale } from "@/i18n/LocaleContext";
@@ -152,6 +153,7 @@ const OrderDetailSession = () => {
           <OrderNextStep order={order} canReview={canReview}/>
           <div className="mb-5 flex flex-wrap items-center gap-x-4">
             <span className="text-sm font-semibold">{order.order_number} · {t("orderFlow.status."+order.status)}</span>
+            {canReview && <a className="context-link py-3" href="#order-tip">{t("tips.title")}</a>}
             <Link className="context-link py-3" to={"/contact?"+new URLSearchParams({topic:"Order question",order:order.order_number})}>{t(["paid","in_progress","completed"].includes(order.status)?"access.help":"journey.orderHelp")}</Link>
             {["paid","in_progress","completed"].includes(order.status) && <Link className="context-link py-3" to="/refund-policy#stages">{t("footer.refundPolicy")}</Link>}
           </div>
@@ -215,6 +217,7 @@ const OrderDetailSession = () => {
               </div>
             </div>
 
+            {canReview && <OrderTip order={order} />}
             <OrderAttachments orderId={order.id}/>
             <OrderProgress
               orderId={order.id}
