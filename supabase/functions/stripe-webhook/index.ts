@@ -132,7 +132,14 @@ Deno.serve(protect(async (req) => {
     event.type === "customer.subscription.deleted"
   ) {
     const obj = event.data.object as Stripe.Invoice | Stripe.Subscription;
-    const invoiceSub = (obj as Stripe.Invoice).subscription;
+    // Stripe moved the invoice subscription under parent in 2025-03-31.basil.
+    // The pinned SDK still types the original field. Support both snapshots.
+    const invoice = obj as Stripe.Invoice & {
+      parent?: {type: string; subscription_details?: {subscription?: Stripe.Invoice["subscription"]}};
+    };
+    const invoiceSub = invoice.parent?.type === "subscription_details"
+      ? invoice.parent.subscription_details?.subscription
+      : invoice.subscription;
     const subId = event.type.startsWith("invoice")
       ? typeof invoiceSub === "string"
         ? invoiceSub

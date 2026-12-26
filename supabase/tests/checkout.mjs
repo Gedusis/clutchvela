@@ -4,6 +4,21 @@ console.log("All migrations applied");
 const {rows:unprotected}=await db.query("select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p') and not c.relrowsecurity");
 if(unprotected.length)throw Error('Public tables without RLS: '+unprotected.map(row=>row.relname).join(', '));
 console.log('Every public application table has RLS enabled: pass.');
+const {rows:[access]} = await db.query(`
+  select has_table_privilege('authenticated','orders','SELECT') as history,
+    has_table_privilege('authenticated','profiles','SELECT') as profile,
+    has_table_privilege('service_role','profiles','SELECT') as pricing,
+    has_table_privilege('service_role','orders','SELECT') as retry,
+    has_table_privilege('service_role','friend_codes','SELECT') as discount,
+    has_function_privilege('service_role','settle_checkout(uuid,text,uuid,bigint,text,text,boolean)','EXECUTE') as settlement,
+    not has_table_privilege('anon','orders','SELECT') as private_orders,
+    not has_table_privilege('authenticated','orders','INSERT') as server_orders,
+    not has_column_privilege('authenticated','orders','payment_cents','UPDATE') as fixed_amount,
+    not has_column_privilege('authenticated','profiles','credit_balance','UPDATE') as protected_credit,
+    not has_function_privilege('authenticated','settle_checkout(uuid,text,uuid,bigint,text,text,boolean)','EXECUTE') as server_only
+`);
+if (!Object.values(access).every(Boolean)) throw Error('Checkout privileges: '+JSON.stringify(access));
+console.log('Fresh-project API permissions for checkout, receipts and settlement: pass.');
 for (const role of ['anon','authenticated']) {
   const {rows:[shop]} = await db.query(
     `select has_function_privilege($1,'public.redeem_tokens(text,text,numeric,jsonb)','EXECUTE') as redeem,
@@ -134,7 +149,7 @@ const expiredPresence = await db.query("select online_booster_count() as count")
 if (expiredPresence.rows[0].count !== 0) throw Error("Expired booster still online");
 await db.query("select set_config('request.jwt.claim.sub',$1,false)", [who]);
 // Supabase grants table access to authenticated clients; order RLS filters rows.
-await db.exec("grant select on orders to authenticated; grant usage on schema auth to authenticated; set role authenticated");
+await db.exec("grant usage on schema auth to authenticated; set role authenticated");
 const dashboard = await db.query("select status,progress_pct from orders where id=$1 and user_id=auth.uid()", [id]);
 if (dashboard.rows[0]?.status !== "completed" || dashboard.rows[0]?.progress_pct !== 100)
   throw Error("Completed order missing from customer's dashboard");

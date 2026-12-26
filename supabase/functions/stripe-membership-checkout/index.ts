@@ -3,7 +3,7 @@ import {takeActionSlot} from "../_shared/actionLimit.ts";
 import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
 import { checkoutOrigin } from "../_shared/checkoutOrigin.ts";
 import { getTier } from "../_shared/membership.ts";
-import { checkoutSettings, isBillingCurrency, paymentQuote } from "../_shared/payments.ts";
+import { checkoutKey, checkoutSettings, isBillingCurrency, paymentQuote } from "../_shared/payments.ts";
 // Creates a recurring Stripe Checkout Session (subscription mode) for a membership tier.
 // Billing interval: every 30 days. Activation/renewal handled by stripe-webhook.
 // Request body: { tier: 1 | 2 | 3, currency, expectedCents }
@@ -20,9 +20,6 @@ Deno.serve(protect(async (req) => {
   if (req.method !== "POST") return json({error:"Method not allowed"}, 405);
 
   try {
-    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeKey) return json({ error: "Service unavailable" }, 500);
-
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) return json({ error: "Sign in required" }, 401);
 
@@ -40,6 +37,8 @@ Deno.serve(protect(async (req) => {
     const tier = Number(body?.tier);
     const limiter = createClient(url, service);
     if (!await takeActionSlot(limiter,user.id,"membership-checkout")) return json({error:"Too many requests. Please wait before trying again."},429);
+    const stripeKey = checkoutKey(name => Deno.env.get(name));
+    if (!stripeKey) return json({error:"Service unavailable"},503);
     const cfg = getTier(tier);
     const code = body.currency === undefined ? "EUR" : body.currency;
     if (!cfg || !isBillingCurrency(code)) return json({ error: "Invalid tier or currency" }, 400);
@@ -89,7 +88,7 @@ Deno.serve(protect(async (req) => {
         return json({url:pending.url,id:pending.id,currency,cents});
       return json({error:"An existing membership checkout is still open."},409);
     }
-    const {data:checkoutKey} = await admin.rpc("membership_checkout_key",{uid:user.id,selected:tier}).throwOnError();
+    const {data:reservationKey} = await admin.rpc("membership_checkout_key",{uid:user.id,selected:tier}).throwOnError();
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       ...checkoutSettings,
@@ -113,7 +112,7 @@ Deno.serve(protect(async (req) => {
       },
       success_url: `${origin}/dashboard?membership=success`,
       cancel_url: `${origin}/membership?cancelled=1`,
-    },{idempotencyKey:"cv-membership-" + user.id + "-" + checkoutKey});
+    },{idempotencyKey:"cv-membership-" + user.id + "-" + reservationKey});
 
     if (!session.url || session.currency !== currency || session.amount_total !== cents)
       return json({error:"Checkout total mismatch"},409);

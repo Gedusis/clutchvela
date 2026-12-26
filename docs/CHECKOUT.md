@@ -15,6 +15,14 @@ The fixed prices in `supabase/functions/_shared/payments.ts` use USD 1.08 and CA
 
 ## Release and verification
 
+Live order and membership checkout stay closed until the server has a live
+Stripe key, a signing secret for the production webhook, `SITE_URL` set to
+`https://clutchvela.com` and `STRIPE_LIVE_PROJECT_REF` set to the current
+production Supabase project reference. Leave the reference unset during setup
+and in staging. Set it last, after testing the integration. Remove it to pause
+new live sessions. Existing sessions, refunds, webhook deliveries and membership
+cancellation continue independently. A configured key alone does not verify delivery.
+
 1. Apply `20261224000200_checkout_currencies.sql` before deploying the new functions. Older orders and clients remain compatible with EUR.
 2. Deploy `stripe-webhook` with Stripe signature verification. Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded` and `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`. Use the endpoint's matching signing secret and check deliveries.
 3. Deploy `stripe-checkout` and `stripe-membership-checkout` with their shared modules, then the frontend. Check the return origin, authenticated and guest sessions, supported currency selection, and cancellation. A different tier or currency cannot resume an open subscription session. Use the original choice or wait for expiry.

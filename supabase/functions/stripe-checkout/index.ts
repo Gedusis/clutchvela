@@ -2,7 +2,7 @@ import {protect} from "../_shared/httpPolicy.ts";
 import {takeActionSlot} from "../_shared/actionLimit.ts";
 import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
 import { checkoutOrigin } from "../_shared/checkoutOrigin.ts";
-import { checkoutSettings, isBillingCurrency, paymentQuote } from "../_shared/payments.ts";
+import { checkoutKey, checkoutSettings, isBillingCurrency, paymentQuote } from "../_shared/payments.ts";
 import Stripe from "npm:stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { readSelection, selectionPrice } from "../_shared/selection.ts";
@@ -62,7 +62,9 @@ Deno.serve(protect(async (req) => {
       return reply({ error: "Invalid boost selection" }, 400);
     }
     if (!await takeActionSlot(admin,user.id,"checkout")) return reply({error:"Too many requests. Please wait before trying again."},429);
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
+    const key = checkoutKey(name => Deno.env.get(name));
+    if (!key) return reply({ error: "Service unavailable" }, 503);
+    const stripe = new Stripe(key, {
       apiVersion: "2023-10-16",
     });
     const existing = await admin

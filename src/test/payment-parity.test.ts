@@ -4,7 +4,7 @@ import {edgeHandler} from "../../supabase/tests/edge-handler.mjs";
 import * as selection from "../../supabase/functions/_shared/selection";
 import * as membership from "../../supabase/functions/_shared/membership";
 import * as pricing from "../../supabase/functions/_shared/pricing";
-import {paymentQuote, type BillingCurrency} from "../../supabase/functions/_shared/payments";
+import {checkoutKey, paymentQuote, type BillingCurrency} from "../../supabase/functions/_shared/payments";
 import * as action from "../../supabase/functions/_shared/actionLimit";
 import * as origin from "../../supabase/functions/_shared/checkoutOrigin";
 import * as body from "../../supabase/functions/_shared/requestBody";
@@ -17,6 +17,23 @@ beforeEach(()=>{vi.spyOn(console,"warn").mockImplementation(()=>{});});
 afterEach(()=>{vi.restoreAllMocks();});
 
 const buyer = crypto.randomUUID();
+it("keeps live sessions closed until the webhook, project and site match",()=>{
+  const ref="abcdefghijklmnopqrst";
+  const env: Record<string,string> = {
+    STRIPE_SECRET_KEY:"rk_live_fixture", STRIPE_WEBHOOK_SECRET:"whsec_fixture",
+    SITE_URL:"https://clutchvela.com", SUPABASE_URL:`https://${ref}.supabase.co`,
+    STRIPE_LIVE_PROJECT_REF:ref,
+  };
+  const key = (overrides: Record<string,string>) =>
+    checkoutKey(name=>({...env,...overrides})[name]);
+  expect(key({})).toBe(env.STRIPE_SECRET_KEY);
+  for (const name of Object.keys(env)) expect(key({[name]:""})).toBeUndefined();
+  expect(key({STRIPE_LIVE_PROJECT_REF:"tsrqponmlkjihgfedcba"})).toBeUndefined();
+  expect(key({SITE_URL:"https://clutchvela.com.example.org"})).toBeUndefined();
+  expect(key({STRIPE_WEBHOOK_SECRET:"invalid"})).toBeUndefined();
+  expect(key({STRIPE_SECRET_KEY:"pk_live_fixture"})).toBeUndefined();
+  expect(key({STRIPE_SECRET_KEY:"sk_test_fixture",STRIPE_LIVE_PROJECT_REF:""})).toBe("sk_test_fixture");
+});
 const profile = {is_member:false, membership_tier:0, priority_boosts_remaining:0, credit_balance:0};
 const create = vi.fn(async ({line_items}:{line_items:{price_data:{currency:string;unit_amount:number}}[]}) =>
   ({id:"cs_fixture", url:"https://example.invalid",currency:line_items[0].price_data.currency,
@@ -187,6 +204,26 @@ describe("membership billing",()=>{
     expect((await start({currency:"GBP",expectedCents:670})).status).toBe(400);
     expect((await (await start({})).json()).id).toBe("cs_existing");
     expect(create).not.toHaveBeenCalled();
+  });
+  it("syncs both invoice formats and ignores unrelated invoices",async()=>{
+    const rpc=vi.fn(()=>({throwOnError:async()=>({})}));
+    const retrieve=vi.fn(async()=>({customer:"cus_fixture",status:"active",
+      current_period_end:1900000000,metadata:{kind:"membership",user_id:buyer,tier:"2"}}));
+    const webhook=edgeHandler("stripe-webhook",class {
+      webhooks={constructEventAsync:(raw:string)=>JSON.parse(raw)};
+      subscriptions={retrieve};
+    },{rpc});
+    const deliver=(type:string,object:unknown)=>webhook(new Request("https://example.invalid",{
+      method:"POST",headers:{"stripe-signature":"fixture"},
+      body:JSON.stringify({id:"evt_"+type,livemode:false,type,data:{object}}),
+    }));
+    await deliver("invoice.paid",{subscription:"sub_old"});
+    await deliver("invoice.payment_failed",{parent:{type:"subscription_details",
+      subscription_details:{subscription:{id:"sub_new"}}}});
+    await deliver("invoice.paid",{parent:{type:"quote_details"}});
+    expect(retrieve.mock.calls).toEqual([["sub_old"],["sub_new"]]);
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenCalledWith("apply_membership_event",expect.objectContaining({kind:"invoice.payment_failed",sub:"sub_new"}));
   });
   it("validates the signed membership amount before applying the EUR value",async()=>{
     const rpc=vi.fn(()=>({throwOnError:async()=>({})}));
