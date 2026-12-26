@@ -71,69 +71,10 @@ function reviewCard([id,name,date,quote,,result]){
  return '<button class="rvCard" data-review="'+escapeMarkup(id)+'"><span class="rvResult">'+escapeMarkup(result||'Discord feedback')+'</span><span class="rvQuote">“'+escapeMarkup(quote)+'”</span><span class="rvBy">'+avatar(id)+'<span><b>'+escapeMarkup(name)+'</b><time>'+escapeMarkup(date)+'</time></span>'+discordGlyph+'</span></button>';
 }
 const rail=$('.rvRail'),library=$('#all-reviews'),openReviews=$('.rvAll');
-const track=document.createElement('div'),group=document.createElement('div');
-track.className='rvTrack';
+const group=document.createElement('div');
 group.className='rvGroup';
 group.innerHTML=reviews.map(reviewCard).join('');
-// The second copy fills the seam without adding another set of keyboard stops.
-const copy=group.cloneNode(true);
-copy.setAttribute('aria-hidden','true');
-copy.querySelectorAll('button').forEach(button=>button.tabIndex=-1);
-track.append(group,copy);
-rail.append(track);
-
-const reviewMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const loopDuration=100000;
-const reviewLoop=track.animate(
- [{transform:'translateX(0)'},{transform:'translateX(-50%)'}],
- {duration:loopDuration,iterations:Infinity,easing:'linear'}
-);
-// Preserve the current card when switching between the loop and native scrolling.
-let touchingReviews=false,reviewIdleTimer;
-function pauseReviews(){
- clearTimeout(reviewIdleTimer);
- if(reviewLoop.playState!=='running')return;
- const width=group.getBoundingClientRect().width;
- const offset=reviewLoop.currentTime%loopDuration/loopDuration*width;
- reviewLoop.pause();
- reviewLoop.currentTime=0;
- rail.scrollLeft=offset;
-}
-function resumeReviews(){
- clearTimeout(reviewIdleTimer);
- if(reviewMotion.matches||touchingReviews||rail.querySelector(':focus-visible')||$('dialog[open] .reviewDetail'))return;
- const width=group.getBoundingClientRect().width;
- if(!width||reviewLoop.playState==='running')return;
- reviewLoop.currentTime=(rail.scrollLeft%width)/width*loopDuration;
- rail.scrollLeft=0;
- reviewLoop.play();
-}
-function resumeWhenIdle(){
- clearTimeout(reviewIdleTimer);
- reviewIdleTimer=setTimeout(resumeReviews,1000);
-}
-if(reviewMotion.matches)pauseReviews();
-reviewMotion.addEventListener('change',()=>reviewMotion.matches?pauseReviews():resumeReviews());
-rail.addEventListener('touchstart',()=>{touchingReviews=true;pauseReviews()},{passive:true});
-function finishTouch(){touchingReviews=false;resumeWhenIdle()}
-rail.addEventListener('touchend',finishTouch);
-rail.addEventListener('touchcancel',finishTouch);
-rail.addEventListener('wheel',event=>{
- if(event.deltaX||event.shiftKey){pauseReviews();resumeWhenIdle()}
-},{passive:true});
-rail.addEventListener('scroll',()=>{
- if(!touchingReviews&&reviewLoop.playState==='paused')resumeWhenIdle();
-},{passive:true});
-rail.addEventListener('focusout',resumeWhenIdle);
-rail.addEventListener('focusin',event=>{
- if(!event.target.matches(':focus-visible'))return;
- pauseReviews();
- const item=event.target.getBoundingClientRect();
- const bounds=rail.getBoundingClientRect();
- if(item.left<bounds.left+3||item.right>bounds.right-3){
-  rail.scrollBy({left:item.left-bounds.left-4,behavior:'instant'});
- }
-});
+const {pauseReviews,resumeReviews}=startReviewLoop(rail,group);
 function renderLibrary(){
  const grid=$('.rvGrid');
  if(grid.childElementCount)return;
@@ -184,6 +125,97 @@ function toggleLibrary(open){
 openReviews.onclick=()=>toggleLibrary(openReviews.getAttribute('aria-expanded')!=='true');
 library.querySelector('.rvBack').onclick=()=>toggleLibrary(false);
 /* private:end */
+/* full-app:start */
+// Both versions use the same moving rail. Only the restricted gallery opens screenshots.
+function startReviewLoop(rail,group){
+ const track=document.createElement('div');
+ track.className='rvTrack';
+ rail.append(track);
+ track.append(group);
+ const pause=rail.closest('#reviews').querySelector('.rvPause');
+ const toggle=pause&&rail.closest('#reviews').querySelector('.rvAll');
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const duration=pause?group.childElementCount*5000:100000;
+ let touching=false,paused=false,expanded=false,timer,position=0;
+ // The duplicate only covers the seam. It must not add keyboard stops.
+ const copy=group.cloneNode(true);
+ copy.setAttribute('aria-hidden','true');
+ copy.querySelectorAll('button').forEach(button=>button.tabIndex=-1);
+ track.append(copy);
+ const loop=track.animate?.([{transform:'translateX(0)'},{transform:'translateX(-50%)'}],
+   {duration,iterations:Infinity,easing:'linear'});
+ if(!loop)copy.remove();
+
+ function pauseReviews(){
+  clearTimeout(timer);
+  if(loop?.playState!=='running')return;
+  const offset=(loop.currentTime%duration)/duration*group.getBoundingClientRect().width;
+  loop.pause();
+  loop.currentTime=0;
+  rail.scrollLeft=offset;
+ }
+ function resumeReviews(){
+  clearTimeout(timer);
+  if(!loop||motion.matches||expanded||paused||touching||rail.matches(':focus-visible')||
+    rail.querySelector(':focus-visible')||$('dialog[open] .reviewDetail'))return;
+  const width=group.getBoundingClientRect().width;
+  if(!width||loop.playState==='running')return;
+  loop.currentTime=(rail.scrollLeft%width)/width*duration;
+  rail.scrollLeft=0;
+  loop.play();
+ }
+ function idle(){
+  clearTimeout(timer);
+  timer=setTimeout(resumeReviews,1000);
+ }
+ function update(){
+  if(pause)pause.hidden=!loop||motion.matches||expanded;
+  if(motion.matches||expanded||paused)pauseReviews();else resumeReviews();
+ }
+ if(pause)pause.onclick=()=>{
+  paused=!paused;
+  pause.textContent=paused?'Play':'Pause';
+  update();
+ };
+ if(toggle)toggle.onclick=()=>{
+  expanded=!expanded;
+  toggle.setAttribute('aria-expanded',String(expanded));
+  toggle.querySelector('.rvLabel').textContent=expanded?'Collapse reviews':'Show all reviews';
+  if(expanded){
+   pauseReviews();
+   position=rail.scrollLeft;
+  }
+  rail.classList.toggle('isExpanded',expanded);
+  rail.scrollLeft=expanded?0:position;
+  update();
+ };
+ update();
+ motion.addEventListener('change',update);
+ rail.addEventListener('touchstart',()=>{touching=true;pauseReviews()},{passive:true});
+ function finishTouch(){touching=false;idle()}
+ rail.addEventListener('touchend',finishTouch);
+ rail.addEventListener('touchcancel',finishTouch);
+ rail.addEventListener('wheel',event=>{
+  if(event.deltaX||event.shiftKey){pauseReviews();idle()}
+ },{passive:true});
+ rail.addEventListener('scroll',()=>{
+  if(!touching&&loop?.playState==='paused'&&!paused&&!expanded&&!motion.matches)idle();
+ },{passive:true});
+ rail.addEventListener('focusout',idle);
+ rail.addEventListener('focusin',event=>{
+  if(!event.target.matches(':focus-visible'))return;
+  pauseReviews();
+  if(event.target===rail)return;
+  const item=event.target.getBoundingClientRect(),bounds=rail.getBoundingClientRect();
+  if(item.left<bounds.left+3||item.right>bounds.right-3){
+   rail.scrollBy({left:item.left-bounds.left-4,behavior:'instant'});
+  }
+ });
+ return {pauseReviews,resumeReviews};
+}
+const publicFeedback=$('#player-feedback');
+if(publicFeedback)startReviewLoop(publicFeedback,publicFeedback.querySelector('.rvGroup'));
+/* full-app:end */
 $('#questions').innerHTML=faq.map(([q,a])=>'<details><summary>'+q+'<svg class="cv-icon cv-icon-chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/clutch-icons.svg#chevron"/></svg></summary><p>'+a+'</p></details>').join('');
 const serviceGlyph=(key,index)=>{const type=games[key].services[index][1],name=type==='leveling'?'progress':type;return `<svg class="cv-icon cv-icon-${name}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${name==='faceit'?'<path d="m12 3 8 5v8l-8 5-8-5V8Z" fill="currentColor" fill-opacity=".16"/><path d="m8 14 4-5 4 5m-8 3h8"/>':'<use href="/clutch-icons.svg#'+name+'"/>'}</svg>`};
 function gameContext(key){

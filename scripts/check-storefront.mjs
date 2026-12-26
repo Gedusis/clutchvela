@@ -18,6 +18,43 @@ assert.ok(preview.markup.includes('Orders closed') && !preview.markup.includes('
 assert.ok(preview.script.includes('Can I order now?') && !preview.script.includes('askClutchVela'));
 assert.ok(script.includes('askClutchVela') && script.includes('Which payment methods do you accept?'));
 const dom = new JSDOM(markup);
+const feedback = dom.window.document.querySelector('#community + #reviews #player-feedback');
+assert.equal(feedback?.querySelectorAll('article.rvCard').length,12,'Missing public Discord feedback after the community');
+assert.ok(!feedback.querySelector('img, [data-review]') && !dom.window.document.querySelector('#all-reviews'), 'Private gallery in storefront');
+assert.ok(!preview.markup.includes('player-feedback') && !preview.script.includes('startReviewLoop'), 'Reviews in closed preview');
+assert.ok(script.includes('startReviewLoop(publicFeedback') && script.includes('iterations:Infinity'), 'Missing continuous review motion');
+// Simulate the Web Animations clock so a static rail or a jump on resume fails the release.
+let onMotionChange;
+const media = { matches:false, addEventListener(_,fn){onMotionChange=fn;} };
+const animation = { currentTime:0, playState:'running',
+  pause(){this.playState='paused';}, play(){this.playState='running';} };
+feedback.firstElementChild.getBoundingClientRect=()=>({width:3600});
+dom.window.HTMLElement.prototype.animate=(frames,options)=>{
+  assert.equal(frames.at(-1).transform,'translateX(-50%)');
+  assert.equal(options.iterations,Infinity);
+  animation.currentTime=options.duration/4;
+  return animation;
+};
+const init=script.slice(script.indexOf('function startReviewLoop('),script.indexOf("$('#questions').innerHTML"));
+new Script(init).runInNewContext({$:s=>dom.window.document.querySelector(s),document:dom.window.document,
+  matchMedia:()=>media,clearTimeout,setTimeout});
+assert.equal(feedback.querySelectorAll('.rvGroup').length,2);
+assert.equal(feedback.querySelectorAll('.rvGroup[aria-hidden=true]').length,1);
+const pause=dom.window.document.querySelector('.rvPause'),toggle=dom.window.document.querySelector('.rvAll');
+pause.click();
+assert.equal(animation.playState,'paused');
+assert.equal(feedback.scrollLeft,900);
+toggle.click();
+assert.ok(feedback.classList.contains('isExpanded'));
+toggle.click();
+assert.equal(animation.playState,'paused');
+pause.click();
+assert.equal(animation.playState,'running');
+assert.equal(animation.currentTime,15000);
+media.matches=true;
+onMotionChange();
+assert.equal(animation.playState,'paused');
+assert.ok(pause.hidden);
 for (const selector of ['.accountLink[href="/dashboard"]','a[href="/results"]','a[href="/membership"]',
   'a[href="/accounts"]','[data-member-total]','[data-presence-total]','.chat','.cardMarks','.orderGuide',
   '#community .dcPreview .dcCanvas','#community .dcExpand','dialog #dialogBody']) {

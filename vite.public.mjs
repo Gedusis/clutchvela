@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { defineConfig, mergeConfig } from 'vite';
 import base from './vite.config.ts';
+import { storefrontFeedback } from './scripts/storefront-feedback.mjs';
 
 const faq = [
   ['Can I order now?', 'Orders are closed during the public preview. Explore the calculators without signing in or sharing game credentials.'],
@@ -17,12 +18,14 @@ function landingMarkup(preview) {
   const dom = new JSDOM(readFileSync('dist/index.html','utf8'));
   const doc = dom.window.document;
   const one = selector => doc.querySelector(selector);
-  doc.querySelectorAll('#reviews, #all-reviews, .joinFaces').forEach(node=>node.remove());
+  doc.querySelectorAll('#all-reviews, .joinFaces').forEach(node=>node.remove());
   if (preview) {
+    one('#reviews').remove();
     doc.querySelectorAll('.launcher, .chat, .footerMethods, a[href="#reviews"], a[href="/results"], a[href="/team"], a[href="/become-a-booster"], a[href^="/auth"], a[href="/membership"], a[href^="/contact"]').forEach(node=>node.remove());
     previewGuide(one);
     for (const slot of doc.querySelectorAll('[data-booster-slot]')) slot.remove();
   } else {
+    storefrontFeedback(doc);
     for (const link of doc.querySelectorAll('a[href="#reviews"]')) link.href='/results';
     one('.heroProof').innerHTML='<span class="previewNote">Check your total before you pay</span>';
     one('.orderGuideSteps article:last-child p').textContent='Review the total and currency, then choose a payment method on Stripe. For a custom goal or deadline, confirm the price and timing with support first.';
