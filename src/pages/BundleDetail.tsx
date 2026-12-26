@@ -22,7 +22,7 @@ const BundleDetail = () => {
     { icon: ShieldCheck, label: t("journey.handoff") },
     { icon: Zap,         label: t("journey.timing") },
     { icon: Crown,       label: t("bundleDetail.perkTracking") },
-    { icon: Check,       label: t("bundleDetail.perkPricing") },
+    { icon: Check,       label: t(bundle && bundle.bundlePrice < bundle.originalPrice ? "bundleDetail.perkPricing" : "journey.fixed") },
   ];
 
   if (!bundle) {
@@ -103,11 +103,13 @@ const BundleDetail = () => {
             <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("bundleDetail.bundlePrice")}</div>
             <div className="mt-2 flex flex-wrap items-end gap-3">
               <div className="text-5xl font-extrabold text-success">{formatPrice(bundle.bundlePrice)}</div>
-              <div className="pb-1 text-base text-muted-foreground line-through">{formatPrice(bundle.originalPrice)}</div>
+              {savings > 0 && <div className="pb-1 text-base text-muted-foreground line-through">{formatPrice(bundle.originalPrice)}</div>}
             </div>
-            <div className="mt-2 inline-block rounded-md bg-success/15 px-2 py-1 text-xs font-bold text-success">
+            {savings > 0 ? <div className="mt-2 inline-block rounded-md bg-success/15 px-2 py-1 text-xs font-bold text-success">
               {t("bundleDetail.youSave", { amount: formatPrice(savings), pct })}
-            </div>
+            </div> : <Link className="context-link inline-flex min-h-11 items-center" to={'/configure?'+custom+'#calculator'}>
+              {t("journey.regular")} {formatPrice(bundle.originalPrice)}
+            </Link>}
 
             <div className="my-5 h-px bg-border" />
 
@@ -117,7 +119,7 @@ const BundleDetail = () => {
               {import.meta.env.MODE === "public-preview" ? t("experience.closed") : <>{t("bundleDetail.getThisBundle")} <ArrowRight className="h-4 w-4" /></>}
             </Button>
             <p className="mt-3 text-center text-sm text-muted-foreground">
-              <Link className="context-link inline-flex min-h-11 items-center" to={'/configure?'+custom+'#calculator'}>{t('journey.customize')}</Link><br/>
+              {savings > 0 && <><Link className="context-link inline-flex min-h-11 items-center" to={'/configure?'+custom+'#calculator'}>{t('journey.customize')}</Link><br/></>}
               {import.meta.env.MODE!=="public-preview"&&<><Link className="context-link inline-flex min-h-11 items-center" to={"/contact?"+timing}>{t("journey.askTiming")}</Link><br/></>}
               <Link className="context-link inline-flex min-h-11 items-center" to="/disclaimer">{t('journey.risk')}</Link>
             </p>

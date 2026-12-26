@@ -62,7 +62,9 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id,edi
           <img alt="" width="24" height="24" src={game==="cs2"?"/games/counterstrike.svg":"/games/valorant.svg"}/>
           {t("calculator.game."+game)}
         </span>
-        <h2>{t("bundles.heading")} <span>{t("bundles.headingAccent")}</span></h2>
+        <h2>{offers.every(b=>b.bundlePrice<b.originalPrice)
+          ? <>{t("bundles.heading")} <span>{t("bundles.headingAccent")}</span></>
+          : t("bundles.badge")}</h2>
         {game==='cs2'&&<div className="bundle-switch">
           <SegmentedControl label={t('bundleOffers.mode')} value={mode} onChange={next=>switchMode(next)}
             options={[{value:'rank',label:t('calculator.service.premierBoost')},{value:'map',label:t('calculator.service.mapRank')}]}/>
@@ -96,7 +98,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id,edi
                 <svg className="bundle-grain" viewBox="0 0 480 280" preserveAspectRatio="none" focusable="false"><defs><filter id={grainId+'-'+bundle.id} filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="480" height="280"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="480" height="280" filter={'url(#'+grainId+'-'+bundle.id+')'}/></svg>
                 <div className="bundle-card-meta">
                   <span>{distance}</span>
-                  <span className="bundle-badge">−{percentage}%</span>
+                  {percentage > 0 && <span className="bundle-badge">−{percentage}%</span>}
                 </div>
                 <div className="bundle-rank-journey">
                   <div className="bundle-from"><div className="bundle-source-shape">
@@ -124,9 +126,11 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id,edi
                 <div className="bundle-price-row">
                   <div className="bundle-prices">
                     <strong>{formatEUR(bundle.bundlePrice)}</strong>
-                    <del>{formatEUR(bundle.originalPrice)}</del>
+                    {savings > 0 && <del>{formatEUR(bundle.originalPrice)}</del>}
                   </div>
-                  <span className="bundle-saving">{t("bundles.save")} {formatEUR(savings)}</span>
+                  {savings > 0
+                    ? <span className="bundle-saving">{t("bundles.save")} {formatEUR(savings)}</span>
+                    : <span className="text-sm text-muted-foreground">{t("journey.custom")} {formatEUR(bundle.originalPrice)}</span>}
                 </div>
                 <span className="sr-only">{distance}</span>
                 <span className="bundle-cta">{t("bundles.cta")}<ArrowRight size={20}/></span>

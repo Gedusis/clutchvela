@@ -207,9 +207,10 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
     if (service === "map") params.set("map", mapId);
     return params;
   };
-  const {match,eligible}=compareRoute(priceInput);
+  const {match:routeBundle,eligible,discounted}=compareRoute(priceInput);
   const [showCost,setShowCost]=useState(false);
-  const [picked,setPicked]=useState<string|null>(()=>params.get("bundle") ?? (!eligible && match?.id===params.get("preferredBundle") ? match.id : null));
+  const [picked,setPicked]=useState<string|null>(()=>params.get("bundle") ?? (!eligible && routeBundle?.id===params.get("preferredBundle") ? routeBundle.id : null));
+  const match=routeBundle?.id===picked ? routeBundle : discounted;
   const chosen=match&&eligible&&picked===match.id?match:null;
   const amount=chosen?.bundlePrice??result.total;
   const mobileTotal=formatEUR(amount).replace(/\u00a0/g," ");
@@ -745,7 +746,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             </summary>
             <h3 id="boost-extras-title" className="sr-only">{t("calculator.addOnsLabel",{percent:(ADDON_MULTIPLIER*100).toLocaleString(language)})}</h3>
             {chosen&&<p id="bundle-extras" className="mb-3 text-sm leading-relaxed text-muted-foreground">
-              {t("journey.bundleExtras",{saving:formatEUR(result.total-amount),base:formatEUR(result.total)})}
+              {discounted ? t("journey.bundleExtras",{saving:formatEUR(result.total-amount),base:formatEUR(result.total)}) : t("purchase.customTerms")}
             </p>}
             <div className="boost-addon-list" role="group" aria-labelledby="boost-extras-title" aria-describedby={chosen?"bundle-extras":undefined}>
               {availableAddOns.map(option=>{

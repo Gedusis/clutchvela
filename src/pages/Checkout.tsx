@@ -270,7 +270,7 @@ const Checkout = ({owner}:{owner:string}) => {
   const editPath=calculatorReturnPath(params.toString());
   const route=selection.input;
   const eligibleOffer=route.service==="rank"||route.service==="map" ? compareRoute(route) : null;
-  const offer=eligibleOffer?.eligible ? eligibleOffer.match : null;
+  const offer=selection.bundle ?? (eligibleOffer?.eligible ? eligibleOffer.discounted : null);
   const alternativeTotal=offer?applyMembershipDiscounts({
     ...orderAdjustments,subtotal:selection.bundle?offer.originalPrice:offer.bundlePrice,
   }).total:null;

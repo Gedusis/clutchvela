@@ -107,9 +107,9 @@ it("keeps the compact total, bundle switch and checkout in sync when details ope
   const bar = within(document.querySelector<HTMLElement>(".product-mobile-bar")!);
   const details = bar.getByRole("button", { name: "View details" });
   expect(details).toHaveTextContent(formatEUR(23));
-  fireEvent.click(bar.getByRole("button", { name: /Use bundle.*11\.00.*Save.*12\.00/ }));
-  expect(details).toHaveTextContent(formatEUR(11));
-  expect(bar.getByRole("button", { name: /Checkout.*11\.00/ })).toBeEnabled();
+  fireEvent.click(bar.getByRole("button", { name: /Use bundle.*19\.00.*Save.*4\.00/ }));
+  expect(details).toHaveTextContent(formatEUR(19));
+  expect(bar.getByRole("button", { name: /Checkout.*19\.00/ })).toBeEnabled();
   fireEvent.click(details);
   const summary = screen.getByRole("dialog", { name: "Order summary" });
   fireEvent.click(within(summary).getByRole("button", { name: /Use custom price.*23\.00/ }));

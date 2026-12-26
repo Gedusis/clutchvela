@@ -15,5 +15,7 @@ export function compareRoute(input:CalcInput) {
       ? b.fromRating===input.fromRating && b.toRating===input.toRating
       : ranks[input.fromIndex!]?.id===b.fromRankId && ranks[input.toIndex!]?.id===b.toRankId));
   const eligible=input.region==='EU'&&input.mode==='solo'&&!input.priority&&!input.addOns.length;
-  return {match,eligible};
+  // Keep explicitly selected bundles editable, but only suggest a cheaper bundle.
+  const discounted = match && match.bundlePrice < match.originalPrice ? match : null;
+  return {match,eligible,discounted};
 }
