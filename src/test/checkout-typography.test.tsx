@@ -171,3 +171,12 @@ it("warns before editing a selection and keeps sensitive fields out of storage",
  expect(JSON.stringify([sessionStorage,localStorage])).not.toContain("Private");
  expect(api.invoke).not.toHaveBeenCalled();
 });
+
+it("keeps the Premier label and local rating format in the checkout recap",()=>{
+ localStorage.setItem("ekb.language","de");
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=cs2&service=rank&region=EU&mode=solo&fromRating=1000&toRating=2500']}><Checkout/></MemoryRouter></LocaleProvider>);
+ const summary=container.querySelector("aside");
+ expect(summary).toHaveTextContent("Premier");
+ expect(summary).toHaveTextContent("1.000 → 2.500");
+ expect(container.querySelector(".checkout-explanation")).not.toHaveAttribute("open");
+});

@@ -1,3 +1,4 @@
+import { CURRENCIES, LANGUAGES } from "@/i18n/config";
 import { BUNDLES, CS2_MAPS, VALORANT_RANKS, getRanks, getStepPrices, levelPrice } from "../../supabase/functions/_shared/pricing";
 import { coachingQuote } from "@/data/coachingPackages";
 import { premierExample, premierGoal, premierStart, starterRange } from "./startingGoals";
@@ -21,7 +22,7 @@ const prices: Record<string, { total: number | null; goal: string }> = {
   "val-0": rankOffer("valorant", "rank"),
   "val-1": levelOffer("valorant"),
   "val-2": coaching,
-  "cs-0": { total: premierExample.total, goal: "CS Rating " + premierStart.toLocaleString("en-US") + " → " + premierGoal.toLocaleString("en-US") },
+  "cs-0": { total: premierExample.total, goal: "" },
   "cs-1": rankOffer("cs2", "map"),
   "cs-2": coaching,
   "cs-3": coaching,
@@ -29,13 +30,26 @@ const prices: Record<string, { total: number | null; goal: string }> = {
 };
 
 export function showLandingPrices(root: ParentNode) {
-  const euro = new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR"});
+  // Match the calculator's saved display preferences without mounting React.
+  const preference=(key:string)=>{try{return localStorage.getItem(key);}catch{return null;}};
+  const language=LANGUAGES.find(item=>item.code===preference("ekb.language"))??LANGUAGES[0];
+  const currency=CURRENCIES.find(item=>item.code===preference("ekb.currency"))??CURRENCIES[0];
+  const money=new Intl.NumberFormat(language.intlLocale,{style:"currency",currency:currency.code});
+  const priceText=(total:number)=>money.format(total*currency.rate);
+  const premier=[premierStart,premierGoal].map(value=>value.toLocaleString(language.intlLocale)).join(" → ");
+  const routeText=(key:string)=>key==="cs-0"?"CS Rating "+premier:prices[key].goal;
+  const handoff=root.querySelector<HTMLElement>("#catalogLocale");
+  if(handoff){
+    handoff.hidden=language.code==="en"&&currency.code==="EUR";
+    handoff.lang=language.code;
+    handoff.textContent=({en:"Calculator",fr:"Calculateur",de:"Preisrechner",es:"Calculadora"})[language.code]+" · "+language.label+" · "+currency.code;
+  }
   root.querySelectorAll<HTMLElement>("#catalog [data-service]").forEach(row => {
     const offer = prices[row.dataset.service ?? ""];
     const label = row.querySelector(".servicePrice");
     const example = row.querySelector(".serviceExample");
-    if (label) label.textContent = offer?.total == null ? "View price" : "From " + euro.format(offer.total);
-    if (example && offer) example.textContent = offer.goal;
+    if (label) label.textContent = offer?.total == null ? "View price" : "From " + priceText(offer.total);
+    if (example && offer) example.textContent = routeText(row.dataset.service!);
   });
 
   for (const key of ["val", "cs"]) {
@@ -44,9 +58,9 @@ export function showLandingPrices(root: ParentNode) {
     const offer = prices[key + "-0"];
     if (!example || !service || offer.total == null) continue;
     const goal = document.createElement("span");
-    goal.textContent = (key === "val" ? "Valorant" : "CS2 Premier") + " · " + offer.goal.replace("CS Rating ", "");
+    goal.textContent = (key === "val" ? "Valorant" : "CS2 Premier") + " · " + routeText(key+"-0").replace("CS Rating ", "");
     const amount = document.createElement("strong");
-    amount.textContent = euro.format(offer.total) + " · EU Solo";
+    amount.textContent = priceText(offer.total) + " · EU Solo";
     example.replaceChildren(goal, amount);
     example.href = service.href;
     example.hidden = false;
@@ -69,9 +83,9 @@ export function showLandingPrices(root: ParentNode) {
   const terms = document.createElement("small");
   terms.textContent = "EU Solo bundle";
   const price = document.createElement("strong");
-  price.textContent = euro.format(offer.bundlePrice);
+  price.textContent = priceText(offer.bundlePrice);
   const savings = document.createElement("small");
-  savings.textContent = "Save " + euro.format(offer.originalPrice - offer.bundlePrice);
+  savings.textContent = "Save " + priceText(offer.originalPrice - offer.bundlePrice);
   route.replaceChildren(medal, title, terms);
   rate.replaceChildren(price, savings);
   link.href = "/bundles/" + offer.id;

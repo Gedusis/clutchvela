@@ -147,7 +147,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
       if (el) {
         setActiveStep(3);
         el.focus({preventScroll:true});
-        const y = el.getBoundingClientRect().top + window.scrollY - 112;
+        const y = el.getBoundingClientRect().top + window.scrollY - 108;
         window.scrollTo({ top: y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       }
     });
@@ -246,7 +246,18 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
     return ["rank", "placement", "wins", "wingman", "map", "faceit", "coaching"].includes(s.id);
   });
 
-  const [activeStep,setActiveStep]=useState(1);
+  const [showChoices,setShowChoices]=useState(!initialServiceParam || !params.has("game"));
+  const [activeStep,setActiveStep]=useState(showChoices?1:3);
+  const jumpToStep=(step:number,opener:HTMLElement)=>{
+    if(step===5&&mobileSummary){openReview(opener);return;}
+    if(step<3)setShowChoices(true);
+    setActiveStep(step);
+    requestAnimationFrame(()=>{
+      const target=document.getElementById('boost-step-'+steps[step-1]);
+      target?.focus({preventScroll:true});
+      target?.scrollIntoView?.({block:"start"});
+    });
+  };
   const [reviewedSteps,setReviewedSteps]=useState<number[]>(()=>{
     const fields=usePremierNumeric?["fromRating","toRating"]:["from","to"];
     return fields.every(field=>params.has(field)) && params.get("example")!=="1" ? [3] : [];
@@ -348,8 +359,9 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
         frame=0;
         const line=Math.min(innerHeight*.35,260);
         if(!sections.length||sections[sections.length-1].getBoundingClientRect().bottom<line)return;
-        const visible=sections.filter(section=>section.getBoundingClientRect().top<=line);
-        setActiveStep(Math.max(1,visible.length));
+        const visible=sections.filter(section=>!section.hidden&&section.getBoundingClientRect().top<=line);
+        const current=visible.at(-1)??sections.find(section=>!section.hidden);
+        if(current)setActiveStep(sections.indexOf(current)+1);
       });
     };
     window.addEventListener("scroll",onScroll,{passive:true});
@@ -426,11 +438,6 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             </>}
             </div>
             <div className="summary-footer">
-            <div className="summary-tools">
-              {!mobileSummary && !invalidRankRange && <button className="min-h-11 text-sm font-semibold text-accent hover:underline" type="button" aria-expanded={showCost} onClick={()=>setShowCost(v=>!v)}>{t(showCost?'actions.back':'boostSummary.breakdown')}</button>}
-
-            <div className="boost-save-quote">{!checkoutBlocked && <SaveQuote query={quote.toString()} title={quoteTitle} price={amount}/>}</div>
-            </div>
             {(!mobileSummary||summaryOpen)&&offer}
 
             {!invalidRankRange&&<div className="summary-total-row flex items-end justify-between">
@@ -458,6 +465,11 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                       {t("calculator.minimumPurchase").replace("{value}", formatEUR(MIN_BOOST_PRICE))}
                     </p>
                   )}
+                  <div className="summary-tools">
+                    {!mobileSummary && !invalidRankRange && <button className="min-h-11 text-sm font-semibold text-accent hover:underline" type="button" aria-expanded={showCost} onClick={()=>setShowCost(v=>!v)}>{t(showCost?'actions.back':'boostSummary.breakdown')}</button>}
+
+                    <div className="boost-save-quote">{!checkoutBlocked && <SaveQuote query={quote.toString()} title={quoteTitle} price={amount}/>}</div>
+                  </div>
                   {!blocked && (
                     <>
                       <Link className="context-link flex min-h-11 items-center justify-center text-sm" to={"/contact?"+new URLSearchParams({source:"catalog",topic:t("journey.askTiming")+" · "+quoteTitle})}>
@@ -474,31 +486,34 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
   return (
     <section id="calculator" data-boost-game={game} className="container py-20 scroll-mt-20">
       <div className="boost-intro">
-        <h1>
+        <div><h1>
           {t("calculator.titlePrefix")} <ThemeTone game={game}>{t("calculator.titleAccent")}</ThemeTone>
         </h1>
-        <p className="mt-3 text-muted-foreground text-pretty">{needsGoal&&sampleCaption?sampleCaption:t("calculator.subtitle")}</p>
-        <div className="product-intro-meta">{preview ? <span className="text-sm font-bold text-accent">{t("experience.previewTitle")}</span> : <BoostAvailability />}<Link className="product-trust min-h-11" to="/protection"><ShieldCheck size={14} aria-hidden="true"/>TradeShield</Link></div>
-        {resume&&<Link className="context-link inline-flex min-h-11 items-center gap-2 text-sm" to={resume}>{t("orderGuide.restore")} <ArrowRight size={16}/></Link>}
+        <p className="mt-3 text-muted-foreground text-pretty">{needsGoal&&sampleCaption?sampleCaption:t("calculator.subtitle")}</p></div>
+        <div className="product-intro-meta">{preview ? <span className="text-sm font-bold text-accent">{t("experience.previewTitle")}</span> : <BoostAvailability />}<Link className="product-trust min-h-11" to="/protection"><ShieldCheck size={14} aria-hidden="true"/>TradeShield</Link>
+        {resume&&<Link className="context-link inline-flex min-h-11 items-center gap-2 text-sm" to={resume}>{t("orderGuide.restore")} <ArrowRight size={16}/></Link>}</div>
       </div>
 
       <nav className="boost-step-nav" aria-label={t("productFlow.steps")}>
         <select className="jump-step" aria-label={t("productFlow.steps")} value={activeStep} onChange={event=>{
-          const step=Number(event.target.value);setActiveStep(step);
-          if(step===5&&mobileSummary){openReview(event.currentTarget);return}
-          const target=document.getElementById('boost-step-'+steps[step-1]);
-          target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});
+          jumpToStep(Number(event.target.value),event.currentTarget);
         }}>{steps.map((key,i)=><option key={key} value={i+1}>{t("journey.step",{n:i+1})} · {t("productFlow."+key)}</option>)}</select>
-        <ol>{steps.map((key,index)=><li key={key}><a href={"#boost-step-"+key} aria-current={activeStep===index+1?"step":undefined} onClick={event=>{setActiveStep(index+1);if(key==="review"&&mobileSummary){event.preventDefault();openReview(event.currentTarget)}}}><StepBadge compact number={index+1} complete={stepComplete(index+1)}/><b>{t("productFlow."+key)}</b></a></li>)}</ol><div className="boost-step-progress" aria-hidden="true"><span style={scaleProgress([1,2,3,4].filter(stepComplete).length/4)}/></div></nav>
+        <ol>{steps.map((key,index)=><li key={key}><a href={"#boost-step-"+key} aria-current={activeStep===index+1?"step":undefined} onClick={event=>{event.preventDefault();jumpToStep(index+1,event.currentTarget)}}><StepBadge compact number={index+1} complete={stepComplete(index+1)}/><b>{t("productFlow."+key)}</b></a></li>)}</ol><div className="boost-step-progress" aria-hidden="true"><span style={scaleProgress([1,2,3,4].filter(stepComplete).length/4)}/></div></nav>
       <div className="boost-panel product-layout">
         {/* LEFT: configuration */}
         <div className="boost-config" data-reveal-container>
-          <section id="boost-step-game" className="boost-step" data-complete={stepComplete(1)} aria-labelledby="boost-step-title-1" tabIndex={-1} onFocusCapture={()=>setActiveStep(1)} onPointerDownCapture={()=>setActiveStep(1)}>
+          <button type="button" className="chosen-service" aria-expanded={showChoices} aria-controls="boost-step-game boost-step-service"
+            onClick={()=>{setShowChoices(!showChoices);setActiveStep(showChoices?3:1)}}>
+            <span className="boost-game-icon" data-game={game}><img src={game==="valorant"?"/games/valorant.svg":"/games/counterstrike.svg"} alt="" width={22} height={22}/></span>
+            <strong>{t("calculator.game."+game)} · {services.find(option=>option.id===service)?.label}</strong>
+            <span>{t("purchase.editService")} <ChevronDown size={16}/></span>
+          </button>
+          <section hidden={!showChoices} id="boost-step-game" className="boost-step" data-complete={stepComplete(1)} aria-labelledby="boost-step-title-1" tabIndex={-1} onFocusCapture={()=>setActiveStep(1)} onPointerDownCapture={()=>setActiveStep(1)}>
           <BoostStepHeading complete={stepComplete(1)} number={1} title={t("productFlow.game")}/>
           <SegmentedControl label={t("productFlow.game")} value={game} onChange={handleGameChange} options={games.map(id=>({value:id,label:id==="cs2"&&mobileSummary?"CS2":t(`calculator.game.${id}`),icon:<span className="boost-game-icon" data-game={id}><img src={id==='valorant'?'/games/valorant.svg':'/games/counterstrike.svg'} width={22} height={22} alt=""/></span>}))}/>
           </section>
           {/* Service tabs */}
-          <section id="boost-step-service" className="boost-step" data-complete={stepComplete(2)} aria-labelledby="boost-step-title-2" tabIndex={-1} onFocusCapture={()=>setActiveStep(2)} onPointerDownCapture={()=>setActiveStep(2)}>
+          <section hidden={!showChoices} id="boost-step-service" className="boost-step" data-complete={stepComplete(2)} aria-labelledby="boost-step-title-2" tabIndex={-1} onFocusCapture={()=>setActiveStep(2)} onPointerDownCapture={()=>setActiveStep(2)}>
             <BoostStepHeading complete={stepComplete(2)} number={2} title={t("productFlow.service")}/>
 
             <div className="is-services space-y-4">
@@ -553,7 +568,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                   <div>
                     <Label htmlFor="premier-start" className="mb-3 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.currentPremierRating")}</Label>
                     <input
-                      id="premier-start" aria-invalid={invalidStart} aria-describedby="premier-start-hint" type="text" inputMode="numeric"
+                      id="premier-start" aria-invalid={invalidStart} aria-describedby="premier-start-hint premier-validation" type="text" inputMode="numeric"
                       value={csFromText}
                       onChange={(e) => {
                         const raw = e.target.value.replace(/[^\d]/g, "").slice(0, 5);
@@ -570,7 +585,7 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
                   <div>
                     <Label htmlFor="premier-goal" className="mb-3 block text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("calculator.desiredPremierRating")}</Label>
                     <input
-                      id="premier-goal" aria-invalid={invalidGoal} aria-describedby="premier-goal-hint" type="text" inputMode="numeric"
+                      id="premier-goal" aria-invalid={invalidGoal} aria-describedby="premier-goal-hint premier-validation" type="text" inputMode="numeric"
                       value={csToText}
                       onChange={(e) => {
                         const raw = e.target.value.replace(/[^\d]/g, "").slice(0, 5);
@@ -675,6 +690,9 @@ export const PriceCalculator = ({onSelectionChange}:{onSelectionChange?:(game:Ga
             </div>
           )}
 
+          {usePremierNumeric&&<p id="premier-validation" role={mobileSummary?undefined:"status"} className="text-sm font-semibold text-accent empty:hidden">
+            {checkoutBlocked?blockedReason:""}
+          </p>}
           {adjusted&&<p role="status" className="text-sm text-accent">{t("purchase.autoTarget",{rank:rankName(ranks[to])})}</p>}
           {["rank","map","wingman"].includes(service)&&!checkoutBlocked&&
             <div className="goal-actions">

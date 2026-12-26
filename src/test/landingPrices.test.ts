@@ -82,3 +82,15 @@ it("shows review outcomes only for specific claims and advertises card checkout"
  expect(html).not.toMatch(/PayPal|Bitcoin|· planned|★★★★★/);
  expect(script).not.toContain("discord-server.png");
 });
+
+it("carries a German USD preference into the catalog and its Premier example",()=>{
+ const root=document.createElement("div");
+ root.innerHTML='<a id="example-cs"></a><section id="catalog"><a class="service" data-service="cs-0"><span class="servicePrice"></span></a></section>';
+ localStorage.setItem("ekb.language","de");
+ localStorage.setItem("ekb.currency","USD");
+ try{
+  showLandingPrices(root);
+  expect(root.querySelector("#example-cs")).toHaveTextContent("1.000 → 1.667");
+  expect(root.querySelector(".servicePrice")).toHaveTextContent("3,24 $");
+ }finally{localStorage.removeItem("ekb.language");localStorage.removeItem("ekb.currency");}
+});

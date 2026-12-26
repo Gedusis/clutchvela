@@ -23,6 +23,7 @@ const ContactForm = ({ search, owner, signedIn }: {search:string;owner:string;si
   const rawGame = params.get("game")?.toLowerCase();
   const game = ["cs2","counter-strike 2"].includes(rawGame || "") ? "Counter-Strike 2" :
     rawGame === "valorant" || pathname === "/request" ? "Valorant" : null;
+  const listing=params.get("source")==="catalog"?params.get("listing")?.slice(0,140):null;
   const assistantHandoff = params.get("source") === "assistant";
   const topics = ["Account leveling","Online coaching",...(game === "Valorant" ? [] : ["FACEIT coaching"]),"Order question","Other"];
   const serviceTicket = game === "Valorant" || game === "Counter-Strike 2";
@@ -107,10 +108,10 @@ const ContactForm = ({ search, owner, signedIn }: {search:string;owner:string;si
   };
 
   return (
-    <PageShell game={game ? game==="Valorant"?"valorant":"cs2" : undefined}
-      eyebrow={serviceTicket ? game! + " / " + t("supportFlow.personal") : t("contact.eyebrow")}
-      title={goal?t("productFlow.leveling"):serviceTicket ? topic || t("supportFlow.plan") : t("contact.title")}
-      subtitle={serviceTicket ? t("supportFlow.intro") : t("contact.subtitle")}
+    <PageShell game={game==="Counter-Strike 2"?"cs2":"valorant"}
+      eyebrow={serviceTicket ? game! + " / " + t("supportFlow.personal") : undefined}
+      title={listing|| (goal?t("productFlow.leveling"):serviceTicket ? topic || t("supportFlow.plan") : t("contact.title"))}
+      subtitle={listing?t("purchase.listingInquiry"):serviceTicket ? t("supportFlow.intro") : t("contact.subtitle")}
     >
       <div data-boost-game={game === "Counter-Strike 2" ? "cs2" : "valorant"} className="grid gap-8 items-start lg:grid-cols-[minmax(0,1fr)_360px]">
         {confirmation ? <section className="rounded-2xl border border-accent/30 bg-card/70 p-6 sm:p-8" aria-labelledby="ticket-confirmation-title">
@@ -164,9 +165,8 @@ const ContactForm = ({ search, owner, signedIn }: {search:string;owner:string;si
           {serviceTicket && topic.includes("coaching") && <Link to={"/coaching?game=" + (game === "Counter-Strike 2" ? "cs2" : "valorant") + (topic==="FACEIT coaching"?"&service=faceit":"")} className="block rounded-2xl border border-accent/30 bg-accent/5 p-5 text-sm font-semibold text-accent transition-colors hover:bg-accent/10">{t("coachingPage.nav")}</Link>}
           <div className="rounded-2xl border border-border bg-card/60 p-6">
             <h2 className="text-xl font-bold">{t("supportFlow.prefer")}</h2>
-            <p className="mt-3 text-pretty text-sm text-muted-foreground">{t("supportFlow.discordIntro")}</p>
-            <ol className="my-5 list-inside list-decimal space-y-3 text-sm"><li>{t("supportFlow.verify")}</li><li>{t("supportFlow.ticket")}</li><li>{t("supportFlow.goal")}</li></ol>
-            <a className="inline-flex w-full justify-center rounded-lg bg-[#5865f2] px-4 py-3 font-semibold text-white transition hover:brightness-110" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer">{t("supportFlow.discord")}</a>
+            <p className="mt-3 text-pretty text-sm text-muted-foreground">{t("purchase.discordTarget")}</p>
+            <a className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-border bg-secondary px-4 py-3 font-semibold text-foreground transition-colors hover:border-accent focus-visible:outline focus-visible:outline-accent" href="https://discord.gg/N4J4NG8EW" target="_blank" rel="noopener noreferrer">{t("supportFlow.discord")}</a>
           </div>
         </aside>
       </div>

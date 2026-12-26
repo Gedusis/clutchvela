@@ -337,7 +337,7 @@ function Primary({item,preview=false}:{item:Listing;preview?:boolean}){
  const buy=item.status==="available";
  if(preview)return <Button disabled>{m("buy")}</Button>;
  const text=m(buy?"buy":"ask");
- return <Button asChild><Link to={request(text+" · "+item.slug)}>{text}{buy&&<ArrowRight/>}</Link></Button>;
+ return <Button asChild><Link to={request(text+" · "+item.slug)+"&listing="+encodeURIComponent(titleFor(item,m("level")).slice(0,140))}>{text}{buy&&<ArrowRight/>}</Link></Button>;
 }
 export function FinalOffer({item}:{item:Listing}){
  const m=useMarket(),{formatPrice}=useLocale();

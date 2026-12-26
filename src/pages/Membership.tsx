@@ -106,7 +106,7 @@ const Membership = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header variant="product" />
-      <main id="main-content" className="container py-12">
+      <main id="main-content" className="container py-6 sm:py-9">
         <section className="mx-auto max-w-3xl text-center">
           <h1 ref={titleRef} tabIndex={-1} className="text-balance text-4xl font-extrabold tracking-tight md:text-5xl">
             {t("membershipPage.titleLine1")} <span className="text-accent">{t("membershipPage.titleHighlight")}</span>
@@ -121,6 +121,11 @@ const Membership = () => {
         {membershipError&&<div role="alert" className="mx-auto mt-8 max-w-3xl rounded-2xl border border-border bg-card/60 p-5"><p className="text-sm">{t('checkoutContinuity.benefitsUnavailable')}</p><Button type="button" variant="outline" className="mt-3" onClick={()=>void refresh()}>{t('common.tryAgain')}</Button></div>}
         {guest&&<p className="mt-4 text-center text-sm text-muted-foreground">{t("purchase.signInHint")}</p>}
         {cancelled&&<p role="status" className="mx-auto mt-6 max-w-3xl rounded-xl border border-success/40 bg-card p-4 text-sm">{t('membershipPage.cancelledDesc')}</p>}
+        <section className="mx-auto mt-6 max-w-3xl">
+          <h2 className="mb-3 text-2xl font-bold">{fromOrder?t("purchase.quoteBasis"):t("perks.example",{amount:billing.format(20).replace(/([.,])00(?=\s|$)/,"")})}</h2>
+          <PlanComparison subtotal={orderAmount} flatFee={fee} friendCodeDiscountPct={friendPct}/>
+        </section>
+
         <section className="mx-auto mt-8 grid max-w-6xl gap-6 lg:grid-cols-3">
           {MEMBERSHIP_TIERS.map((tier) => {
             const isCurrent = isMember && membershipTier === tier.tier;
@@ -193,11 +198,6 @@ const Membership = () => {
           </section>
         )}
         <AlertDialog open={confirmCancel} onOpenChange={value=>{if(!cancelling)setConfirmCancel(value);}}><AlertDialogContent className="w-[calc(100%_-_2rem)] rounded-2xl border-border bg-card shadow-2xl sm:rounded-2xl" onCloseAutoFocus={event=>{event.preventDefault();(cancelButtonRef.current||titleRef.current)?.focus();}}><AlertDialogHeader><AlertDialogTitle>{t('membershipPage.cancelButton')}</AlertDialogTitle><AlertDialogDescription>{t('perks.end')} {endDate}</AlertDialogDescription></AlertDialogHeader>{cancelError&&<p role="alert" className="text-sm text-destructive">{t('membershipPage.cancelErrorTitle')}</p>}<AlertDialogFooter><AlertDialogCancel className="bg-secondary text-secondary-foreground hover:bg-secondary/80 hover:text-secondary-foreground" disabled={cancelling}>{t('common.back')}</AlertDialogCancel><AlertDialogAction disabled={cancelling} onClick={event=>{event.preventDefault();void cancel();}}>{cancelling&&<Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{t('membershipPage.cancelButton')}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
-
-        <section className="mx-auto mt-10 max-w-3xl">
-          <h2 className="mb-3 text-2xl font-bold">{fromOrder?t("purchase.quoteBasis"):t("perks.example",{amount:billing.format(20).replace(/([.,])00(?=\s|$)/,"")})}</h2>
-          <PlanComparison subtotal={orderAmount} flatFee={fee} friendCodeDiscountPct={friendPct}/>
-        </section>
 
         {!guest&&<section className="mx-auto mt-10 max-w-3xl text-center text-sm text-muted-foreground">
           <Link to="/dashboard" className="inline-flex min-h-11 items-center underline hover:text-accent focus-visible:text-accent">{t("membershipPage.manageFromDashboard")}</Link>

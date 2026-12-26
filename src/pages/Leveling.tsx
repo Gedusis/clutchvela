@@ -145,7 +145,10 @@ export default function Leveling(){
        options={["EU","NA"].map(value=>({value,label:value}))}/>
       <span>{m("method")}</span>
       <SegmentedControl label={m("method")} value={mode} onChange={setMode}
-       options={[{value:"solo",label:m("pilot")},{value:"duo",label:m("self")+" +"+LEVEL_EXTRAS.self+"%"}]}/>
+       options={[{value:"solo",label:t("calculator.solo")},{value:"duo",label:m("self")+" +"+LEVEL_EXTRAS.self+"%"}]}/>
+      <p className="text-sm leading-relaxed text-muted-foreground" aria-live="polite">
+       {t(mode==="solo"?"detail.solo":"purchase.selfAccess")}
+      </p>
       <fieldset>
        <legend>{m("optional")}</legend>
        <div className="lv-extras">
@@ -163,6 +166,7 @@ export default function Leveling(){
       <Emblem level={goal?.to??0} progress={goal?100*goal.from/goal.to:0}/>
      </div>
      <div className="lv-summary">
+      {goal&&<p className="text-sm text-muted-foreground">{goal.from} → {goal.to} · {region} · {mode==="solo"?t("calculator.solo"):m("self")}</p>}
       <div aria-live="polite"><span>{m("gain")}</span><strong>{goal?<><span>+</span><Count value={goal.gain}/></>:"–"}</strong></div>
       {quote&&<dl className="lv-lines">{quote.breakdown.map(line=><div key={line.label} data-saving={line.amount<0}>
        <dt>{m(line.label)}</dt><dd>{formatPrice(line.amount)}</dd>

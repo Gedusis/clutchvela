@@ -1,5 +1,4 @@
 import { ReactNode, useEffect } from "react";
-import { TopBar } from "@/components/sections/TopBar";
 import { Header } from "@/components/sections/Header";
 import { Footer } from "@/components/sections/Footer";
 
@@ -28,7 +27,7 @@ export const PageShell = ({ title, subtitle, eyebrow, children, heroAside, heroA
     </>;
   return (
   <div className={"min-h-screen bg-background text-foreground "+className}>
-    {game ? <Header game={game} variant="product"/> : <><TopBar/><Header/></>}
+    <Header game={game} variant="product"/>
     <main id="main-content">
       <section className="border-b border-border/40 bg-gradient-to-b from-card/40 to-background">
         <div className={"container py-8 sm:py-12 "+(reading?"reading-width":"")}>

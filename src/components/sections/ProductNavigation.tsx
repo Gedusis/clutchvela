@@ -40,6 +40,12 @@ export function ProductNavigation({ account, game, help }: { help?:ReactNode; ac
         <DropdownMenuItem asChild><Link to={"/coaching?game="+key} onClick={()=>setOpen(false)}>{t("coachingPage.nav")}</Link></DropdownMenuItem>
         {key==="cs2"&&<DropdownMenuItem asChild><Link to="/coaching?game=cs2&service=faceit" onClick={()=>setOpen(false)}>{t("productFlow.faceit")}</Link></DropdownMenuItem>}
       </div>)}
+      <DropdownMenuSeparator/>
+      <DropdownMenuItem asChild><Link to="/configure#calculator" onClick={()=>setOpen(false)}>{t("nav.pricing")}</Link></DropdownMenuItem>
+      <DropdownMenuItem asChild><Link to={"/configure?game="+game+"#bundles"} onClick={()=>setOpen(false)}>{t("nav.bundles")}</Link></DropdownMenuItem>
+      {import.meta.env.MODE!=="public-preview"&&<DropdownMenuItem asChild><Link to="/membership" onClick={()=>setOpen(false)}>{t("nav.membership")}</Link></DropdownMenuItem>}
+      <DropdownMenuItem asChild><Link to="/#why" onClick={()=>setOpen(false)}>{t("nav.howItWorks")}</Link></DropdownMenuItem>
+      <DropdownMenuItem asChild><Link to="/protection" onClick={()=>setOpen(false)}>TradeShield</Link></DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>;
   return <div className="cv-nav-slot cv-nav-slot--product"><header ref={header} data-boost-game={game} className={`product-nav ${scrolled?"is-scrolled":""}`} onKeyDown={event=>{if(event.key==="Escape"&&open){setOpen(false);toggle.current?.focus()}}}>

@@ -2,6 +2,11 @@ import type {LangMap} from "./types";
 
 export const purchase: LangMap = {
   en: {purchase: {
+    editService: "Change game or service",
+    savings: "Membership and discount code",
+    selfAccess: "You play on your own account and keep your login private.",
+    discordTarget: "This invite opens ClutchVela’s feedback channel on Discord. Follow the prompts there or use this form to contact ClutchVela directly.",
+    listingInquiry: "Ask support to confirm availability and price. No payment is taken here.",
     backQuote: "Back to my quote",
     autoTarget: "Target adjusted to {rank} to stay above your current rank.",
     defaults: "Default settings",
@@ -49,6 +54,11 @@ export const purchase: LangMap = {
     boosts: "Boosting",
   }},
   fr: {purchase: {
+    editService: "Changer de jeu ou de service",
+    savings: "Abonnement et code de réduction",
+    selfAccess: "Vous jouez sur votre compte et gardez vos identifiants privés.",
+    discordTarget: "Cette invitation ouvre le salon des avis de ClutchVela sur Discord. Suivez les instructions du serveur ou contactez ClutchVela directement via ce formulaire.",
+    listingInquiry: "Demandez au support de confirmer la disponibilité et le prix. Aucun paiement ici.",
     backQuote: "Revenir à mon devis",
     autoTarget: "Objectif ajusté à {rank} pour dépasser votre rang actuel.",
     defaults: "Réglages par défaut",
@@ -96,6 +106,11 @@ export const purchase: LangMap = {
     boosts: "Boost de rang",
   }},
   de: {purchase: {
+    editService: "Spiel oder Service ändern",
+    savings: "Mitgliedschaft und Rabattcode",
+    selfAccess: "Du spielst auf deinem eigenen Konto und behältst deine Zugangsdaten für dich.",
+    discordTarget: "Diese Einladung öffnet den Feedback-Kanal von ClutchVela auf Discord. Folge den Hinweisen auf dem Server oder kontaktiere ClutchVela direkt über dieses Formular.",
+    listingInquiry: "Lass dir Verfügbarkeit und Preis vom Support bestätigen. Hier erfolgt keine Zahlung.",
     backQuote: "Zurück zu meinem Angebot",
     autoTarget: "Ziel auf {rank} angehoben, damit es über deinem aktuellen Rang liegt.",
     defaults: "Standardeinstellungen",
@@ -143,6 +158,11 @@ export const purchase: LangMap = {
     boosts: "Boosting",
   }},
   es: {purchase: {
+    editService: "Cambiar juego o servicio",
+    savings: "Suscripción y código de descuento",
+    selfAccess: "Juegas en tu propia cuenta y mantienes tus credenciales en privado.",
+    discordTarget: "Esta invitación abre el canal de opiniones de ClutchVela en Discord. Sigue las instrucciones del servidor o usa este formulario para contactar directamente con ClutchVela.",
+    listingInquiry: "Pide a soporte que confirme la disponibilidad y el precio. Aquí no se realiza ningún pago.",
     backQuote: "Volver a mi presupuesto",
     autoTarget: "Objetivo ajustado a {rank} para superar tu rango actual.",
     defaults: "Ajustes predeterminados",

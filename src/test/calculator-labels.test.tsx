@@ -126,6 +126,7 @@ it("uses the existing Premier minimum guard for the mobile checkout button", () 
 });
 it('confirms explicit choices and clears later progress after a game change',()=>{
  const {container}=mount('valorant','rank');
+ fireEvent.click(screen.getByRole("button",{name:/Change game or service/}));
  const state=(id:string)=>container.querySelector(`#boost-step-${id}`)?.getAttribute('data-complete');
  expect(state('game')).toBe('false');
  fireEvent.focus(screen.getByRole('button',{name:'Counter-Strike 2'}));
@@ -188,4 +189,16 @@ it("keeps keyboard focus on the review action when confirming the example",()=>{
   expect(button).toHaveAccessibleName("Order summary");
   fireEvent.click(button);
   expect(screen.getByRole("dialog",{name:"Order summary"})).toBeVisible();
+});
+
+it("puts the price guard at both Premier fields without rejecting the range itself",()=>{
+  mount("cs2","rank");
+  const start=screen.getByPlaceholderText("e.g. 8200"),goal=screen.getByPlaceholderText("e.g. 18500");
+  fireEvent.change(start,{target:{value:"10000"}});
+  fireEvent.change(goal,{target:{value:"10200"}});
+  for(const field of [start,goal]){
+    expect(field).toHaveAttribute("aria-invalid","false");
+    expect(field).toHaveAccessibleDescription(/€3.00/);
+  }
+  expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeDisabled();
 });

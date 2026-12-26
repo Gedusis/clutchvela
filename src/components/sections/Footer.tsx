@@ -109,10 +109,10 @@ export const Footer = () => {
       {COLUMNS.map((col) => (
         <div key={col.titleKey}>
           <div className="mb-3 text-sm font-bold uppercase tracking-wider text-foreground">{t(col.titleKey)}</div>
-          <ul className="space-y-2 text-sm text-muted-foreground">
+          <ul className="lg:space-y-2 text-sm text-muted-foreground">
             {col.links.filter(link=>visible(link.to)).map((l) => (
               <li key={l.labelKey}>
-                <Link to={l.to} className="cv-footer-link hover:text-accent">{t(l.labelKey)}</Link>
+                <Link to={l.to} className="cv-footer-link min-h-11 hover:text-accent focus-visible:text-accent lg:min-h-0">{t(l.labelKey)}</Link>
               </li>
             ))}
           </ul>
