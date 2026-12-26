@@ -177,3 +177,56 @@ it("loads older messages before the oldest post, with independent author and ros
  expect(canvas.querySelector(".dcMember b")).toHaveStyle({color:"#cc9900"});
  expect(canvas.querySelector(".dcPostAuthor")).toHaveStyle({color:"#cc9900"});
 });
+
+it("searches all public members, keeps full names and preserves the filter on refresh",()=>{
+ const canvas=mount(),value=data();
+ const members=Array.from({length:154},(_,i)=>({...value.groups[0].members[0],name:"A very long player name "+i}));
+ value.groups=[{name:"Customer",members,count:members.length,color:"#000000"}];
+ renderDiscordPreview(canvas,value,"live");
+ expect(canvas.querySelectorAll(".dcMember")).toHaveLength(154);
+ const search=canvas.querySelector<HTMLInputElement>(".dcMemberSearch")!;
+ search.value="PLAYER NAME 153";
+ search.dispatchEvent(new Event("input"));
+ search.focus();
+ renderDiscordPreview(canvas,value,"live");
+ expect(document.activeElement).toBe(search);
+ expect(canvas.querySelectorAll(".dcMember:not([hidden])")).toHaveLength(1);
+ expect(canvas.querySelector(".dcMember:not([hidden]) b")).toHaveTextContent(members[153].name);
+});
+it("cycles approved human profiles on the rings and removes them on cleanup",async()=>{
+ vi.useFakeTimers();vi.stubGlobal("IntersectionObserver",undefined);
+ const value=data(),canvas=mount();
+ value.categories=[];
+ const members=Array.from({length:19},(_,i)=>({...value.groups[0].members[0],bot:false,name:"Profile "+i}));
+ value.groups[0].members=members;value.groups[0].count=members.length;
+ value.groups.splice(1,1,{name:"Bots",members:[{name:"Robot",avatar:null,bot:true}],count:1,color:"#000000"});
+ vi.stubGlobal("fetch",vi.fn(async()=>Response.json(value)));
+ const stop=mountDiscordPreview(canvas,"https://example.test/preview");
+ await vi.advanceTimersByTimeAsync(0);
+ expect(document.querySelectorAll(".orbitAvatar:enabled")).toHaveLength(16);
+ expect(document.querySelector(".orbitAvatar[title=Robot]")).toBeNull();
+ await vi.advanceTimersByTimeAsync(12000);
+ expect(document.querySelector(".orbitAvatar")).toHaveAttribute("title","Profile 16");
+ canvas.scrollIntoView=vi.fn();
+ document.querySelector<HTMLButtonElement>(".orbitAvatar")!.click();
+ expect(canvas.querySelector(".dcMemberSearch")).toHaveValue("Profile 16");
+ stop();
+ expect(document.querySelector(".orbitAvatar")).toBeNull();
+ expect(vi.getTimerCount()).toBe(0);
+});
+
+it("rejects chat content on the public directory route and allows a cold directory load",async()=>{
+ vi.useFakeTimers();
+ const url="https://example.test/preview?directory=1";
+ const request=vi.fn().mockResolvedValueOnce(Response.json(data()));
+ expect((await getPreviewData(url,undefined,request)).source).toBe("fallback");
+ const value=data();
+ value.categories=[];
+ request.mockImplementationOnce((_url,init:RequestInit)=>new Promise((resolve,reject)=>{
+  init.signal?.addEventListener("abort",()=>reject(Error("timeout")));
+  setTimeout(()=>resolve(Response.json(value)),5100);
+ }));
+ const result=getPreviewData(url,undefined,request);
+ await vi.advanceTimersByTimeAsync(5100);
+ expect((await result).source).toBe("live");
+});

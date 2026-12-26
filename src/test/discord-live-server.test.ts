@@ -182,3 +182,32 @@ it("paginates only approved channels and leaves the latest snapshot intact",asyn
  expect((await (await handler(req())).json()).categories[0].channels[0].messages[0].id).toBeUndefined();
  expect(request.mock.calls.some(([url])=>String(url).includes("/321/messages"))).toBe(false);
 });
+
+it("only relays public names and avatar images in directory mode",async()=>{
+ const data=makePreview(roles,[channel],members,new Map([["300",[message("400","Do not relay")]]]),{members:200,online:20},guild,Date.now());
+ data.groups[0].members[0].avatar="https://cdn.discordapp.com/attachments/1/2/photo.png";
+ const request=vi.fn(async()=>Response.json(data));
+ const source="https://abcdefghijklmnopqrst.supabase.co";
+ const handle=createPreviewHandler({directorySource:source,origins:[origin]},request);
+ const response=await handle(req("GET",origin,"?directory=1"));
+ expect(response.status).toBe(200);
+ const directory=await response.json();
+ expect(isDiscordPreview(directory)).toBe(true);
+ expect(directory.categories).toEqual([]);
+ expect(directory.groups[0].members[0].avatar).toBeNull();
+ expect(directory.groups[0].members).toHaveLength(data.groups[0].members.length);
+ expect(JSON.stringify(directory)).not.toMatch(/Do not relay|attachments/);
+ expect((await handle(req("GET",origin,"?channel=300&before=999"))).status).toBe(400);
+ expect((await handle(req("GET",origin+".invalid"))).status).toBe(403);
+ expect(request).toHaveBeenCalledTimes(1);
+});
+it("rejects untrusted directory sources and malformed upstream content",async()=>{
+ const request=vi.fn(async()=>Response.json({groups:[],secret:"never relay"}));
+ for(const directorySource of ["https://example.invalid","https://abcdefghijklmnopqrst.supabase.co"]){
+  const handle=createPreviewHandler({directorySource,origins:[origin]},request);
+  const response=await handle(req());
+  expect(response.status).toBe(503);
+  expect(await response.text()).not.toContain("never relay");
+ }
+ expect(request).toHaveBeenCalledTimes(1);
+});

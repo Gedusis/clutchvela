@@ -1,8 +1,8 @@
 import {mirrorGuild} from "./config.ts";
 import {makePreview, publicChannel} from "./model.ts";
 import type {Role, Channel, Member, RawMessage} from "./model.ts";
-import {historyPageSize,type DiscordPreview,type PreviewMessage} from "./schema.ts";
-interface Settings { token?: string; guild?: string; invite?: string; origins: string[] }
+import {isDiscordPreview, historyPageSize,type DiscordPreview,type PreviewMessage} from "./schema.ts";
+interface Settings { directorySource?:string; token?: string; guild?: string; invite?: string; origins: string[] }
 const validId=(x: unknown): x is string=>typeof x==="string"&&/^\d{1,20}$/.test(x);
 /** One cache/in-flight request per edge isolate. No credentials in DTOs or error responses. */
 export function createPreviewHandler(settings: Settings, request: typeof fetch=fetch, clock: ()=>number=Date.now) {
@@ -28,7 +28,26 @@ export function createPreviewHandler(settings: Settings, request: typeof fetch=f
   }
   return response.json();
  }
+ // A separate deployment can publish the approved names without a second bot token.
+ // Only the existing public feed is read. No request headers or history parameters pass through.
+ async function directory(source:string):Promise<DiscordPreview>{
+  if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(source))throw Error("Invalid directory source");
+  const response=await request(source+"/functions/v1/discord-preview",{
+   headers:{Origin:"https://clutchvela.com",Accept:"application/vnd.clutchvela.history+json"},
+   redirect:"error",signal:AbortSignal.timeout(6000)
+  });
+  if(!response.ok||Number(response.headers.get("content-length"))>500000)throw Error("Unavailable");
+  const data:unknown=await response.json();
+  if(!isDiscordPreview(data))throw Error("Invalid directory");
+  const age=clock()-Date.parse(data.generatedAt);
+  if(age < -60000||age > 360000)throw Error("Stale directory");
+  const groups=data.groups.map(group=>({...group,members:group.members.map(person=>({
+   ...person,avatar:person.avatar&&/^https:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/(?:avatars|embed\/avatars|guilds)\//.test(person.avatar)?person.avatar:null
+  }))}));
+  return {...data,categories:[],groups};
+ }
  async function load(): Promise<DiscordPreview> {
+  if(settings.directorySource)return directory(settings.directorySource);
   if(!settings.token||!validId(settings.guild)||!settings.invite||!/^[-\w]+$/.test(settings.invite))throw Error("Unavailable");
   const guild=settings.guild;
   const roles=await discord("guilds/"+guild+"/roles") as Role[];
@@ -76,7 +95,10 @@ export function createPreviewHandler(settings: Settings, request: typeof fetch=f
  return async (req: Request): Promise<Response>=>{
   const origin=req.headers.get("origin")||"";
   // Already-published clients reject groups larger than 24.
+  const params=new URL(req.url).searchParams;
+  const directoryOnly=params.get("directory")==="1"&&Array.from(params).length===1;
   const snapshot=()=>{
+   if(directoryOnly&&last)return {...last,categories:[]};
    const accept=req.headers.get("Accept");
    if(!last||accept==="application/vnd.clutchvela.history+json")return last;
    const limit=accept==="application/vnd.clutchvela.roster+json"?1000:24;
@@ -96,10 +118,9 @@ export function createPreviewHandler(settings: Settings, request: typeof fetch=f
   const cors={"Vary":"Origin, Accept","Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","X-Content-Type-Options":"nosniff"};
   if(!origin||!settings.origins.includes(origin))return new Response(null,{status:403,headers:{"Vary":"Origin","Cache-Control":"no-store"}});
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
-  const params=new URL(req.url).searchParams;
   const channel=params.get("channel"),before=params.get("before");
   const invalid=()=>new Response(null,{status:400,headers:{...cors,"Cache-Control":"no-store"}});
-  if(params.toString()&&(settings.guild!==mirrorGuild||Array.from(params).length!==2||!validId(channel)||!validId(before)))return invalid();
+  if(!directoryOnly&&params.toString()&&(settings.directorySource||settings.guild!==mirrorGuild||Array.from(params).length!==2||!validId(channel)||!validId(before)))return invalid();
   if(req.method!=="GET")return new Response(null,{status:req.method!=="GET"?405:400,headers:{...cors,"Cache-Control":"no-store"}});
   try{
    if(!last||clock()-saved>=60000){

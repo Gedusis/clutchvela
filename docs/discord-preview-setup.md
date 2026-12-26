@@ -24,6 +24,12 @@ curl -i -H "Origin: https://clutchvela.com" "https://YOUR_PROJECT_REF.supabase.c
 7. The frontend derives the endpoint from the existing public VITE_SUPABASE_URL. No new frontend secret or key is needed. Publish the tested frontend separately when ready. Until then the landing window says **Example preview**; its generic people and verification message come from dist/data/discord-preview.json, while existing public invite counters remain live. A cold collection can miss the client’s four-second timeout; the next visible 60-second refresh can use the completed server cache.
 8. Token rotation: regenerate/reset it in Discord's Bot settings, replace DISCORD_BOT_TOKEN in the Supabase secret form, then redeploy/restart the function to clear its in-memory state. Revoke the old token immediately. Never commit or message either value.
 
+## Public member directory
+
+ClutchVela production runs the same function in directory mode. Server setting `DISCORD_DIRECTORY_SOURCE` points to the existing public feed's Supabase origin. The production function sends a fixed, anonymous request and validates the response. It returns approved groups, counts and avatar images only. No chat, feedback, attachments or history are forwarded. The feed currently depends on the bot hosted by the staging project. Keep the bot active until a replacement is verified.
+
+The public build allows only the directory endpoint, accessed with `?directory=1`, plus the existing Discord invite API. It does not contain project credentials. The member list is searchable. The two rings cycle through public human profiles and respect reduced motion. The invite count includes members whose profiles are private.
+
 ## What is shown
 
 - EloKingsBoosting initially displays five recent posts and allows scrolling through earlier history in batches of 25 from each approved text or announcement channel in `mirrorChannels`, including customer feedback, even if Discord requires verification. Exact channel and category matches are required after stripping emoji prefixes. Duplicate names are excluded. Verify and feedback also require their original IDs. Review the allowlist before renaming or replacing channels.

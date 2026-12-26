@@ -98,6 +98,7 @@ export default defineConfig(async env=>{
     !process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_')))throw Error('Supply production browser settings for the storefront');
   const {listings,assets}=preview ? await readCatalog() : {listings:[],assets:[]};
   const {markup,script}=publicLanding(preview);
+  const directory=preview ? new URL("/functions/v1/discord-preview",process.env.VITE_SUPABASE_URL).href : "";
   const baseConfig=base(env);
   const output=baseConfig.build.outDir;
   if(preview) baseConfig.define['import.meta.env.VITE_APP_ENV']=JSON.stringify('public-preview');
@@ -105,6 +106,7 @@ export default defineConfig(async env=>{
   return mergeConfig(baseConfig,{
     define:preview ? {
       'import.meta.env.VITE_PREVIEW_LISTINGS':JSON.stringify(listings),
+      'import.meta.env.VITE_DISCORD_DIRECTORY':JSON.stringify(directory+"?directory=1"),
       'import.meta.env.VITE_SUPABASE_URL':JSON.stringify('https://preview.invalid'),
       'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':JSON.stringify('offline-preview'),
     } : {},
@@ -122,7 +124,7 @@ export default defineConfig(async env=>{
         handler(html) {
           const versioned=html.replaceAll('__CV_ASSET_VERSION__',JSON.parse(baseConfig.define.__STOREFRONT_VERSION__));
           if(!preview)return versioned;
-          return versioned.replace('<head>','<head><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="connect-src \'self\' https://discord.com/api/v10/invites/; form-action \'none\'; object-src \'none\'; base-uri \'self\'">');
+          return versioned.replace('<head>','<head><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="connect-src \'self\' https://discord.com/api/v10/invites/ '+directory+'; form-action \'none\'; object-src \'none\'; base-uri \'self\'">');
         }
       },
       closeBundle:{

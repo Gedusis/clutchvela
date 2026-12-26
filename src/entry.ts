@@ -120,10 +120,12 @@ if (location.pathname !== "/") {
     }).catch(unavailable).finally(() => clearTimeout(timeout));
     const canvas = document.querySelector<HTMLElement>(".dcCanvas");
     if (canvas) void import("./lib/discordPreview").then(({mountDiscordPreview}) => {
-      // The price-only preview has no Supabase connection. Keep its channel browser interactive.
-      const origin = import.meta.env.MODE === "public-preview" ? "" : import.meta.env.VITE_SUPABASE_URL;
-      const stop = mountDiscordPreview(canvas, origin ? origin.replace(/\/$/, "") + "/functions/v1/discord-preview" : "");
-      window.addEventListener("pagehide", stop, {once:true});
+      const endpoint = import.meta.env.MODE === "public-preview"
+        ? import.meta.env.VITE_DISCORD_DIRECTORY
+        : import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_URL.replace(/\/$/, "") + "/functions/v1/discord-preview";
+      const stop = mountDiscordPreview(canvas, endpoint || "");
+      // A cached page resumes these observers when the user returns with Back.
+      window.addEventListener("pagehide", event => { if (!event.persisted) stop(); });
       if (import.meta.hot) import.meta.hot.dispose(stop);
     });
     if (deadline) {

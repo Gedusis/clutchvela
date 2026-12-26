@@ -424,25 +424,6 @@ document.addEventListener('click',event=>{const b=event.target.closest('[data-re
 const requestedService=new URLSearchParams(location.search).get('request');
 const requestedLink=requestedService&&document.getElementById('service-'+requestedService);
 if(requestedLink?.matches('a.service'))location.replace(requestedLink.href);
-/* private:start */
-const orbitGroups=[
- ['bene','clark-gold','omar','kwan-plat','silver-nov','blixy-diamond','equilibre-mar','jolox-silver','gold-aug'],
- ['quinn','azuroo','lacks-asc','seiki','nedz']
-];
-document.querySelectorAll('.orbit').forEach((ring,index)=>{
- ring.setAttribute('aria-hidden','true');
- const members=orbitGroups[index];
- members.forEach((member,position)=>{
-  const angle=2*Math.PI*(position/members.length+(index?0.12:0.03));
-  const icon=document.createElement('span');
-  icon.className='orbitAvatar';
-  icon.style.backgroundImage='url("assets/avatar-'+member+'.png")';
-  icon.style.left=(50+50*Math.cos(angle))+'%';
-  icon.style.top=(50+50*Math.sin(angle))+'%';
-  ring.append(icon);
- });
-});
-/* private:end */
 function closeMobileNav(){setServiceMenu(false);$('.navlinks').classList.remove('open');$('.menu').setAttribute('aria-expanded','false')}
 $('.menu').onclick=()=>{
  if($('.navlinks').classList.contains('open')){closeMobileNav();return}
