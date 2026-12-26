@@ -18,13 +18,13 @@ it('counts a repeated add-on in a copied URL only once in the selection and tota
  const price=calcBoostPrice({game:'valorant',service:'rank',fromIndex:0,toIndex:3,region:'EU',mode:'solo',addOns:['stream'],priority:false}).total;
  expect(container.querySelector('.boost-summary-total')).toHaveTextContent(formatEUR(price));
 });
-it('keeps the lower Gold to Diamond custom quote available without suggesting a more expensive bundle',()=>{
+it('shows the €7 Gold to Diamond saving when switching between the bundle and custom quote',()=>{
  const {container}=mount('game=valorant&service=rank&from=9&to=15&bundle=gold-diamond');
- expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€51.00');
- expect(container.querySelector('#bundle-extras')).not.toHaveTextContent('discount');
- fireEvent.click(screen.getByRole('button',{name:/Use custom price €50.00/}));
+ expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€43.00');
+ expect(container.querySelector('#bundle-extras')).toHaveTextContent('€7.00');
+ fireEvent.click(screen.getByRole('button',{name:'Use custom price €50.00'}));
  expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€50.00');
- expect(screen.queryByRole('button',{name:/Use bundle/})).toBeNull();
+ expect(screen.getByRole('button',{name:'Use bundle €43.00'})).toBeEnabled();
 });
 it('previews the complete payable amount when an extra or priority replaces the bundle',()=>{
  const {container}=mount('game=valorant&service=rank&from=0&to=6&bundle=iron-silver');

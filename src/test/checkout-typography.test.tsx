@@ -139,13 +139,13 @@ it('reviews the FACEIT plan and feedback without collecting a game login',()=>{
  expect(container.querySelector('a[href^="/coaching?"]')?.getAttribute('href')).toContain('plan=weekly');
 });
 
-it('lets a buyer switch to the cheaper Gold to Diamond custom price at checkout',()=>{
- const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=valorant&service=rank&from=9&to=15&bundle=gold-diamond']}><Checkout/></MemoryRouter></LocaleProvider>);
+it('lets a buyer save €7 with the Gold to Diamond bundle at checkout',()=>{
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=valorant&service=rank&from=9&to=15']}><Checkout/></MemoryRouter></LocaleProvider>);
  const summary=container.querySelector('aside')!;
- expect(summary.querySelector('.checkout-total')).toHaveTextContent('€51.00');
- fireEvent.click(within(summary).getByRole('button',{name:/Use custom price €50.00/}));
  expect(summary.querySelector('.checkout-total')).toHaveTextContent('€50.00');
- expect(within(summary).queryByRole('button',{name:translate('journey.switch')})).toBeNull();
+ expect(summary).toHaveTextContent('Save €7.00');
+ fireEvent.click(within(summary).getByRole('button',{name:translate('journey.switch')}));
+ expect(summary.querySelector('.checkout-total')).toHaveTextContent('€43.00');
 });
 it("keeps the order and notes when comparing memberships or switching to a bundle",()=>{
  const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=valorant&from=0&to=6&region=EU&mode=solo']}><Checkout/></MemoryRouter></LocaleProvider>);

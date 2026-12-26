@@ -10,7 +10,7 @@ import {calculatorReturnPath,cachedCalculatorPath,rememberCheckoutSelection} fro
 beforeAll(()=>{HTMLElement.prototype.scrollIntoView=()=>{}});
 afterEach(cleanup);
 it('provides exactly three offers per game/mode and matches the Discord Valorant bundle prices',()=>{
- expect(BUNDLES.filter(bundle=>bundle.game==='valorant').map(bundle=>bundle.bundlePrice)).toEqual([19,33,51]);expect(BUNDLES.filter(bundle=>bundle.game==='cs2'&&bundle.service==='rank')).toHaveLength(3);expect(BUNDLES.filter(bundle=>bundle.service==='map')).toHaveLength(3);expect(new Set(BUNDLES.map(bundle=>bundle.id)).size).toBe(9);
+ expect(BUNDLES.filter(bundle=>bundle.game==='valorant').map(bundle=>bundle.bundlePrice)).toEqual([19,33,43]);expect(BUNDLES.filter(bundle=>bundle.game==='cs2'&&bundle.service==='rank')).toHaveLength(3);expect(BUNDLES.filter(bundle=>bundle.service==='map')).toHaveLength(3);expect(new Set(BUNDLES.map(bundle=>bundle.id)).size).toBe(9);
 });
 it.each(BUNDLES)('uses the same validated fixed price for $id',bundle=>{
  const selection=readSelection(bundleSelection(bundle,CS2_MAPS[0].id).toString());expect(selection.bundle?.id).toBe(bundle.id);const price=selectionPrice(selection,false);expect(price.total).toBe(bundle.bundlePrice);expect(price.breakdown.reduce((sum,line)=>sum+line.amount,0)).toBe(price.total);if(bundle.game==='cs2')expect(bundle.bundlePrice).toBe(Math.round(bundle.originalPrice*.85*100)/100);
@@ -41,13 +41,10 @@ it('shows actual Valorant savings, a map scene per offer and a single list of sh
  const scenes=new Set();
  for(const [index,bundle] of BUNDLES.filter(row=>row.game==='valorant').entries()){
   const offer=offers[index];
-  if(bundle.id==='gold-diamond'){
-   expect(offer.querySelector('.bundle-saving, .bundle-badge, del')).toBeNull();
-   expect(offer).toHaveTextContent('Custom price €50.00');
-  }else{
-   expect(offer.querySelector('.bundle-saving')).toHaveTextContent(formatEUR(bundle.originalPrice-bundle.bundlePrice));
-   expect(offer.querySelector('del')).toHaveTextContent(formatEUR(bundle.originalPrice));
-  }
+  expect(bundle.bundlePrice).toBeLessThan(bundle.originalPrice);
+  expect(offer.querySelector('.bundle-saving')).toHaveTextContent(formatEUR(bundle.originalPrice-bundle.bundlePrice));
+  expect(offer.querySelector('del')).toHaveTextContent(formatEUR(bundle.originalPrice));
+  if(bundle.id==='gold-diamond') expect(offer.querySelector('.bundle-badge')).toHaveTextContent('−14%');
   expect(offer.querySelector('.bundle-prices strong')).toHaveTextContent(formatEUR(bundle.bundlePrice));
   expect(offer).toHaveAttribute('href','/bundles/'+bundle.id);
   scenes.add(offer.querySelector('.bundle-scene')?.getAttribute('src'));
