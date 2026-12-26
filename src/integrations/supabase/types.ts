@@ -356,6 +356,8 @@ export type Database = {
           priority: boolean
           priority_via_membership: boolean
           progress_pct: number
+          promo_discount: number
+          promotion_id: string | null
           region: Database["public"]["Enums"]["order_region"]
           status: Database["public"]["Enums"]["order_status"]
           stripe_payment_intent_id: string | null
@@ -398,6 +400,8 @@ export type Database = {
           priority?: boolean
           priority_via_membership?: boolean
           progress_pct?: number
+          promo_discount?: number
+          promotion_id?: string | null
           region?: Database["public"]["Enums"]["order_region"]
           status?: Database["public"]["Enums"]["order_status"]
           stripe_payment_intent_id?: string | null
@@ -439,6 +443,8 @@ export type Database = {
           priority?: boolean
           priority_via_membership?: boolean
           progress_pct?: number
+          promo_discount?: number
+          promotion_id?: string | null
           region?: Database["public"]["Enums"]["order_region"]
           status?: Database["public"]["Enums"]["order_status"]
           stripe_payment_intent_id?: string | null
@@ -927,6 +933,15 @@ export type Database = {
           _user_id: string
         }
         Returns: undefined
+      }
+      lookup_checkout_code: {
+        Args: { _code: string }
+        Returns: {
+          kind: "friend" | "promo"
+          discount_percent: number
+          valid: boolean
+          reason: string | null
+        }[]
       }
       lookup_friend_code: {
         Args: { _code: string }

@@ -4,21 +4,21 @@ import { useLocale } from "@/i18n/LocaleContext";
 import { applyMembershipDiscounts, MEMBERSHIP_TIERS } from "@/lib/membership";
 import { MIN_BOOST_PRICE } from "@/data/pricing";
 
-type Props = { subtotal: number; flatFee?: number; friendCodeDiscountPct?: number };
+type Props = { subtotal: number; flatFee?: number; friendCodeDiscountPct?: number; promoCodeDiscountPct?: number };
 
 /** A membership and an order are separate charges. Round each before adding them. */
-export function PlanComparison({subtotal, flatFee=0, friendCodeDiscountPct=0}: Props) {
+export function PlanComparison({subtotal, flatFee=0, friendCodeDiscountPct=0, promoCodeDiscountPct=0}: Props) {
   const {t} = useLocale();
   const billing = useBilling();
   const rows = [null, ...MEMBERSHIP_TIERS].map(tier => {
-    const {total,memberDiscount} = applyMembershipDiscounts({
-      subtotal, flatFee, friendCodeDiscountPct, isMember:!!tier, membershipTier:tier?.tier,
+    const {total,memberDiscount,promoDiscount} = applyMembershipDiscounts({
+      subtotal, flatFee, friendCodeDiscountPct, promoCodeDiscountPct, isMember:!!tier, membershipTier:tier?.tier,
     });
     const fee = billing.quote(tier?.monthlyPrice ?? 0).cents;
     const paid = billing.quote(total).cents;
     return {
       name:tier?.name ?? t("perks.base"), fee, paid, first:fee+paid,
-      discount:billing.quote(subtotal).cents - billing.quote(subtotal-memberDiscount).cents,
+      discount:billing.quote(subtotal).cents - billing.quote(subtotal-memberDiscount-promoDiscount).cents,
       later:billing.quote(total*(tier?.cashbackPercent ?? 0)/100).cents,
       available:total >= MIN_BOOST_PRICE,
     };

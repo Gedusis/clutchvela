@@ -46,12 +46,17 @@ const checkout = edgeHandler("stripe-checkout", class {
   from(table:string) {
     return {
       select(){return this}, eq(){return this}, single(){return this}, maybeSingle(){return this},
-      throwOnError:async()=>({data:table==="profiles"?profile:table==="friend_codes"
-        ? {owner_id:"other",discount_percent:10,redeemed_at:null}:null}),
+      throwOnError:async()=>({data:table==="profiles"?profile:null}),
     };
   },
   rpc:(name:string,args:unknown)=>({throwOnError:async()=>{
     if(name==="take_edge_action_slot") return {data:true};
+    if(name==="resolve_checkout_code"){
+      const {_code,_customer}=args as {_code:string;_customer:string};
+      expect(_customer).toBe(buyer);
+      return {data:[{kind:_code==="FRIEND"?"friend":"promo",discount_percent:10,
+        valid:_code==="FRIEND"||_code==="VELA2027"}]};
+    }
     expect(name).toBe("reserve_checkout");
     reserve(args);
   }}),
@@ -155,6 +160,50 @@ it("blocks unsupported currencies before reserving or charging",async()=>{
 it.each([1,2,3])("applies tier %i benefits and caps discounts",async tier=>{
   for(const slots of [0,1]) for(const credits of [0,2,100]) for(const friend of [true,false])
     await check("game=valorant&from=0&to=6&priority=1",tier,slots,credits,friend);
+});
+
+it("charges the verified promo price once, ignoring client discount claims and preserving priority fees",async()=>{
+  const query="game=valorant&from=0&to=6&priority=1";
+  const send=(code:string,expectedCents:number)=>checkout(new Request("https://example.invalid",{
+    method:"POST",headers:{Authorization:"Bearer fixture"},body:JSON.stringify({
+      requestId:crypto.randomUUID(),selection:query,acceptedTerms:true,credits:0,priorityCredit:false,
+      friendCode:code,expectedCents,currency:"EUR",promoCodeDiscountPct:95,discount_percent:95,
+      details:{contact_email:"test@example.invalid",country:"LT"},
+    }),
+  }));
+  const parsed=selection.readSelection(query);
+  const fee=pricing.priorityAmount(parsed.input);
+  const baseCents=Math.round((selection.selectionPrice(parsed,true).total-fee)*100);
+  const off=Math.round(baseCents/10);
+  const cents=baseCents-off+Math.round(fee*100);
+  for(const tier of [0,1]){
+    Object.assign(profile,{is_member:tier>0,membership_tier:tier});
+    create.mockClear();reserve.mockClear();
+    expect((await send("USED",cents)).status).toBe(409);
+    expect((await send("VELA2027",cents-1)).status).toBe(409);
+    expect(create).not.toHaveBeenCalled();
+    expect((await send(" vela2027 ",cents)).status).toBe(200);
+    expect(create.mock.calls[0][0].line_items[0].price_data.unit_amount).toBe(cents);
+    expect(reserve).toHaveBeenCalledWith(expect.objectContaining({details:expect.objectContaining({
+      promo:"VELA2027",promo_discount:off/100,member_discount:0,friend:"",friend_discount:0,pct:10,
+    })}));
+  }
+  Object.assign(profile,{is_member:true,membership_tier:2});
+  create.mockClear();reserve.mockClear();
+  expect((await send("VELA2027",cents)).status).toBe(409);
+  expect(create).not.toHaveBeenCalled();
+  expect(reserve).not.toHaveBeenCalled();
+});
+
+it("keeps the better percentage, then applies credit to the discounted balance",()=>{
+  const input={subtotal:25,flatFee:5,friendCodeDiscountPct:10,promoCodeDiscountPct:10,
+    isMember:true,creditsRequested:100,creditBalance:50};
+  for(const tier of [1,2,3]){
+    expect(applyMembershipDiscounts({...input,membershipTier:tier})).toMatchObject({
+      friendDiscount:0,memberDiscount:tier===1?0:2,promoDiscount:tier===1?2:0,
+      savings:2,creditsApplied:9,total:14,
+    });
+  }
 });
 
 // Node provides the native WebAssembly environment for the disposable Postgres instance.

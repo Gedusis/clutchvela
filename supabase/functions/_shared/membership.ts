@@ -47,6 +47,7 @@ export interface MembershipDiscountInput {
   isMember: boolean;
   membershipTier?: number | null;
   friendCodeDiscountPct?: number; // 0–100
+  promoCodeDiscountPct?: number;  // replaces a smaller member discount
   creditsRequested?: number;       // EUR user wants to spend
   creditBalance?: number;          // EUR user actually has
   usePriorityCredit?: boolean;     // member redeems a free priority slot
@@ -58,10 +59,11 @@ export interface MembershipDiscountInput {
 export interface MembershipDiscountResult {
   memberDiscount: number;       // EUR off
   friendDiscount: number;       // EUR off
+  promoDiscount: number;        // EUR off
   creditsApplied: number;       // EUR off (capped to credit cap & balance)
   priorityWaived: number;       // EUR off (priority becomes free)
   total: number;                // final total ≥ 0
-  savings: number;              // memberDiscount + friendDiscount + priorityWaived
+  savings: number;              // discounts and waived fees, excluding credits
 }
 
 export function applyMembershipDiscounts(
@@ -74,18 +76,22 @@ export function applyMembershipDiscounts(
 
   const tierCfg = input.isMember ? getTier(input.membershipTier ?? 2) : null;
   const discountPct = tierCfg?.discountPercent ?? 0;
-  const memberDiscount = input.isMember
-    ? round2(subtotal * (discountPct / 100))
-    : 0;
+  const memberSaving = round2(subtotal * (discountPct / 100));
+  const promoPct = Math.max(0, Math.min(100, input.promoCodeDiscountPct ?? 0));
+  const promoSaving = round2(subtotal * (promoPct / 100));
+  // Keep the promotion unused when membership already gives the same price.
+  const promoDiscount = promoSaving > memberSaving ? promoSaving : 0;
+  const memberDiscount = promoDiscount ? 0 : memberSaving;
 
-  const friendPct = Math.max(0, Math.min(100, input.friendCodeDiscountPct ?? 0));
+  const friendPct = promoPct ? 0 : Math.max(0, Math.min(100, input.friendCodeDiscountPct ?? 0));
   const friendDiscount = round2((subtotal - memberDiscount) * (friendPct / 100));
 
   const priorityWaived = input.isMember && input.usePriorityCredit
     ? round2(input.prioritySurcharge ?? 0)
     : 0;
 
-  const afterDiscounts = Math.max(0, subtotal - memberDiscount - friendDiscount - priorityWaived);
+  const savings = round2(memberDiscount + friendDiscount + promoDiscount + priorityWaived);
+  const afterDiscounts = Math.max(0, subtotal - memberDiscount - friendDiscount - promoDiscount - priorityWaived);
 
   const creditCap = round2(afterDiscounts * (MEMBERSHIP.creditCapPercent / 100));
   const requested = Math.max(0, input.creditsRequested ?? 0);
@@ -93,9 +99,8 @@ export function applyMembershipDiscounts(
   const creditsApplied = round2(Math.min(requested, balance, creditCap));
 
   const total = Math.max(0, round2(afterDiscounts - creditsApplied + flatFee));
-  const savings = round2(memberDiscount + friendDiscount + priorityWaived);
 
-  return { memberDiscount, friendDiscount, creditsApplied, priorityWaived, total, savings };
+  return { memberDiscount, friendDiscount, promoDiscount, creditsApplied, priorityWaived, total, savings };
 }
 
 function round2(n: number): number {

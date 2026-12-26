@@ -97,16 +97,20 @@ Deno.serve(protect(async (req) => {
       .throwOnError();
     if (!p) return reply({ error: "Customer profile missing" }, 409);
     let pct = 0;
-    if (b.friendCode) {
-      const { data: code } = await admin
-        .from("friend_codes")
-        .select("owner_id,discount_percent,redeemed_at")
-        .eq("code", b.friendCode.toUpperCase())
-        .maybeSingle()
+    let promotional = false;
+    // Keep the existing single code field on the wire. Only the server
+    // decides which kind of code it is and how much it takes off.
+    const enteredCode = b.friendCode.toUpperCase();
+    if (enteredCode) {
+      const { data } = await admin
+        .rpc("resolve_checkout_code", { _code: enteredCode, _customer: user.id })
         .throwOnError();
-      if (!code || code.redeemed_at || code.owner_id === user.id)
-        return reply({ error: "Friend code unavailable" }, 409);
+      const code = data?.[0];
+      if (!code?.valid || !["promo", "friend"].includes(code.kind) ||
+          !Number.isInteger(code.discount_percent) || code.discount_percent < 1 || code.discount_percent > 100)
+        return reply({ error: "Discount code unavailable" }, 409);
       pct = code.discount_percent;
+      promotional = code.kind === "promo";
     }
     const { input, from, to } = selected;
     const waived =
@@ -120,11 +124,14 @@ Deno.serve(protect(async (req) => {
       subtotal: price.total,
       isMember: p.is_member,
       membershipTier: p.membership_tier,
-      friendCodeDiscountPct: pct,
+      friendCodeDiscountPct: promotional ? 0 : pct,
+      promoCodeDiscountPct: promotional ? pct : 0,
       creditBalance: p.credit_balance,
       creditsRequested: b.credits,
       flatFee: chargedPriority ? priorityAmount(input) : 0,
     });
+    if (promotional && !discount.promoDiscount)
+      return reply({ error: "Membership already covers this discount" }, 409);
     const { cents, currency } = paymentQuote(discount.total, b.currency);
     if (discount.total < MIN_BOOST_PRICE)
       return reply({ error: `Minimum order is €${MIN_BOOST_PRICE.toFixed(2)} after discounts and credits.` }, 400);
@@ -188,7 +195,9 @@ Deno.serve(protect(async (req) => {
           payment_cents: cents,
           tier: p.is_member ? p.membership_tier : 0,
           member_discount: discount.memberDiscount,
-          friend: b.friendCode.toUpperCase(),
+          friend: promotional ? "" : enteredCode,
+          promo: promotional ? enteredCode : "",
+          promo_discount: discount.promoDiscount,
           pct,
           friend_discount: discount.friendDiscount,
           credits: discount.creditsApplied,
@@ -199,6 +208,8 @@ Deno.serve(protect(async (req) => {
     return reply({ url: session.url, currency, cents });
   } catch (error) {
     if (error instanceof RequestBodyError) return reply({error:"Invalid request"}, error.status);
+    if (error && typeof error === "object" && "message" in error && error.message === "Promotion unavailable")
+      return reply({error:"Discount code unavailable"}, 409);
     return reply(
       {
         error:

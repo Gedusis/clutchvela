@@ -1,11 +1,10 @@
 import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-const api=vi.hoisted(()=>({invoke:vi.fn()}));
-vi.mock('@/integrations/supabase/client',()=>({supabase:{functions:{invoke:api.invoke}}}));
-vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:{id:'guest',is_anonymous:true},loading:false})}));
-vi.mock('@/hooks/useMembership',()=>({useMembership:()=>({isMember:false,membershipTier:null,creditBalance:0,priorityRemaining:0,loading:false,error:null,refresh:vi.fn()})}));
-vi.mock('@/hooks/useCheckoutFriendCode',()=>({useCheckoutFriendCode:()=>({code:'',setCode:vi.fn(),status:null,checking:false,error:null,apply:vi.fn()})}));
+const api=vi.hoisted(()=>({invoke:vi.fn(),rpc:vi.fn(),guest:true,tier:0}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{functions:{invoke:api.invoke},rpc:api.rpc}}));
+vi.mock('@/hooks/useAuth',()=>({useAuth:()=>({user:{id:api.guest?'guest':'buyer',is_anonymous:api.guest},loading:false})}));
+vi.mock('@/hooks/useMembership',()=>({useMembership:()=>({isMember:api.tier>0,membershipTier:api.tier||null,creditBalance:0,priorityRemaining:0,loading:false,error:null,refresh:vi.fn()})}));
 vi.mock('@/hooks/use-toast',()=>({useToast:()=>({toast:vi.fn()})}));
 vi.mock('@/components/sections/Header',()=>({Header:()=>null}));
 vi.mock('@/components/BoostersOnline',()=>({useBoostersOnline:()=>null}));
@@ -15,7 +14,42 @@ import {saveCheckoutDetails} from '@/lib/checkoutDetails';
 import {formatOrderTotal} from '@/lib/orderHelpers';
 import {LocaleProvider,translate,useLocale} from '@/i18n/LocaleContext';
 function Languages(){const {setLanguage}=useLocale();return <>{(['en','fr','de','es'] as const).map(lang=><button key={lang} onClick={()=>setLanguage(lang)}>{lang}</button>)}</>}
-beforeEach(()=>{localStorage.clear();sessionStorage.clear();vi.clearAllMocks()});afterEach(cleanup);
+beforeEach(()=>{localStorage.clear();sessionStorage.clear();vi.clearAllMocks();api.guest=true;api.tier=0;});afterEach(cleanup);
+it.each([0,1,2])("shows a single 10% saving and preserves an equally good membership at tier %i",async tier=>{
+ api.guest=false;api.tier=tier;
+ api.rpc.mockReturnValue({abortSignal:async()=>({data:[{kind:'promo',valid:true,discount_percent:10}],error:null})});
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=cs2&service=coaching&plan=single&focus=analysis&region=NA']}><Checkout/></MemoryRouter></LocaleProvider>);
+ const input=screen.getByLabelText('Promo or friend code');
+ if(!tier)fireEvent.click(input.closest('details')!.querySelector('summary')!);
+ expect(container).not.toHaveTextContent(/VELA2027/i);
+ fireEvent.change(input,{target:{value:'vela2027'}});
+ fireEvent.keyDown(input,{key:'Enter'});
+ await screen.findByText(tier===2?translate('purchase.promoCovered'):/Once per account/);
+ expect(container.querySelector('.checkout-total')).toHaveTextContent('€13.50');
+ expect(container.querySelector('#checkout-lines')).toHaveTextContent(tier===2?translate('finish.memberDiscount'):'Promo code (−10%)');
+ expect(screen.getByRole('button',{name:/Pay with Stripe/})).toHaveTextContent('13.50');
+ expect(api.invoke).not.toHaveBeenCalled();
+ if(!tier){
+   fireEvent.click(screen.getByRole('button',{name:translate('orderGuide.plans')}));
+   const dialog=screen.getByRole('dialog');
+   expect(within(dialog).getByRole('link')).toHaveAttribute('href','/membership?order=1500&promo=10');
+   expect(dialog).toHaveTextContent('€17.70');
+   expect(dialog.querySelector('details dl')).toHaveTextContent('Order discount€1.50');
+   fireEvent.click(within(dialog).getByRole('button',{name:'Return to order'}));
+   fireEvent.change(input,{target:{value:''}});
+   expect(container.querySelector('.checkout-total')).toHaveTextContent('€15.00');
+ }
+});
+it("offers sign-in for a guest promo without changing the amount",async()=>{
+ api.rpc.mockReturnValue({abortSignal:async()=>({data:[{kind:'promo',valid:false,reason:'signin',discount_percent:10}],error:null})});
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=cs2&service=coaching&plan=single&focus=analysis&region=NA']}><Checkout/></MemoryRouter></LocaleProvider>);
+ const input=screen.getByLabelText('Promo or friend code');
+ fireEvent.click(input.closest('details')!.querySelector('summary')!);
+ fireEvent.change(input,{target:{value:'VELA2027'}});
+ fireEvent.click(screen.getByRole('button',{name:'Apply'}));
+ expect(await screen.findByRole('link',{name:translate('purchase.promoSignIn')})).toHaveAttribute('href','/auth');
+ expect(container.querySelector('.checkout-total')).toHaveTextContent('€15.00');
+});
 it.each([["USD","USD","16.20"],["CAD","CAD","22.20"],["GBP","EUR","15.00"]])("shows the amount Stripe will charge for %s", (choice,code,amount)=>{
  localStorage.setItem("ekb.currency",choice);
  const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=cs2&service=coaching&plan=single&focus=analysis&region=NA']}><Checkout/></MemoryRouter></LocaleProvider>);

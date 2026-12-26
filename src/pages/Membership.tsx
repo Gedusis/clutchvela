@@ -30,7 +30,9 @@ const Membership = () => {
   const feeCents=Number(params.get("fee"));
   const fee=fromOrder&&Number.isSafeInteger(feeCents)&&feeCents>0&&feeCents<=orderCents?feeCents/100:0;
   const discount=Number(params.get("discount"));
-  const friendPct=fromOrder&&discount>0&&discount<=100?discount:0;
+  const promo=Number(params.get("promo"));
+  const promoPct=fromOrder&&promo>0&&promo<=100?promo:0;
+  const friendPct=fromOrder&&!promoPct&&discount>0&&discount<=100?discount:0;
   const restoredTier=MEMBERSHIP_TIERS.find(plan=>String(plan.tier)===params.get("tier"))?.tier;
   const guest=!user||user.is_anonymous;
   const errorRef=useRef<HTMLParagraphElement>(null);
@@ -65,6 +67,7 @@ const Membership = () => {
       if(fromOrder)selected.set("order",String(orderCents));
       if(fee)selected.set("fee",String(feeCents));
       if(friendPct)selected.set("discount",String(friendPct));
+      if(promoPct)selected.set("promo",String(promoPct));
       const search="?"+selected;
       // Preserve the choice on both browser Back and the sign-in return path.
       if(window.location.pathname==="/membership"){
@@ -123,7 +126,7 @@ const Membership = () => {
         {cancelled&&<p role="status" className="mx-auto mt-6 max-w-3xl rounded-xl border border-success/40 bg-card p-4 text-sm">{t('membershipPage.cancelledDesc')}</p>}
         <section className="mx-auto mt-6 max-w-3xl">
           <h2 className="mb-3 text-2xl font-bold">{fromOrder?t("purchase.quoteBasis"):t("perks.example",{amount:billing.format(20).replace(/([.,])00(?=\s|$)/,"")})}</h2>
-          <PlanComparison subtotal={orderAmount} flatFee={fee} friendCodeDiscountPct={friendPct}/>
+          <PlanComparison subtotal={orderAmount} flatFee={fee} friendCodeDiscountPct={friendPct} promoCodeDiscountPct={promoPct}/>
         </section>
 
         <section className="mx-auto mt-8 grid max-w-6xl gap-6 lg:grid-cols-3">

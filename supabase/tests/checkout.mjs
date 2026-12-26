@@ -1,4 +1,5 @@
 import { paymentDatabase } from "./payment-db.mjs";
+import assert from "node:assert/strict";
 const db = await paymentDatabase();
 console.log("All migrations applied");
 const {rows:unprotected}=await db.query("select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p') and not c.relrowsecurity");
@@ -331,4 +332,60 @@ for(const patch of ["'approved',null,null,null","'pending',null,'Forged review',
 await db.query("insert into booster_applications(user_id,display_name,peak_rank,pitch) values($1,'QA','Immortal','QA normal pending application')",[who]);
 await db.exec('reset role');
 console.log('Rank-proof bucket constraints, pending-only applications and retired bootstrap invite: pass.');
+{
+  const buyer=crypto.randomUUID(), other=crypto.randomUUID(), guest=crypto.randomUUID();
+  await db.query("insert into auth.users(id,is_anonymous) values ($1,false),($2,false),($3,true)",[buyer,other,guest]);
+  const code='VELA2027';
+  const order=()=>({...details,id:crypto.randomUUID(),session:"cs_"+crypto.randomUUID(),promo:code,
+    base:20,total:18,credits:0,pct:10,promo_discount:2});
+  const preview=async (id,input=code)=>{
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
+    await db.exec(id?'set role authenticated':'set role anon');
+    try { return (await db.query("select * from lookup_checkout_code($1)",[input])).rows[0]; }
+    finally { await db.exec("reset role"); }
+  };
+  const hold=(id,d)=>db.query("select reserve_checkout($1,$2)",[id,JSON.stringify(d)]);
+  const finish=(d,expired)=>db.query("select settle_checkout($1,$2,$3,1800,'eur',$4,$5)",
+    [d.id,d.session,buyer,'pi_'+d.id,expired]);
+  for(const role of ['anon','authenticated']){
+    const {rows:[rights]}=await db.query(`select
+      has_table_privilege($1,'checkout_promotions','SELECT') as listing,
+      has_function_privilege($1,'resolve_checkout_code(text,uuid)','EXECUTE') as other_users,
+      has_function_privilege($1,'reserve_checkout(uuid,jsonb)','EXECUTE') as reserve`,[role]);
+    assert.deepEqual(rights,{listing:false,other_users:false,reserve:false});
+  }
+  assert.equal((await preview('')).reason,'signin');
+  assert.equal((await preview(guest)).reason,'signin');
+  assert.equal(await preview(buyer,'invalid-code'),undefined);
+  assert.deepEqual(await preview(buyer,'  vela2027  '),{kind:'promo',valid:true,discount_percent:10,reason:null});
+  await assert.rejects(hold(guest,order()),/Promotion unavailable/);
+  for(const patch of [{member_discount:1},{friend:'CV-TEST'},{friend_discount:1},{pct:20},{promo:'INVALID'}]){
+    await assert.rejects(hold(buyer,{...order(),...patch}),/Promotion unavailable/);
+  }
+  const first=order();
+  await hold(buyer,first);
+  await hold(buyer,first);
+  assert.equal((await preview(buyer)).reason,'pending');
+  await assert.rejects(hold(buyer,order()),/Promotion unavailable/);
+  await hold(other,order());
+  await finish(first,true);
+  assert.equal((await preview(buyer)).valid,true);
+  const paid=order();
+  await hold(buyer,paid);
+  await finish(paid,false);
+  await finish(paid,true);
+  assert.equal((await preview(buyer)).reason,'used');
+  await assert.rejects(hold(buyer,order()),/Promotion unavailable/);
+  const {rows:[record]}=await db.query("select status,promo_discount,friend_code_used from orders where id=$1",[paid.id]);
+  assert.equal(record.status,'paid');
+  assert.equal(Number(record.promo_discount),2);
+  assert.equal(record.friend_code_used,null);
+  await assert.rejects(db.query("update orders set promotion_id=null,promo_discount=0 where id=$1",[paid.id]),/cannot be changed/);
+  await db.query("insert into friend_codes(owner_id,code,discount_percent) values ($1,'CV-TEST',10)",[other]);
+  assert.equal((await preview(other,'CV-TEST')).valid,false);
+  assert.deepEqual(await preview(buyer,'cv-test'),{kind:'friend',valid:true,discount_percent:10,reason:null});
+  await hold(buyer,{...order(),promo:'',promo_discount:0,friend:'CV-TEST',friend_discount:2});
+  assert.equal((await preview(buyer,'CV-TEST')).valid,false);
+  console.log('Account promotions, duplicate reservations, paid/expired sessions and friend code redemption: pass.');
+}
 await db.close();

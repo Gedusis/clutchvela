@@ -101,7 +101,7 @@ const Checkout = ({owner}:{owner:string}) => {
 
   // ---- Membership-aware checkout state ----
   const [usePriorityCredit, setUsePriorityCredit] = useState(false);
-  const {code:friendCode,setCode:setFriendCode,status:friendCodeStatus,checking:checkingCode,error:codeError,apply:verifyFriendCode}=useCheckoutFriendCode();
+  const {code,setCode,status:checkedCode,checking:checkingCode,error:codeError,apply:verifyCode}=useCheckoutFriendCode(user?.id);
   const [creditsToSpend, setCreditsToSpend] = useState(0);
 
   const priority = priorityFromUrl; // user requested priority on calculator
@@ -115,7 +115,8 @@ const Checkout = ({owner}:{owner:string}) => {
   const orderAdjustments = {
     isMember,
     membershipTier,
-    friendCodeDiscountPct: friendCodeStatus?.valid ? friendCodeStatus.pct : 0,
+    friendCodeDiscountPct: checkedCode?.kind==="friend" ? checkedCode.pct : 0,
+    promoCodeDiscountPct: checkedCode?.kind==="promo" ? checkedCode.pct : 0,
     creditsRequested: creditsToSpend,
     creditBalance,
     usePriorityCredit: priority && isMember && usePriorityCredit && priorityRemaining > 0,
@@ -123,6 +124,8 @@ const Checkout = ({owner}:{owner:string}) => {
     flatFee: priorityIsCharged ? priorityFee : 0,
   };
   const breakdown = applyMembershipDiscounts({...orderAdjustments,subtotal:result.total});
+  const coveredByMembership = checkedCode?.kind==="promo" && !breakdown.promoDiscount;
+  const appliedCode = coveredByMembership ? null : checkedCode;
 
   const payment = billing.quote(breakdown.total);
   const formattedTotal = billing.fallback ? billing.format(breakdown.total) : undefined;
@@ -139,7 +142,7 @@ const Checkout = ({owner}:{owner:string}) => {
     return billing.formatCents(before - billing.quote(running).cents);
   }
   const memberAmount = discountLine(breakdown.memberDiscount);
-  const friendAmount = discountLine(breakdown.friendDiscount);
+  const codeAmount = discountLine(breakdown.friendDiscount + breakdown.promoDiscount);
   const creditAmount = discountLine(breakdown.creditsApplied);
 
   // ---- Form fields ----
@@ -213,7 +216,7 @@ const Checkout = ({owner}:{owner:string}) => {
         if (error) {setPaymentError("purchase.guestError");return;}
       }
       const payload = {selection:params.toString(), currency:billing.code, expectedCents:payment.cents, acceptedTerms,
-        credits:creditsToSpend,priorityCredit:usePriorityCredit,friendCode:friendCodeStatus?.valid ? friendCode.trim() : "",details:parsed.data};
+        credits:creditsToSpend,priorityCredit:usePriorityCredit,friendCode:appliedCode?.code ?? "",details:parsed.data};
       const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(payload))));
       const hash = Array.from(digest).join("-");
       if (attempt.current.hash !== hash) {
@@ -228,6 +231,7 @@ const Checkout = ({owner}:{owner:string}) => {
       if (error || !data?.url) {
         if (error?.context?.status === 409) {
           setQuoteChanged(true);
+          if (appliedCode?.kind==="promo") void verifyCode();
           writeSessionValue("cv-checkout-id", ""); attempt.current = {hash:"",id:""};
         }
         setPaymentError(error?.context?.status===409?"purchase.changed":"purchase.failed");
@@ -296,8 +300,9 @@ const Checkout = ({owner}:{owner:string}) => {
   const comparison=new URLSearchParams({order:String(Math.round(result.total*100))});
   if(orderAdjustments.flatFee)comparison.set("fee",String(Math.round(orderAdjustments.flatFee*100)));
   if(orderAdjustments.friendCodeDiscountPct)comparison.set("discount",String(orderAdjustments.friendCodeDiscountPct));
+  if(orderAdjustments.promoCodeDiscountPct)comparison.set("promo",String(orderAdjustments.promoCodeDiscountPct));
   const unsavedDraft=()=>{
-    if(notes || loginIncluded || friendCode || creditsToSpend || usePriorityCredit) return true;
+    if(notes || loginIncluded || code || creditsToSpend || usePriorityCredit) return true;
     const saved=rememberDetails ? readCheckoutDetails(owner) : null;
     return contactEmail!==(saved?.email??user?.email??"") || discord!==(saved?.discord??"") || country!==(saved?.country??"");
   };
@@ -391,10 +396,10 @@ const Checkout = ({owner}:{owner:string}) => {
                       <span className="font-mono">−{memberAmount}</span>
                     </li>
                   )}
-                  {breakdown.friendDiscount > 0 && (
+                  {appliedCode && (
                     <li className="flex justify-between gap-3 text-success">
-                      <span>{translate("checkout.friendCodeDiscount",undefined,{value:friendCodeStatus?.pct??0})}</span>
-                      <span className="font-mono">−{friendAmount}</span>
+                      <span>{translate(appliedCode.kind==="promo"?"purchase.promoDiscount":"checkout.friendCodeDiscount",undefined,{value:appliedCode.pct})}</span>
+                      <span className="font-mono">−{codeAmount}</span>
                     </li>
                   )}
                   {breakdown.creditsApplied > 0 && (
@@ -499,7 +504,7 @@ const Checkout = ({owner}:{owner:string}) => {
             </div>
 
             <details className="checkout-explanation rounded-xl border border-border px-4" open={isMember||undefined}>
-              <summary><Gift size={16} aria-hidden/><span>{translate("purchase.savings")}{friendCodeStatus?.valid&&" · "+translate("checkoutContinuity.applied",undefined,{pct:friendCodeStatus.pct})}</span><ChevronDown size={16} aria-hidden/></summary>
+              <summary><Gift size={16} aria-hidden/><span>{translate("purchase.savings")}{appliedCode&&" · "+translate("checkoutContinuity.applied",undefined,{pct:appliedCode.pct})}</span><ChevronDown size={16} aria-hidden/></summary>
             {!isMember&&!benefitsLoading&&!benefitsError&&<Dialog>
               <DialogTrigger asChild>
                 <Button type="button" variant="link" className="min-h-11 whitespace-normal px-0 text-left text-accent">{translate('orderGuide.plans')}</Button>
@@ -510,7 +515,7 @@ const Checkout = ({owner}:{owner:string}) => {
                   <DialogDescription>{translate("purchase.comparing",undefined,{amount:formatEUR(breakdown.total)})}</DialogDescription>
                 </DialogHeader>
                 <PlanComparison subtotal={result.total} flatFee={priorityIsCharged?priorityFee:0}
-                  friendCodeDiscountPct={friendCodeStatus?.valid?friendCodeStatus.pct:0}/>
+                  friendCodeDiscountPct={orderAdjustments.friendCodeDiscountPct} promoCodeDiscountPct={orderAdjustments.promoCodeDiscountPct}/>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link className="context-link inline-flex min-h-11 items-center text-sm" to={"/membership?"+comparison.toString()} target="_blank" rel="noopener noreferrer">{translate("purchase.viewPlans")}</Link>
                   <DialogClose asChild><Button type="button" variant="outline" className="min-h-11">{translate("purchase.return")}</Button></DialogClose>
@@ -570,29 +575,35 @@ const Checkout = ({owner}:{owner:string}) => {
               </div>
             )}
 
-            {/* Friend code (anyone, including non-members) */}
             <div className="pb-4 pt-2">
-              <div className="text-sm font-bold"> {translate('purchase.friendHeading')}
-              </div>
+              <Label htmlFor="discount-code" className="text-sm font-bold">{translate('purchase.codeLabel')}</Label>
               <div className="mt-3 flex gap-2">
                 <Input
-                  aria-label={translate("finish.friendCodeLabel")}
-                  value={friendCode}
-                  onChange={(e) => setFriendCode(e.target.value)}
+                  id="discount-code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  onKeyDown={(e)=>{if(e.key==="Enter"){e.preventDefault();void verifyCode();}}}
+                  disabled={busy}
                   aria-describedby={codeError?'friend-code-error':undefined}
                   aria-invalid={Boolean(codeError)}
-                  placeholder="CV-XXXXXX"
                   maxLength={20}
                   className="min-h-11 min-w-0 font-mono uppercase"
                 />
-                <Button type="button" variant="outline" className="min-h-11" onClick={()=>void verifyFriendCode()} disabled={checkingCode || !friendCode.trim()}>
+                <Button type="button" variant="outline" className="min-h-11" onClick={()=>void verifyCode()} disabled={busy || checkingCode || !code.trim()}>
                   {checkingCode ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden/>{translate('checkoutContinuity.checking')}</> : translate('checkoutContinuity.apply')}
                 </Button>
               </div>
-              {friendCodeStatus?.valid && (
-                <p role="status" className="mt-2 text-sm font-bold text-success">{translate('checkoutContinuity.applied',undefined,{pct:friendCodeStatus.pct})}</p>
+              {appliedCode && (
+                <p role="status" className="mt-2 text-sm font-bold text-success">
+                  {translate('checkoutContinuity.applied',undefined,{pct:appliedCode.pct})}
+                  {appliedCode.kind==="promo" && " · "+translate("purchase.promoTerms")}
+                </p>
               )}
-              {codeError&&<p id="friend-code-error" role="alert" className="mt-2 text-sm text-destructive">{translate('checkoutContinuity.'+codeError)}</p>}
+              {coveredByMembership&&<p role="status" className="mt-2 text-sm text-muted-foreground">{translate("purchase.promoCovered")}</p>}
+              {codeError&&<p id="friend-code-error" role="alert" className="mt-2 text-sm text-destructive">
+                {codeError==="signin" ? <Link className="context-link inline-flex min-h-11 items-center" to="/auth" state={{from:{pathname:location.pathname,search:location.search,restoreGuestCheckout:rememberDetails}}}>{translate("purchase.promoSignIn")}</Link>
+                  : codeError==="pending" ? translate("purchase.promoPending") : translate('checkoutContinuity.'+codeError)}
+              </p>}
             </div>
             </details>
             </div>

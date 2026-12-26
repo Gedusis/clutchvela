@@ -29,7 +29,6 @@ export const finish: LangMap = {
         "Refund requests are handled under our Refund Policy. Contact support from your order if you need help.",
       testCardHint:
         "Test mode: use 4242 4242 4242 4242, any future expiry and any CVC.",
-      friendCodeLabel: "Friend discount code",
       creditAmount: "Cashback credits to apply",
       memberDiscount: "Member discount",
       walletAvailability: "Stripe shows eligible options at checkout. These may include Visa, Mastercard, Amex, Apple Pay, Google Pay and PayPal.",
@@ -131,7 +130,6 @@ export const finish: LangMap = {
         "Les remboursements suivent notre politique. Contactez le support depuis votre commande si besoin.",
       testCardHint:
         "Mode test : utilisez 4242 4242 4242 4242, une date future et un CVC quelconque.",
-      friendCodeLabel: "Code de réduction ami",
       creditAmount: "Crédits cashback à utiliser",
       memberDiscount: "Réduction membre",
       walletAvailability: "Selon votre situation, Stripe peut proposer Visa, Mastercard, Amex, Apple Pay, Google Pay et PayPal.",
@@ -234,7 +232,6 @@ export const finish: LangMap = {
         "Erstattungen richten sich nach unserer Richtlinie. Kontaktiere bei Bedarf den Support über deinen Auftrag.",
       testCardHint:
         "Testmodus: 4242 4242 4242 4242, ein zukünftiges Ablaufdatum und beliebige CVC verwenden.",
-      friendCodeLabel: "Freund-Rabattcode",
       creditAmount: "Einzulösendes Cashback-Guthaben",
       memberDiscount: "Mitgliederrabatt",
       walletAvailability: "Je nach Verfügbarkeit bietet Stripe Visa, Mastercard, Amex, Apple Pay, Google Pay und PayPal an.",
@@ -336,7 +333,6 @@ export const finish: LangMap = {
         "Los reembolsos siguen nuestra política. Contacta con soporte desde tu pedido si necesitas ayuda.",
       testCardHint:
         "Modo prueba: usa 4242 4242 4242 4242, una fecha futura y cualquier CVC.",
-      friendCodeLabel: "Código de descuento de amigo",
       creditAmount: "Créditos cashback a aplicar",
       memberDiscount: "Descuento de miembro",
       walletAvailability: "Según la disponibilidad, Stripe puede ofrecer Visa, Mastercard, Amex, Apple Pay, Google Pay y PayPal.",
