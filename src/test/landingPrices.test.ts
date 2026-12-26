@@ -28,8 +28,8 @@ it("shows the purchasable starting prices including coaching",()=>{
  const offer = root.querySelector<HTMLAnchorElement>(".gameCardHighlight");
  expect(offer?.getAttribute("href")).toBe("/bundles/iron-silver");
  expect(offer?.hidden).toBe(false);
- expect(offer?.textContent).toContain("€19.00");
- expect(offer?.textContent).toContain("Save €4.00");
+ expect(offer?.textContent).toContain("€20.00");
+ expect(offer?.textContent).toContain("Save €3.00");
  expect(html).not.toMatch(/aim-training|trainingSample|free aim trainer/i);
  expect(html).toContain('href="/accounts"');
  const premier=calcBoostPrice({game:"cs2",service:"rank",mode:"solo",region:"EU",fromRating:1000,toRating:1667,priority:false,addOns:[]});

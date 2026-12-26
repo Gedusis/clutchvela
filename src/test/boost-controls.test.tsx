@@ -18,30 +18,30 @@ it('counts a repeated add-on in a copied URL only once in the selection and tota
  const price=calcBoostPrice({game:'valorant',service:'rank',fromIndex:0,toIndex:3,region:'EU',mode:'solo',addOns:['stream'],priority:false}).total;
  expect(container.querySelector('.boost-summary-total')).toHaveTextContent(formatEUR(price));
 });
-it('shows the €7 Gold to Diamond saving when switching between the bundle and custom quote',()=>{
+it('shows the €5 Gold to Diamond saving when switching between the bundle and custom quote',()=>{
  const {container}=mount('game=valorant&service=rank&from=9&to=15&bundle=gold-diamond');
- expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€43.00');
- expect(container.querySelector('#bundle-extras')).toHaveTextContent('€7.00');
+ expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€45.00');
+ expect(container.querySelector('#bundle-extras')).toHaveTextContent('€5.00');
  fireEvent.click(screen.getByRole('button',{name:'Use custom price €50.00'}));
  expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€50.00');
- expect(screen.getByRole('button',{name:'Use bundle €43.00'})).toBeEnabled();
+ expect(screen.getByRole('button',{name:'Use bundle €45.00'})).toBeEnabled();
 });
 it('previews the complete payable amount when an extra or priority replaces the bundle',()=>{
  const {container}=mount('game=valorant&service=rank&from=0&to=6&bundle=iron-silver');
- expect(container.querySelector('#bundle-extras')).toHaveTextContent('€4.00');
+ expect(container.querySelector('#bundle-extras')).toHaveTextContent('€3.00');
  expect(container.querySelector('#bundle-extras')).toHaveTextContent('€23.00');
  expect(container.querySelector('.boost-addon-price')).toHaveTextContent('Total €27.60');
  expect(container.querySelector('.boost-priority-price')).toHaveTextContent('Total €28.00');
  fireEvent.click(screen.getByRole('switch',{name:'Priority order'}));
  expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€28.00');
  fireEvent.click(screen.getByRole('switch',{name:'Priority order'}));
- expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€19.00');
+ expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€20.00');
 });
 it('restores a preferred bundle only after removing the incompatible extra',()=>{
  const {container}=mount('game=valorant&service=rank&from=0&to=6&addons=stream&preferredBundle=iron-silver');
  expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€27.60');
  fireEvent.click(screen.getByRole('checkbox',{name:'Stream Games'}));
- expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€19.00');
+ expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€20.00');
 });
 it('counts region or mode selection as reviewing the options step',()=>{
  const {container}=mount('game=valorant&service=rank');

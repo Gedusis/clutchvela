@@ -139,27 +139,27 @@ it('reviews the FACEIT plan and feedback without collecting a game login',()=>{
  expect(container.querySelector('a[href^="/coaching?"]')?.getAttribute('href')).toContain('plan=weekly');
 });
 
-it('lets a buyer save €7 with the Gold to Diamond bundle at checkout',()=>{
+it('lets a buyer save €5 with the Gold to Diamond bundle at checkout',()=>{
  const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=valorant&service=rank&from=9&to=15']}><Checkout/></MemoryRouter></LocaleProvider>);
  const summary=container.querySelector('aside')!;
  expect(summary.querySelector('.checkout-total')).toHaveTextContent('€50.00');
- expect(summary).toHaveTextContent('Save €7.00');
+ expect(summary).toHaveTextContent('Save €5.00');
  fireEvent.click(within(summary).getByRole('button',{name:translate('journey.switch')}));
- expect(summary.querySelector('.checkout-total')).toHaveTextContent('€43.00');
+ expect(summary.querySelector('.checkout-total')).toHaveTextContent('€45.00');
 });
 it("keeps the order and notes when comparing memberships or switching to a bundle",()=>{
  const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=valorant&from=0&to=6&region=EU&mode=solo']}><Checkout/></MemoryRouter></LocaleProvider>);
  const notes=screen.getByLabelText(translate('checkout.notesLabel'));
  fireEvent.change(notes,{target:{value:'Do not persist this note'}});
  const summary=container.querySelector('aside')!;
- expect(summary).toHaveTextContent('Save €4.00');
+ expect(summary).toHaveTextContent('Save €3.00');
  fireEvent.click(within(summary).getByRole('button',{name:translate('journey.switch')}));
- expect(summary.querySelector('.checkout-total')).toHaveTextContent('€19.00');
+ expect(summary.querySelector('.checkout-total')).toHaveTextContent('€20.00');
  fireEvent.click(screen.getByRole('button',{name:translate('orderGuide.plans')}));
  const comparison=screen.getByRole('dialog');
- expect(comparison).toHaveTextContent('€19.00');
- expect(comparison).toHaveTextContent('€22.25');
- expect(within(comparison).getByRole('link')).toHaveAttribute('href','/membership?order=1900');
+ expect(comparison).toHaveTextContent('€20.00');
+ expect(comparison).toHaveTextContent('€23.20');
+ expect(within(comparison).getByRole('link')).toHaveAttribute('href','/membership?order=2000');
  fireEvent.click(within(comparison).getByRole('button',{name:'Return to order'}));
  expect(screen.queryByRole('dialog')).toBeNull();
  fireEvent.click(within(summary).getByRole('button',{name:/Use custom price/}));

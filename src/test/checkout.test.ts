@@ -39,7 +39,7 @@ describe("Checkout quotes", () => {
 
   it("honours the selected bundle and its exact rank endpoints", () => {
     const query = "game=valorant&service=rank&bundle=iron-silver&from=0&to=";
-    expect(selectionPrice(readSelection(query + "6"), false).total).toBe(19);
+    expect(selectionPrice(readSelection(query + "6"), false).total).toBe(20);
     expect(() => readSelection(query + "18")).toThrow();
   });
 
