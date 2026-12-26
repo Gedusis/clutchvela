@@ -95,8 +95,6 @@
 .room{padding:16px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important}}
 .previewNote{font-size:14px;font-weight:600;line-height:1.45;color:var(--cv-muted)}
-.publicCommunity{text-align:center}
-.publicCommunity .joinActions,.publicCommunity .joinRoster{justify-content:center}
 .communityIntro{flex:1}
 .communityIntro .discordStatus{font-size:14px;color:var(--cv-muted);margin:12px 0}
 .communityIntro .dcDestination{font-size:14px;font-weight:600;line-height:1.5;margin:12px 0;color:var(--cv-text);overflow-wrap:anywhere}

@@ -383,10 +383,11 @@ cardMotion.addEventListener('change',()=>{if(cardMotion.matches)video.pause();el
 filter(history.state?.cvGame,false,history.state?.cvGuide);
 $$('[data-filter],[data-game],.menu,.serviceTrigger,.launcher').forEach(button=>{button.disabled=false});
 if(history.state?.cvReturn)restoreHome();
-/* private:start */
 const dialog=$('dialog');
+/* private:start */
 rail.addEventListener('click',event=>{if(event.target.closest('[data-review]'))pauseReviews()});
 dialog.addEventListener('close',resumeReviews);
+/* private:end */
 function show(html){
  const content=$('#dialogBody');
  content.innerHTML=html;
@@ -400,6 +401,7 @@ dialog.addEventListener('click',event=>{
  const bounds=dialog.getBoundingClientRect();
  if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)dialog.close();
 });
+/* private:start */
 document.addEventListener('click',event=>{const b=event.target.closest('[data-review]');
  if(!b)return;
  const [id,name,date,quote,kind='Match history',result]=reviews.find(r=>r[0]===b.dataset.review);
@@ -538,7 +540,6 @@ $('.chat form').onsubmit=async event=>{
 };
 
 /* full-app:end */
-/* private:start */
 const inlineDiscord=$('.dcCanvas');
 $('.dcExpand').onclick=()=>{
  const parent=inlineDiscord.parentElement;
@@ -565,7 +566,6 @@ inlineDiscord.addEventListener('pointermove',event=>{
 inlineDiscord.addEventListener('pointerleave',()=>{previewTargetX=previewTargetY=0;wakePreview()});
 function resetPreview(){cancelAnimationFrame(previewFrame);previewFrame=0;previewX=previewY=previewTargetX=previewTargetY=0;inlineDiscord.style.removeProperty('transform')}
 previewMotion.addEventListener('change',resetPreview);previewPointer.addEventListener('change',resetPreview);document.addEventListener('visibilitychange',resetPreview);
-/* private:end */
 
 $$('[data-discord-join]').forEach(link=>{
  if(config.discordInvite){link.href=config.discordInvite;link.target='_blank';link.rel='noopener'}

@@ -19,7 +19,8 @@ assert.ok(preview.script.includes('Can I order now?') && !preview.script.include
 assert.ok(script.includes('askClutchVela') && script.includes('Which payment methods do you accept?'));
 const dom = new JSDOM(markup);
 for (const selector of ['.accountLink[href="/dashboard"]','a[href="/results"]','a[href="/membership"]',
-  'a[href="/accounts"]','[data-member-total]','[data-presence-total]','.chat','.cardMarks','.orderGuide']) {
+  'a[href="/accounts"]','[data-member-total]','[data-presence-total]','.chat','.cardMarks','.orderGuide',
+  '#community .dcPreview .dcCanvas','#community .dcExpand','dialog #dialogBody']) {
   assert.ok(dom.window.document.querySelector(selector), 'Missing storefront control '+selector);
 }
 dom.window.close();
@@ -28,7 +29,7 @@ const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 assert.ok(api && key?.startsWith('sb_publishable_'), 'Missing public browser settings');
 let bundle = '';
 for (const file of files) {
-  assert.ok(!/^(?:avatar-|review-|career-|discordPreview-|\.env)/i.test(file.name), 'Unexpected private file '+file.name);
+  assert.ok(!/^(?:avatar-|review-|career-|\.env)/i.test(file.name), 'Unexpected private file '+file.name);
   if (!/\.(?:js|html|css|xml|svg|txt)$/.test(file.name)) continue;
   const body = readFileSync(join(file.parentPath, file.name), 'utf8');
   if (/(?:sk|rk)_(?:live|test)_\w+|sb_secret_[\w-]+|whsec_[\w-]{12,}|\bre_[\w-]{33}\b|-----BEGIN [\w ]*PRIVATE KEY/.test(body))
@@ -36,6 +37,7 @@ for (const file of files) {
   if (file.name.endsWith('.js')) bundle += body;
 }
 assert.ok(bundle.includes(api) && bundle.includes(key), 'Missing expected production connection');
-assert.ok(!/\/functions\/v1\/discord-preview|feedbackRail|const reviews = \[|assets\/(?:review|career|avatar)-|Explore prices · Orders closed/.test(bundle), 'Private or preview content found');
+assert.ok(!/feedbackRail|const reviews = \[|assets\/(?:review|career|avatar)-|Explore prices · Orders closed/.test(bundle), 'Private or preview content found');
+assert.ok(bundle.includes('/functions/v1/discord-preview') && bundle.includes('Browse Discord channels') && bundle.includes('Example preview'), 'Missing Discord feed or interactive fallback');
 assert.ok(bundle.includes('Cards and wallets via Stripe') && bundle.includes('stripe-checkout') && bundle.includes('stripe-membership-checkout'), 'Missing storefront or checkout');
 console.log('Verified both homepage variants, live routes, public browser configuration and '+files.length+' storefront files.');

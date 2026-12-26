@@ -104,8 +104,9 @@ if (location.pathname !== "/") {
       finishPrices(true);
     }).catch(unavailable).finally(() => clearTimeout(timeout));
     const canvas = document.querySelector<HTMLElement>(".dcCanvas");
-    if (import.meta.env.MODE !== "public-preview" && import.meta.env.MODE !== "storefront" && canvas) void import("./lib/discordPreview").then(({mountDiscordPreview}) => {
-      const origin = import.meta.env.VITE_SUPABASE_URL;
+    if (canvas) void import("./lib/discordPreview").then(({mountDiscordPreview}) => {
+      // The price-only preview has no Supabase connection. Keep its channel browser interactive.
+      const origin = import.meta.env.MODE === "public-preview" ? "" : import.meta.env.VITE_SUPABASE_URL;
       const stop = mountDiscordPreview(canvas, origin ? origin.replace(/\/$/, "") + "/functions/v1/discord-preview" : "");
       window.addEventListener("pagehide", stop, {once:true});
       if (import.meta.hot) import.meta.hot.dispose(stop);

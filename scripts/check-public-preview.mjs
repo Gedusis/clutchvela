@@ -22,4 +22,5 @@ for (const file of files) {
 }
 assert.ok(js.includes('Explore prices · Orders closed') && !js.includes('id="feedbackRail"'),'Check preview homepage');
 assert.ok(js.includes('Public preview') && js.includes('Orders closed'),'Missing preview notices');
+assert.ok(js.includes('Browse Discord channels') && js.includes('Example preview') && js.includes('dcExpand'),'Missing interactive Discord preview');
 console.log('Public build has preview notices, local rank artwork and no embedded project credentials or review assets.');

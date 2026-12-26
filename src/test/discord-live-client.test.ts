@@ -77,6 +77,24 @@ it("keeps the public invite counts and selected channel on failed bot refreshes"
  stopStats();stop();
 });
 
+it("keeps the window interactive without an endpoint and never labels example posts live",async()=>{
+ vi.useFakeTimers();
+ const request=vi.fn();
+ vi.stubGlobal("fetch",request);
+ const canvas=mount(),stop=mountDiscordPreview(canvas,"");
+ try{
+  expect(canvas).toHaveAttribute("aria-label","Discord channel preview");
+  expect(canvas.querySelector(".dcLiveStatus")).toHaveTextContent("Example preview");
+  const channel=canvas.querySelector<HTMLButtonElement>('[data-channel="sample-feedback"]')!;
+  channel.click();
+  await vi.advanceTimersByTimeAsync(61000);
+  expect(canvas.querySelector(".dcPicker")).toHaveValue("sample-feedback");
+  expect(canvas.querySelector(".dcMessages")).toHaveTextContent("Read player feedback");
+  expect(request).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
+ }finally{stop()}
+});
+
 it("lets mobile users choose the same channels as the desktop sidebar",()=>{
  const canvas=mount();
  renderDiscordPreview(canvas,data(),"fallback");

@@ -31,7 +31,7 @@ const previewIcons:Record<string,string>={verify:"🔐",tiktok:"💻",instagram:
 const channelHints:Record<string,string>={
  verify:"Join the server and follow the instructions in #verify to unlock the server.",
  tiktok:"Find the team’s TikTok links in Discord.",instagram:"Find the team’s Instagram links in Discord.",
- feedback:"Read player feedback in Discord or browse the reviews below.",
+ feedback:"Read player feedback in this channel on Discord.",
  welcome:"Meet the community and find out how to get started in Discord.",
  "boost-prices":"Choose a game in Services to calculate your price, or ask the team in Discord.",
  faq:"Read the FAQ below or join Discord to ask the team.",
@@ -215,6 +215,7 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
  };
  const sync=()=>{clearTimeout(timer);if(!visible||document.hidden){controller?.abort();return;}showFreshness();void refresh();};
  apply({data:fallback as DiscordPreview,source:"fallback"});
+ if(!endpoint)return ()=>{stopped=true;};
  const observer=typeof IntersectionObserver==="undefined"?null:new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);sync();});observer?.observe(canvas);
  document.addEventListener("visibilitychange",sync);if(visible)void refresh();
  return()=>{stopped=true;controller?.abort();clearTimeout(timer);clearTimeout(freshness);observer?.disconnect();document.removeEventListener("visibilitychange",sync);};

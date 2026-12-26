@@ -17,7 +17,7 @@ function landingMarkup(preview) {
   const dom = new JSDOM(readFileSync('dist/index.html','utf8'));
   const doc = dom.window.document;
   const one = selector => doc.querySelector(selector);
-  doc.querySelectorAll('#reviews, #all-reviews, .dcPreview, .joinFaces, dialog').forEach(node=>node.remove());
+  doc.querySelectorAll('#reviews, #all-reviews, .joinFaces').forEach(node=>node.remove());
   if (preview) {
     doc.querySelectorAll('.launcher, .chat, .footerMethods, a[href="#reviews"], a[href="/results"], a[href="/team"], a[href="/become-a-booster"], a[href^="/auth"], a[href="/membership"], a[href^="/contact"]').forEach(node=>node.remove());
     previewGuide(one);
@@ -32,8 +32,7 @@ function landingMarkup(preview) {
   const [,price,plans] = doc.querySelectorAll('.proofCards article');
   if(preview) card(price,'Pricing','See the total.','Compare options and check the price for your goal.','#services','Compare prices');
   card(plans,'Coaching','Plan your session.','Explore coaching formats and practice options for both games.','/coaching','Explore coaching');
-  one('.communityIntro > p').textContent='Meet the community and ask questions about services or training.';
-  one('.communityIntro').classList.add('publicCommunity');
+  one('.communityIntro > p').textContent='Browse the channels here, then join Discord to ask about services or training.';
   const markup = dom.serialize();
   dom.window.close();
   return markup;
@@ -101,7 +100,8 @@ export function publicLanding(preview) {
   const script=preview
     ? shared.replace("'use strict';", "'use strict';\nconst faq = "+JSON.stringify(faq)+';').replace(/\/\* full-app:start \*\/[\s\S]*?\/\* full-app:end \*\//g,'')
     : shared.replace(/\/\* full-app:(?:start|end) \*\//g,'');
-  if(/private:|full-app:|const reviews|assets\/(?:avatar|review|career)-|feedbackRail|dcCanvas|href="#reviews"/.test(script+markup))throw Error('Review public landing assets');
+  if(/private:|full-app:|const reviews|assets\/(?:avatar|review|career)-|feedbackRail|href="#reviews"/.test(script+markup))throw Error('Review public landing assets');
+  if(!markup.includes('class="dcCanvas"') || !markup.includes('id="dialogBody"') || !script.includes("$('.dcExpand').onclick"))throw Error('Missing interactive Discord window');
   return {markup,script};
 }
 
