@@ -21,3 +21,18 @@ it('recovers after a rejected diagnostic request and rejects malformed results',
 it('aborts the diagnostic request on unmount',async()=>{
  let signal:AbortSignal|undefined;api.invoke.mockImplementation((_name:string,options:{signal:AbortSignal})=>{signal=options.signal;return new Promise(()=>{});});const view=mount();view.unmount();expect(signal?.aborted).toBe(true);
 });
+
+it("does not report live checkout while activation is missing or tied to a different project",async()=>{
+ const env:Record<string,string>={STRIPE_SECRET_KEY:"rk_live_fixture",STRIPE_WEBHOOK_SECRET:"whsec_fixture",SITE_URL:"https://clutchvela.com",SUPABASE_URL:"https://abcdefghijklmnopqrst.supabase.co"};
+ const read=()=>operationalConfiguration(key=>env[key]);
+ expect(read().payments).toBe("paused");
+ api.invoke.mockResolvedValueOnce({data:{...data,...read()},error:null});
+ mount();
+ expect(await screen.findByText("Live checkout paused")).toBeInTheDocument();
+ env.STRIPE_LIVE_PROJECT_REF="abcdefghijklmnopqrsx";
+ expect(read().payments).toBe("paused");
+ env.STRIPE_LIVE_PROJECT_REF="abcdefghijklmnopqrst";
+ expect(read().payments).toBe("live");
+ env.STRIPE_WEBHOOK_SECRET="";
+ expect(read().payments).toBe("paused");
+});

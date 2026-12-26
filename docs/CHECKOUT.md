@@ -21,7 +21,7 @@ Stripe key, a signing secret for the production webhook, `SITE_URL` set to
 production Supabase project reference. Leave the reference unset during setup
 and in staging. Set it last, after testing the integration. Remove it to pause
 new live sessions. Existing sessions, refunds, webhook deliveries and membership
-cancellation continue independently. A configured key alone does not verify delivery.
+cancellation continue independently. Admin diagnostics report “Live checkout paused” whenever the live key is installed but the checkout configuration is incomplete. A configured key alone does not verify delivery.
 
 1. Apply `20261224000200_checkout_currencies.sql` before deploying the new functions. Older orders and clients remain compatible with EUR.
 2. Deploy `stripe-webhook` with Stripe signature verification. Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded` and `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`. Use the endpoint's matching signing secret and check deliveries.
