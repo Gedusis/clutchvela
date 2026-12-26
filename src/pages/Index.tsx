@@ -24,7 +24,7 @@ export default function Configure() {
     return <div className="commerce-type product-page min-h-screen"><Header variant="product" game={selection.game as GameId}/>
       <main id="main-content" className="container max-w-2xl py-16">
         <h1 className="text-2xl font-bold">{t('journey.unknown')}</h1>
-        <Link className="context-link mt-6 inline-block py-3" to="/#services">{t('productFlow.services')}</Link>
+        <Link className="context-link mt-6 inline-block py-3" reloadDocument to="/#services">{t('productFlow.services')}</Link>
       </main><Footer/></div>;
   }
   return <div className="commerce-type product-page min-h-screen bg-background text-foreground"><Header variant="product" game={selection.game as GameId}/><main id="main-content"><PriceCalculator onSelectionChange={update}/><Bundles game={selection.game as GameId} service={selection.service as ServiceType} mapId={selection.mapId} editor={selection.editor}/></main><Footer /></div>;

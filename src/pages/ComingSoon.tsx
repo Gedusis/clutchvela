@@ -29,7 +29,7 @@ const ComingSoon = () => {
 
           <div className="mt-6 border-t border-border pt-5">
             <Button asChild variant="ghost" size="sm" className="gap-2 text-muted-foreground">
-              <Link to="/">{t("comingSoon.backHome")}</Link>
+              <Link reloadDocument to="/">{t("comingSoon.backHome")}</Link>
             </Button>
           </div>
         </div>

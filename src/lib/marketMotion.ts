@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type RefObject} from "react";
+import {useEffect,useLayoutEffect,useRef,useState,type RefObject} from "react";
 import {getRanks} from "@/data/pricing";
 import {motionReduced,productMotion} from "@/lib/productMotion";
 
@@ -25,7 +25,7 @@ export const canPoint=(fine=matchMedia("(hover:hover) and (pointer:fine)").match
 
 const selector=".mk-card,.mk-skin,.mk-tiles>div,.mk-main,.mk-title,.mk-box .mk-actions>a,.mk-end .mk-actions>a:first-child";
 export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefined,ready:boolean){
- useEffect(()=>{
+ useLayoutEffect(()=>{
   const root=ref.current;
   if(!root||!ready||typeof IntersectionObserver==="undefined")return;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
@@ -50,21 +50,26 @@ export function useMarketEffects(ref:RefObject<HTMLElement>,slug:string|undefine
   const pointerObserver=new IntersectionObserver(entries=>{
    if(entries.some(entry=>entry.target===active&&!entry.isIntersecting))clear();
   });
-  const revealObserver=new IntersectionObserver(entries=>{
-   for(const entry of entries){
-    const el=entry.target as HTMLElement;
-    if(el.matches(".mk-skin,.mk-card,.mk-main,.mk-title,.mk-end,.mk-actions"))el.toggleAttribute("data-view",entry.isIntersecting);
-    if(!entry.isIntersecting||known.has(el))continue;
+  function enter(el:HTMLElement){
+    if(known.has(el)||!el.isConnected)return;
     known.add(el);
-    if(reduced.matches||!el.animate||running.size>=14||el.contains(document.activeElement))continue;
+    if(reduced.matches||!el.animate||running.size>=14||el.contains(document.activeElement))return;
     const stagger=el.matches(".mk-tags span,.mk-tiles>div,.mk-skin")?Math.min(11,Array.from(el.parentElement!.children).indexOf(el)):0;
     const animation=el.animate([{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"none"}],
       {duration:el.matches(".mk-skin")?150:reveal,delay:stagger*60,easing:ease,fill:"backwards"});
     running.add(animation);
     animation.onfinish=animation.oncancel=()=>running.delete(animation);
+  }
+  const revealObserver=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    const el=entry.target as HTMLElement;
+    if(el.matches(".mk-skin,.mk-card,.mk-main,.mk-title,.mk-end,.mk-actions"))el.toggleAttribute("data-view",entry.isIntersecting);
+    if(entry.isIntersecting)enter(el);
    }
   });
   function observe(node:HTMLElement){
+   const rect=node.getBoundingClientRect();
+   if(rect.top<innerHeight&&rect.bottom>0)enter(node);
    revealObserver.observe(node);
   }
   const targets=".mk-tags span,.mk-tiles>div,.mk-layout section,.mk-layout~section,.mk-layout~.mk-grid,.mk-layout~h2,.mk-skin,.mk-card,.mk-title,.mk-actions,.mk-end";

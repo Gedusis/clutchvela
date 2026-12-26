@@ -17,7 +17,7 @@ import {isDemo,ranks,publicRow,request,type Listing} from "@/lib/catalog";
 import {filters,catalogResults,catalogRegions,setPriceRange} from "@/lib/catalogFilters";
 import {supabase} from "@/integrations/supabase/client";
 
-export function Catalog({items}:{items:Listing[]}){
+export function Catalog({items=[],loading=false}:{items?:Listing[];loading?:boolean}){
  const m=useMarket(),{formatPrice,t}=useLocale();
  const [q,set]=useSearchParams();
  const f=filters(q),results=catalogResults(items,q);
@@ -64,16 +64,16 @@ export function Catalog({items}:{items:Listing[]}){
  <h1>{m("heading")}<em>.</em></h1><p>{import.meta.env.MODE === "public-preview" ? t("experience.previewInfo") : m("intro")}</p></div>
  {import.meta.env.MODE !== "public-preview" && <Link to={request(m("sell"))}>{m("sell")}</Link>}
  <div className="mk-line mk-strip">
- <div className="mk-count" role="status" data-stock={available>0}><Count value={available}/>{m("available")}{import.meta.env.MODE !== "public-preview" && <span className="mk-source">{m("stock")}</span>}</div>
- <Sheet><SheetTrigger asChild><Button className="mk-mobile" variant="outline"><SlidersHorizontal size={16} aria-hidden="true"/>{m("filters")}{active>0&&" ("+active+")"}</Button></SheetTrigger>
+ <div className="mk-count" role="status" data-stock={available>0}>{loading?<span aria-label={t("common.loading")}>…</span>:<Count value={available}/>} {m("available")}{import.meta.env.MODE !== "public-preview" && <span className="mk-source">{m("stock")}</span>}</div>
+ <Sheet><SheetTrigger asChild><Button disabled={loading} className="mk-mobile" variant="outline"><SlidersHorizontal size={16} aria-hidden="true"/>{m("filters")}{active>0&&" ("+active+")"}</Button></SheetTrigger>
  <SheetContent side="bottom" aria-describedby={undefined} className="market mk-panel mk-drawer"><SheetTitle>{m("filters")}</SheetTitle>{controls(groupId+"-drawer")}<SheetClose asChild><Button>{m("apply")} ({results.length})</Button></SheetClose></SheetContent></Sheet>
  {items.length>1&&<Choice title={m("sort")} options={["newest","low","high","most"]} value={["low","high","most"].includes(sort)?sort:"newest"} change={v=>change("sort",v)}/>}
  </div></header>
- <div className="mk-browse">
- <aside className="mk-panel mk-filter"><h2><SlidersHorizontal size={18} aria-hidden="true"/>{m("filters")}</h2>{controls(groupId)}</aside>
+ <div className="mk-browse" data-no-reveal="" aria-busy={loading}>
+ <aside className="mk-panel mk-filter"><h2><SlidersHorizontal size={18} aria-hidden="true"/>{m("filters")}</h2>{loading?<div className="mk-skeleton"/>:controls(groupId)}</aside>
  <section className="mk-col">
- <div className="mk-cards">{results.slice(0,count).map(x=><Card key={x.slug} item={x}/>)}</div>
- {!results.length&&<div className="mk-panel"><h2>{m("empty")}</h2>{active>0&&reset}<Button asChild><a href="https://discord.gg/N4J4NG8EW">Discord</a></Button></div>}
+ <div className="mk-cards">{loading?<div className="mk-skeleton"/>:results.slice(0,count).map(x=><Card key={x.slug} item={x}/>)}</div>
+ {!loading&&!results.length&&<div className="mk-panel"><h2>{m("empty")}</h2>{active>0&&reset}<Button asChild><a href="https://discord.gg/N4J4NG8EW">Discord</a></Button></div>}
  {results.length>count&&<Button onClick={()=>change("page",String(count/24+1))}>{m("more")}</Button>}
  </section></div></>
 }
@@ -134,11 +134,11 @@ export default function Accounts(){
  useMarketEffects(root,slug,!!items);
  const item=items?.find(a=>a.slug===slug);
  const similar=item&&item.status!=="sold"?items?.filter(x=>x.slug!==slug&&x.status==="available"&&((item.rank&&x.rank===item.rank)||(item.region&&x.region===item.region))).slice(0,4):[];
- return <><Header variant="product" game="valorant"/><main id="main-content" ref={root} className="market mk-page" style={item?{"--tier":rankAccent(item.rank)} as CSSProperties:undefined}>
+ return <><Header variant="product" game="valorant"/><main id="main-content" ref={root} data-no-reveal={slug?"":undefined} className="market mk-page" style={item?{"--tier":rankAccent(item.rank)} as CSSProperties:undefined}>
  {item&&<span className="mk-progress" aria-hidden="true"/>}
  {slug&&<ListingMeta item={item}/>}
- {slug&&!item&&<Link className="mk-back" to="/accounts">‹ {m("heading")}</Link>}
- {(error || !items) && <header className="mk-hero"><div>
+ {slug&&!item&&(error||items)&&<Link className="mk-back" to="/accounts">‹ {m("heading")}</Link>}
+ {error && <header className="mk-hero"><div>
    <h1>{m("heading")}<em>.</em></h1><p>{import.meta.env.MODE === "public-preview" ? t("experience.previewInfo") : m("intro")}</p>
  </div></header>}
  {error?<div className="max-w-2xl border-y border-border py-6" role="alert">
@@ -148,8 +148,9 @@ export default function Accounts(){
     <Link className="context-link inline-flex min-h-11 items-center" to="/contact">{t("journey.help")}</Link>
     </div>
   </div>
- :!items?<div className="mk-cards" aria-busy="true">{[1,2,3].map(i=><div key={i} className="mk-skeleton"/>)}</div>
- :!slug?<Catalog items={items}/>:item?<><Details key={slug} item={item}/>
+ :!slug?<Catalog items={items??undefined} loading={!items}/>
+ :!items?<div className="mk-layout" role="status" aria-label={t("common.loading")} aria-busy="true"><div className="mk-skeleton"/><div className="mk-skeleton"/></div>
+ :item?<><Details key={slug} item={item}/>
  {!!similar?.length&&<><h2>{m("similar")}</h2><div className="mk-cards">{similar.map(x=><Card key={x.slug} item={x}/>)}</div></>}
  {item.status!=="sold"&&<FinalOffer item={item}/>}</>:<h1>{m("missing")}</h1>}
  </main><Footer/></>

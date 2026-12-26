@@ -86,7 +86,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
     <div className="cv-nav-slot cv-nav-slot--default"><header ref={header} onKeyDown={event => { if (event.key === "Escape" && open) { setOpen(false); menuButton.current?.focus(); } }} className={`siteNav relative z-50 ${scrolled ? "isScrolled" : ""}`}>
       <a className="skip-content" href="#main-content">{t("finish.skipContent")}</a>
       <div className="container flex h-16 items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-2">
+        <Link reloadDocument to="/" className="flex items-center gap-2">
           <img src={logo} alt="ClutchVela logo" className="h-10 w-10" width={40} height={40} />
           <div className="leading-tight">
             <div className="text-base font-extrabold tracking-tight text-foreground">Clutch<span className="text-accent">Vela</span></div>
@@ -115,7 +115,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
             </DropdownMenuContent>
           </DropdownMenu>
           {NAV.map((n) => (
-            <Link key={n.href} to={n.href} className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+            <Link key={n.href} reloadDocument={n.href.startsWith("/#")} to={n.href} className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
               {t(`nav.${n.key}`)}
             </Link>
           ))}
@@ -145,7 +145,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
             <Link to="/account-leveling" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("productFlow.leveling")}</Link>
             <Link to="/coaching" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("coachingPage.nav")}</Link>
             {NAV.map((n) => (
-              <Link key={n.href} to={n.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground">
+              <Link key={n.href} reloadDocument={n.href.startsWith("/#")} to={n.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground">
                 {t(`nav.${n.key}`)}
               </Link>
             ))}

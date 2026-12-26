@@ -80,7 +80,7 @@
 @media(hover:hover) and (pointer:fine){.market .mk-card:hover{box-shadow:0 0 32px color-mix(in srgb,var(--tier) 15%,transparent);border-color:var(--tier)}}
 @media(max-width:850px){.mk-layout{grid-template-columns:minmax(0,1fr)}.mk-layout>aside{position:static;max-height:none;overflow:visible}.mk-fixed{position:fixed;bottom:0;left:0;right:0;background:var(--cv-surface);padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:var(--line);z-index:45}}
 
-.mk-page{max-width:1280px;width:calc(100% - 40px);margin:0 auto;padding:56px 0 96px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px;min-height:65vh;align-content:start}
+.mk-page{max-width:1280px;width:calc(100% - 40px);margin:0 auto;padding:56px 0 96px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px;min-height:calc(100svh - 60px);align-content:start}
 .mk-page h1{font:italic 400 clamp(2.4rem,5vw,4.6rem)/1.08 Anton,var(--cv-font-display);text-transform:uppercase;letter-spacing:-.02em}
 .mk-hero{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
 .mk-hero h1{margin-bottom:10px}
@@ -134,7 +134,7 @@
 .mk-controls .mk-reset{gap:8px;font:600 .875rem var(--cv-font-body)}
 .mk-cards,.mk-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .mk-cards{grid-template-columns:repeat(auto-fit,minmax(min(312px,100%),1fr));gap:18px}
-.mk-skeleton{height:320px;background:var(--cv-surface);border-radius:16px}
+.mk-skeleton{height:clamp(360px,54svh,520px);background:var(--cv-surface);border-radius:16px}
 .mk-mobile{display:none}
 .mk-actions.mk-fixed b{align-self:center}
 @media(prefers-reduced-motion:reduce){.mk-light,.mk-drawer{animation:none!important;transition:none!important}}

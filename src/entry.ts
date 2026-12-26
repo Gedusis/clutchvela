@@ -33,8 +33,27 @@ if (location.pathname !== "/") {
   const design = (document.getElementById("cv-storefront-design") || document.createElement("link")) as HTMLLinkElement;design.rel="stylesheet";if(!design.isConnected){design.href=versionedUrl("/product-design.css");document.head.append(design)}
   const ready=(link:HTMLLinkElement)=>link.sheet?Promise.resolve():new Promise<void>(resolve=>{link.addEventListener('load',()=>resolve(),{once:true});link.addEventListener('error',()=>resolve(),{once:true})});
   const poster=document.createElement('link');poster.rel='preload';poster.as='image';poster.href='/assets/valorant.webp';poster.fetchPriority='high';document.head.append(poster);
+  const script = document.createElement("script");
+  script.src = versionedUrl(page.querySelector<HTMLScriptElement>("script[src]")!.src);
+  const preload = document.createElement("link");
+  preload.rel = "preload";
+  preload.as = "script";
+  preload.href = script.src;
+  document.head.append(preload);
+  const prices = import("./lib/landingPrices").catch(() => null);
   await Promise.all([ready(tokens),ready(stylesheet),ready(design)]);
   await document.fonts.load('400 16px Inter').catch(()=>undefined);
+  const returning = history.state?.cvReturn;
+  const section = page.getElementById(location.hash.slice(1));
+  // Do not paint the hero and an empty catalog first when entering farther down.
+  // Never block access if the optional script or prices are slow or unavailable.
+  const positioning = returning?.y > 0 || (section && section.id !== "home");
+  const showPage = () => { delete document.body.dataset.positioning; };
+  const deadline = positioning ? new Promise<void>(resolve => {
+    document.body.dataset.positioning = "";
+    setTimeout(resolve, 350);
+  }) : null;
+  deadline?.then(showPage);
   document.body.replaceChildren(...page.body.children);
   const discordInvite = page.body.dataset.discordInvite;
   if (discordInvite) {
@@ -42,11 +61,6 @@ if (location.pathname !== "/") {
     void import("./lib/communityStats").then(({mountDiscordStats}) => mountDiscordStats(document, discordInvite));
   }
   mountStarfield();
-  const script = document.createElement("script");
-  script.src = versionedUrl(page.querySelector<HTMLScriptElement>("script[src]")!.src);
-  // Attach a rejection handler before app.js loads, even on a slow connection.
-  const prices = import("./lib/landingPrices").catch(() => null);
-  const returning = history.state?.cvReturn;
   const status = document.querySelector<HTMLElement>(".priceStatus")!;
   const catalog = document.getElementById("catalog")!;
   const retry = status.querySelector("button")!;
@@ -92,12 +106,13 @@ if (location.pathname !== "/") {
   script.onerror = () => {
     clearTimeout(timeout);
     unavailable();
-    if (!returning && location.hash === "#services") document.getElementById("services")?.scrollIntoView();
+    if (!returning) section?.scrollIntoView({ behavior: "instant" });
+    showPage();
   };
   script.onload = async () => {
     scriptReady = true;
     document.body.classList.remove("catalogOffline");
-    void prices.then(module => {
+    const priced = prices.then(module => {
       if (!module) return unavailable();
       module.showLandingPrices(document);
       message.textContent = "Starting prices loaded.";
@@ -111,20 +126,27 @@ if (location.pathname !== "/") {
       window.addEventListener("pagehide", stop, {once:true});
       if (import.meta.hot) import.meta.hot.dispose(stop);
     });
-    if (returning || retrying) return;
-    const target = document.getElementById(location.hash.slice(1));
-    if (target?.id === "services") {
-      // The landing markup can mount after the browser resolves :target.
-      target.classList.add("initialTarget");
-      window.addEventListener("hashchange", () => target.classList.remove("initialTarget"), { once: true });
-      // Imported styles can still be loading when the stylesheet first exposes .sheet.
-      if (document.readyState !== "complete") {
-        await new Promise<void>(resolve => window.addEventListener("load", () => resolve(), { once: true }));
-      }
-      await document.fonts.ready;
-      if (location.hash !== "#services") return;
+    if (deadline) {
+      // Let the display font settle before measuring the hero above the section.
+      const layoutReady = priced.then(() => {
+        document.body.getBoundingClientRect();
+        return document.fonts.ready;
+      });
+      await Promise.race([layoutReady, deadline]);
     }
-    target?.scrollIntoView();
+    if (!returning && !retrying && section && location.hash === "#" + section.id) {
+      if (section.id === "services") {
+        section.classList.add("initialTarget");
+        window.addEventListener("hashchange", () => section.classList.remove("initialTarget"), { once: true });
+      }
+      section.scrollIntoView({ behavior: "instant" });
+    }
+    if (positioning) {
+      document.querySelector("body > header")?.classList.toggle("isScrolled", window.scrollY > 48);
+      // Resolve the compact header's style before enabling scroll transitions.
+      document.body.getBoundingClientRect();
+      showPage();
+    }
   };
   if (import.meta.env.MODE === "public-preview") {
     document.body.append(script);

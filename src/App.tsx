@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation, Navigate } from "react-router-dom";
-import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Route, Routes, useLocation, useNavigationType, Navigate } from "react-router-dom";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -47,55 +47,73 @@ import { PageReveals } from '@/components/PageReveals';
 
 const queryClient = new QueryClient();
 
-/** Scrolls to `#hash` after each navigation, otherwise to top. */
-const ScrollManager = () => {
-  const { pathname, search, hash, state } = useLocation();
+/** Move the incoming route before its first paint. Keep filters and Back in place. */
+export function ScrollManager() {
+  const { pathname, search, hash, state, key } = useLocation();
+  const navigation = useNavigationType();
+  const positions = useRef(new Map<string, number>());
+  const previous = useRef<string>();
   const editing = state?.editQuote === true;
-  useEffect(() => {
-    if (!hash && !editing) {
-      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-      return;
+
+  useLayoutEffect(() => {
+    const restoration = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    return () => { history.scrollRestoration = restoration; };
+  }, []);
+
+  useLayoutEffect(() => {
+    const samePage = previous.current === pathname;
+    previous.current = pathname;
+    const saved = navigation === "POP" ? positions.current.get(key) : undefined;
+    const remember = () => {
+      const savedPositions = positions.current;
+      savedPositions.set(key, window.scrollY);
+      if (savedPositions.size > 100) savedPositions.delete(savedPositions.keys().next().value!);
+    };
+
+    if (saved !== undefined && !editing) {
+      window.scrollTo({ top: saved, behavior: "instant" });
+      return remember;
     }
-    let frame = 0;
+    if (!hash && !editing) {
+      const filtering = samePage && (pathname === "/accounts" || pathname === "/results");
+      if (!filtering) window.scrollTo({ top: 0, behavior: "instant" });
+      return remember;
+    }
     const move = () => {
       const element = hash ? document.getElementById(hash.slice(1)) : document.querySelector<HTMLElement>("main h1");
       if (!element) return false;
-      frame = requestAnimationFrame(() => {
-        if (editing) {
-          const focus = element.querySelector<HTMLElement>("h1, button[aria-pressed=true]") ?? element;
-          if (!focus.hasAttribute("tabindex") && focus.tabIndex < 0) focus.tabIndex = -1;
-          focus.focus({ preventScroll: true });
-        }
-        window.scrollTo({
-          top: Math.max(0, element.getBoundingClientRect().top + scrollY - 100),
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-        });
+      if (editing) {
+        const focus = element.querySelector<HTMLElement>("h1, button[aria-pressed=true]") ?? element;
+        if (!focus.hasAttribute("tabindex") && focus.tabIndex < 0) focus.tabIndex = -1;
+        focus.focus({ preventScroll: true });
+      }
+      window.scrollTo({
+        top: Math.max(0, element.getBoundingClientRect().top + scrollY - 100),
+        behavior: samePage && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
       });
       return true;
     };
-    if (move()) return () => cancelAnimationFrame(frame);
+    if (move()) return remember;
     const observer = new MutationObserver(() => {
       if (move()) observer.disconnect();
     });
-    observer.observe(document.getElementById("root")!, {
-      childList: true,
-      subtree: true,
-    });
+    observer.observe(document.getElementById("root")!, { childList: true, subtree: true });
     const timer = setTimeout(() => observer.disconnect(), 5000);
     return () => {
+      remember();
       observer.disconnect();
       clearTimeout(timer);
-      cancelAnimationFrame(frame);
     };
-  }, [pathname, search, hash, editing]);
+  }, [pathname, search, hash, key, navigation, editing]);
   return null;
-};
+}
 function RouteLoading() {
   const { t } = useLocale();
   return (
     <div
       role="status"
-      className="container min-h-[50vh] py-20 text-muted-foreground"
+      className="route-loading container min-h-screen py-20 text-muted-foreground"
     >
       {t("common.loading")}
     </div>
@@ -144,12 +162,12 @@ const App = () => (
         <BrowserRouter>
           <AuthProvider>
             <NotificationProvider>
-            <ScrollManager />
-            <PageReveals />
             <Seo />
             <CookieBanner />
-            <LocaleBoundary>
-              <RouteBoundary><Suspense fallback={<RouteLoading />}>
+            <RouteBoundary><Suspense fallback={<RouteLoading />}>
+              <ScrollManager />
+              <PageReveals />
+              <LocaleBoundary>
                 <Routes>
                   <Route path="/" element={<ReturnHome />} />
                   <Route path="/configure" element={<ConfigureRoute />} />
@@ -235,8 +253,8 @@ const App = () => (
                   </>}
                   <Route path="*" element={preview ? <PreviewNotice/> : <NotFound />} />
                 </Routes>
-              </Suspense></RouteBoundary>
-            </LocaleBoundary>
+              </LocaleBoundary>
+            </Suspense></RouteBoundary>
             {!preview && <SupportChat />}
             </NotificationProvider>
           </AuthProvider>

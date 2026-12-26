@@ -45,6 +45,18 @@ it("round-trips optional media without adding thumbnails to the gallery",()=>{
  expect(container.querySelector(".mk-art img")).toBeTruthy();
  expect(screen.queryByText("market.weapon")).toBeNull();
 });
+it("keeps the catalog heading in place while replacing the skeleton with listings",()=>{
+ vi.stubGlobal("ResizeObserver",class{observe(){} unobserve(){} disconnect(){}});
+ const catalog=(loading:boolean)=><MemoryRouter><Catalog loading={loading} items={loading?undefined:[item]}/></MemoryRouter>;
+ const view=render(catalog(true));
+ const title=screen.getByRole("heading",{level:1});
+ expect(view.container.querySelector(".mk-browse")).toHaveAttribute("aria-busy","true");
+ expect(screen.queryByText("market.empty")).toBeNull();
+ view.rerender(catalog(false));
+ expect(screen.getByRole("heading",{level:1})).toBe(title);
+ expect(view.container.querySelector(".mk-card")).toBeInTheDocument();
+ expect(view.container.querySelector(".mk-skeleton")).toBeNull();
+});
 it("filters by region, supports keyboard price changes and keeps the selected sort on reset",()=>{
  vi.stubGlobal("ResizeObserver",class{observe(){} unobserve(){} disconnect(){}});
  const second={...item,region:"NA",slug:"second",price_cents:2000};

@@ -144,7 +144,7 @@ const Auth = () => {
 
   return (
     <main id="main-content" className="relative flex min-h-screen items-start justify-center bg-background px-4 pb-10 pt-20 sm:items-center sm:py-24">
-      <Link to="/" className="absolute left-5 top-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+      <Link reloadDocument to="/" className="absolute left-5 top-4 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> {t("auth.backHome")}
       </Link>
 

@@ -1,9 +1,9 @@
-import {useEffect,useState} from 'react';
+import {useLayoutEffect,useState} from 'react';
 
 /** Hysteresis prevents wheel jitter near the top from reversing the animation. */
 export function useScrolledNavigation(enabled=true){
  const [scrolled,setScrolled]=useState(false);
- useEffect(()=>{
+ useLayoutEffect(()=>{
   if(!enabled)return;
   let current=false,frame=0;
   const update=()=>{

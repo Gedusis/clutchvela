@@ -52,7 +52,6 @@ function CoachingPage(){
  const [videoGame,setVideoGame]=useState(game);
  useEffect(()=>{try{sessionStorage.setItem('cv-coaching-game',game)}catch{/* Session storage is optional. */}},[game]);
  const summary=useRef<HTMLElement>(null),quote=coachingQuote(plan,addons),number=(n:number)=>new Intl.NumberFormat(language).format(n);
- useEffect(()=>{const nodes=[...document.querySelectorAll<HTMLElement>('.coaching-sales .coaching-section')];if(matchMedia('(prefers-reduced-motion: reduce)').matches||typeof IntersectionObserver==='undefined')return;const animations:Animation[]=[];const observer=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){const node=entry.target as HTMLElement;if(node.animate)animations.push(node.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:280,delay:nodes.indexOf(node)%3*60,easing:'ease-out'}));observer.unobserve(node)}})},{threshold:.08});nodes.forEach(node=>observer.observe(node));return()=>{observer.disconnect();animations.forEach(animation=>animation.cancel())}},[]);
  const demo=()=>{setPlan('demo');scrollToId('coaching-session-options')};
  useEffect(()=>{
   if(typeof IntersectionObserver==='undefined')return;

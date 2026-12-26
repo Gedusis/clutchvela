@@ -211,7 +211,7 @@ function animateGameCard(card,delay=0){
  const isProduct=card.matches('#catalog .gameCard');
  const side=card.dataset.card==='val'?-1:1;
  const travel=matchMedia('(max-width:680px)').matches?38:88;
- const frames=isProduct?[
+ const frames=card.closest('footer')?[{opacity:0},{opacity:1}]:isProduct?[
   {opacity:0,transform:'translate3d('+side*travel+'px,34px,0) scale(.97)'},
   {opacity:.6,transform:'translate3d('+side*travel*.24+'px,10px,0) scale(.994)',offset:.46},
   {opacity:1,transform:'translate3d(0,0,0) scale(1)'}
@@ -250,7 +250,7 @@ if('IntersectionObserver' in window&&!cardMotion.matches){
  cardMotion.addEventListener('change',()=>{if(cardMotion.matches){revealObserver.disconnect();revealTargets.forEach(revealNow)}});
  window.addEventListener('hashchange',revealAnchor);
 }
-document.addEventListener('focusin',event=>{const node=revealTargets.find(node=>node.contains(event.target));if(node)revealNow(node)});
+document.addEventListener('focusin',event=>{if(!event.target.matches(':focus-visible'))return;const node=revealTargets.find(node=>node.contains(event.target));if(node)revealNow(node)});
 const serviceDrop=$('#serviceDrop'),serviceTrigger=$('.serviceTrigger');
 $('.serviceChoices').innerHTML=Object.entries(games).map(([key,game])=>{
  const links=game.services.map(([name,service,hint],index)=>{
