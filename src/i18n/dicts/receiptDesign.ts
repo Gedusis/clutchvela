@@ -3,6 +3,13 @@ export const receiptDesign:LangMap={
   "en": {
     "adminDesign": {
       "panel": "Operations",
+      "pending": "{count} pending",
+      "queue": "Orders",
+      "applications": "Applications",
+      "verification": "Verification",
+      "support": "Support inbox",
+      "staff": "Staff access",
+      "refreshed": "Updated at {time}",
       "title": "Activity dashboard",
       "description": "Your orders, team and next actions in one place.",
       "refresh": "Refresh snapshot",
@@ -17,6 +24,13 @@ export const receiptDesign:LangMap={
   "fr": {
     "adminDesign": {
       "panel": "Opérations",
+      "pending": "{count} en attente",
+      "queue": "Commandes",
+      "applications": "Candidatures",
+      "verification": "Vérification",
+      "support": "Assistance",
+      "staff": "Accès de l’équipe",
+      "refreshed": "Mis à jour à {time}",
       "title": "Tableau d’activité",
       "description": "Vos commandes, votre équipe et les prochaines actions au même endroit.",
       "refresh": "Actualiser",
@@ -31,6 +45,13 @@ export const receiptDesign:LangMap={
   "de": {
     "adminDesign": {
       "panel": "Verwaltung",
+      "pending": "{count} offen",
+      "queue": "Bestellungen",
+      "applications": "Bewerbungen",
+      "verification": "Verifizierung",
+      "support": "Support",
+      "staff": "Teamzugriff",
+      "refreshed": "Aktualisiert um {time}",
       "title": "Aktivitätsübersicht",
       "description": "Bestellungen, Team und nächste Schritte an einem Ort.",
       "refresh": "Übersicht aktualisieren",
@@ -45,6 +66,13 @@ export const receiptDesign:LangMap={
   "es": {
     "adminDesign": {
       "panel": "Operaciones",
+      "pending": "{count} pendientes",
+      "queue": "Pedidos",
+      "applications": "Solicitudes",
+      "verification": "Verificación",
+      "support": "Soporte",
+      "staff": "Acceso del personal",
+      "refreshed": "Actualizado a las {time}",
       "title": "Panel de actividad",
       "description": "Tus pedidos, equipo y próximas acciones en un solo lugar.",
       "refresh": "Actualizar resumen",

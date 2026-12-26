@@ -4,12 +4,13 @@ import { SupportTickets } from "@/components/SupportTickets";
 import { NotificationInbox } from "@/components/NotificationInbox";
 import { SavedQuotes } from "@/components/SavedQuotes";
 import { CustomerOrderList } from "@/components/CustomerOrderList";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCustomerOrders } from "@/hooks/useCustomerOrders";
 import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
-import { Loader2, Plus, ShieldCheck, Package } from "lucide-react";
+import "@/styles/dashboard.css";
+import { ArrowUpRight, Plus, ShieldCheck, Package, Bell, Bookmark, MessagesSquare, Settings } from "lucide-react";
 import { MembershipPanel } from "@/components/MembershipPanel";
 import { AdminCodeRedeem } from "@/components/AdminCodeRedeem";
 import { ReferralPanel } from "@/components/ReferralPanel";
@@ -18,6 +19,7 @@ import { useLocale } from "@/i18n/LocaleContext";
 const DashboardSession = () => {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { t, language } = useLocale();
   const { orders, loading, error, refresh } = useCustomerOrders(user?.id);
 
@@ -26,33 +28,39 @@ const DashboardSession = () => {
     <div className="min-h-screen bg-background">
       <Header variant="product" game={active?.game}/>
       <main id="main-content" className="container max-w-6xl py-6 sm:py-10">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="cv-dash-heading">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">{t("dashboard.title")}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.subtitle")}</p>
+            <h1>{t("dashboard.title")}</h1>
+            <p>{t("dashboard.subtitle")}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline"><Link to="/account">{t("accountSettings.title")}</Link></Button>
-            <Button asChild variant="outline"><Link to="/coaching">{t("coachingPage.nav")}</Link></Button>
-            {isAdmin && (
-              <Button variant="outline" asChild className="gap-2">
-                <Link to="/admin"><ShieldCheck className="h-4 w-4" /> {t("dashboard.admin")}</Link>
-              </Button>
-            )}
-            <Button variant={active?"outline":"hero"} asChild className="min-h-11 gap-2">
-              <Link to="/configure"><Plus className="h-4 w-4" /> {t("dashboard.newOrder")}</Link>
-            </Button>
+          <div className="cv-dash-actions">
+            {isAdmin && <Button variant="outline" asChild><Link to="/admin"><ShieldCheck aria-hidden/>{t("dashboard.admin")}</Link></Button>}
+            <Button asChild variant={active?"outline":"default"}><Link to="/configure"><Plus aria-hidden/>{t("dashboard.newOrder")}</Link></Button>
           </div>
         </div>
+        <nav className="cv-dash-links" aria-label={t("dashboard.title")}>
+          {user&&!user.is_anonymous&&<Link to={{search:location.search,hash:"#notifications"}}><Bell aria-hidden/>{t("finish.notifications")}</Link>}
+          <Link to={{search:location.search,hash:"#saved-quotes"}}><Bookmark aria-hidden/>{t("experience.savedQuotes")}</Link>
+          <Link to={{search:location.search,hash:"#support-tickets"}}><MessagesSquare aria-hidden/>{t("experience.supportTickets")}</Link>
+          <Link to="/coaching">{t("coachingPage.nav")}</Link>
+          <Link to="/account"><Settings aria-hidden/>{t("accountSettings.title")}</Link>
+        </nav>
 
-        {!loading && !error && active && <section data-boost-game={active.game} className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-accent/30 bg-card p-5">
-          <div><h2 className="font-semibold text-accent">{t("access.active")} · {active.order_number}</h2>
-          <p className="my-2 text-lg"><OrderRoute order={active}/></p>
-          <p className="text-sm">{t("orderFlow.status."+active.status)} · {formatOrderTotal(active,language)}</p></div>
-          <Button asChild variant="hero"><Link to={"/orders/"+active.id}>{t("checkoutSuccess.openOrder")}</Link></Button>
+        {!loading && !error && active && <section data-boost-game={active.game} className="cv-active-order" aria-labelledby="active-order-title">
+          <div>
+            <h2 id="active-order-title">{t("access.active")} <span>{active.order_number}</span></h2>
+            <OrderRoute order={active}/>
+          </div>
+          <div className="cv-active-summary">
+            <div aria-live="polite">
+              <strong className="cv-order-state" key={active.status}>{t("orderFlow.status."+active.status)}</strong>
+              <span className="tabular-nums">{formatOrderTotal(active,language)}</span>
+            </div>
+            <Button asChild><Link to={"/orders/"+active.id} state={{dashboardSearch:location.search.slice(1)}}>{t("checkoutSuccess.openOrder")}<ArrowUpRight aria-hidden/></Link></Button>
+          </div>
         </section>}
         {loading ? (
-          <div role="status" aria-label={t("common.loading")} className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
+          <div role="status" aria-label={t("common.loading")} className="space-y-3 motion-safe:animate-pulse"><div className="h-28 rounded-2xl bg-card"/><div className="h-16 rounded-xl bg-muted"/><div className="h-16 rounded-xl bg-muted"/></div>
         ) : error ? (
           <div role="alert" className="rounded-2xl border border-border bg-card/60 p-8 text-center">
             <h2 className="text-lg font-bold">{t("orderFlow.ordersError")}</h2>
@@ -60,11 +68,11 @@ const DashboardSession = () => {
             <Button type="button" variant="outline" className="mt-5" onClick={refresh}>{t("orderFlow.checkAgain")}</Button>
           </div>
         ) : orders.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-card/40 p-14 text-center">
+          <div className="rounded-2xl border border-border bg-card/60 px-5 py-10 text-center">
             <Package className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
             <h3 className="text-lg font-bold">{t("dashboard.noOrdersTitle")}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.noOrdersSubtitle")}</p>
-            <Button variant="hero" className="mt-5" onClick={() => navigate("/configure")}>{t("dashboard.startOrder")}</Button>
+            <Button className="mt-5 min-h-11" onClick={() => navigate("/configure")}>{t("dashboard.startOrder")}</Button>
           </div>
         ) : (
           <CustomerOrderList key={user?.id} orders={orders} owner={user?.id} />

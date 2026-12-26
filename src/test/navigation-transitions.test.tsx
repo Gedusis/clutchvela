@@ -39,6 +39,15 @@ it("leaves filters in place, opens details at the top and restores the catalog o
   expect(scroll).toHaveBeenLastCalledWith({ top: 310, behavior: "instant" });
 });
 
+it("keeps the order filters in view on the customer dashboard", () => {
+  const scroll = vi.fn();
+  vi.stubGlobal("scrollTo", scroll);
+  render(<MemoryRouter initialEntries={["/dashboard"]}><ScrollManager/><Link to="?game=cs2" replace>CS2</Link></MemoryRouter>);
+  scroll.mockClear();
+  fireEvent.click(screen.getByText("CS2"));
+  expect(scroll).not.toHaveBeenCalled();
+});
+
 it("positions a new route directly at the destination anchor", () => {
   const scroll = vi.fn();
   vi.stubGlobal("scrollTo", scroll);

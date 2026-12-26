@@ -76,7 +76,7 @@ export function ScrollManager() {
       return remember;
     }
     if (!hash && !editing) {
-      const filtering = samePage && (pathname === "/accounts" || pathname === "/results");
+      const filtering = samePage && (pathname === "/accounts" || pathname === "/results" || pathname === "/dashboard");
       if (!filtering) window.scrollTo({ top: 0, behavior: "instant" });
       return remember;
     }

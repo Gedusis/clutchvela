@@ -7,7 +7,7 @@ import { Header } from "@/components/sections/Header";
 import {OperationalStatus} from '@/components/OperationalStatus';
 import {OrderWorkflow} from '@/components/OrderWorkflow';
 import { Button } from "@/components/ui/button";
-import { Loader2, ShieldCheck, BadgeCheck, Hand, Users, Package, TrendingUp, Clock, Trash2, Archive } from "lucide-react";
+import { Loader2, RefreshCw, ShieldCheck, BadgeCheck, Hand, Users, Package, TrendingUp, Clock, Trash2, Archive } from "lucide-react";
 import { CheckCircle2, XCircle, FileImage, UserMinus } from "lucide-react";
 import { STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import type { TablesUpdate } from "@/integrations/supabase/types";
@@ -53,7 +53,8 @@ interface ApplicationRow {
 }
 
 const Admin = () => {
-  const {t}=useLocale();
+  const {t,language}=useLocale();
+  const [snapshot,setSnapshot]=useState<Date>();
   const { toast } = useToast();
   const { isOwner } = useAuth();
   const [query,setQuery]=useState(""), [statusFilter,setStatusFilter]=useState("all");
@@ -86,6 +87,7 @@ const Admin = () => {
       if (signed?.signedUrl) urls[x.id] = signed.signedUrl;
     }));
     setProofUrls(urls);
+    setSnapshot(new Date());
     }catch{setLoadError(true);}finally{setLoading(false);}
   };
   useEffect(() => { load(); }, []);
@@ -179,33 +181,38 @@ const Admin = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <main id="main-content" className="container cv-admin py-8 sm:py-10">
-        <div className="cv-admin-heading flex flex-wrap items-end justify-between gap-5 rounded-2xl border border-border p-5 sm:p-7">
-          <div><p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-accent"><ShieldCheck className="h-4 w-4" aria-hidden/>{t('adminDesign.panel')}</p>
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{t('adminDesign.title')}</h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{t('adminDesign.description')}</p></div>
-          <Button variant="outline" disabled={loading} onClick={()=>void load()}>{loading ? t('common.loading') : t('adminDesign.refresh')}</Button>
+        <div className="cv-dash-heading">
+          <div><h1>{t('adminDesign.title')}</h1>
+          <p>{t('adminDesign.description')}</p></div>
+          <div className="cv-dash-actions">
+            <span role="status" className="text-sm text-muted-foreground">
+              {!loading&&!loadError&&snapshot&&<span key={snapshot.getTime()} className="cv-snapshot"><CheckCircle2 size={16} aria-hidden/>{t('adminDesign.refreshed',{time:snapshot.toLocaleTimeString(language)})}</span>}
+            </span>
+            <Button variant="outline" disabled={loading} onClick={()=>void load()}><RefreshCw aria-hidden className={loading?"motion-safe:animate-spin":""}/>{loading?t('common.loading'):t('adminDesign.refresh')}</Button>
+          </div>
         </div>
-        {!loading && !loadError && <nav aria-label="Admin tasks" className="my-5 flex flex-wrap gap-x-5 border-y border-border py-1 text-sm font-semibold">
-          {[
-            ["order-table-title","Orders",pendingRequests],
-            ["applications","Applications",pendingApps.length],
-            ["booster-table-title","Verification",pendingBoosters.length],
-          ].map(([id,label,n])=><a key={id} href={"#"+id} className="py-3 hover:underline">{label} <span className="text-accent">{n} pending</span></a>)}
-          <Link className="py-3 hover:underline" to="/admin/support">Support inbox</Link>
-          <a className="py-3 hover:underline" href="#coaches">Coaching</a>
-          {isOwner && <a className="py-3 hover:underline" href="#access">Staff access</a>}
+        {!loading && !loadError && <nav aria-label={t("adminDesign.panel")} className="cv-dash-links">
+          {([
+            ["order-table-title","queue",pendingRequests],
+            ["applications","applications",pendingApps.length],
+            ["booster-table-title","verification",pendingBoosters.length],
+          ] as const).map(([id,label,n])=><a key={id} href={"#"+id}>{t("adminDesign."+label)} <span data-pending={n>0}>{t("adminDesign.pending",{count:n})}</span></a>)}
+          <a href="#account-listings">{t("market.nav")}</a>
+          <Link to="/admin/support">{t("adminDesign.support")}</Link>
+          <a href="#coaches">{t("coachingPage.nav")}</a>
+          {isOwner && <a href="#access">{t("adminDesign.staff")}</a>}
         </nav>}
         {loadError&&<StatePanel error body={t('experience.loadError')}><Button onClick={()=>void load()}>{t('common.tryAgain')}</Button></StatePanel>}
-        {loading && <div role="status" aria-label={t('common.loading')} className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{Array.from({length:5},(_,i)=><div key={i} className="h-28 rounded-2xl border border-border bg-card/60"><Loader2 className="m-5 h-4 w-4 animate-spin text-muted-foreground" aria-hidden/></div>)}</div>}
+        {loading && <div role="status" aria-label={t('common.loading')} className="cv-admin-metrics motion-safe:animate-pulse">{Array.from({length:5},(_,i)=><div key={i} className="h-24 bg-muted"/>)}</div>}
         {!loading&&!loadError&&<>
-          <p className="mb-3 mt-6 text-xs leading-relaxed text-muted-foreground">{t('adminDesign.scope')}</p>
-          <div className="cv-admin-metrics grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="cv-admin-metrics">
             <StatCard icon={Package} label={t('adminDesign.orders')} value={orders.length} />
             <StatCard icon={Clock} label={t('adminDesign.waiting')} value={pendingRequests} accent="text-accent" />
             <StatCard icon={TrendingUp} label={t('adminDesign.active')} value={inProgress} />
             <StatCard icon={Users} label={t('adminDesign.verified')} value={`${verifiedBoosters}/${boosters.length}`} />
             <StatCard icon={ShieldCheck} label={t('adminDesign.paid')} value={formatEUR(totalRevenue)} accent="text-success" />
           </div>
+          <p className="mb-6 mt-3 text-sm leading-relaxed text-muted-foreground">{t('adminDesign.scope')}</p>
           <PaymentIssues refresh={load} />
           <AccountAdmin />
           <OrderWorkflow orders={orders}/>
@@ -411,12 +418,11 @@ const Admin = () => {
 };
 
 const StatCard = ({ icon: Icon, label, value, accent = "text-foreground" }: { icon: React.ElementType; label: string; value: string | number; accent?: string }) => (
-  <div className="rounded-2xl border border-border bg-card p-4">
-    <div className="flex items-center justify-between">
-      <div className="text-xs uppercase text-muted-foreground">{label}</div>
-      <Icon className="h-4 w-4 text-muted-foreground" />
+  <div>
+    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Icon className="h-4 w-4 shrink-0" aria-hidden/>{label}
     </div>
-    <div className={cn("mt-4 text-2xl font-bold tracking-tight tabular-nums", accent)}>{value}</div>
+    <strong className={cn("text-xl tracking-tight tabular-nums",accent)}>{value}</strong>
   </div>
 );
 
