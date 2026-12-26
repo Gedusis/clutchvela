@@ -97,17 +97,17 @@ export const VALORANT_RANKS: Rank[] = [
 ];
 
 // Cost (€) to advance ONE division — index N = cost from rank[N] to rank[N+1].
-// Discord price list: EUR per division through Immortal 3.
+// ClutchVela boost price list: EUR per division through Immortal 3.
 // Radiant is not listed in that chart, so its existing rate is retained.
 export const VALORANT_STEP_PRICES: number[] = [
-  1.30, 1.30, 2.40,           // iron 1→2, 2→3, 3→bronze 1
-  2.70, 2.70, 3.30,           // bronze 1→2, 2→3, 3→silver 1
-  3.30, 3.30, 3.30,           // silver 1→2, 2→3, 3→gold 1
-  3.70, 3.70, 4.60,           // gold 1→2, 2→3, 3→platinum 1
-  5.50, 5.70, 8.60,           // platinum 1→2, 2→3, 3→diamond 1
-  10.20, 12.00, 18.00,        // diamond 1→2, 2→3, 3→ascendant 1 (= €40.20)
-  23.00, 27.00,              // ascendant 1→2, 2→3
-  30.00, 39.00, 49.00,        // ascendant 3→immortal 1, immortal 1→2, 2→3
+  2.00, 2.00, 4.00,           // iron 1→2, 2→3, 3→bronze 1
+  5.00, 5.00, 5.00,           // bronze 1→2, 2→3, 3→silver 1
+  5.00, 5.00, 5.00,           // silver 1→2, 2→3, 3→gold 1
+  6.00, 6.00, 7.00,           // gold 1→2, 2→3, 3→platinum 1
+  9.00, 9.00, 13.00,          // platinum 1→2, 2→3, 3→diamond 1
+  16.00, 18.00, 27.00,        // diamond 1→2, 2→3, 3→ascendant 1
+  35.00, 41.00, 45.00,        // ascendant 1→2, 2→3, 3→immortal 1
+  59.00, 74.00,               // immortal 1→2, 2→3
   106.91,                    // immortal 3 → radiant (existing rate)
 ];
 

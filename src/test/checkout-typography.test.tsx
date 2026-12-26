@@ -84,7 +84,7 @@ it('shows one editable Solo quote, restores a chosen country and keeps credentia
  const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=valorant&from=0&to=6']}><Checkout/></MemoryRouter></LocaleProvider>);
  expect(screen.getByRole('combobox',{name:translate('checkoutLabels.country')})).toHaveTextContent('Canada');
  expect(container.querySelectorAll('.checkout-total')).toHaveLength(1);
- expect(container.querySelector('.checkout-total')).toHaveTextContent('13.70');
+ expect(container.querySelector('.checkout-total')).toHaveTextContent('23.00');
  expect(screen.getByRole('link',{name:translate('polish.edit')})).toHaveAttribute('href',expect.stringContaining('/configure?'));
  const toggle=screen.getByRole('button',{name:translate('boostSummary.breakdown')});
  expect(toggle).toHaveAttribute('aria-expanded','false');
@@ -110,7 +110,7 @@ it("keeps the order and notes when comparing memberships or switching to a bundl
  const notes=screen.getByLabelText(translate('checkout.notesLabel'));
  fireEvent.change(notes,{target:{value:'Do not persist this note'}});
  const summary=container.querySelector('aside')!;
- expect(summary).toHaveTextContent('Save €2.70');
+ expect(summary).toHaveTextContent('Save €12.00');
  fireEvent.click(within(summary).getByRole('button',{name:translate('journey.switch')}));
  expect(summary.querySelector('.checkout-total')).toHaveTextContent('€11.00');
  fireEvent.click(screen.getByRole('button',{name:translate('orderGuide.plans')}));
@@ -121,7 +121,7 @@ it("keeps the order and notes when comparing memberships or switching to a bundl
  fireEvent.click(within(comparison).getByRole('button',{name:'Return to order'}));
  expect(screen.queryByRole('dialog')).toBeNull();
  fireEvent.click(within(summary).getByRole('button',{name:/Use custom price/}));
- expect(summary.querySelector('.checkout-total')).toHaveTextContent('€13.70');
+ expect(summary.querySelector('.checkout-total')).toHaveTextContent('€23.00');
  expect(screen.getByLabelText(translate('checkout.notesLabel'))).toHaveValue('Do not persist this note');
  expect(JSON.stringify([localStorage,sessionStorage])).not.toContain('Do not persist this note');
  expect(api.invoke).not.toHaveBeenCalled();

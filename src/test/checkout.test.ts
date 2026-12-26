@@ -13,16 +13,16 @@ describe("Checkout quotes", () => {
 
   it("uses the listed Diamond 1 to Ascendant 1 price", () => {
     const selection = readSelection("game=valorant&service=rank&from=15&to=18");
-    expect(selectionPrice(selection, false).total).toBeCloseTo(40.2, 2);
+    expect(selectionPrice(selection, false).total).toBeCloseTo(61, 2);
   });
 
-  it.each([1.3,1.3,2.4,2.7,2.7,3.3,3.3,3.3,3.3,3.7,3.7,4.6,5.5,5.7,8.6,10.2,12,18,23,27,30,39,49].map((price,index)=>({price,index})))("quotes Discord division $index at €$price on the server", ({price,index}) => {
+  it.each([2,2,4,5,5,5,5,5,5,6,6,7,9,9,13,16,18,27,35,41,45,59,74].map((price,index)=>({price,index})))("quotes Valorant division $index at €$price on the server", ({price,index}) => {
     const selection=readSelection('game=valorant&service=rank&from='+index+'&to='+(index+1));
     expect(selectionPrice(selection,false).total).toBeCloseTo(price,2);
   });
 
-  it("derives honest bundle comparison totals from the Discord step prices", () => {
-    for (const [from,to,total] of [[0,6,13.7],[6,12,21.9],[9,15,31.8]]) {
+  it("derives bundle comparison totals from the Valorant step prices", () => {
+    for (const [from,to,total] of [[0,6,23],[6,12,34],[9,15,50]]) {
       expect(selectionPrice(readSelection('game=valorant&service=rank&from='+from+'&to='+to),false).total).toBeCloseTo(total,2);
     }
   });

@@ -24,12 +24,12 @@ it("shows the purchasable starting prices including coaching",()=>{
  new Function("$",games+catalog)((selector:string)=>root.querySelector(selector));
  showLandingPrices(root);
  const labels=Array.from(root.querySelectorAll(".servicePrice"),node=>node.textContent);
- expect(labels).toEqual(["From €3.30","From €3.49","From €7.50","From €3.00","From €3.60","From €7.50","From €7.50","From €3.00"]);
+ expect(labels).toEqual(["From €4.00","From €3.49","From €7.50","From €3.00","From €3.60","From €7.50","From €7.50","From €3.00"]);
  const offer = root.querySelector<HTMLAnchorElement>(".gameCardHighlight");
  expect(offer?.getAttribute("href")).toBe("/bundles/iron-silver");
  expect(offer?.hidden).toBe(false);
  expect(offer?.textContent).toContain("€11.00");
- expect(offer?.textContent).toContain("Save €2.70");
+ expect(offer?.textContent).toContain("Save €12.00");
  expect(html).not.toMatch(/aim-training|trainingSample|free aim trainer/i);
  expect(html).toContain('href="/accounts"');
  const premier=calcBoostPrice({game:"cs2",service:"rank",mode:"solo",region:"EU",fromRating:1000,toRating:1667,priority:false,addOns:[]});
@@ -69,7 +69,7 @@ it("links each catalog, menu and footer service to its exact starting plan",()=>
  }
  const demo="30 min demo session";
  expect(Array.from(root.querySelectorAll(".serviceExample"),el=>el.textContent)).toEqual([
-  "Bronze III → Silver I","Level 1 → 2",demo,"CS Rating 1,000 → 1,667","Mirage · Silver I → Silver II",demo,demo,"Level 1 → 2",
+  "Iron III → Bronze I","Level 1 → 2",demo,"CS Rating 1,000 → 1,667","Mirage · Silver I → Silver II",demo,demo,"Level 1 → 2",
  ]);
 });
 

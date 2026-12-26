@@ -20,18 +20,18 @@ it('counts a repeated add-on in a copied URL only once in the selection and tota
 });
 it('previews the complete payable amount when an extra or priority replaces the bundle',()=>{
  const {container}=mount('game=valorant&service=rank&from=0&to=6&bundle=iron-silver');
- expect(container.querySelector('#bundle-extras')).toHaveTextContent('€2.70');
- expect(container.querySelector('#bundle-extras')).toHaveTextContent('€13.70');
- expect(container.querySelector('.boost-addon-price')).toHaveTextContent('Total €16.44');
- expect(container.querySelector('.boost-priority-price')).toHaveTextContent('Total €18.70');
+ expect(container.querySelector('#bundle-extras')).toHaveTextContent('€12.00');
+ expect(container.querySelector('#bundle-extras')).toHaveTextContent('€23.00');
+ expect(container.querySelector('.boost-addon-price')).toHaveTextContent('Total €27.60');
+ expect(container.querySelector('.boost-priority-price')).toHaveTextContent('Total €28.00');
  fireEvent.click(screen.getByRole('switch',{name:'Priority order'}));
- expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€18.70');
+ expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€28.00');
  fireEvent.click(screen.getByRole('switch',{name:'Priority order'}));
  expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€11.00');
 });
 it('restores a preferred bundle only after removing the incompatible extra',()=>{
  const {container}=mount('game=valorant&service=rank&from=0&to=6&addons=stream&preferredBundle=iron-silver');
- expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€16.44');
+ expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€27.60');
  fireEvent.click(screen.getByRole('checkbox',{name:'Stream Games'}));
  expect(container.querySelector('.boost-summary-total')).toHaveTextContent('€11.00');
 });

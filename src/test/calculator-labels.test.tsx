@@ -29,7 +29,7 @@ it.each([
 });
 it("explains why the current or lower desired rank cannot be selected", () => {
   mount("valorant", "rank");
-  fireEvent.click(within(screen.getByRole("radiogroup",{name:"Current rank · Tier"})).getByRole("radio",{name:"Iron"}));
+  fireEvent.click(screen.getByRole("radio",{name:"Iron I"}));
   fireEvent.click(within(screen.getByRole("radiogroup",{name:"Desired rank · Tier"})).getByRole("radio",{name:"Iron"}));
   const disabled = screen.getByTitle("Select a higher rank than your current one");
   expect(disabled).toBeDisabled();
@@ -39,10 +39,10 @@ it("explains why the current or lower desired rank cannot be selected", () => {
 it("confirms rank choices made with the keyboard and keeps the selected quote active",()=>{
   const {container}=mount("valorant","rank");
   const tiers=within(screen.getByRole("radiogroup",{name:"Desired rank · Tier"}));
-  fireEvent.keyDown(tiers.getByRole("radio",{name:"Silver"}),{key:"ArrowRight"});
-  expect(tiers.getByRole("radio",{name:"Gold"})).toHaveAttribute("aria-checked","true");
+  fireEvent.keyDown(tiers.getByRole("radio",{name:"Bronze"}),{key:"ArrowRight"});
+  expect(tiers.getByRole("radio",{name:"Silver"})).toHaveAttribute("aria-checked","true");
   expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
-  expect(container.querySelector(".boost-summary-total")).toHaveTextContent("€13.20");
+  expect(container.querySelector(".boost-summary-total")).toHaveTextContent("€19.00");
   expect(container.querySelector("#boost-step-goal")).toHaveAttribute("data-complete","true");
   expect(container.querySelector("#boost-step-options")).toHaveAttribute("data-complete","false");
 });
@@ -106,17 +106,17 @@ it("keeps the compact total, bundle switch and checkout in sync when details ope
   </MemoryRouter></LocaleProvider>);
   const bar = within(document.querySelector<HTMLElement>(".product-mobile-bar")!);
   const details = bar.getByRole("button", { name: "View details" });
-  expect(details).toHaveTextContent(formatEUR(13.70));
-  fireEvent.click(bar.getByRole("button", { name: /Use bundle.*11\.00.*Save.*2\.70/ }));
+  expect(details).toHaveTextContent(formatEUR(23));
+  fireEvent.click(bar.getByRole("button", { name: /Use bundle.*11\.00.*Save.*12\.00/ }));
   expect(details).toHaveTextContent(formatEUR(11));
   expect(bar.getByRole("button", { name: /Checkout.*11\.00/ })).toBeEnabled();
   fireEvent.click(details);
   const summary = screen.getByRole("dialog", { name: "Order summary" });
-  fireEvent.click(within(summary).getByRole("button", { name: /Use custom price.*13\.70/ }));
+  fireEvent.click(within(summary).getByRole("button", { name: /Use custom price.*23\.00/ }));
   expect(within(summary).getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
   fireEvent.keyDown(summary, { key: "Escape" });
   await waitFor(()=>expect(details).toHaveFocus());
-  expect(details).toHaveTextContent(formatEUR(13.70));
+  expect(details).toHaveTextContent(formatEUR(23));
 });
 it("uses the existing Premier minimum guard for the mobile checkout button", () => {
   mobile(); mount("cs2", "rank");
@@ -143,7 +143,7 @@ it('confirms explicit choices and clears later progress after a game change',()=
 
 it('opens the rank journey with an accessible accordion trigger',()=>{mount('valorant','rank');const trigger=screen.getByRole('button',{name:'Your rank journey'});expect(trigger).toHaveAttribute('aria-expanded','false');fireEvent.click(trigger);expect(trigger).toHaveAttribute('aria-expanded','true');fireEvent.click(trigger);expect(trigger).toHaveAttribute('aria-expanded','false');});
 
-it.each([["valorant","rank","€3.30"],["cs2","map","€3.60"],["cs2","wingman","€4.50"]])("matches the advertised single-step %s %s amount", (game,service,amount)=>{
+it.each([["valorant","rank","€4.00"],["cs2","map","€3.60"],["cs2","wingman","€4.50"]])("matches the advertised single-step %s %s amount", (game,service,amount)=>{
   const {container}=mount(game,service);
   expect(container.querySelector(".boost-intro")).toHaveTextContent(amount);
   expect(container.querySelector(".boost-summary-total")).toHaveTextContent(amount);
