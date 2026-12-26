@@ -1,130 +1,183 @@
-
-
-const logo = "/clutchvela.svg";
-
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useLocale } from "@/i18n/LocaleContext";
+import { mountDiscordStats } from "@/lib/communityStats";
 
-type SocialBrand='instagram'|'tiktok'|'discord'|'email'|'x'|'youtube';
-const SocialIcon=({brand}:{brand:SocialBrand})=><><svg className="cv-social-mono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={'/social-icons.svg#'+brand}/></svg><svg className="cv-social-color" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={'/social-icons.svg#'+brand+'-color'}/></svg></>;
+const preview = import.meta.env.MODE === "public-preview";
+const discordInvite = "https://discord.gg/N4J4NG8EW";
+const socials = [
+  ["instagram", "https://www.instagram.com/clutchvela/", "footer.instagram"],
+  ["x", "https://x.com/ClutchVela", "footer.x"],
+  ["tiktok", "https://www.tiktok.com/@clutchvela", "footer.tiktok"],
+  ["youtube", "https://www.youtube.com/@ClutchVela", "footer.youtube"],
+  ["discord", discordInvite, "footer.discord"],
+  ["email", "/contact", "footer.contact"],
+] as const;
 
-type FooterLink = { labelKey: string; to: string };
+type Column = {
+  title: string;
+  game?: "val" | "cs";
+  links: [label: string, href: string][];
+};
+
+// Keep these in the same order as the authored landing footer (footer-socials.test.tsx).
+const columns: Column[] = [
+  {
+    title: "calculator.game.valorant", game: "val",
+    links: [
+      ["footer.rankBoost", "/configure?game=valorant&service=rank"],
+      ["productFlow.leveling", "/account-leveling?game=valorant&from=1&to=2"],
+      ["footer.coaching", "/coaching?game=valorant&service=coaching"],
+      ["footer.placementGames", "/configure?game=valorant&service=placement"],
+      ["footer.winBoost", "/configure?game=valorant&service=wins"],
+      ["nav.accounts", "/accounts"],
+    ],
+  },
+  {
+    title: "calculator.game.cs2", game: "cs",
+    links: [
+      ["footer.premier", "/configure?game=cs2&service=rank"],
+      ["footer.mapBoost", "/configure?game=cs2&service=map"],
+      ["footer.coaching", "/coaching?game=cs2&service=coaching"],
+      ["productFlow.faceit", "/coaching?game=cs2&service=faceit"],
+      ["productFlow.leveling", "/account-leveling?game=cs2&from=1&to=2"],
+      ["calculator.service.premierPlacements", "/configure?game=cs2&service=placement"],
+      ["footer.winBoost", "/configure?game=cs2&service=wins"],
+      ["footer.wingman", "/configure?game=cs2&service=wingman"],
+    ],
+  },
+  {
+    title: "footer.colCompany",
+    links: [
+      ["experience.teamTitle", "/team"],
+      ["experience.resultsTitle", "/results"],
+      ["footer.about", "/about"],
+      ["footer.becomeBooster", "/become-a-booster"],
+      ["productFlow.why", "/#why"],
+    ],
+  },
+  {
+    title: "journey.help",
+    links: [
+      ["coachingPage.nav", "/coaching"],
+      ["auth.createAccount", "/auth?mode=signup"],
+      ["nav.membership", "/membership"],
+      ["footer.contact", "/contact"],
+      ["productFlow.reviews", "/#reviews"],
+      ["nav.faq", "/#faq"],
+      ["footer.backTop", "#root"],
+    ],
+  },
+  {
+    title: "footer.legal",
+    links: [
+      ["footer.terms", "/terms"],
+      ["footer.privacyNotice", "/privacy"],
+      ["footer.refundPolicy", "/refund-policy"],
+      ["footer.tradeShield", "/protection"],
+      ["footer.disclaimer", "/disclaimer"],
+    ],
+  },
+];
+
+const previewHidden = new Set(["/team", "/results", "/about", "/become-a-booster", "/contact", "/auth?mode=signup", "/membership", "/#reviews"]);
+function visible(href: string) {
+  if (preview) return !previewHidden.has(href);
+  return import.meta.env.MODE !== "storefront" || href !== "/#reviews";
+}
+
+function CommunityLink() {
+  const { t } = useLocale();
+  const link = useRef<HTMLAnchorElement>(null);
+
+  // Avoid polling Discord on product pages unless the footer is actually in view.
+  useEffect(() => {
+    const node = link.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    let stop: (() => void) | undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        stop ??= mountDiscordStats(node, discordInvite);
+      } else {
+        stop?.();
+        stop = undefined;
+      }
+    });
+    observer.observe(node);
+    return () => { observer.disconnect(); stop?.(); };
+  }, []);
+
+  return (
+    <a ref={link} className="footerCommunity" href="/#community" aria-label={t("footer.community")}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/social-icons.svg#discord-color" /></svg>
+      <span data-discord-fallback>{t("footer.community")}</span>
+      <span data-discord-stat hidden><b data-member-total /> {t("footer.members")}</span>
+      <span className="footerPresence" data-discord-stat hidden><i /><b data-presence-total /> {t("footer.online")}</span>
+    </a>
+  );
+}
 
 export const Footer = () => {
   const { t } = useLocale();
-
-  const visible = (url?:string) => import.meta.env.MODE !== "public-preview" || !["/team","/results","/about","/become-a-booster","/contact"].includes(url ?? "");
-  const COLUMNS: { titleKey: string; links: FooterLink[] }[] = [
-    {
-      titleKey: "footer.colGames",
-      links: [
-        { labelKey: "market.heading", to: "/accounts" },
-        { labelKey: "footer.valorant", to: "/configure?game=valorant&service=rank#calculator" },
-        { labelKey: "footer.cs2",      to: "/configure?game=cs2&service=rank#calculator" },
-      ],
-    },
-    {
-      titleKey: "footer.colServices",
-      links: [
-        { labelKey: "footer.rankBoost",       to: "/configure?service=rank#calculator" },
-        { labelKey: "footer.placementGames",  to: "/configure?service=placement#calculator" },
-        { labelKey: "footer.winBoost",        to: "/configure?service=wins#calculator" },
-        { labelKey: "footer.wingman",         to: "/configure?game=cs2&service=wingman#calculator" },
-        { labelKey: "footer.mapBoost",        to: "/configure?game=cs2&service=map#calculator" },
-        { labelKey: "footer.faceit",          to: "/coaching?game=cs2&service=faceit" },
-        { labelKey: "productFlow.leveling", to: "/account-leveling" },
-        { labelKey: "coachingPage.nav",        to: "/coaching" },
-      ],
-    },
-    {
-      titleKey: "footer.colCompany",
-      links: [
-        { labelKey: "experience.teamTitle", to: "/team" },
-        { labelKey: "experience.resultsTitle", to: "/results" },
-        { labelKey: "footer.about",           to: "/about" },
-        { labelKey: "footer.becomeBooster",   to: "/become-a-booster" },
-        { labelKey: "footer.contact",         to: "/contact" },
-        { labelKey: "footer.tradeShield",     to: "/protection" },
-        { labelKey: "footer.refundPolicy",    to: "/refund-policy" },
-        { labelKey: "footer.disclaimer",      to: "/disclaimer" },
-        { labelKey: "footer.privacyNotice",   to: "/privacy" },
-        { labelKey: "footer.terms",           to: "/terms" },
-      ],
-    },
-  ];
-
-  const socials: { brand: SocialBrand; href?: string; to?: string; labelKey: string }[] = [
-    { brand: 'instagram',   to: "/coming-soon/instagram", labelKey: "footer.instagram" },
-    { brand: 'tiktok',      to: "/coming-soon/tiktok", labelKey: "footer.tiktok" },
-    { brand: 'discord', href: "https://discord.gg/N4J4NG8EW", labelKey: "footer.discord" },
-    { brand: 'email',        to: "/contact", labelKey: "footer.contact" },
-    { brand: 'x',     to: "/coming-soon/twitter",  labelKey: "footer.twitterSoon" },
-    { brand: 'youtube',     to: "/coming-soon/youtube",  labelKey: "footer.youtubeSoon" },
-  ];
-
   return (
-  <footer id="footer" className="border-t border-border bg-background">
-    <div className="container grid gap-10 py-14 md:grid-cols-4">
-      <div>
-        <div className="flex items-center gap-2">
-          <img src={logo} alt="ClutchVela logo" className="h-10 w-10" width={40} height={40} loading="lazy" />
-          <div className="leading-tight">
-            <div className="text-base font-extrabold">Clutch<span className="text-accent">Vela</span></div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Boosting</div>
+    <footer id="footer" className="siteFooter">
+      <div className="footerMain">
+        <div className="footerIntro">
+          <a className="footerBrand" href="/" aria-label="ClutchVela">Clutch<span>Vela</span></a>
+          <p>{t("detail.tagline")}</p>
+          <CommunityLink />
+          <div className="footerSocials" role="group" aria-label={t("footer.channels")}>
+            {socials.filter(([, href]) => visible(href)).map(([brand, href, key]) => {
+              const label = t(key);
+              const props = { className: "cv-social-link", "data-social": brand, "aria-label": label, title: label };
+              const icon = (
+                <>
+                  <svg className="cv-social-mono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={`/social-icons.svg#${brand}`} /></svg>
+                  <svg className="cv-social-color" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href={`/social-icons.svg#${brand}-color`} /></svg>
+                </>
+              );
+              return brand === "email" ? (
+                <Link key={brand} to={href} {...props}>{icon}</Link>
+              ) : (
+                <a key={brand} href={href} target="_blank" rel="noopener noreferrer" {...props}>{icon}</a>
+              );
+            })}
           </div>
         </div>
-        <p className="mt-3 max-w-xs text-sm text-muted-foreground">
-          {t("detail.tagline")}
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {socials.filter(link=>visible(link.to)).map(({ brand, href, to, labelKey }) => {
-            const label = t(labelKey);
-            const cls =
-              "cv-social-link";
-            if (to?.startsWith("/coming-soon/")) return (
-              <button key={labelKey} type="button" disabled aria-label={label} title={label} className={cls} data-social={brand}>
-                <SocialIcon brand={brand}/>
-              </button>
-            );
-            return to ? (
-              <Link key={labelKey} to={to} aria-label={label} className={cls} data-social={brand}>
-                <SocialIcon brand={brand}/>
-              </Link>
-            ) : (
-              <a
-                key={labelKey}
-                href={href}
-                target={href!.startsWith("mailto:") ? undefined : "_blank"}
-                rel="noreferrer"
-                aria-label={label}
-                className={cls} data-social={brand}
-              >
-                <SocialIcon brand={brand}/>
-              </a>
-            );
-          })}
-        </div>
-      </div>
 
-      {COLUMNS.map((col) => (
-        <div key={col.titleKey}>
-          <div className="mb-3 text-sm font-bold uppercase tracking-wider text-foreground">{t(col.titleKey)}</div>
-          <ul className="lg:space-y-2 text-sm text-muted-foreground">
-            {col.links.filter(link=>visible(link.to)).map((l) => (
-              <li key={l.labelKey}>
-                <Link to={l.to} className="cv-footer-link min-h-11 hover:text-accent focus-visible:text-accent lg:min-h-0">{t(l.labelKey)}</Link>
-              </li>
+        {columns.map(({ title, game, links }) => (
+          <div key={title} className="footerCol" data-footer={game}>
+            <h3>{t(title)}</h3>
+            {links.filter(([, href]) => visible(href)).map(([key, href]) => href === "#root" ? (
+              <a key={href} href={href}>{t(key)}</a>
+            ) : (
+              <Link key={href} to={href} reloadDocument={href.startsWith("/#")}>
+                {t(key)}{game && <span className="sr-only"> · {t(title)}</span>}
+              </Link>
             ))}
-          </ul>
-        </div>
-      ))}
-    </div>
-    <div className="border-t border-border">
-      <div className="container flex flex-col items-center justify-between gap-2 py-5 text-xs text-muted-foreground sm:flex-row">
-        <div>© {new Date().getFullYear()} ClutchVela. {t("footer.rights")}</div>
-        <div>{t("footer.notAffiliated")}</div>
+          </div>
+        ))}
       </div>
-    </div>
-  </footer>
+      <div className="footerBase">
+        <div>
+          <span>© {new Date().getFullYear()} ClutchVela · {t("footer.country")}. {t("footer.rights")}</span>
+          <span>{t("footer.notAffiliated")}</span>
+        </div>
+        {!preview && (
+          <div className="footerMethods" role="group" aria-label={t("footer.paymentOptions")}>
+            <span className="cardCheckout">{t(import.meta.env.MODE === "storefront" ? "footer.wallets" : "footer.cards")}</span>
+            <div className="cardMarks" role="img" aria-label={t("footer.cardBrands")}>
+              <b>VISA</b>
+              <svg viewBox="0 0 52 32" aria-hidden="true">
+                <circle cx="20" cy="16" r="11" fill="#eb001b" />
+                <circle cx="32" cy="16" r="11" fill="#f79e1b" />
+                <path d="M26 6.78a11 11 0 0 1 0 18.44 11 11 0 0 1 0-18.44" fill="#ff5f00" />
+              </svg>
+              <strong>stripe</strong>
+            </div>
+          </div>
+        )}
+      </div>
+    </footer>
   );
 };

@@ -21,11 +21,13 @@ function landingMarkup(preview) {
   doc.querySelectorAll('#all-reviews, .joinFaces').forEach(node=>node.remove());
   if (preview) {
     one('#reviews').remove();
-    doc.querySelectorAll('.launcher, .chat, .footerMethods, a[href="#reviews"], a[href="/results"], a[href="/team"], a[href="/become-a-booster"], a[href^="/auth"], a[href="/membership"], a[href^="/contact"]').forEach(node=>node.remove());
+    doc.querySelectorAll('.launcher, .chat, .footerMethods, a[href="#reviews"], a[href="/results"], a[href="/team"], a[href="/about"], a[href="/become-a-booster"], a[href^="/auth"], a[href="/membership"], a[href^="/contact"]').forEach(node=>node.remove());
     previewGuide(one);
     for (const slot of doc.querySelectorAll('[data-booster-slot]')) slot.remove();
   } else {
     storefrontFeedback(doc);
+    // The Company column already links to /results on the public storefront.
+    one('footer a[href="#reviews"]')?.remove();
     for (const link of doc.querySelectorAll('a[href="#reviews"]')) link.href='/results';
     one('.heroProof').innerHTML='<span class="previewNote">Check your total before you pay</span>';
     one('.orderGuideSteps article:last-child p').textContent='Review the total and currency, then choose a payment method on Stripe. For a custom goal or deadline, confirm the price and timing with support first.';

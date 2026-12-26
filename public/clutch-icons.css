@@ -22,10 +22,8 @@ body:has(.hero) .cv-icon:not(.cv-icon-arrow):not(.launcher .cv-icon):not(footer 
   :is(.product-page,.product-mobile-summary) :is(a,button):active .cv-icon-arrow{transform:translateX(2px)}
 }
 a[target="_blank"] .cv-icon-arrow{rotate:-35deg}
-.serviceLabel,.cv-footer-link{display:inline-flex;align-items:center;gap:12px}
+.serviceLabel{display:inline-flex;align-items:center;gap:12px}
 .serviceLabel{min-width:0;text-align:left}.serviceLabel .cv-icon{width:24px;height:24px}
-.cv-footer-link{gap:6px}.cv-footer-link .cv-icon{width:16px;height:16px}
-.footerCol a .cv-icon{width:16px;height:16px}
 .trainingFeatureCta>.cv-icon{width:24px;height:24px}
 @keyframes cv-icon-flash{50%{opacity:.35}100%{opacity:1}}
 @keyframes cv-icon-pulse{50%{transform:scale(1.12)}100%{transform:scale(1)}}
@@ -36,7 +34,7 @@ a[target="_blank"] .cv-icon-arrow{rotate:-35deg}
 #questions summary::-webkit-details-marker{display:none}
 #questions details[open] summary>.cv-icon-chevron{transform:rotate(90deg)}
 #questions summary>.cv-icon-chevron{flex:none}
-.proofCards article>a,.orderReviewsLink,.humanSupport,.footerCol>a{display:inline-flex;align-items:center;gap:6px}
+.proofCards article>a,.orderReviewsLink,.humanSupport{display:inline-flex;align-items:center;gap:6px}
 
 .cv-crosshair{flex:none;filter:none;transform-origin:center}.cv-crosshair :is(g,path,circle){transform-box:fill-box;transform-origin:center;transition:transform 250ms var(--cv-ease),opacity 250ms var(--cv-ease)}:is(button,a,article):is(:hover,:focus-visible,:focus-within) .cv-crosshair[data-animated=true] .crosshair-top{transform:translateY(1.5px)}:is(button,a,article):is(:hover,:focus-visible,:focus-within) .cv-crosshair[data-animated=true] .crosshair-bottom{transform:translateY(-1.5px)}:is(button,a,article):is(:hover,:focus-visible,:focus-within) .cv-crosshair[data-animated=true] .crosshair-left{transform:translateX(1.5px)}:is(button,a,article):is(:hover,:focus-visible,:focus-within) .cv-crosshair[data-animated=true] .crosshair-right{transform:translateX(-1.5px)}.cv-crosshair[data-animated=true] .crosshair-ring{transform:scale(.92)}:is(button,a,article):is(:hover,:focus-visible,:focus-within) .cv-crosshair[data-animated=true] .crosshair-ring{transform:scale(1)}:is(button,a,article):is(:hover,:focus-visible,:focus-within) .cv-crosshair[data-animated=true] .crosshair-dot{animation:crosshair-lock 250ms ease-out}.cv-crosshair[data-animated=idle] .crosshair-ring{animation:crosshair-breathe 5s ease-in-out infinite}.cv-crosshair[data-animated=idle] .crosshair-top{animation:crosshair-drift 5s ease-in-out infinite}.cv-crosshair[data-animated=idle] .crosshair-bottom{animation:crosshair-drift 5s ease-in-out infinite reverse}@keyframes crosshair-lock{50%{transform:scale(1.4);opacity:.6}}@keyframes crosshair-breathe{50%{transform:scale(.96)}}@keyframes crosshair-drift{50%{transform:translateY(1px)}}@media(prefers-reduced-motion:reduce){.cv-crosshair *{animation:none!important;transition:none!important;transform:none!important}}
 

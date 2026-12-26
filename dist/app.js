@@ -284,13 +284,14 @@ if('IntersectionObserver' in window&&!cardMotion.matches){
 }
 document.addEventListener('focusin',event=>{if(!event.target.matches(':focus-visible'))return;const node=revealTargets.find(node=>node.contains(event.target));if(node)revealNow(node)});
 const serviceDrop=$('#serviceDrop'),serviceTrigger=$('.serviceTrigger');
+$('[data-footer-year]').textContent=String(new Date().getFullYear());
 $('.serviceChoices').innerHTML=Object.entries(games).map(([key,game])=>{
  const links=game.services.map(([name,service,hint],index)=>{
   const detail=key==='cs'&&(service==='map'||service==='rank')?' · '+hint:'';
   return '<a href="'+plannerUrl(key,service)+'" data-service="'+key+'-'+index+'">'+serviceGlyph(key,index)+'<span>'+name+detail+gameContext(key)+'</span></a>';
  }).join('');
  const footer=$('[data-footer="'+key+'"]');
- footer.insertAdjacentHTML('beforeend',game.services.map(([name,service],index)=>
+ footer.querySelector('h3').insertAdjacentHTML('afterend',game.services.map(([name,service],index)=>
   '<a href="'+plannerUrl(key,service)+'" id="footer-'+key+'-'+index+'" data-service="'+key+'-'+index+'">'+name+gameContext(key)+'</a>'
  ).join(''));
  return '<div data-theme="'+key+'" role="group" aria-label="'+game.title+'"><strong><img src="assets/'+game.art+'" alt="">'+game.title+'</strong>'+links+'</div>';
@@ -581,7 +582,7 @@ function resetPreview(){cancelAnimationFrame(previewFrame);previewFrame=0;previe
 previewMotion.addEventListener('change',resetPreview);previewPointer.addEventListener('change',resetPreview);document.addEventListener('visibilitychange',resetPreview);
 
 $$('[data-discord-join]').forEach(link=>{
- if(config.discordInvite){link.href=config.discordInvite;link.target='_blank';link.rel='noopener'}
+ if(config.discordInvite){link.href=config.discordInvite;link.target='_blank';link.relList.add('noopener')}
  else{link.textContent='Discord community'}
 });
 

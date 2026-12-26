@@ -1,9 +1,12 @@
 @import url("/clutch-icons.css");
 @import url("/social-icons.css");
 @import "../public/design-tokens.css";
+@import "../public/product-design.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.siteFooter { --footer-accent: hsl(var(--accent)); }
 
 /* Keyboard focus remains visible on custom cards, controls and links. */
 .booster-idle{display:inline-flex;align-items:center;gap:6px;color:hsl(var(--muted-foreground));font-size:12px;line-height:1.5;border:0;background:transparent;padding:0;cursor:default}
