@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import {MessageCircle,Menu,X,ChevronDown} from "lucide-react";
-import {UserCircle2,LayoutDashboard,LogOut,ShieldCheck,Headset,Hand} from "@/components/icons/ClutchIcon";
+import {AccountMenu} from "./AccountMenu";
+import {UserCircle2,ShieldCheck} from "@/components/icons/ClutchIcon";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -41,7 +42,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [open]);
   const scrolled=useScrolledNavigation(variant!=='product');
-  const { user, isAdmin, isBooster, isSupport, signOut } = useAuth();
+  const { user, isAdmin, signOut } = useAuth();
   const { t } = useLocale();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -62,18 +63,13 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
   const accountControl = preview ? <span className="text-xs font-bold text-accent">{t("experience.previewTitle")}</span> : (<>{user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button aria-label={user.email ? user.email.split("@")[0]+" · "+t("nav.dashboard") : t("nav.dashboard")} variant="outline" size="sm" className="gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent">
-                  <UserCircle2 className="h-4 w-4" /><span className="max-w-36 truncate">{user.email?.split("@")[0] || t("nav.dashboard")}</span>
+                <Button aria-label={user.email ? user.email.split("@")[0]+" · "+t("nav.memberLogin") : t("nav.memberLogin")} variant="outline" size="sm" className="cv-account-trigger gap-2">
+                  <UserCircle2 className="h-4 w-4" aria-hidden/><span className="max-w-28 truncate">{user.email?.split("@")[0] || t("nav.memberLogin")}</span>
+                  <ChevronDown className="cv-account-chevron" aria-hidden/>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem asChild><Link to="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" /> {t("nav.dashboard")}</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link to="/account"><UserCircle2 className="mr-2 h-4 w-4" /> {t("accountSettings.title")}</Link></DropdownMenuItem>
-                {(isBooster || isAdmin) && <DropdownMenuItem asChild><Link to="/boosters"><Hand className="mr-2 h-4 w-4" /> {t("nav.boosterPortal")}</Link></DropdownMenuItem>}
-                {isAdmin && <DropdownMenuItem asChild><Link to="/admin"><ShieldCheck className="mr-2 h-4 w-4" /> {t("nav.admin")}</Link></DropdownMenuItem>}
-                {(isAdmin || isSupport) && <DropdownMenuItem asChild><Link to="/admin/support"><Headset className="mr-2 h-4 w-4" /> {t("nav.supportInbox")}</Link></DropdownMenuItem>}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem disabled={leaving} onClick={() => void exit()}><LogOut className="mr-2 h-4 w-4" /> {t("nav.signOut")}</DropdownMenuItem>
+              <DropdownMenuContent align="end" sideOffset={8} collisionPadding={12} className="cv-account-dropdown">
+                <AccountMenu key={user.id} leaving={leaving} exit={exit}/>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
@@ -141,6 +137,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
       {open && (
         <div className="border-t border-border/40 bg-card xl:hidden">
           <nav id="mobile-navigation" className="mobile-navigation container flex flex-col overflow-auto overscroll-contain py-3">
+            {user && <AccountMenu key={user.id} leaving={leaving} exit={exit} closeDrawer={()=>setOpen(false)}/>}
             <Link to="/accounts" onClick={()=>setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("market.nav")}</Link>
             <Link to="/account-leveling" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("productFlow.leveling")}</Link>
             <Link to="/coaching" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium hover:bg-secondary">{t("coachingPage.nav")}</Link>
@@ -152,16 +149,7 @@ export const Header = ({variant,game="valorant"}:{variant?:"product";game?:GameI
             <Link to="/protection" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-semibold text-accent hover:bg-secondary">
               TradeShield
             </Link>
-            {user ? (
-              <>
-                <Link to="/dashboard" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.dashboard")}</Link>
-                <Link to="/account" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("accountSettings.title")}</Link>
-                {(isBooster || isAdmin) && <Link to="/boosters" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.boosterPortal")}</Link>}
-                {isAdmin && <Link to="/admin" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.admin")}</Link>}
-                {(isAdmin || isSupport) && <Link to="/admin/support" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 text-sm font-medium text-accent hover:bg-secondary">{t("nav.supportInbox")}</Link>}
-                <button disabled={leaving} onClick={() => { void exit(); setOpen(false); }} className="rounded-lg px-3 py-3 text-left text-sm font-medium text-muted-foreground hover:bg-secondary">{t("nav.signOut")}</button>
-              </>
-            ) : (
+            {!user && (
               <Button asChild variant="outline" size="sm" className="mt-2 gap-2 border-accent/40 text-accent">
                 <Link to="/auth" onClick={() => setOpen(false)}><UserCircle2 className="h-4 w-4" /> {t("nav.memberLogin")}</Link>
               </Button>

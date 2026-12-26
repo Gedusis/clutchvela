@@ -3,6 +3,9 @@ import type { LangMap } from "./types";
 /** Navigation, shared buttons, generic states, form + toast vocabulary. */
 export const core: LangMap = {
   en: {
+    accountMenu: {
+      tools: "Staff tools", owner: "Owner", admin: "Administrator", support: "Support", booster: "Booster", customer: "Customer", guest: "Guest"
+    },
     nav: {
       selectGame: "Select Game", home: "Home", pricing: "Pricing", bundles: "Bundles",
       membership: "Membership", howItWorks: "How It Works", faq: "FAQ",
@@ -25,6 +28,9 @@ export const core: LangMap = {
     },
   },
   fr: {
+    accountMenu: {
+      tools: "Outils de l’équipe", owner: "Propriétaire", admin: "Administrateur", support: "Assistance", booster: "Booster", customer: "Client", guest: "Invité"
+    },
     nav: {
       selectGame: "Choisir un jeu", home: "Accueil", pricing: "Tarifs", bundles: "Packs",
       membership: "Abonnement", howItWorks: "Comment ça marche", faq: "FAQ",
@@ -47,6 +53,9 @@ export const core: LangMap = {
     },
   },
   de: {
+    accountMenu: {
+      tools: "Teamfunktionen", owner: "Inhaber", admin: "Administrator", support: "Support", booster: "Booster", customer: "Kunde", guest: "Gast"
+    },
     nav: {
       selectGame: "Spiel wählen", home: "Start", pricing: "Preise", bundles: "Pakete",
       membership: "Mitgliedschaft", howItWorks: "So funktioniert's", faq: "FAQ",
@@ -69,6 +78,9 @@ export const core: LangMap = {
     },
   },
   es: {
+    accountMenu: {
+      tools: "Herramientas del equipo", owner: "Propietario", admin: "Administrador", support: "Soporte", booster: "Booster", customer: "Cliente", guest: "Invitado"
+    },
     nav: {
       selectGame: "Elegir juego", home: "Inicio", pricing: "Precios", bundles: "Packs",
       membership: "Membresía", howItWorks: "Cómo funciona", faq: "FAQ",

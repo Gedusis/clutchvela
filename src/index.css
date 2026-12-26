@@ -225,7 +225,7 @@ All colors MUST be HSL.
 .siteNav.isScrolled>.container:first-of-type {height:48px;gap:8px;padding-inline:16px}
 .siteNav.isScrolled>.container:first-of-type>a img {width:27px;height:22px;object-fit:contain}
 .siteNav.isScrolled>.container:first-of-type>a>div>div:first-child {font-size:21px}
-.siteNav.isScrolled nav :is(a,button) {padding-inline:6px;font-size:12px}
+.siteNav.isScrolled nav :is(a,button):where(:not(.cv-account-row)) {padding-inline:6px;font-size:12px}
 .siteNav.isScrolled>div:last-child:not(:first-child) {border-radius:0 0 12px 12px}
 .siteNav :is(a,button):focus-visible {outline:2px solid hsl(var(--ring));outline-offset:3px}
 @media(max-width:767px){
