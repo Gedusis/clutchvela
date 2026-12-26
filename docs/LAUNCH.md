@@ -8,9 +8,17 @@ The preview displays live Discord counts and excludes customer feedback, profile
 
 Publish only the checked preview output through an isolated Sites snapshot. Preserve the four attribution notices as plain text in that snapshot. Before granting public access, verify the hosted HTML and script against the release. Test signed-out access to the homepage, calculators, account gallery and closed checkout. Keep the full application build (`release/`) and prior test deployments restricted. If restoring a test build, restrict access **before** restoring it.
 
-The historical staging notes below describe private testing. The production database, merchant account, live webhooks, mail delivery, privacy approvals and end-to-end ordering still require separate verification before opening sales.
+The historical staging notes below describe private testing. A separate production database now has the storefront migrations, a restricted live Stripe key and a webhook destination. The live key and the public preview do not open sales. Follow [checkout activation](CHECKOUT.md) and verify owner access, customer-facing content, order fulfillment and production delivery before opening checkout.
 
-## Email delivery — account setup still required
+## Production email delivery
+
+On 26 December 2026 Resend verified the sending subdomain `mail.clutchvela.com` in Ireland. The domain-scoped sending key is in production Supabase Auth SMTP and Edge Function secrets. The confirmation and recovery templates match the project templates. Resend reported delivery of a test message. This check covered the sending API. Browser confirmation and recovery links require separate testing on the published app.
+
+The production cron job `cv-transactional-mail` runs every five minutes. It calls `cv_delivery.notify_customers()` as the database scheduler and skips empty queues. The private routine reads the worker credential from Supabase Vault at execution time and uses synchronous HTTPS. This keeps the bearer token out of job text, job output and shared HTTP request queues. The initial authenticated worker check returned zero failures and the scheduled job ran successfully. No customer-facing role can execute the routine.
+
+Check `cron.job_run_details`, `public.notification_email_queue` and the Resend delivery report separately. Pause the job before rotating credentials. If the service-role credential changes, update the Vault entry `cv_notification_worker` and check the worker before resuming the job. A Resend key rotation requires updating both SMTP and `RESEND_API_KEY`.
+
+### Setup for a fresh environment
 
 The deployed `notification-email` worker is disabled until `RESEND_API_KEY`, `EMAIL_FROM` and an HTTPS `SITE_URL` are present. Calling it while unconfigured returns 503 without consuming queued work. Its endpoint and queue RPCs accept server credentials only.
 
@@ -24,7 +32,7 @@ Only verified, nonanonymous accounts are queued. Email contains a general update
 
 Provider references: [Resend sending API](https://resend.com/docs/api-reference/emails/send-email), [idempotency](https://resend.com/docs/dashboard/emails/idempotency-keys), [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
 
-## Permanent preview / production
+## Historical private staging preview
 
 The private staging frontend is deployed at [clutchvela.com](https://clutchvela.com), with [the platform address](https://clutchvela.gedas-vait-8373.chatgpt.site) retained. DNS and HTTPS are active for the root domain. It runs independently of the home PC. Sites access is restricted to the owner and explicitly invited viewers; the application still uses its existing Supabase account login inside that boundary. This is a private test deployment connected to `clutchvela-staging` and Stripe Sandbox, not a public customer launch.
 

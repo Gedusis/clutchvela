@@ -2,31 +2,31 @@ import { Link } from "react-router-dom";
 import { useLocale } from "@/i18n/LocaleContext";
 import { PageShell } from "@/components/sections/PageShell";
 
-const sections = [
-  {
-    title: "1. What we collect",
-    body: "Account email, display name, optional Discord handle, order details, and — for solo orders only — game account credentials supplied by you. Payment details are entered directly with Stripe and never reach our servers.",
-  },
-  {
-    title: "2. How we use your data",
-    body: "Strictly to deliver and support your orders: matching you with a verified booster, providing order updates, processing payments, and answering support requests. We do not sell your data and do not share it with third parties for marketing.",
-  },
-  {
-    title: "3. Payment security",
-    body: "Card checkout uses Stripe. The PayPal inquiry link opens a Discord support ticket and takes no payment. We do not store card details. Stripe is PCI-DSS Level 1 certified — the highest security standard in the payments industry.",
-  },
-  {
-    title: "4. Account credentials",
-    body: "For Solo orders, use the optional game login fields in checkout. Never put passwords in order chat, contact forms or Discord. If you skip these fields, ask support how to arrange access before play.",
-  },
-  {
-    title: "5. Your rights",
-    body: "You can request a copy or deletion of your personal data at any time via the contact page. We retain order metadata for accounting purposes as required by applicable law.",
-  },
-];
-
 const Privacy = () => {
- const {t}=useLocale();
+  const { t } = useLocale();
+  const sections = [
+    {
+      title: "1. What we collect",
+      body: "Account email, display name, optional Discord handle, order details, and — for solo orders only — game account credentials supplied by you. Payment details are entered directly with Stripe and never reach our servers.",
+    },
+    {
+      title: "2. How we use your data",
+      body: "Strictly to deliver and support your orders: matching you with a verified booster, providing order updates, processing payments, and answering support requests. We do not sell your data and do not share it with third parties for marketing.",
+    },
+    {
+      title: t("privacy.s3.title"),
+      body: t("privacy.s3.body"),
+    },
+    {
+      title: "4. Account credentials",
+      body: "For Solo orders, use the optional game login fields in checkout. Never put passwords in order chat, contact forms or Discord. If you skip these fields, ask support how to arrange access before play.",
+    },
+    {
+      title: "5. Your rights",
+      body: "You can request a copy or deletion of your personal data at any time via the contact page. We retain order metadata for accounting purposes as required by applicable law.",
+    },
+  ];
+
  return (
   <PageShell reading
     eyebrow="Privacy Notice"

@@ -45,7 +45,7 @@ const reviews = [
  ['gold-aug','Discord player','29 August 2025','very nice staff and quick boost for nice price!']
 ];
 const faq=[
- ['Which payment methods do you accept?','Pay by card through Stripe. You’ll see the total before confirming payment.'],
+ ['Which payment methods do you accept?','Stripe shows the cards, wallets and bank payment options available for your order. You’ll see the total and currency before confirming payment.'],
  ['How do I get a price?','Choose a rank or level target, or build a coaching plan for an instant total. For a custom goal or deadline, share your goal and availability with the team in a Discord ticket before paying.'],
  ['What can I work on in coaching?','Choose Valorant or CS2 online coaching for individual feedback on positioning, mechanics, utility, or a specific match. For FACEIT games, select FACEIT coaching.'],
  ['How long will my order take?','Timing depends on your game, region and goal. If you have a deadline, ask the team for an estimate in a Discord ticket before paying. Include your current rank or level, target and availability.'],
