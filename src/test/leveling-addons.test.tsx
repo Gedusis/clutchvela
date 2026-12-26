@@ -43,3 +43,14 @@ it("restores CS2 extras without offering or charging for a Valorant agent",()=>{
  expect(screen.getByRole("checkbox",{name:/Priority/})).toBeChecked();
  expect(order().get("addons")).toBe("stream");
 });
+
+it("changes only the chosen level, even when the endpoints are adjacent",()=>{
+ const order=renderLeveling("game=valorant&from=1&to=2");
+ const [start,end]=screen.getAllByRole("slider");
+ expect(start.closest(".lv-slider")).not.toContainElement(end);
+ fireEvent.keyDown(start,{key:"ArrowRight"});
+ expect(order().get("to")).toBe("2");
+ fireEvent.keyDown(end,{key:"ArrowRight"});
+ expect(order().get("from")).toBe("1");
+ expect(order().get("to")).toBe("3");
+});

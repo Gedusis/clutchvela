@@ -1,3 +1,5 @@
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { readCheckoutDetails } from "@/lib/checkoutDetails";
 import {coachingQuote} from "@/data/coachingPackages";
 import {CheckoutCurrency} from "@/components/CheckoutCurrency";
 import {useBilling} from "@/hooks/useBilling";
@@ -150,6 +152,8 @@ const Checkout = ({owner}:{owner:string}) => {
   const [accountPassword, setAccountPassword] = useState("");
   const loginIncluded=Boolean(accountUsername||accountPassword);
   const loginPanel=useRef<HTMLDetailsElement>(null);
+  const [editWarning,setEditWarning]=useState(false);
+  const editTrigger=useRef<HTMLAnchorElement>(null);
   const [notes, setNotes] = useState("");
   const [country, setCountry] = useState(() => initialDetails && COUNTRIES.includes(initialDetails.country) ? initialDetails.country : "");
   const [showBreakdown, setShowBreakdown] = useState(false);
@@ -291,8 +295,19 @@ const Checkout = ({owner}:{owner:string}) => {
   const comparison=new URLSearchParams({order:String(Math.round(result.total*100))});
   if(orderAdjustments.flatFee)comparison.set("fee",String(Math.round(orderAdjustments.flatFee*100)));
   if(orderAdjustments.friendCodeDiscountPct)comparison.set("discount",String(orderAdjustments.friendCodeDiscountPct));
+  const unsavedDraft=()=>{
+    if(notes || loginIncluded || friendCode || creditsToSpend || usePriorityCredit) return true;
+    const saved=rememberDetails ? readCheckoutDetails(owner) : null;
+    return contactEmail!==(saved?.email??user?.email??"") || discord!==(saved?.discord??"") || country!==(saved?.country??"");
+  };
+  const checkEdit=(event:React.MouseEvent<HTMLAnchorElement>)=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0||!unsavedDraft())return;
+    event.preventDefault();
+    editTrigger.current=event.currentTarget;
+    setEditWarning(true);
+  };
   const refreshQuote=()=>{
-    if((notes||loginIncluded||(!rememberDetails&&(contactEmail||discord||country)))&&!window.confirm(translate("purchase.loseDraft")))return;
+    if(unsavedDraft()&&!window.confirm(translate("purchase.loseDraft")))return;
     window.location.reload();
   };
   const extraLabels=addOns.map(id=>coaching ? translate("coachingPage."+id+"Addon") : translate(ADDONS.find(addon=>addon.id===id)!.labelKey));
@@ -300,11 +315,23 @@ const Checkout = ({owner}:{owner:string}) => {
 
   return (
     <div data-boost-game={game} className="commerce-type checkout-page min-h-screen bg-background">
+      <AlertDialog open={editWarning} onOpenChange={setEditWarning}>
+        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl bg-card" onCloseAutoFocus={event=>{event.preventDefault();editTrigger.current?.focus();}}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{translate("purchase.editTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{translate("purchase.editWarn")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-11">{translate("purchase.stay")}</AlertDialogCancel>
+            <AlertDialogAction asChild className="min-h-11"><Link to={editPath}>{translate("purchase.discard")}</Link></AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Header variant="product" game={game}/>
       <main id="main-content" className="container max-w-[1212px] px-4 py-6 sm:px-8 sm:py-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h1 className="text-3xl font-extrabold">{translate('checkout.placeYourOrder')}</h1>
-          <Link to={editPath} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <Link onClick={checkEdit} to={editPath} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             {translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}
           </Link>
@@ -627,7 +654,7 @@ const Checkout = ({owner}:{owner:string}) => {
                 <p className="mt-2 text-sm text-muted-foreground">{translate(paymentError)}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {quoteChanged&&<Button type="button" variant="outline" className="min-h-11" onClick={refreshQuote}>{translate('checkoutFeedback.reloadQuote')}</Button>}
-                  <Button asChild variant="outline" className="min-h-11"><Link to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button>
+                  <Button asChild variant="outline" className="min-h-11"><Link onClick={checkEdit} to={editPath}>{translate(selection.bundle?'checkoutContinuity.viewBundle':'polish.edit')}</Link></Button>
                   {user&&!user.is_anonymous&&<Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal" disabled={benefitsLoading} onClick={()=>void refreshMembership()}>{translate('checkoutFeedback.recheckBenefits')}</Button>}
                   <Button asChild variant="outline" className="min-h-11"><Link to="/contact?topic=Checkout+support" target="_blank" rel="noopener noreferrer">{translate('orderFlow.support')}</Link></Button>
                 </div>

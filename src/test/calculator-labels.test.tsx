@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 vi.mock("@/components/BoostersOnline", () => ({ BoostersOnline: () => null,useBoostersOnline:()=>null }));
@@ -43,7 +43,8 @@ it("confirms rank choices made with the keyboard and keeps the selected quote ac
   expect(tiers.getByRole("radio",{name:"Gold"})).toHaveAttribute("aria-checked","true");
   expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
   expect(container.querySelector(".boost-summary-total")).toHaveTextContent("€13.20");
-  expect(container.querySelectorAll("section.boost-step[data-complete=true]")).toHaveLength(4);
+  expect(container.querySelector("#boost-step-goal")).toHaveAttribute("data-complete","true");
+  expect(container.querySelector("#boost-step-options")).toHaveAttribute("data-complete","false");
 });
 
 it("applies a Valorant quick route using ordinary pricing and preserves Duo", () => {
@@ -83,22 +84,22 @@ it.each(["valorant","cs2"])("does not let a priority fee make an invalid %s rang
 function mobile() {
   vi.stubGlobal("matchMedia", vi.fn((media: string) => ({ matches:media === "(max-width:1023px)", media, addEventListener:vi.fn(), removeEventListener:vi.fn() })));
 }
-it("keeps the mobile total in sync and lets users inspect and dismiss details", () => {
+it("keeps the mobile total in sync and lets users inspect and dismiss details", async () => {
   mobile(); mount("valorant", "rank");
   const bar=document.querySelector(".product-mobile-bar")!;
   const before=bar.querySelector("strong")!.textContent;
-  expect(screen.queryByRole("region",{name:"Order summary"})).not.toBeInTheDocument();
+  expect(screen.queryByRole("dialog",{name:"Order summary"})).not.toBeInTheDocument();
   fireEvent.click(within(screen.getByRole("group",{name:"Boost mode"})).getByRole("button",{name:/Duo/}));
   const after=bar.querySelector("strong")!.textContent;
   expect(after).not.toBe(before);
   fireEvent.click(screen.getByRole("button",{name:"View details"}));
-  const details=screen.getByRole("region",{name:"Order summary"});
+  const details=screen.getByRole("dialog",{name:"Order summary"});
   expect(within(details).getByText(after!,{exact:true})).toBeVisible();
+  expect(within(details).getByRole("button",{name:"Close"})).toHaveFocus();
   fireEvent.keyDown(details,{key:"Escape"});
-  expect(details).not.toBeVisible();
-  expect(screen.getByRole("button",{name:"View details"})).toHaveFocus();
+  await waitFor(()=>expect(screen.getByRole("button",{name:"View details"})).toHaveFocus());
 });
-it("keeps the compact total, bundle switch and checkout in sync when details open", () => {
+it("keeps the compact total, bundle switch and checkout in sync when details open", async () => {
   mobile();
   render(<LocaleProvider><MemoryRouter initialEntries={["/configure?game=valorant&service=rank&from=0&to=6&region=EU&mode=solo"]}>
     <PriceCalculator />
@@ -110,11 +111,11 @@ it("keeps the compact total, bundle switch and checkout in sync when details ope
   expect(details).toHaveTextContent(formatEUR(11));
   expect(bar.getByRole("button", { name: /Checkout.*11\.00/ })).toBeEnabled();
   fireEvent.click(details);
-  const summary = screen.getByRole("region", { name: "Order summary" });
+  const summary = screen.getByRole("dialog", { name: "Order summary" });
   fireEvent.click(within(summary).getByRole("button", { name: /Use custom price.*13\.70/ }));
-  expect(bar.getByRole("button", { name: /Checkout.*13\.70/ })).toBeEnabled();
+  expect(within(summary).getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
   fireEvent.keyDown(summary, { key: "Escape" });
-  expect(details).toHaveFocus();
+  await waitFor(()=>expect(details).toHaveFocus());
   expect(details).toHaveTextContent(formatEUR(13.70));
 });
 it("uses the existing Premier minimum guard for the mobile checkout button", () => {
@@ -168,4 +169,23 @@ it("never displays a calculated fallback price for an invalid Premier range",()=
   fireEvent.change(screen.getByPlaceholderText("e.g. 18500"),{target:{value:"10000"}});
   expect(summary).toHaveTextContent("€");
   expect(within(summary).getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
+});
+
+it("explains an automatic promotion without reviewing options or blocking the quote",()=>{
+  const {container}=mount("valorant","rank");
+  fireEvent.click(within(screen.getByRole("radiogroup",{name:"Current rank · Tier"})).getByRole("radio",{name:"Gold"}));
+  expect(screen.getByText(/adjusted to Gold II/)).toBeVisible();
+  expect(container.querySelector("#boost-step-options")).toHaveAttribute("data-complete","false");
+  expect(screen.getByRole("button",{name:"Continue to checkout"})).toBeEnabled();
+});
+
+it("keeps keyboard focus on the review action when confirming the example",()=>{
+  mobile();mount("cs2","rank");
+  const button=screen.getByRole("button",{name:"Use this goal"});
+  button.focus();
+  fireEvent.click(button);
+  expect(button).toHaveFocus();
+  expect(button).toHaveAccessibleName("Order summary");
+  fireEvent.click(button);
+  expect(screen.getByRole("dialog",{name:"Order summary"})).toBeVisible();
 });

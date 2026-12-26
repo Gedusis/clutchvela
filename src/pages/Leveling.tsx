@@ -124,12 +124,18 @@ export default function Leveling(){
       <ArrowRight size={22}/>
       <LevelInput label={m("target")} value={plan.to} max={limit} set={to=>update({to})}/>
      </div>
-     <Slider.Root className="lv-slider" value={[low,high]} min={1} max={sliderMax} minStepsBetweenThumbs={1}
-      onValueChange={([from,to])=>update({from:String(from),to:String(to)})}>
-      <Slider.Track className="lv-track"><Slider.Range/></Slider.Track>
-      <Slider.Thumb aria-label={m("current")} className="lv-thumb"/>
-      <Slider.Thumb aria-label={m("target")} className="lv-thumb"/>
-     </Slider.Root>
+     {(["current","target"] as const).map(endpoint=>{
+      const current=endpoint==="current";
+      const min=current?1:low+1, max=current?high-1:sliderMax;
+      return <div key={endpoint} className="lv-range">
+       <span>{m(endpoint)}</span>
+       <Slider.Root className="lv-slider" value={[current?low:high]} min={1} max={sliderMax} disabled={!goal}
+        onValueChange={([value])=>update({[current?"from":"to"]:String(Math.max(min,Math.min(max,value)))})}>
+        <Slider.Track className="lv-track"><Slider.Range/></Slider.Track>
+        <Slider.Thumb aria-label={m(endpoint)} aria-valuemin={min} aria-valuemax={max} className="lv-thumb"/>
+       </Slider.Root>
+      </div>;
+     })}
      <div className="lv-presets">{[5,10,20].map(n=><button type="button" key={n} aria-pressed={goal?.gain===n}
       disabled={!Number(plan.from)||Number(plan.from)+n>limit} onClick={()=>update({to:String(Number(plan.from)+n)})}>+{n}</button>)}</div>
      <p className="lv-info" role="status" data-error={!goal}><ClutchIcon name="info" size={17}/>{!goal?m(game==="cs2"&&(target>limit||Number(plan.from)>=limit)?"cap":"invalid"):m(game)}</p>

@@ -1,5 +1,5 @@
 import { useMemo,useState } from "react";
-import { Link, useNavigate, useParams,useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams,useSearchParams } from "react-router-dom";
 import { PageShell } from "@/components/sections/PageShell";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, Check, Crown, ShieldCheck, Zap } from "lucide-react";
@@ -12,6 +12,7 @@ import {MapSelect} from '@/components/calculator/MapSelect';
 const BundleDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const {state}=useLocation();
   const [query]=useSearchParams();
   const [mapId,setMapId]=useState(CS2_MAPS.some(map=>map.id===query.get('map'))?query.get('map')!:CS2_MAPS[0].id);
   const { t, formatPrice } = useLocale();
@@ -33,7 +34,9 @@ const BundleDetail = () => {
   }
 
   const service=bundle.service||'rank',premier=bundle.game==='cs2'&&service==='rank';
-  const back='/configure?'+new URLSearchParams({game:bundle.game,service,...(service==='map'?{map:mapId}:{})})+'#bundles';
+  const fallback=new URLSearchParams({game:bundle.game,service,...(service==='map'?{map:mapId}:{})});
+  const editor=typeof state?.editor==="string" && state.editor ? new URLSearchParams(state.editor) : fallback;
+  const back='/configure?'+editor+'#bundles';
   const ranks = getRanks(bundle.game,service);
   const fromIndex = ranks.findIndex((r) => r.id === bundle.fromRankId);
   const toIndex = ranks.findIndex((r) => r.id === bundle.toRankId);

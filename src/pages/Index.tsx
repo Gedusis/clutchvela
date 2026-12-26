@@ -10,8 +10,8 @@ import type {GameId,ServiceType} from '@/data/pricing';
 
 export default function Configure() {
   const [params]=useSearchParams();
-  const [selection,setSelection]=useState({game:params.get('game')==='cs2'?'cs2':'valorant',service:params.get('service')||'rank',mapId:params.get('map')||'mirage'});
-  const update=useCallback((game:GameId,service:ServiceType,mapId:string)=>setSelection({game,service,mapId}),[]);
+  const [selection,setSelection]=useState({game:params.get('game')==='cs2'?'cs2':'valorant',service:params.get('service')||'rank',mapId:params.get('map')||'mirage',editor:""});
+  const update=useCallback((game:GameId,service:ServiceType,mapId:string,editor:string)=>setSelection({game,service,mapId,editor}),[]);
   const {t}=useLocale();
   const requested=params.get('service');
   if(requested==='coaching'||requested==='faceit'||requested==='leveling'){
@@ -27,5 +27,5 @@ export default function Configure() {
         <Link className="context-link mt-6 inline-block py-3" to="/#services">{t('productFlow.services')}</Link>
       </main><Footer/></div>;
   }
-  return <div className="commerce-type product-page min-h-screen bg-background text-foreground"><Header variant="product" game={selection.game as GameId}/><main id="main-content"><PriceCalculator onSelectionChange={update}/><Bundles game={selection.game as GameId} service={selection.service as ServiceType} mapId={selection.mapId}/></main><Footer /></div>;
+  return <div className="commerce-type product-page min-h-screen bg-background text-foreground"><Header variant="product" game={selection.game as GameId}/><main id="main-content"><PriceCalculator onSelectionChange={update}/><Bundles game={selection.game as GameId} service={selection.service as ServiceType} mapId={selection.mapId} editor={selection.editor}/></main><Footer /></div>;
 }

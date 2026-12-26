@@ -158,3 +158,16 @@ it("sorts billing countries in the active language while preserving the original
   if(lang==='de')expect(select.selectedOptions[0].text).toBe('Deutschland');
  }
 });
+
+it("warns before editing a selection and keeps sensitive fields out of storage",()=>{
+ const {container}=render(<LocaleProvider><MemoryRouter initialEntries={['/checkout?game=valorant&from=5&to=6']}><Checkout/></MemoryRouter></LocaleProvider>);
+ const note=container.querySelector("#notes")!;
+ fireEvent.change(note,{target:{value:"Private note"}});
+ fireEvent.change(container.querySelector("#accPass")!,{target:{value:"Private login"}});
+ fireEvent.click(screen.getByRole("link",{name:translate("polish.edit")}));
+ const warning=screen.getByRole("alertdialog");
+ fireEvent.click(within(warning).getByRole("button",{name:translate("purchase.stay")}));
+ expect(note).toHaveValue("Private note");
+ expect(JSON.stringify([sessionStorage,localStorage])).not.toContain("Private");
+ expect(api.invoke).not.toHaveBeenCalled();
+});

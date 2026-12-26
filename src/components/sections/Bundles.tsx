@@ -47,7 +47,7 @@ function useRankLight(root:React.RefObject<HTMLElement>,game:GameId,mode:string)
   },[root,game,mode]);
 }
 
-export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{game?:GameId;service?:ServiceType;mapId?:string}) => {
+export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id,editor}:{editor?:string;game?:GameId;service?:ServiceType;mapId?:string}) => {
   const { t,language } = useLocale();
   const grainId=useId();
   const navigate=useNavigate(),mode=game==='cs2'&&service==='map'?'map':'rank',ranks=getRanks(game,mode),offers=BUNDLES.filter(bundle=>bundle.game===game&&(bundle.service||'rank')===mode);
@@ -89,7 +89,7 @@ export const Bundles = ({game='valorant',service='rank',mapId=CS2_MAPS[0].id}:{g
             : t('rankPicker.divisions',{count:toIndex-fromIndex});
           const style = { "--rank-color": premier?premierRatingColor(bundle.toRating!):to?.color || "#939aa8" } as CSSProperties;
           return (
-            <Link key={bundle.id} to={`/bundles/${bundle.id}`+(mode==='map'?'?map='+encodeURIComponent(selectedMap):'')} data-game={game} className="bundle-card group" style={style}>
+            <Link key={bundle.id} state={{editor}} to={`/bundles/${bundle.id}`+(mode==='map'?'?map='+encodeURIComponent(selectedMap):'')} data-game={game} className="bundle-card group" style={style}>
               <div className="bundle-art" aria-hidden="true">
                 <img className="bundle-scene" loading="lazy" src={`/maps/${game}/${scene}.jpg`} alt=""/>
                 <div className="bundle-art-grid" />
