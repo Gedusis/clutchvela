@@ -416,15 +416,10 @@ try {
     await booster.client.rpc("claim_order", { _order_id: orderId }),
     "Verified claim",
   );
-  must(
-    await a.client.from("order_messages").insert({
-      order_id: orderId,
-      sender_id: a.id,
-      sender_role: "customer",
-      message: "QA customer message",
-    }),
+  assert(must(
+    await a.client.rpc("send_order_message", { _order_id: orderId, _message: "QA customer message" }),
     "Order chat",
-  );
+  ) === "sent", "Chat message was blocked");
   assert(
     must(
       await b.client

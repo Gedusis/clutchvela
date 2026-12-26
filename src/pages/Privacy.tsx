@@ -34,8 +34,11 @@ const Privacy = () => {
     subtitle="What we collect, how we use it, and how your payments stay protected."
   >
     <div className="divide-y divide-border">
-      {[...sections,{title:t("experience.privacyTrainingTitle"),body:t("experience.privacyTrainingBody")}].map((s,i) => (
-        <section key={s.title} id={i===3?"credentials":undefined} className="scroll-mt-24 pb-7">
+      {[...sections,
+        {title:t("experience.privacyTrainingTitle"),body:t("experience.privacyTrainingBody")},
+        {title:t("moderation.privacyTitle"),body:t("moderation.privacyBody")}
+      ].map((s,i) => (
+        <section key={s.title} id={i===3?"credentials":i===6?"order-chat":undefined} className="scroll-mt-24 pb-7">
           <h2 className="text-lg font-bold">{s.title}</h2>
           <p className="mt-2 text-muted-foreground">{s.body}</p>
           {i===3 && <p className="mt-2">{t("journey.handoff")} Change your game password after play to end access with the old login. <Link to="/contact?topic=Saved+login+removal">Ask about removing stored details</Link>.</p>}

@@ -21,12 +21,18 @@ try{
   await context.route('https://vcpbytvylxklxhqbcgdq.supabase.co/**',async route=>{
    const url=new URL(route.request().url()),path=url.pathname;
    let status=200,body=[];
-   if(path==='/rest/v1/orders'){
+   if(path==='/rest/v1/orders'||path==='/rest/v1/order_receipts'){
     if(failOrders){status=503;body={code:'unavailable',message:'QA temporary failure'};}
     else {const row={...fixture,status:state};body=url.searchParams.has('id')?{...row,id:url.searchParams.get('id').slice(3)}:[row,{...row,id:secondId,order_number:'CV-QA-VALORANT',game:'valorant',status:'completed'},{...row,id:'12345678-1234-4234-8234-123456789aaa',order_number:'CV-QA-CS2-COMPLETE',status:'completed'}];}
+   }else if(path==='/rest/v1/rpc/send_order_message'){
+    if(failMessage){status=503;body={code:'unavailable',message:'QA message failure'};}
+    else {
+     const {_order_id,_message}=route.request().postDataJSON();
+     messages.push({order_id:_order_id,message:_message,sender_id:owner,sender_role:'customer',id:crypto.randomUUID(),created_at:new Date().toISOString()});
+     body='sent';
+    }
    }else if(path==='/rest/v1/order_messages'){
-    if(route.request().method()==='POST'){if(failMessage){status=503;body={code:'unavailable',message:'QA message failure'};}else{const message={...route.request().postDataJSON(),id:crypto.randomUUID(),created_at:new Date().toISOString()};messages.push(message);body=message;}}
-    else body=messages.filter(message=>'eq.'+message.order_id===url.searchParams.get('order_id'));
+    body=messages.filter(message=>'eq.'+message.order_id===url.searchParams.get('order_id'));
    }else if(path==='/auth/v1/user'){
     emailAttempts++;
     if(failEmail){status=503;body={msg:'QA email temporarily unavailable'};}else body=user;

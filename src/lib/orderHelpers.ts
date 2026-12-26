@@ -1,6 +1,9 @@
 import type { Tables } from "@/integrations/supabase/types";
 
-export type OrderRow = Tables<"orders"> & { checkout_selection?: string | null };
+// Customer contact fields are available only through the owner/admin receipt view.
+export const sharedOrderFields = "id,order_number,user_id,booster_id,game,region,mode,from_rank,to_rank,from_rank_index,to_rank_index,add_ons,priority,total_price,status,created_at,updated_at,paid_at,progress_pct,eta_at,closed_at,checkout_selection,payment_cents,payment_currency,notes";
+export type OrderRow = Omit<Tables<"order_receipts">, "contact_email" | "discord_handle" | "checkout_selection"> &
+  Partial<Pick<Tables<"orders">, "notes" | "contact_email" | "discord_handle" | "checkout_selection">>;
 
 // Receipts always show the amount originally billed, even after a locale switch.
 export function formatOrderTotal(order: Pick<OrderRow, "payment_currency" | "payment_cents" | "total_price">, language: string) {

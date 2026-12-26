@@ -27,7 +27,8 @@ import {boundedRead} from '@/lib/boundedRead';
 import { AccountAdmin } from "@/components/AccountAdmin";
 import { PaymentIssues } from "@/components/PaymentIssues";
 import { AdminTips } from "@/components/AdminTips";
-import { Heart } from "lucide-react";
+import { ChatModeration } from "@/components/ChatModeration";
+import { Heart, ShieldAlert } from "lucide-react";
 
 const STATUSES = ["pending", "paid", "in_progress", "completed", "cancelled", "refunded"] as const;
 
@@ -59,6 +60,7 @@ const Admin = () => {
   const {t,language}=useLocale();
   const {hash} = useLocation();
   const navigate = useNavigate();
+  const [chatCount, setChatCount] = useState<number | null>(0);
   const [paymentCount,setPaymentCount] = useState<number | null>();
   const [snapshot,setSnapshot]=useState<Date>();
   const { toast } = useToast();
@@ -76,7 +78,7 @@ const Admin = () => {
     setLoading(true);
     setLoadError(false);
     try {const [{ data: o,error:oe }, { data: b,error:be }, { data: a,error:ae }] = await Promise.all([
-      boundedRead(signal=>supabase.from("orders").select("*").order("created_at", { ascending: false }).abortSignal(signal)),
+      boundedRead(signal=>supabase.from("order_receipts").select("*").order("created_at", { ascending: false }).abortSignal(signal)),
       boundedRead(signal=>supabase.from("booster_profiles").select("id, user_id, display_name, is_verified, is_active, peak_rank, main_games, created_at").order("created_at", { ascending: false }).abortSignal(signal)),
       boundedRead(signal=>supabase.from("booster_applications").select("id, user_id, display_name, peak_rank, main_games, languages, pitch, proof_url, status, created_at").order("created_at", { ascending: false }).abortSignal(signal)),
     ]);
@@ -188,6 +190,7 @@ const Admin = () => {
     {id:"orders", label:t("adminDesign.queue"), icon:Package, count:pendingRequests},
     {id:"listings", label:t("workspace.listings"), icon:Tags},
     {id:"payments", label:t("workspace.payments"), icon:CreditCard, count:paymentCount},
+    {id:"moderation", label:t("moderation.queue"), icon:ShieldAlert, count:chatCount},
     {id:"tips", label:t("tips.queue"), icon:Heart},
     {id:"boosters", label:t("workspace.boosters"), icon:Users, count:pendingApps.length + pendingBoosters.length},
     {id:"coaching", label:t("coachingPage.nav"), icon:GraduationCap},
@@ -236,6 +239,7 @@ const Admin = () => {
           <div className="cv-admin-content" id={panel.id}>
           <div hidden={panel.id!=="listings"}><AccountAdmin /></div>
           <div hidden={panel.id!=="payments"}><PaymentIssues refresh={load} onCount={setPaymentCount} /></div>
+          <ChatModeration active={panel.id==="moderation"} onCount={setChatCount}/>
           {panel.id==="tips" && <AdminTips/>}
           {panel.id==="system" && <OperationalStatus/>}
           {panel.id==="coaching" && <div id="coaches"><CoachingSessions /><CoachProfileEditor review /></div>}

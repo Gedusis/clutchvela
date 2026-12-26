@@ -326,6 +326,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          checkout_selection: string | null
           account_password: string | null
           account_username: string | null
           add_ons: string[]
@@ -837,6 +838,33 @@ export type Database = {
       }
     }
     Views: {
+      order_receipts: {
+        Row: Pick<Database["public"]["Tables"]["orders"]["Row"],
+          "id" | "order_number" | "user_id" | "booster_id" | "game" | "region" | "mode" |
+          "from_rank" | "to_rank" | "from_rank_index" | "to_rank_index" | "add_ons" | "priority" |
+          "total_price" | "status" | "created_at" | "updated_at" | "paid_at" | "progress_pct" |
+          "eta_at" | "closed_at" | "checkout_selection" | "payment_cents" | "payment_currency" |
+          "contact_email" | "discord_handle">
+        Relationships: []
+      }
+      admin_chat_reviews: {
+        Row: {
+          id: string
+          order_id: string
+          order_number: string
+          message_id: string | null
+          message: string | null
+          sender_id: string | null
+          sender_role: string
+          reporter_id: string | null
+          reason: "contact" | "credentials" | "payment" | "abuse" | "other"
+          created_at: string
+          decision: "reviewed" | "dismissed" | null
+          reviewed_by: string | null
+          reviewed_at: string | null
+        }
+        Relationships: []
+      }
       my_order_tips: {
         Row: {
           id: string
@@ -882,6 +910,18 @@ export type Database = {
       }
     }
     Functions: {
+      send_order_message: {
+        Args: { _order_id: string; _message: string }
+        Returns: "sent" | "contact" | "credentials" | "payment" | "abuse"
+      }
+      report_order_message: {
+        Args: { _message_id: string; _reason: Database["public"]["Views"]["admin_chat_reviews"]["Row"]["reason"] }
+        Returns: undefined
+      }
+      review_chat_flag: {
+        Args: { _flag_id: string; _decision: "reviewed" | "dismissed" }
+        Returns: undefined
+      }
       admin_order_tips: {
         Args: Record<never, never>
         Returns: {
@@ -1009,51 +1049,7 @@ export type Database = {
       }
       release_order: {
         Args: { _order_id: string }
-        Returns: {
-          account_password: string | null
-          account_username: string | null
-          add_ons: string[]
-          base_price: number
-          booster_id: string | null
-          booster_payout: number
-          cashback_awarded: number
-          cashback_settled: boolean
-          closed_at: string | null
-          contact_email: string
-          created_at: string
-          credits_applied: number
-          discord_handle: string | null
-          eta_at: string | null
-          friend_code_discount: number
-          friend_code_used: string | null
-          from_rank: string
-          from_rank_index: number
-          game: Database["public"]["Enums"]["order_game"]
-          id: string
-          member_discount: number
-          mode: Database["public"]["Enums"]["order_mode"]
-          notes: string | null
-          order_number: string
-          paid_at: string | null
-          priority: boolean
-          priority_via_membership: boolean
-          progress_pct: number
-          region: Database["public"]["Enums"]["order_region"]
-          status: Database["public"]["Enums"]["order_status"]
-          stripe_payment_intent_id: string | null
-          stripe_session_id: string | null
-          to_rank: string
-          to_rank_index: number
-          total_price: number
-          updated_at: string
-          user_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "orders"
-          isOneToOne: true
-          isSetofReturn: false
-        }
+        Returns: undefined
       }
       renew_membership: {
         Args: {

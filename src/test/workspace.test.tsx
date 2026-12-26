@@ -14,8 +14,9 @@ vi.mock("@/components/PaymentIssues",()=>({PaymentIssues:()=><p>Payment review</
 vi.mock("@/hooks/useAuth",()=>({useAuth:()=>({user:{id:"staff"},isOwner:false})}));
 vi.mock("@/integrations/supabase/client",()=>({supabase:{
   rpc:api.rpc,
+  channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:vi.fn(),
   from:(table:string)=>({
-    select(){return this;},order(){return this;},eq(){return this;},
+    select(){return this;},order(){return this;},eq(){return this;},is(){return this;},range(){return this;},
     abortSignal(){
       if(table==="booster_earnings")return api.earnings();
       return {data:table==="booster_applications"?[{
@@ -51,6 +52,8 @@ it("switches admin sections without giving staff access controls to non-owners",
   fireEvent.click(screen.getByRole("link",{name:"Payments"}));
   expect(screen.getByText("Editor")).not.toBeVisible();
   expect(screen.getByText("Payment review")).toBeVisible();
+  fireEvent.click(screen.getByRole("link",{name:"Chat review"}));
+  expect(await screen.findByText("No chats need review.")).toBeVisible();
 });
 
 it("switches tracked orders with the correct booster, progress, ETA and order link",async()=>{

@@ -21,7 +21,7 @@ export function useCheckoutOrder(id: string | null | undefined, pollPending = tr
     setLoading(true);
     async function refresh() {
       try {
-        const { data, error: failure } = await boundedRead(signal=>supabase.from("orders").select("*").eq("id", id!).abortSignal(signal).maybeSingle(),request.signal);
+        const { data, error: failure } = await boundedRead(signal=>supabase.from("order_receipts").select("*").eq("id", id!).abortSignal(signal).maybeSingle(),request.signal);
         if (failure) throw failure;
         if (!active) return;
         setOrder(data as OrderRow | null); setError(false); setLoading(false);

@@ -1,6 +1,7 @@
 import { OrderRoute } from "@/components/OrderRoute";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { OrderAttachments } from "@/components/OrderAttachments";
+import { ReportMessage } from "@/components/ReportMessage";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Loader2, Send, MessageCircle, Lock, Eye, EyeOff } from "lucide-react";
-import { formatOrderTotal, STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
+import { formatOrderTotal, sharedOrderFields, STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import type { Tables } from "@/integrations/supabase/types";
 import { cn } from "@/lib/utils";
 import { OrderTimeline } from "@/components/OrderTimeline";
@@ -23,6 +24,9 @@ import { dashboardReturnPath } from "@/lib/orderFilters";
 import { readSessionValue, writeSessionValue } from "@/lib/supportState";
 
 type Msg = Tables<"order_messages">;
+
+// Keep likely secrets out of tab storage while typing. The server checks every send.
+const sensitiveDraft = /@|\[at\]|\(at\)|(?:\d[\s().-]*){6}|password|passcode|passwd|passwort|mot de passe|contraseña|otp|2fa|mfa|\bpwd\b|discord|telegram|whatsapp|paypal|iban|cvv/i;
 
 const roleLabel = (role: string, t: (path: string) => string): string => {
   if (role === "admin") return t("orderDetail.roleAdmin");
@@ -44,7 +48,11 @@ const OrderDetailSession = () => {
   const draftKey = "cv-order-draft:" + JSON.stringify([user?.id, id]);
   const [draft, setDraft] = useState(() => readSessionValue(draftKey).slice(0, 2000));
   const [draftSaved, setDraftSaved] = useState(false);
-  useEffect(() => { setDraftSaved(writeSessionValue(draftKey, draft)); }, [draftKey, draft]);
+  const revision = useRef(0);
+  useEffect(() => {
+    const save = !sensitiveDraft.test(draft.normalize("NFKC"));
+    setDraftSaved(writeSessionValue(draftKey, save ? draft : "") && save);
+  }, [draftKey, draft]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
@@ -65,7 +73,7 @@ const OrderDetailSession = () => {
     setShowPwd(false);
     const load = async () => {
       try { const [{ data: o,error:orderError }, { data: m,error:messageError }] = await Promise.all([
-        supabase.from("orders").select("*").eq("id", id).maybeSingle(),
+        supabase.from("orders").select(sharedOrderFields).eq("id", id).maybeSingle(),
         supabase.from("order_messages").select("*").eq("order_id", id).order("created_at"),
       ]);
       if (!active) return;
@@ -97,6 +105,12 @@ const OrderDetailSession = () => {
     return () => { active=false; supabase.removeChannel(ch); };
   }, [id, user, navigate, toast, t,retry]);
 
+  useEffect(() => {
+    if (!loading && (where.hash.startsWith("#message-") || where.hash === "#order-chat")) {
+      document.getElementById(where.hash.slice(1))?.scrollIntoView?.({ block: "center" });
+    }
+  }, [loading, where.hash]);
+
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (sendLock.current || !draft.trim() || !order || !user) return;
@@ -104,16 +118,20 @@ const OrderDetailSession = () => {
     setSendError("");
     setSending(true);
     const body = draft.trim().slice(0,2000);
-    const role = isAdmin ? "admin" : isBooster && order.booster_id === user.id ? "booster" : "customer";
-    try { const { error } = await supabase.from("order_messages").insert({
-      order_id: order.id,
-      sender_id: user.id,
-      sender_role: role,
-      message: body,
-    });
-    if (error) throw error;
-    setDraft(current=>current.trim()===body?"":current);
-    } catch(error) {setSendError(error instanceof Error ? error.message : t("common.somethingWentWrong"));}
+    const sentRevision = revision.current;
+    try {
+      const { data, error } = await supabase.rpc("send_order_message", { _order_id: order.id, _message: body });
+      if (error || !data) throw error;
+      if (data !== "sent") {
+        if (revision.current === sentRevision) {
+          writeSessionValue(draftKey, "");
+          setDraftSaved(false);
+        }
+        setSendError(t("moderation.blocked." + data));
+        return;
+      }
+      if (revision.current === sentRevision) setDraft("");
+    } catch {setSendError(t("common.somethingWentWrong"));}
     finally {setSending(false);sendLock.current=false;}
   };
 
@@ -165,6 +183,10 @@ const OrderDetailSession = () => {
               <MessageCircle className="h-5 w-5 text-accent" />
               <h2 className="font-bold">{t("orderDetail.orderChat")}</h2>
             </div>
+            <div id="chat-rules" className="mb-4 border-l-2 border-accent pl-3 text-sm leading-relaxed">
+              <p>{t("moderation.rules")}</p>
+              <Link to="/privacy#order-chat" className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">{t("moderation.notice")}</Link>
+            </div>
             {requestClip && <p className="mb-4 border-l-2 border-accent pl-3 text-sm leading-relaxed">{t("coachingPage.clipRequest")}</p>}
             <div tabIndex={0} role="log" aria-label={t("orderDetail.orderChat")} aria-live="polite" className="flex h-[min(48dvh,420px)] flex-col gap-3 overflow-y-auto pr-2">
               {messages.length === 0 ? (
@@ -173,9 +195,13 @@ const OrderDetailSession = () => {
                 messages.map((m) => {
                   const mine = m.sender_id === user?.id;
                   return (
-                    <div key={m.id} className={cn("flex flex-col gap-1 max-w-[80%]", mine ? "ml-auto items-end" : "items-start")}>
-                      <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{roleLabel(m.sender_role, t)}</div>
-                      <div className={cn("whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm", mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
+                    <div key={m.id} id={"message-" + m.id} className={cn("flex max-w-[90%] flex-col gap-1 rounded-xl target:ring-2 target:ring-inset target:ring-accent", mine ? "ml-auto items-end" : "items-start")}>
+                      <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                        <span className="font-bold uppercase tracking-wider">{roleLabel(m.sender_role, t)}</span>
+                        <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString(language, {dateStyle:"short", timeStyle:"short"})}</time>
+                        {!mine && <ReportMessage messageId={m.id} />}
+                      </div>
+                      <div className={cn("max-w-full whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm", mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
                         {m.message}
                       </div>
                     </div>
@@ -184,8 +210,8 @@ const OrderDetailSession = () => {
               )}
             </div>
             <form onSubmit={sendMessage} aria-busy={sending} className="mt-4 flex gap-2">
-              <Input value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={t("orderDetail.orderChat")} placeholder={t("orderDetail.messagePlaceholder")} maxLength={2000} className="min-w-0" />
-              <Button type="submit" aria-label={t("common.send")} variant="hero" disabled={sending || !draft.trim()}>
+              <Input value={draft} onChange={(e) => { revision.current++; setSendError(""); setDraft(e.target.value); }} aria-describedby="chat-rules" autoComplete="off" aria-label={t("orderDetail.orderChat")} placeholder={t("orderDetail.messagePlaceholder")} maxLength={2000} className="min-h-11 min-w-0" />
+              <Button type="submit" className="min-h-11 min-w-11" aria-label={t("common.send")} variant="hero" disabled={sending || !draft.trim()}>
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
             </form>

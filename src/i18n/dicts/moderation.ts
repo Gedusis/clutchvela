@@ -1,0 +1,88 @@
+import type { LangMap } from "./types";
+
+export const moderation: LangMap = {
+  en: {
+    finish: { chatAlert: "Order {number} needs a chat review." },
+    moderation: {
+      rules: "Be respectful and discuss only this order. Keep personal details, contact info, passwords, codes and payment details out of chat. Use ClutchVela for all payments and tips.",
+      notice: "Messages are filtered and admins can review this chat.",
+      privacyTitle: "Order chat and moderation",
+      privacyBody: "The customer, assigned booster and ClutchVela admins can read the order chat. We check messages for personal information, login details, direct payments and abuse. For automated blocks we record the order, sender, time and reason without saving the text in the chat or review queue. Admins can see reported messages, who reported them and review decisions.",
+      blocked: {
+        contact: "Remove personal contact details and keep the conversation on ClutchVela.",
+        credentials: "Remove passwords and verification codes. Use the secure order fields for game logins.",
+        payment: "Remove payment details or direct payment requests. Pay and tip through ClutchVela.",
+        abuse: "Please rephrase your message respectfully.",
+      },
+      report: "Report", reportTitle: "Report this message", reportInfo: "Only admins can see your report. They can review the message in context.",
+      reason: "What’s the issue?", submit: "Send report", reported: "Reported to admins",
+      reasons: { contact: "Personal information or outside contact", credentials: "Login details or verification codes", payment: "Direct payment or tip request", abuse: "Harassment or abusive language", other: "Other concern" },
+      queue: "Chat review", history: "Review history", empty: "No chats need review.", emptyHistory: "No reviews yet.",
+      manual: "Reported message", auto: "Blocked automatically", noText: "The message was blocked before delivery. Its text was not saved for review.",
+      sender: "Sender", reporter: "Reported by", open: "Open chat", review: "Mark reviewed", dismiss: "Dismiss", reviewed: "Reviewed", dismissed: "Dismissed",
+    },
+  },
+  fr: {
+    finish: { chatAlert: "Une vérification du chat est nécessaire pour la commande {number}." },
+    moderation: {
+      rules: "Restez courtois et parlez uniquement de cette commande. Ne partagez ni données personnelles, ni coordonnées, ni mots de passe, ni codes, ni informations de paiement. Utilisez ClutchVela pour les paiements et pourboires.",
+      notice: "Les messages sont filtrés et les admins peuvent lire ce chat.",
+      privacyTitle: "Chat de commande et modération",
+      privacyBody: "Le client, le booster assigné et les admins de ClutchVela peuvent lire le chat de la commande. Nous détectons les données personnelles, les identifiants, les paiements directs et les propos abusifs. En cas de blocage automatique, nous enregistrons la commande, l’auteur, la date et le motif sans conserver le texte dans le chat ou la liste de modération. Les admins peuvent voir les messages signalés, les auteurs des signalements et les décisions prises.",
+      blocked: {
+        contact: "Retirez les coordonnées personnelles et poursuivez la conversation sur ClutchVela.",
+        credentials: "Retirez les mots de passe et les codes de vérification. Utilisez les champs sécurisés de la commande pour les identifiants de jeu.",
+        payment: "Retirez les données et demandes de paiement direct. Passez par ClutchVela pour payer ou laisser un pourboire.",
+        abuse: "Merci de reformuler votre message avec respect.",
+      },
+      report: "Signaler", reportTitle: "Signaler ce message", reportInfo: "Seuls les admins voient votre signalement. Ils peuvent lire le message dans son contexte.",
+      reason: "Quel est le problème ?", submit: "Envoyer le signalement", reported: "Signalé aux admins",
+      reasons: { contact: "Données personnelles ou contact externe", credentials: "Identifiants ou codes de vérification", payment: "Demande de paiement direct ou de pourboire", abuse: "Harcèlement ou insultes", other: "Autre problème" },
+      queue: "Modération du chat", history: "Historique", empty: "Aucun chat à vérifier.", emptyHistory: "Aucune vérification pour le moment.",
+      manual: "Message signalé", auto: "Blocage automatique", noText: "Le message a été bloqué avant sa livraison. Son texte n’a pas été conservé pour examen.",
+      sender: "Auteur", reporter: "Signalé par", open: "Ouvrir le chat", review: "Marquer comme vérifié", dismiss: "Classer sans suite", reviewed: "Vérifié", dismissed: "Classé sans suite",
+    },
+  },
+  de: {
+    finish: { chatAlert: "Bitte prüfe den Chat zu Auftrag {number}." },
+    moderation: {
+      rules: "Bleib höflich und besprich nur diesen Auftrag. Teile keine persönlichen Daten, Kontaktdaten, Passwörter, Codes oder Zahlungsdaten im Chat. Nutze für Zahlungen und Trinkgeld ausschließlich ClutchVela.",
+      notice: "Nachrichten werden gefiltert und Admins können den Chat prüfen.",
+      privacyTitle: "Auftragschat und Moderation",
+      privacyBody: "Der Kunde, der zugewiesene Booster und die ClutchVela-Admins können den Auftragschat lesen. Wir prüfen Nachrichten auf persönliche Daten, Zugangsdaten, direkte Zahlungen und Beleidigungen. Bei einer automatischen Sperre erfassen wir Auftrag, Absender, Zeitpunkt und Grund. Der Text wird weder im Chat noch zur Prüfung gespeichert. Admins sehen gemeldete Nachrichten, die meldende Person und die Entscheidungen.",
+      blocked: {
+        contact: "Entferne persönliche Kontaktdaten und bleib für das Gespräch auf ClutchVela.",
+        credentials: "Entferne Passwörter und Bestätigungscodes. Nutze für Spielzugangsdaten die sicheren Auftragsfelder.",
+        payment: "Entferne Zahlungsdaten und direkte Zahlungsanfragen. Nutze ClutchVela für Zahlungen und Trinkgeld.",
+        abuse: "Bitte formuliere deine Nachricht respektvoll.",
+      },
+      report: "Melden", reportTitle: "Nachricht melden", reportInfo: "Nur Admins sehen deine Meldung. Sie können die Nachricht im Zusammenhang prüfen.",
+      reason: "Was ist das Problem?", submit: "Meldung senden", reported: "An Admins gemeldet",
+      reasons: { contact: "Persönliche Daten oder externer Kontakt", credentials: "Zugangsdaten oder Bestätigungscodes", payment: "Direkte Zahlungs- oder Trinkgeldanfrage", abuse: "Belästigung oder Beleidigungen", other: "Anderes Anliegen" },
+      queue: "Chat-Prüfung", history: "Prüfverlauf", empty: "Keine offenen Prüfungen.", emptyHistory: "Bisher keine Prüfungen.",
+      manual: "Gemeldete Nachricht", auto: "Automatisch blockiert", noText: "Die Nachricht wurde vor der Zustellung blockiert. Der Text wurde nicht zur Prüfung gespeichert.",
+      sender: "Absender", reporter: "Gemeldet von", open: "Chat öffnen", review: "Als geprüft markieren", dismiss: "Verwerfen", reviewed: "Geprüft", dismissed: "Verworfen",
+    },
+  },
+  es: {
+    finish: { chatAlert: "El chat del pedido {number} requiere revisión." },
+    moderation: {
+      rules: "Mantén un trato respetuoso y habla solo de este pedido. No compartas datos personales, de contacto o de pago, contraseñas ni códigos. Usa ClutchVela para todos los pagos y propinas.",
+      notice: "Los mensajes se filtran y los administradores pueden revisar el chat.",
+      privacyTitle: "Chat del pedido y moderación",
+      privacyBody: "El cliente, el booster asignado y los administradores de ClutchVela pueden leer el chat del pedido. Buscamos datos personales, credenciales, pagos directos y lenguaje ofensivo. En los bloqueos automáticos registramos el pedido, el remitente, la fecha y el motivo sin guardar el texto en el chat ni en la cola de revisión. Los administradores pueden ver los mensajes denunciados, quién los denunció y las decisiones tomadas.",
+      blocked: {
+        contact: "Elimina los datos de contacto personales y sigue hablando en ClutchVela.",
+        credentials: "Elimina las contraseñas y los códigos de verificación. Usa los campos seguros del pedido para los datos de acceso al juego.",
+        payment: "Elimina los datos de pago y las solicitudes de pago directo. Usa ClutchVela para pagar y dejar propinas.",
+        abuse: "Reformula tu mensaje con respeto.",
+      },
+      report: "Denunciar", reportTitle: "Denunciar este mensaje", reportInfo: "Solo los administradores pueden ver tu denuncia. Pueden revisar el mensaje en su contexto.",
+      reason: "¿Cuál es el problema?", submit: "Enviar denuncia", reported: "Enviado a los administradores",
+      reasons: { contact: "Datos personales o contacto externo", credentials: "Datos de acceso o códigos de verificación", payment: "Solicitud de pago directo o propina", abuse: "Acoso o lenguaje ofensivo", other: "Otro problema" },
+      queue: "Revisión de chats", history: "Historial", empty: "No hay chats pendientes de revisión.", emptyHistory: "Todavía no hay revisiones.",
+      manual: "Mensaje denunciado", auto: "Bloqueado automáticamente", noText: "El mensaje se bloqueó antes de entregarse. El texto no se guardó para revisión.",
+      sender: "Remitente", reporter: "Denunciado por", open: "Abrir chat", review: "Marcar como revisado", dismiss: "Descartar", reviewed: "Revisado", dismissed: "Descartado",
+    },
+  },
+};

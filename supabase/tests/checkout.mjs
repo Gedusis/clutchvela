@@ -6,7 +6,10 @@ const {rows:unprotected}=await db.query("select c.relname from pg_class c join p
 if(unprotected.length)throw Error('Public tables without RLS: '+unprotected.map(row=>row.relname).join(', '));
 console.log('Every public application table has RLS enabled: pass.');
 const {rows:[access]} = await db.query(`
-  select has_table_privilege('authenticated','orders','SELECT') as history,
+  select has_column_privilege('authenticated','orders','order_number','SELECT')
+    and not has_column_privilege('authenticated','orders','contact_email','SELECT')
+    and not has_column_privilege('authenticated','orders','discord_handle','SELECT')
+    and has_table_privilege('authenticated','order_receipts','SELECT') as history,
     has_table_privilege('authenticated','profiles','SELECT') as profile,
     has_table_privilege('service_role','profiles','SELECT') as pricing,
     has_table_privilege('service_role','orders','SELECT') as retry,

@@ -30,7 +30,7 @@ const Inbox = createContext<{
 }>({ rows: [], error: false, markRead: async () => {} });
 const safePath = (path: string) =>
   /^\/orders\/[0-9a-f-]{36}$/.test(path) ||
-  ["/dashboard#support-tickets", "/coaching-studio#coaching-calendar"].includes(
+  ["/admin#moderation", "/dashboard#support-tickets", "/coaching-studio#coaching-calendar"].includes(
     path,
   )
     ? path

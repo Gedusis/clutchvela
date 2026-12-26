@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { OrderRow } from "@/lib/orderHelpers";
+import { sharedOrderFields, type OrderRow } from "@/lib/orderHelpers";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 
 export function newestOrders(snapshot: OrderRow[], current: OrderRow[]) {
@@ -25,7 +25,7 @@ export function useCustomerOrders(userId: string | undefined) {
     const refresh = async () => {
       const version = ++readVersion;
       try {
-        const { data, error: failure } = await supabase.from("orders").select("*").eq("user_id", userId).order("created_at", { ascending: false });
+        const { data, error: failure } = await supabase.from("orders").select(sharedOrderFields).eq("user_id", userId).order("created_at", { ascending: false });
         if (failure) throw failure;
         if (active && version === readVersion) { setOrders(current => newestOrders((data ?? []) as OrderRow[], current)); setError(false); }
       } catch { if (active && version === readVersion) setError(true); }

@@ -7,7 +7,7 @@ import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, ChevronRight, CheckCircle2, Clock3, Hand, BadgeCheck, ShieldAlert } from "lucide-react";
-import { type OrderRow } from "@/lib/orderHelpers";
+import { sharedOrderFields, type OrderRow } from "@/lib/orderHelpers";
 import { OrderRoute } from "@/components/OrderRoute";
 import { Progress } from "@/components/ui/progress";
 import "@/styles/dashboard.css";
@@ -56,7 +56,7 @@ const Boosters = () => {
     setLoadError(false);
     try {const [{ data: q,error:qe }, { data: m,error:me }, { data: prof,error:pe }] = await Promise.all([
       boundedRead(()=> (supabase.rpc as (name:"available_boosts")=>PromiseLike<{data:QueueOrder[] | null;error:{message:string}|null}>)("available_boosts")),
-      boundedRead(signal=>supabase.from("orders").select("*").eq("booster_id", user.id).order("created_at", { ascending: false }).abortSignal(signal)),
+      boundedRead(signal=>supabase.from("orders").select(sharedOrderFields).eq("booster_id", user.id).order("created_at", { ascending: false }).abortSignal(signal)),
       boundedRead(signal=>supabase.from("booster_profiles").select("is_verified").eq("user_id", user.id).eq("is_active", true).abortSignal(signal).maybeSingle()),
     ]);
     if(qe||me||pe)throw Error('Unavailable');
