@@ -6,6 +6,32 @@ import { filterOrders, readOrderFilters, dashboardReturnPath, saveOrderFilters, 
 import { CustomerOrderList } from "@/components/CustomerOrderList";
 import { LocaleProvider } from "@/i18n/LocaleContext";
 import {RouteBoundary} from '@/components/RouteBoundary';
+import Dashboard from "@/pages/Dashboard";
+
+vi.mock("@/hooks/useAuth",()=>({useAuth:()=>({user:{id:"alice"}})}));
+vi.mock("@/hooks/useCustomerOrders",()=>({useCustomerOrders:()=>({orders:orders.slice(1)})}));
+vi.mock("@/components/sections/Header",()=>({Header:()=>null}));
+vi.mock("@/components/OrderTracker",()=>({OrderTracker:()=>null}));
+vi.mock("@/components/NotificationInbox",()=>({NotificationInbox:()=>null}));
+vi.mock("@/components/SavedQuotes",()=>({SavedQuotes:()=><div id="saved-quotes"/>}));
+vi.mock("@/components/SupportTickets",()=>({SupportTickets:()=>null}));
+vi.mock("@/components/MembershipPanel",()=>({MembershipPanel:()=>null}));
+vi.mock("@/components/ReferralPanel",()=>({ReferralPanel:()=>null}));
+vi.mock("@/components/AdminCodeRedeem",()=>({AdminCodeRedeem:()=>null}));
+
+it("keeps a single history and a single copy of each order across repeated dashboard resets",()=>{
+  render(<LocaleProvider><MemoryRouter initialEntries={["/dashboard"]}><Dashboard/></MemoryRouter></LocaleProvider>);
+  for(const game of ["valorant","cs2","valorant"]) {
+    fireEvent.change(screen.getByLabelText("Game"),{target:{value:game}});
+    expect(screen.getByText("Showing 1 of 2 orders")).toBeVisible();
+    fireEvent.click(screen.getByRole("button",{name:"Clear filters"}));
+    expect(screen.getAllByRole("heading",{name:"Order history"})).toHaveLength(1);
+    expect(screen.getAllByText("CV-101")).toHaveLength(1);
+    expect(screen.getAllByText("CV-102")).toHaveLength(1);
+    expect(screen.getByLabelText("Game")).toHaveValue("all");
+  }
+});
+
 const orders = [
  { id: "a", order_number: "CV-100", game: "cs2", status: "paid", from_rank: "Mirage · Silver I", to_rank: "Gold Nova I", region: "EU", mode: "solo", total_price: 10 },
  { id: "b", order_number: "CV-101", game: "valorant", status: "completed", from_rank: "Gold I", to_rank: "Diamond I", region: "EU", mode: "solo", total_price: 20 },

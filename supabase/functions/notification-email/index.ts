@@ -1,5 +1,36 @@
 import {protect} from "../_shared/httpPolicy.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
+type PushJob = { endpoint:string; p256dh:string; auth_key:string; token:string; notice:string; path:string };
+const adminPath = (path:string) => /^\/orders\/[0-9a-f-]{36}#order-chat$/.test(path) ||
+  /^\/admin\/support\?ticket=[0-9a-f-]{36}$/.test(path);
+
+async function sendPush(db: SupabaseClient, vapidDetails: {publicKey:string; privateKey:string; subject:string}) {
+  // Load the Web Push implementation only for installations with VAPID configured.
+  const {default:webpush} = await import("npm:web-push@3.6.7");
+  const {data, error} = await db.rpc("claim_admin_push");
+  if (error) throw error;
+  const results = await Promise.all((data || []).map(async (job:PushJob)=>{
+    try {
+      if (!adminPath(job.path) || !/^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//.test(job.endpoint)) return false;
+      const request = webpush.generateRequestDetails(
+        {endpoint:job.endpoint,keys:{auth:job.auth_key,p256dh:job.p256dh}},
+        JSON.stringify({id:job.notice,path:job.path}),
+        {vapidDetails, TTL:3600, urgency:"high"},
+      );
+      const result = await fetch(job.endpoint, {
+        method:"POST", headers:request.headers, body:request.body,
+        redirect:"error", signal:AbortSignal.timeout(8000),
+      });
+      const expired = result.status===404 || result.status===410;
+      await result.body?.cancel();
+      if (!result.ok && !expired) return false;
+      const finished = await db.rpc("finish_admin_push",{_token:job.token,_expired:expired});
+      return !finished.error && result.ok;
+    } catch { return false; } // Leave transient failures leased for retry, without logging device details.
+  }));
+  return {sent:results.filter(Boolean).length,failed:results.filter(ok=>!ok).length};
+}
 
 Deno.serve(protect(async (req) => {
   if (req.method !== "POST")
@@ -17,12 +48,18 @@ Deno.serve(protect(async (req) => {
   const key = Deno.env.get("RESEND_API_KEY"),
     from = Deno.env.get("EMAIL_FROM"),
     site = Deno.env.get("SITE_URL");
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, service);
+  const publicKey = Deno.env.get("VAPID_PUBLIC_KEY"), privateKey = Deno.env.get("VAPID_PRIVATE_KEY"),
+    subject = Deno.env.get("VAPID_SUBJECT");
+  const push = publicKey && privateKey && subject
+    ? await sendPush(db, {publicKey,privateKey,subject}).catch(()=>({unavailable:true}))
+    : null;
   if (!key || !from || !site)
-    return new Response("Email delivery is not configured", { status: 503 });
+    return push ? Response.json({push, email:"disabled"}, {status:"unavailable" in push ? 503 : 200})
+      : new Response("Delivery is not configured", { status: 503 });
   const origin = new URL(site).origin;
   if (!origin.startsWith("https://"))
     return new Response("HTTPS site URL required", { status: 503 });
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, service);
   const { data: jobs, error } = await db.rpc("claim_notification_emails", {
     _limit: 20,
   });
@@ -32,7 +69,9 @@ Deno.serve(protect(async (req) => {
   for (const job of jobs || []) {
     let provider: string | null = null;
     try {
+      const admin = ["adminSupport","adminContact","adminOrder"].includes(job.kind);
       const path =
+        (admin && adminPath(job.path)) ||
         /^\/orders\/[0-9a-f-]{36}$/.test(job.path) ||
         [
           "/dashboard#support-tickets",
@@ -40,7 +79,7 @@ Deno.serve(protect(async (req) => {
         ].includes(job.path)
           ? job.path
           : "/dashboard";
-      const kind =
+      const kind = admin ? (job.kind==="adminOrder" ? "order chat" : "support request") :
         job.kind === "supportReply"
           ? "support ticket"
           : job.kind === "sessionUpdate"
@@ -57,8 +96,8 @@ Deno.serve(protect(async (req) => {
         body: JSON.stringify({
           from,
           to: [job.recipient],
-          subject: "ClutchVela · " + kind + " update",
-          text: `There is an update to your ClutchVela ${kind}.\n\nView it securely in your account:\n${origin}${path}\n\nClutchVela team`,
+          subject: "ClutchVela · " + kind + (admin ? " needs a reply" : " update"),
+          text: admin ? `A ClutchVela ${kind} needs your reply.\n\nOpen the conversation securely:\n${origin}${path}` : `There is an update to your ClutchVela ${kind}.\n\nView it securely in your account:\n${origin}${path}\n\nClutchVela team`,
         }),
       });
       if (result.ok) provider = (await result.json()).id || null;
@@ -73,5 +112,5 @@ Deno.serve(protect(async (req) => {
     if (provider && !finished.error) sent++;
     else failed++;
   }
-  return Response.json({ sent, failed });
+  return Response.json({ sent, failed, push },{status:push && 'unavailable' in push ? 503 : 200});
 }, "server", key => Deno.env.get(key)));

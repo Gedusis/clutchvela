@@ -27,6 +27,8 @@ import {boundedRead} from '@/lib/boundedRead';
 import { AccountAdmin } from "@/components/AccountAdmin";
 import { PaymentIssues } from "@/components/PaymentIssues";
 import { AdminTips } from "@/components/AdminTips";
+import { AdminAlerts } from "@/components/AdminAlerts";
+import { useAdminAlerts } from "@/hooks/useAdminAlerts";
 import { ChatModeration } from "@/components/ChatModeration";
 import { Heart, ShieldAlert } from "lucide-react";
 
@@ -64,7 +66,8 @@ const Admin = () => {
   const [paymentCount,setPaymentCount] = useState<number | null>();
   const [snapshot,setSnapshot]=useState<Date>();
   const { toast } = useToast();
-  const { isOwner } = useAuth();
+  const { isOwner, isAdmin } = useAuth();
+  const alerts = useAdminAlerts();
   const [query,setQuery]=useState(""), [statusFilter,setStatusFilter]=useState("all");
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [boosters, setBoosters] = useState<BoosterRow[]>([]);
@@ -194,7 +197,7 @@ const Admin = () => {
     {id:"tips", label:t("tips.queue"), icon:Heart},
     {id:"boosters", label:t("workspace.boosters"), icon:Users, count:pendingApps.length + pendingBoosters.length},
     {id:"coaching", label:t("coachingPage.nav"), icon:GraduationCap},
-    {id:"support", label:t("adminDesign.support"), icon:Headset},
+    {id:"support", label:t("adminDesign.support"), icon:Headset,count:alerts.filter(row=>row.kind!=="adminOrder").length},
     ...(isOwner ? [{id:"staff", label:t("adminDesign.staff"), icon:ShieldCheck}] : []),
     {id:"system", label:t("polish.diagnostics"), icon:Activity},
   ];
@@ -211,15 +214,18 @@ const Admin = () => {
       <main id="main-content" className="container cv-workspace cv-admin py-6 sm:py-8">
         <div className="cv-dash-heading">
           <div><h1>{t("nav.admin")}</h1><p>{t("adminDesign.description")}</p></div>
-          {(panel.id==="orders"||panel.id==="boosters")&&<div className="cv-dash-actions">
+          <div className="cv-dash-actions">
+            {isAdmin && <AdminAlerts/>}
+            {(panel.id==="orders"||panel.id==="boosters")&&<>
             <span role="status" className="text-sm text-muted-foreground">
               {!loading&&!loadError&&snapshot&&<span key={snapshot.getTime()} className="cv-snapshot"><CheckCircle2 size={16} aria-hidden/>{t('adminDesign.refreshed',{time:snapshot.toLocaleTimeString(language)})}</span>}
             </span>
             <Button variant="outline" disabled={loading} onClick={()=>void load()}><RefreshCw aria-hidden className={loading?"motion-safe:animate-spin":""}/>{loading?t('common.loading'):t('adminDesign.refresh')}</Button>
-          </div>}
+            </>}
+          </div>
         </div>
         <div className="cv-admin-layout">
-          <nav aria-label={t("adminDesign.panel")} className="cv-admin-nav">
+          <nav data-no-reveal aria-label={t("adminDesign.panel")} className="cv-admin-nav">
             {sections.map(({id,label,icon:Icon,count})=>(
               <Link key={id} to={destination(id)} aria-current={panel.id===id?"page":undefined}>
                 <Icon size={18} aria-hidden/><span>{label}</span>
@@ -392,18 +398,22 @@ const Admin = () => {
             {showClosed ? "Hide closed orders" : `Show closed orders (${orders.filter((o) => o.closed_at).length})`}
           </Button>
         </div>
-        <div className="mt-3 flex flex-wrap items-end gap-4">
-          <label className="grid grow gap-2 text-sm">Search by order number, game or rank
-            <input type="search" value={query} onChange={e=>setQuery(e.target.value)} className="min-h-11 rounded-md border border-input bg-card px-3" />
+        <div className="cv-admin-filters">
+          <label>{t("studio.findOrder")}
+            <input type="search" value={query} onChange={e=>setQuery(e.target.value)} className="min-h-11 rounded-md border border-input bg-background px-3 text-base font-normal" />
           </label>
-          <label className="grid gap-2 text-sm">Order status
-            <select className="min-h-11 rounded-md border border-input bg-card px-3" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>
-              <option value="all">All statuses</option>
-              {orderStatuses.map(item=><option key={item} value={item}>{t("orderFlow.status."+item)}</option>)}
-            </select>
-          </label>
-          <span role="status" className="py-3 text-sm">{visibleOrders.length} results</span>
-          <Button variant="outline" onClick={()=>{setQuery("");setStatusFilter("all")}}>Clear filters</Button>
+          <div className="grid gap-2">
+            <label htmlFor="admin-status">{t("orderTools.status")}</label>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger id="admin-status" className="min-h-11"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("orderTools.allStatuses")}</SelectItem>
+                {orderStatuses.map(item=><SelectItem key={item} value={item}>{t("orderFlow.status."+item)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <span role="status">{t("orderTools.count",{shown:visibleOrders.length,total:orders.filter(o=>showClosed||!o.closed_at).length})}</span>
+          <Button variant="outline" disabled={!query && statusFilter==="all"} onClick={()=>{setQuery("");setStatusFilter("all")}}>{t("orderTools.clear")}</Button>
         </div>
 
         {loading ? (
@@ -422,18 +432,22 @@ const Admin = () => {
                       <td className="p-3 font-mono text-xs">{o.order_number}</td>
                       <td className="p-3 capitalize">{o.game}</td>
                       <td className="p-3"><div className="font-semibold">{o.from_rank}</div><div className="text-xs text-muted-foreground">→ {o.to_rank}</div></td>
-                      <td className="p-3 text-xs text-muted-foreground">{o.contact_email}</td>
+                      <td className="min-w-40 max-w-64 break-words p-3 text-sm text-muted-foreground">{o.contact_email}</td>
                       <td className="p-3 text-right font-bold text-success">{formatEUR(Number(o.total_price))}</td>
                       <td className="p-3">
+                        {o.status==="pending" && o.checkout_selection!=null ?
+                          <span className="inline-flex min-h-11 w-44 items-center gap-2 rounded-md border border-border bg-secondary px-3 text-sm font-medium leading-snug text-foreground">
+                            <Clock aria-hidden className="size-4 shrink-0 text-accent"/>{t("orderFlow.waiting")}
+                          </span> :
                         <Select value={o.status} onValueChange={(v) => updateStatus(o.id, v as typeof STATUSES[number])}>
-                          <SelectTrigger aria-label={t('orderTools.status')+' · '+o.order_number} className={cn("h-8 w-36 border", style.className)}><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t('orderTools.status')+' · '+o.order_number} className={cn("min-h-11 w-44 border text-left", style.className)}><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            {STATUSES.map((s) => <SelectItem key={s} value={s}>{STATUS_STYLES[s].label}</SelectItem>)}
+                            {STATUSES.map((s) => <SelectItem key={s} value={s}>{t("orderFlow.status."+s)}</SelectItem>)}
                           </SelectContent>
-                        </Select>
+                        </Select>}
                       </td>
                       <td className="p-3">
-                        <div className="flex justify-end gap-1">
+                        <div className="flex justify-end gap-2">
                           <Button asChild size="sm" variant="ghost"><Link to={`/orders/${o.id}`}>Open</Link></Button>
                           {o.closed_at ? (
                             <Button size="sm" variant="ghost" onClick={() => reopenOrder(o)}>Reopen</Button>

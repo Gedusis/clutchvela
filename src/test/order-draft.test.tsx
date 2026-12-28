@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-const api = vi.hoisted(() => ({ send: vi.fn(), toast: vi.fn(), user: {id:"alice"}, orderId:"order-a",status:"paid",selection:"" }));
+const api = vi.hoisted(() => ({ listeners:new Map<string,(payload:unknown)=>void>(), messages: [] as object[], typing:vi.fn(), send: vi.fn(), toast: vi.fn(), user: {id:"alice"}, orderId:"order-a",status:"paid",selection:"" }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({user:api.user,isAdmin:false,isBooster:false}) }));
 vi.mock("@/components/sections/Header", () => ({Header:()=>null}));
 vi.mock("@/components/OrderAttachments", () => ({OrderAttachments:()=>null}));
@@ -10,16 +10,62 @@ vi.mock("@/components/OrderTimeline", () => ({OrderTimeline:()=>null}));
 vi.mock("@/components/ReviewForm", () => ({ReviewForm:()=>null}));
 vi.mock("@/hooks/use-toast", () => ({useToast:()=>({toast:api.toast})}));
 vi.mock("@/integrations/supabase/client", () => ({supabase:{
- rpc:api.send,
- from:(table:string)=>{const query={select:()=>query,eq:()=>query,order:async()=>({data:[],error:null}),maybeSingle:async()=>({data:{id:api.orderId,user_id:api.user.id,status:api.status,checkout_selection:api.selection,updated_at:"2026-12-05",created_at:"2026-12-05",order_number:"CV-001",game:"cs2",mode:"duo",region:"EU",from_rank:"Silver I",to_rank:"Gold Nova I",add_ons:[],total_price:10},error:null}),insert:api.send};return query;},
- channel:()=>{const c={on:()=>c,subscribe:()=>c};return c;},removeChannel:vi.fn(),
+ rpc:(name:string,args:unknown)=>name==="set_order_typing"?api.typing(args):api.send(name,args),
+ from:(table:string)=>{const query={select:()=>query,eq:()=>query,order:async()=>({data:api.messages,error:null}),maybeSingle:async()=>({data:table==="order_messages"?api.messages[1]:{id:api.orderId,user_id:api.user.id,status:api.status,checkout_selection:api.selection,updated_at:"2026-12-05",created_at:"2026-12-05",order_number:"CV-001",game:"cs2",mode:"duo",region:"EU",from_rank:"Silver I",to_rank:"Gold Nova I",add_ons:[],total_price:10},error:null}),insert:api.send};return query;},
+ channel:()=>{const c={on:(_event:string,filter:{table?:string},listener:(payload:unknown)=>void)=>{if(filter.table)api.listeners.set(filter.table,listener);return c;},subscribe:()=>c};return c;},removeChannel:vi.fn(),
 }}));
 import OrderDetail from "@/pages/OrderDetail";
 import {LocaleProvider} from "@/i18n/LocaleContext";
 function mount(){return render(<LocaleProvider><MemoryRouter initialEntries={[{pathname:"/orders/"+api.orderId,state:{dashboardSearch:"game=cs2&status=paid"}}]}><Routes><Route path="/orders/:id" element={<OrderDetail/>}/></Routes></MemoryRouter></LocaleProvider>);}
 const input=()=>screen.findByRole("textbox",{name:"Order chat"});
-beforeEach(()=>{vi.clearAllMocks();sessionStorage.clear();localStorage.clear();api.user={id:"alice"};api.orderId="order-a";api.status="paid";api.selection="";});
+beforeEach(()=>{vi.clearAllMocks();sessionStorage.clear();localStorage.clear();api.user={id:"alice"};api.orderId="order-a";api.status="paid";api.selection="";api.messages=[];});
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
+it("follows live messages unless reading older ones, and clears the typing hint",async()=>{
+ mount();await input();
+ const log=screen.getByRole("log");
+ Object.defineProperties(log,{scrollHeight:{value:900,configurable:true},clientHeight:{value:300}});
+ log.scrollTop=600;
+ fireEvent.scroll(log);
+ const incoming=(id:string)=>act(()=>api.listeners.get("order_messages")!({new:{id,sender_role:"booster",sender_id:"staff",message:id,created_at:"2026-12-01T10:00:00Z"}}));
+ incoming("a");
+ expect(log.scrollTop).toBe(900);
+ log.scrollTop=10;
+ fireEvent.scroll(log);
+ incoming("b");
+ expect(log.scrollTop).toBe(10);
+ fireEvent.click(screen.getByRole("button",{name:"New messages"}));
+ expect(log.scrollTop).toBe(900);
+ const typing=(offset:number)=>act(()=>api.listeners.get("order_typing")!({new:{actor:"staff",sender_role:"booster",until_at:new Date(Date.now()+offset).toISOString()}}));
+ typing(5000);
+ expect(screen.getByText(/is typing/)).toBeVisible();
+ typing(-100);
+ expect(screen.queryByText(/is typing/)).toBeNull();
+});
+it("replies with emoji, explicitly requests an admin and restores the draft after editing",async()=>{
+ const base={order_id:api.orderId,created_at:"2026-12-01T10:00:00Z",edited_at:null};
+ api.messages=[{...base,id:"first",sender_id:"staff",sender_role:"booster",message:"Start now?"},
+  {...base,id:"second",sender_id:"alice",sender_role:"customer",message:"Later"}];
+ api.send.mockResolvedValue({data:"sent",error:null});
+ mount();
+ const box=await input();
+ expect(screen.getByText(/Be respectful/)).not.toHaveTextContent(/passwords/);
+ fireEvent.click(screen.getAllByRole("button",{name:"Reply"})[0]);
+ fireEvent.change(box,{target:{value:"Yes"}});
+ expect(api.typing).toHaveBeenCalledWith({_active:true,_order_id:api.orderId});
+ fireEvent.click(screen.getByRole("button",{name:"Add emoji"}));
+ fireEvent.click(await screen.findByRole("button",{name:"👍"}));
+ fireEvent.click(screen.getByRole("button",{name:"Ask admin"}));
+ fireEvent.click(screen.getByRole("button",{name:"Send"}));
+ await waitFor(()=>expect(box).toHaveValue(""));
+ expect(api.send).toHaveBeenCalledWith("send_order_message",{_order_id:api.orderId,_message:"Yes👍",_reply_to:"first",_request_admin:true});
+ fireEvent.change(box,{target:{value:"Draft"}});
+ fireEvent.click(screen.getByRole("button",{name:"Edit"}));
+ expect(box).toHaveValue("Later");
+ fireEvent.change(box,{target:{value:"Tomorrow"}});
+ fireEvent.click(screen.getByRole("button",{name:"Save"}));
+ await waitFor(()=>expect(box).toHaveValue("Draft"));
+ expect(api.send).toHaveBeenCalledWith("edit_order_message",{_message_id:"second",_message:"Tomorrow",_expected_edit:null});
+});
 it("restores a draft after reload and separates both accounts and orders",async()=>{
  const first=mount();fireEvent.change(await input(),{target:{value:"Please start tomorrow"}});first.unmount();
  api.orderId="order-b";const second=mount();expect(await input()).toHaveValue("");second.unmount();

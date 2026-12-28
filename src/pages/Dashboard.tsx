@@ -63,10 +63,10 @@ const DashboardSession = () => {
             <Button className="mt-5 min-h-11" onClick={() => navigate("/configure")}>{t("dashboard.startOrder")}</Button>
           </div>
         ) : (
-          <CustomerOrderList key={user?.id} orders={orders} owner={user?.id} />
+          <CustomerOrderList orders={orders} owner={user?.id} />
         )}
         <NotificationInbox />
-        <SavedQuotes key={user?.id} />
+        <SavedQuotes />
         <SupportTickets />
         <div className="mb-6">
           <MembershipPanel />

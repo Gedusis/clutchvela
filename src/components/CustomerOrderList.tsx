@@ -29,11 +29,11 @@ export function CustomerOrderList({ orders, owner }: { orders: OrderRow[]; owner
   function clear() {
     setParams(previous => { const next = new URLSearchParams(previous); for (const field of ["q", "game", "status"]) next.delete(field); return next; }, { replace: true });
   }
-  return <section aria-labelledby="customer-orders-title" className="cv-history">
+  return <section aria-labelledby="customer-orders-title" className="cv-history" data-no-reveal>
     <div className="cv-history-heading">
       <h2 id="customer-orders-title" className="text-xl font-bold">{t("orderTools.history")}</h2>
       <p role="status" className="text-sm tabular-nums text-muted-foreground">{t("orderTools.count", { shown: visible.length, total: orders.length })}</p>
-      <Button type="button" className="cv-clear-orders" variant="ghost" disabled={!active} onClick={clear}><RotateCcw aria-hidden/>{t("orderTools.clear")}</Button>
+      <Button type="button" className="cv-clear-orders" variant="outline" disabled={!active} onClick={clear}><RotateCcw aria-hidden/>{t("orderTools.clear")}</Button>
     </div>
     <div className="cv-order-filters grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_1fr_1fr]">
       <div className="sm:col-span-2 lg:col-span-1"><label htmlFor="order-search" className="mb-2 block text-sm font-medium">{t("orderTools.search")}</label><div className="relative"><Search aria-hidden className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input id="order-search" type="search" value={filters.query} maxLength={100} onChange={event => change("q", event.target.value)} placeholder={t("orderTools.searchHint")} className="h-11 pl-9" /></div></div>

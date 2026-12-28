@@ -117,9 +117,9 @@ export const ReferralPanel = () => {
 
       <div className="mt-5">
         <label htmlFor={linkId} className="text-xs uppercase tracking-wide text-muted-foreground">{t("referral.yourLink")}</label>
-        <div className="mt-1 flex gap-2">
-          <Input id={linkId} readOnly value={link} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
-          <Button variant="hero" onClick={() => copy(link)} className="gap-2"><Copy className="h-4 w-4" /> {t("referral.copyBtn")}</Button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Input id={linkId} readOnly value={link} className="min-h-11 min-w-0 flex-[1_1_12rem] font-mono text-sm" onFocus={(e) => e.currentTarget.select()} />
+          <Button variant="default" onClick={() => copy(link)} className="min-h-11 shrink-0 gap-2 [white-space:nowrap] [overflow-wrap:normal]"><Copy className="h-4 w-4" /> {t("referral.copyBtn")}</Button>
         </div>
       </div>
 

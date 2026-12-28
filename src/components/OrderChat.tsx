@@ -1,0 +1,234 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowDown, Headset, History, Loader2, MessageCircle, Pencil, Reply, Send, Smile, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { useReadAdminAlerts } from "@/hooks/useAdminAlerts";
+import { ReportMessage } from "@/components/ReportMessage";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+import { useLocale } from "@/i18n/LocaleContext";
+import { followOrderChat, type ChatMessage } from "@/lib/orderChat";
+import { readSessionValue, writeSessionValue } from "@/lib/supportState";
+import { cn } from "@/lib/utils";
+
+const roleKeys: Record<string,string> = {admin:"orderDetail.roleAdmin",customer:"orderDetail.roleCustomer",booster:"orderDetail.roleBooster"};
+const sensitiveDraft = /@|\[at\]|\(at\)|(?:\d[\s().-]*){6}|password|passcode|passwd|passwort|mot de passe|contraseña|otp|2fa|mfa|\bpwd\b|discord|telegram|whatsapp|paypal|iban|cvv/i;
+const iconButton = "size-11 shrink-0 p-0";
+const action = "min-h-11 gap-1 px-2 text-sm text-muted-foreground";
+
+function Versions({message}: {message:ChatMessage}) {
+  const {t,language}=useLocale();
+  const [rows,setRows]=useState<Tables<"order_message_versions">[]>();
+  const [failed,setFailed]=useState(false);
+  async function load(open:boolean) {
+    if (!open) return;
+    setRows(undefined);
+    setFailed(false);
+    try {
+      const {data,error}=await supabase.from("order_message_versions").select("*").eq("message_id",message.id).order("replaced_at");
+      if(error) throw error;
+      setRows(data??[]);
+    } catch {setFailed(true);}
+  }
+  return <Popover onOpenChange={load}>
+    <PopoverTrigger asChild><Button type="button" className={action} variant="ghost"><History aria-hidden/>{t("studio.versions")}</Button></PopoverTrigger>
+    <PopoverContent className="max-h-80 w-96 max-w-[90vw] overflow-auto">
+      <h3 className="font-bold">{t("studio.versions")}</h3>
+      {failed ? <p role="alert">{t("experience.loadError")}</p> : !rows ? <p role="status">{t("common.loading")}</p> :
+        rows.map((row,index)=><div key={row.id} className="mt-3 border-t border-border pt-3">
+          <span className="text-sm text-muted-foreground">{index===0 && t("studio.original")+" · "}{new Date(rows[index-1]?.replaced_at??message.created_at).toLocaleString(language)}</span>
+          <p dir="auto" className="whitespace-pre-wrap break-words">{row.body}</p>
+        </div>)}
+    </PopoverContent>
+  </Popover>;
+}
+
+function useTyping(orderId:string,userId:string) {
+  const [typing,setTyping]=useState("");
+  const last=useRef(0);
+  useEffect(()=>{
+    let timer: ReturnType<typeof setTimeout>;
+    const channel=supabase.channel("typing-"+orderId).on("postgres_changes",{
+      event:"*",schema:"public",table:"order_typing",filter:"order_id=eq."+orderId,
+    },payload=>{
+      const row=payload.new as {actor:string;until_at:string;sender_role:string};
+      if (!row?.actor || row.actor===userId || !roleKeys[row.sender_role]) return;
+      clearTimeout(timer);
+      const delay=Math.min(5000,Date.parse(row.until_at)-Date.now());
+      setTyping(delay>0?row.sender_role:"");
+      timer=setTimeout(()=>setTyping(""),Math.max(0,delay));
+    }).subscribe();
+    return ()=>{clearTimeout(timer);void supabase.removeChannel(channel);};
+  },[orderId,userId]);
+  function signal(active:boolean) {
+    if (active ? Date.now()-last.current<2500 : !last.current) return;
+    last.current=active?Date.now():0;
+    void Promise.resolve(supabase.rpc("set_order_typing",{_order_id:orderId,_active:active})).catch(()=>{});
+  }
+  return {typing,signal};
+}
+
+type Props = {messages:ChatMessage[];orderId:string;userId:string;admin:boolean;hasLogin:boolean;requestClip:boolean;anchor:string;onUpdate:(message:ChatMessage)=>void};
+
+export function OrderChat({messages,orderId,userId,admin,hasLogin,requestClip,anchor,onUpdate}:Props){
+  const {t,language}=useLocale();
+  useReadAdminAlerts(admin ? "/orders/"+orderId+"#order-chat" : undefined);
+  const key="cv-order-draft:"+JSON.stringify([userId,orderId]);
+  const [draft,setDraft]=useState(()=>readSessionValue(key).slice(0,2000));
+  const [saved,setSaved]=useState(false);
+  const [context,setContext]=useState<{kind:"reply"|"edit";message:ChatMessage}>();
+  const [edit,setEdit]=useState("");
+  const [emoji,setEmoji]=useState(false);
+  const [notify,setNotify]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [unread,setUnread]=useState(false);
+  const {typing,signal}=useTyping(orderId,userId);
+  const editMode=context?.kind==="edit";
+  const value=editMode?edit:draft;
+  const input=useRef<HTMLInputElement>(null);
+  const log=useRef<HTMLDivElement>(null);
+  const follow=useRef(!anchor.startsWith("#message-"));
+  const revision=useRef(0);
+  const lock=useRef(false);
+  const byId=new Map(messages.map(m=>[m.id,m]));
+  const newest=messages.at(-1);
+  const previous=useRef(newest?.id);
+  const label=(role:string)=>roleKeys[role]?t(roleKeys[role]):role;
+  function latest(){
+    if(log.current)log.current.scrollTop=log.current.scrollHeight;
+    follow.current=true;setUnread(false);
+  }
+  useLayoutEffect(()=>{
+    if(follow.current || (previous.current!==newest?.id && newest?.sender_id===userId))latest();
+    else if(previous.current!==newest?.id)setUnread(true);
+    previous.current=newest?.id;
+  },[newest?.id,newest?.sender_id,userId]);
+  useEffect(()=>{
+    const save=!sensitiveDraft.test(draft.normalize("NFKC"));
+    setSaved(writeSessionValue(key,save?draft:"")&&save);
+  },[draft,key]);
+
+  function change(text:string){
+    revision.current++;
+    setError("");
+    if(editMode)setEdit(text);else setDraft(text);
+    signal(Boolean(text.trim()));
+  }
+  function select(kind:"reply"|"edit",message:ChatMessage){
+    if (busy) return;
+    setContext({kind,message});
+    setError("");
+    if(kind==="edit")setEdit(message.message);
+    input.current?.focus();
+  }
+  function addEmoji(symbol:string){
+    const from=input.current?.selectionStart??value.length;
+    const to=input.current?.selectionEnd??value.length;
+    const next=value.slice(0,from)+symbol+value.slice(to);
+    if(next.length<=2000)change(next);
+    setEmoji(false);
+    requestAnimationFrame(()=>{input.current?.focus();input.current?.setSelectionRange(from+symbol.length,from+symbol.length);});
+  }
+  async function send(event:React.FormEvent){
+    event.preventDefault();
+    const body=value.trim();
+    if(lock.current || !body)return;
+    const sentRevision=revision.current;
+    lock.current=true;setBusy(true);setError("");signal(false);
+    try {
+      const result=editMode
+        ? await supabase.rpc("edit_order_message",{_message_id:context.message.id,_message:body,_expected_edit:context.message.edited_at})
+        : await supabase.rpc("send_order_message",{_order_id:orderId,_message:body,
+            ...(context?{_reply_to:context.message.id}:{}),...(notify?{_request_admin:true}:{})});
+      if(result.error||!result.data)throw result.error;
+      if(result.data!=="sent"){
+        if(!editMode && sentRevision===revision.current){writeSessionValue(key,"");setSaved(false);}
+        setError(t(result.data==="outdated"?"studio.outdated":"moderation.blocked."+result.data));
+        return;
+      }
+      if(editMode) {
+        const {data}=await supabase.from("order_messages").select("*").eq("id",context.message.id).maybeSingle();
+        if(data)onUpdate(data);
+        setEdit("");
+      } else {
+        if(sentRevision===revision.current)setDraft("");
+        setNotify(false);latest();
+      }
+      setContext(undefined);
+    }catch{setError(t("common.somethingWentWrong"));}
+    finally{lock.current=false;setBusy(false);}
+  }
+  return <section id="order-chat" data-no-reveal className="min-w-0 scroll-mt-24 self-start rounded-2xl border border-border bg-card/70">
+    <div className="space-y-2 border-b border-border p-4 sm:px-5">
+      <h2 className="flex items-center gap-2 text-lg font-bold"><MessageCircle aria-hidden className="size-5 text-accent"/>{t("orderDetail.orderChat")}</h2>
+      <div id="chat-rules" className="text-sm leading-relaxed text-muted-foreground">
+        <p>{t(hasLogin?"moderation.rules":"studio.rules")}</p>
+        <Link to="/privacy#order-chat" className="font-medium text-foreground underline decoration-muted-foreground underline-offset-4 hover:text-accent focus-visible:ring-2 focus-visible:ring-ring">{t("moderation.notice")}</Link>
+      </div>
+      {requestClip && <p className="text-sm">{t("coachingPage.clipRequest")}</p>}
+    </div>
+    <div className="relative">
+      <div tabIndex={0} role="log" ref={log} aria-label={t("orderDetail.orderChat")} aria-live="polite"
+        onScroll={e=>{follow.current=followOrderChat(e.currentTarget);if(follow.current)setUnread(false);}}
+        className="flex h-[clamp(20rem,50dvh,34rem)] flex-col gap-4 overflow-y-auto overscroll-contain p-4 focus-visible:ring-2 focus-visible:ring-ring sm:p-5">
+        {!messages.length && <p className="m-auto text-sm text-muted-foreground">{t("orderDetail.noMessages")}</p>}
+        {messages.map(m=>{
+          const mine=m.sender_id===userId;
+          const parent=m.reply_to?byId.get(m.reply_to):undefined;
+          return <article id={"message-"+m.id} key={m.id} className={cn("flex max-w-[96%] shrink-0 flex-col rounded-xl target:ring-2 target:ring-accent sm:max-w-[85%]",mine?"ml-auto items-end":"items-start")}>
+            <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
+              <strong className="text-sm text-foreground">{label(m.sender_role)}</strong>
+              <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString(language,{dateStyle:"short",timeStyle:"short"})}</time>
+              {m.edited_at && <span title={new Date(m.edited_at).toLocaleString(language)}>{t("studio.edited")}</span>}
+              {m.admin_requested && <span className="font-semibold text-accent">{t("studio.requested")}</span>}
+            </div>
+            <div className={cn("max-w-full rounded-2xl px-4 py-2.5 text-[.975rem] leading-relaxed [overflow-wrap:anywhere]",mine?"rounded-tr-sm bg-primary text-primary-foreground":"rounded-tl-sm bg-secondary text-foreground")}>
+              {parent && <a className="mb-2 block border-l-2 border-current pl-2 text-sm hover:underline" href={"#message-"+parent.id}>
+                <strong>{label(parent.sender_role)}</strong><span className="line-clamp-2">{parent.message}</span>
+              </a>}
+              <p dir="auto" className="whitespace-pre-wrap">{m.message}</p>
+            </div>
+            <div className="flex flex-wrap items-center">
+              <Button type="button" className={action} variant="ghost" disabled={busy} onClick={()=>select("reply",m)}><Reply aria-hidden/>{t("studio.reply")}</Button>
+              {mine?<Button type="button" className={action} variant="ghost" disabled={busy} onClick={()=>select("edit",m)}><Pencil aria-hidden/>{t("common.edit")}</Button>:<ReportMessage messageId={m.id}/>}
+              {admin && m.edited_at && <Versions message={m}/>}
+            </div>
+          </article>;
+        })}
+      </div>
+      {unread && <Button type="button" onClick={latest} className="absolute bottom-2 left-1/2 min-h-11 -translate-x-1/2 shadow-lg"><ArrowDown aria-hidden/>{t("studio.new")}</Button>}
+    </div>
+    <form onSubmit={send} aria-busy={busy} className="border-t border-border p-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <span role="status" className="text-sm text-muted-foreground">{typing?t("studio.typing",{role:label(typing)}):""}</span>
+        {!admin && !editMode && <Button type="button" aria-pressed={notify} variant={notify?"secondary":"ghost"} disabled={busy} className={cn(action,notify&&"text-accent")} onClick={()=>setNotify(v=>!v)}><Headset aria-hidden/>{t(notify?"studio.willNotify":"studio.ask")}</Button>}
+      </div>
+      {context && <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border-l-2 border-accent bg-secondary pl-3 text-sm">
+        <div className="min-w-0"><strong>{editMode?t("studio.editing"):t("studio.replyTo",{role:label(context.message.sender_role)})}</strong>
+          <p className="truncate text-muted-foreground">{context.message.message}</p></div>
+        <Button type="button" variant="ghost" className={iconButton} aria-label={t("common.cancel")} disabled={busy} onClick={()=>{setContext(undefined);setError("");setEdit("");input.current?.focus();}}><X aria-hidden/></Button>
+      </div>}
+      <div className="flex items-center gap-1.5">
+        <Popover open={emoji} onOpenChange={setEmoji}>
+          <PopoverTrigger asChild><Button type="button" variant="ghost" className={iconButton} aria-label={t("studio.emoji")} disabled={busy}><Smile aria-hidden/></Button></PopoverTrigger>
+          <PopoverContent align="start" className="grid w-fit grid-cols-4 p-1">{["👍","🙌","🎯","🔥","😊","😅","🤝","👏","💪","🎉","❤️","✅"].map(symbol=>
+            <Button type="button" key={symbol} variant="ghost" className="size-11 p-0 text-xl" onClick={()=>addEmoji(symbol)}>{symbol}</Button>)}</PopoverContent>
+        </Popover>
+        <Input ref={input} value={value} onChange={e=>change(e.target.value)} onBlur={()=>signal(false)} readOnly={busy&&editMode}
+          aria-describedby="chat-rules" autoComplete="off" aria-label={t("orderDetail.orderChat")} placeholder={t("orderDetail.messagePlaceholder")} maxLength={2000}
+          className="min-h-11 min-w-0 flex-1 text-base" />
+        <Button type="submit" className={iconButton} aria-label={t(editMode?"common.save":"common.send")} disabled={busy || !value.trim()}>
+          {busy?<Loader2 aria-hidden className="motion-safe:animate-spin"/>:<Send aria-hidden/>}
+        </Button>
+      </div>
+      {error && <p role="alert" className="mt-3 border-l-2 border-destructive pl-3 text-sm leading-relaxed text-foreground"><strong>{t("orderDetail.couldNotSend")}</strong> · {error}</p>}
+      {draft && !editMode && <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm text-muted-foreground">
+        {saved && <span>{t("supportFlow.draft")}</span>}
+        <Button type="button" variant="ghost" className={action} onClick={()=>change("")}>{t("orderTools.clearDraft")}</Button>
+      </div>}
+    </form>
+  </section>;
+}

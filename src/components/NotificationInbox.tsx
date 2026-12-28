@@ -1,6 +1,6 @@
 import {
-  createContext,
   useContext,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -14,27 +14,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLocale } from "@/i18n/LocaleContext";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { Button } from "@/components/ui/button";
-type Notice = {
-  id: string;
-  kind: string;
-  details: Record<string, string | number>;
-  path: string;
-  created_at: string;
-  read_at: string | null;
-};
+import { Inbox, safePath, type Notice } from "@/hooks/useAdminAlerts";
+
 const db = supabase as SupabaseClient;
-const Inbox = createContext<{
-  rows: Notice[];
-  error: boolean;
-  markRead: () => Promise<void>;
-}>({ rows: [], error: false, markRead: async () => {} });
-const safePath = (path: string) =>
-  /^\/orders\/[0-9a-f-]{36}$/.test(path) ||
-  ["/admin#moderation", "/dashboard#support-tickets", "/coaching-studio#coaching-calendar"].includes(
-    path,
-  )
-    ? path
-    : "/dashboard";
 
 function Provider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -96,6 +78,7 @@ function Provider({ children }: { children: ReactNode }) {
           seen.current.add(row.id);
           try {
             if (
+              !["adminSupport","adminContact","adminOrder"].includes(row.kind) &&
               "Notification" in window &&
               Notification.permission === "granted" &&
               localStorage.getItem("cv-alerts:" + user.id) === "enabled"
@@ -119,25 +102,25 @@ function Provider({ children }: { children: ReactNode }) {
       void supabase.removeChannel(channel);
     };
   }, [user, t]);
-  const markRead = async () => {
+  const markRead = useCallback(async (path?:string) => {
     if (!user) return;
     const ids = rows.filter((row) => !row.read_at).map((row) => row.id);
     if (!ids.length) return;
     const read_at = new Date().toISOString();
-    const result = await db
+    const query = db
       .from("user_notifications")
       .update({ read_at })
       .eq("user_id", user.id)
-      .is("read_at", null)
-      .select("id");
+      .is("read_at", null);
+    const result = await (path ? query.eq("path",path) : query).select("id");
     if (result.error) setError(true);
-    else
+    else if(result.data.length)
       setRows((current) =>
         current.map((row) =>
           result.data.some(item => item.id === row.id) ? { ...row, read_at } : row,
         ),
       );
-  };
+  },[rows,user]);
   return (
     <Inbox.Provider value={{ rows, error, markRead }}>
       {children}
@@ -176,7 +159,7 @@ export function NotificationInbox() {
         <Button
           variant="outline"
           disabled={!rows.some((row) => !row.read_at)}
-          onClick={markRead}
+          onClick={()=>void markRead()}
         >
           {t("finish.markRead")}
         </Button>

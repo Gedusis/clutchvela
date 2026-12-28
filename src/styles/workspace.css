@@ -22,7 +22,9 @@
 .cv-workspace :where(button,select,input:not([type=checkbox],[type=radio],[type=file])) {
   min-height:44px;
 }
-.cv-workspace :where(button) { white-space:normal;height:auto }
+.cv-workspace :where(button) { height:auto;overflow-wrap:normal;text-wrap:pretty }
+.cv-workspace :where(input,textarea,select) { color-scheme:dark;min-width:0 }
+.cv-workspace :where(input,textarea,select):hover:not(:disabled) { border-color:hsl(var(--foreground)/.46) }
 .cv-workspace :where(a,button,select,input,textarea):focus-visible {
   outline:2px solid hsl(var(--accent));outline-offset:2px
 }

@@ -1,0 +1,9 @@
+{
+  "name": "ClutchVela",
+  "short_name": "ClutchVela",
+  "id": "/",
+  "start_url": "/dashboard#notifications",
+  "scope": "/",
+  "display": "standalone",
+  "icons": [{ "src": "/clutchvela.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

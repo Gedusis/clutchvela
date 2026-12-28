@@ -5,7 +5,7 @@ import ts from "typescript";
 import { z } from "zod";
 
 // Run the actual Deno handler offline. Only injected modules can be resolved.
-export function edgeHandler(name, Stripe, db, shared = {}) {
+export function edgeHandler(name, Stripe, db, shared = {}, fetchStub = () => { throw Error("Network disabled"); }) {
   const modules = {
     "../_shared/httpPolicy.ts": {protect},
     "../_shared/payments.ts": payments,
@@ -27,6 +27,6 @@ export function edgeHandler(name, Stripe, db, shared = {}) {
   new Function("require", "exports", "Deno", "fetch", outputText)(id => {
     if (!Object.hasOwn(modules,id)) throw Error("Unexpected import " + id);
     return modules[id];
-  }, {}, deno, () => { throw Error("Network disabled"); });
+  }, {}, deno, fetchStub);
   return handle;
 }

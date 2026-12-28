@@ -1,5 +1,8 @@
+import { useReadAdminAlerts } from "@/hooks/useAdminAlerts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useLocation } from "react-router-dom";
+import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
@@ -31,7 +34,11 @@ interface Thread {
 interface Message { id: string; message: string; sender_id: string | null; sender_role: string; created_at: string; }
 
 const AdminSupport = () => {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const requestedTicket=new URLSearchParams(useLocation().search).get("ticket");
+  const handledTicket=useRef<string|null>(null);
+  const [detail,setDetail]=useState<{thread:string;info:Database["public"]["Functions"]["admin_ticket_context"]["Returns"][number]}>();
+  const [contextFailed,setContextFailed]=useState(false);
   const { toast } = useToast();
   const { t,language } = useLocale();
   const unreadLabel=t("inboxTools.unread");
@@ -105,14 +112,35 @@ const AdminSupport = () => {
     return () => { supabase.removeChannel(ch); };
   }, []);
 
+  useEffect(()=>{
+    if(!requestedTicket){handledTicket.current=null;return;}
+    const thread=threads.find(row=>row.id===requestedTicket);
+    if(!thread || handledTicket.current===thread.id)return;
+    handledTicket.current=thread.id;
+    setTab(thread.ticket_type);setOnlyUnread(false);setSearch("");setLastSelected(thread.id);setSelected(thread.id);
+  },[threads,requestedTicket]);
+
   const sortedThreads = prioritizeInbox(threads,reads);
   const matching = sortedThreads.filter(thread=>thread.ticket_type===tab && matchesInbox(search,[
-    thread.id,thread.subject,thread.guest_email,thread.guest_name,
+    thread.id,thread.subject,thread.guest_email,thread.guest_name,thread.user_id,thread.support_messages?.[0]?.message,
     thread.user_id?people[thread.user_id]?.email:null,thread.user_id?people[thread.user_id]?.display_name:null,
   ]));
   const visibleThreads = matching.filter(thread=>!onlyUnread||isUnread(thread,reads));
   const active = matching.find(thread=>thread.id===selected);
   const activeId = active?.id;
+  useReadAdminAlerts(isAdmin && activeId && messagesFor.current===activeId && !messageLoading ? "/admin/support?ticket="+activeId : undefined);
+  const context = detail?.thread===activeId ? detail?.info : undefined;
+  useEffect(()=>{
+    setContextFailed(false);
+    if(!isAdmin || !activeId)return;
+    let current=true;
+    void Promise.resolve(supabase.rpc("admin_ticket_context",{_thread_id:activeId})).then(({data,error})=>{
+      if(!current)return;
+      if(error||!data?.[0])setContextFailed(true);
+      else setDetail({thread:activeId,info:data[0]});
+    }).catch(()=>{if(current)setContextFailed(true);});
+    return ()=>{current=false;};
+  },[isAdmin,activeId,active?.last_message_at,messageRetry]);
 
   useEffect(() => {
     let mounted = true;
@@ -194,10 +222,17 @@ const AdminSupport = () => {
   const unreadCount = tickets.filter(thread=>isUnread(thread,reads)).length;
   function person(thread: Thread) {
     const profile = thread.user_id ? people[thread.user_id] : null;
+    const email=thread.guest_email || profile?.email || (thread.id===activeId?context?.email:null);
     return {
-      name: profile?.display_name || thread.guest_name || customerSurname(null,profile?.email || thread.guest_email),
+      email,
+      name: profile?.display_name || thread.guest_name || (email?customerSurname(null,email):t("orderDetail.roleCustomer")+" · "+(thread.user_id||thread.id).slice(0,8)),
       url: profile?.avatar_url,
     };
+  }
+  function subject(thread:Thread) {
+    if(thread.subject?.trim() && thread.subject.toLowerCase()!=="support") return thread.subject;
+    const first=thread.id===activeId && messagesFor.current===thread.id ? messages.find(m=>["customer","guest"].includes(m.sender_role))?.message : undefined;
+    return ((thread.id===activeId && context?.first_question) || first || thread.support_messages?.[0]?.message || t("workspace.support")).slice(0,100);
   }
   function assignment(thread: Thread) {
     if (!thread.assigned_to) return t("workspace.unassigned");
@@ -262,7 +297,7 @@ const AdminSupport = () => {
                 const customer = person(thread);
                 const unread = isUnread(thread,reads);
                 const last = thread.support_messages?.[0];
-                const title = thread.subject || t("workspace.support");
+                const title = subject(thread);
                 return <button type="button" key={thread.id} onClick={()=>openTicket(thread.id)}
                   className="cv-ticket" aria-current={active?.id===thread.id?"true":undefined}
                   data-selected={lastSelected===thread.id} data-unread={unread}>
@@ -270,7 +305,7 @@ const AdminSupport = () => {
                   <span className="cv-ticket-body">
                     <strong>{title}</strong>
                     <span>{customer.name}</span>
-                    {last?.message && <span className="cv-snippet">{last.message.slice(0,160)}</span>}
+                    {last?.message && last.message!==title && <span className="cv-snippet">{last.message.slice(0,160)}</span>}
                     <span className="cv-ticket-meta">
                       {unread && <b>{unreadLabel}</b>}
                       <span>{thread.status==="closed"?t("workflow.closed"):assignment(thread)}</span>
@@ -283,17 +318,24 @@ const AdminSupport = () => {
             <p className="cv-read-note">{t("inboxTools.local")}</p>
           </aside>
 
-          <section aria-label={t("nav.supportInbox")} className="cv-conversation">
+          <section data-no-reveal aria-label={t("nav.supportInbox")} className="cv-conversation">
             {active ? <>
               <div className="cv-conversation-header">
                 <button type="button" onClick={backToQueue} className="cv-back"><ArrowLeft size={18} aria-hidden/>{t("inboxTools.all")}</button>
                 <div className="cv-ticket-title">
                   <WorkspaceAvatar name={person(active).name} url={person(active).url}/>
                   <div>
-                    <h2 ref={conversation} tabIndex={-1}>{active.subject || t("workspace.support")}</h2>
+                    <h2 ref={conversation} tabIndex={-1}>{subject(active)}</h2>
                     <p>{person(active).name} · {active.status==="closed"?t("workflow.closed"):assignment(active)}</p>
-                    {active.ticket_type==="contact" && active.guest_email &&
-                      <a className="underline" href={"mailto:"+encodeURIComponent(active.guest_email)+"?subject="+encodeURIComponent("ClutchVela · "+(active.subject||""))}>{t("workspace.email")}</a>}
+                    <div className="cv-ticket-details">
+                      <span>{t("studio.ticket")} #{active.id.slice(0,8)}</span>
+                      {person(active).email && <a href={"mailto:"+encodeURIComponent(person(active).email!)}>{person(active).email}</a>}
+                      {active.user_id && <span>{t("studio.account")} · {active.user_id.slice(0,8)}</span>}
+                    </div>
+                    {context?.order_id && <a className="cv-related-order" href={"/orders/"+context.order_id}>
+                      {t(context.linked?"studio.linked":"studio.recent")} · {context.order_number} · {context.summary}
+                    </a>}
+                    {contextFailed && <p role="alert">{t("experience.loadError")} <Button variant="ghost" onClick={()=>setMessageRetry(v=>v+1)}>{t("common.tryAgain")}</Button></p>}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -302,7 +344,7 @@ const AdminSupport = () => {
                   <Button variant="ghost" className="text-destructive" aria-label={t("workspace.delete")} onClick={remove}><Trash2 aria-hidden/></Button>
                 </div>
               </div>
-              <div ref={scrollRef} className="cv-messages" role="log" aria-label={active.subject || t("workspace.support")}>
+              <div ref={scrollRef} className="cv-messages" key={active.id} role="log" aria-label={active.subject || t("workspace.support")}>
                 {messageLoading&&<p role="status">{t("common.loading")}</p>}
                 {messageError&&<div role="alert">{t("experience.loadError")}<Button variant="outline" className="ml-3" onClick={()=>setMessageRetry(value=>value+1)}>{t("common.tryAgain")}</Button></div>}
                 {!messageLoading&&!messageError&&!messages.length&&<p className="text-muted-foreground">{t("workspace.noMessages")}</p>}
@@ -324,7 +366,7 @@ const AdminSupport = () => {
               </div>
               <form className="cv-composer" onSubmit={send}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <select id="reply-template" aria-label={t("workflow.templates")} value="" onChange={event=>{
+                  <select className="rounded-md border border-input px-3" id="reply-template" aria-label={t("workflow.templates")} value="" onChange={event=>{
                     const key=event.target.value;
                     if(!["payment","coaching","status"].includes(key))return;
                     const next=[draft,t("workflow."+key+"Template")].filter(Boolean).join("\n\n");

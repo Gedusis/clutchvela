@@ -88,12 +88,86 @@ try {
   assert.equal(history.length,2);
   assert.ok(history.every(r=>r.reviewed_by===admin && r.reviewed_at));
 
+  assert.equal(await send(buyer,"Aldenis200609"),"sent");
+  assert.equal(await send(buyer,"Code 123456"),"credentials");
+  const post = (actor,parent,notify=false) => asUser(actor,
+    "select send_order_message($1,'Please check this',$2,$3) as result",[oid,parent,notify]);
+  await assert.rejects(post(buyer,randomUUID()),/Invalid reply/);
+  assert.equal((await post(buyer,msg.id))[0].result,"sent");
+  assert.equal((await asUser(staff,"select count(*)::int as n from order_messages where reply_to=$1",[msg.id]))[0].n,1);
+  const edit = (actor,body)=>asUser(actor,"select edit_order_message($1,$2) as result",[msg.id,body]);
+  for(const actor of [buyer,outsider,admin])await assert.rejects(edit(actor,"Spoof"),/Forbidden/);
+  assert.equal((await edit(staff,"123456"))[0].result,"credentials");
+  assert.equal((await edit(staff,"Ready now?"))[0].result,"sent");
+  assert.equal((await edit(staff,"Stale"))[0].result,"outdated");
+  for(const actor of [buyer,staff,outsider])assert.deepEqual(await asUser(actor,"select * from order_message_versions"),[]);
+  assert.deepEqual(await asUser(admin,"select body from order_message_versions"),[{body:msg.message}]);
+  assert.equal((await reviews(admin)).find(r=>r.reporter_id===buyer).message,msg.message);
+  await assert.rejects(asUser(outsider,"select set_order_typing($1,true)",[oid]),/Forbidden/);
+  await asUser(staff,"select set_order_typing($1,true)",[oid]);
+  assert.deepEqual(await asUser(outsider,"select * from order_typing"),[]);
+  assert.deepEqual(await asUser(buyer,"select actor from order_typing where until_at>now()"),[{actor:staff}]);
+  await asUser(staff,"select set_order_typing($1,false)",[oid]);
+  assert.deepEqual(await asUser(buyer,"select actor from order_typing where until_at>now()"),[]);
+  assert.equal((await asUser(admin,"select order_has_login($1) as value",[oid]))[0].value,false);
+
+  const endpoint="https://fcm.googleapis.com/fcm/send/test";
+  const register=(actor,url)=>asUser(actor,"select register_admin_push($1,$2,$3)",[url,"A".repeat(87),"B".repeat(22)]);
+  await assert.rejects(register(buyer,endpoint),/Forbidden/);
+  await assert.rejects(register(admin,"https://example.invalid/send"),/check constraint/);
+  await register(admin,endpoint);
+  assert.deepEqual(await asUser(admin,"select admin_push_enabled($1) as value",[endpoint]),[{value:true}]);
+  await assert.rejects(asUser(admin,"select * from claim_admin_push()"),/permission denied/);
+  const requests=()=>asUser(admin,"select kind,path from user_notifications where kind like 'admin%' and read_at is null order by kind");
+  assert.deepEqual(await requests(),[]);
+  await post(staff,null,true);
+  await post(buyer,messages.find(m=>m.sender_id===admin).id);
+  assert.deepEqual(await requests(),[{kind:"adminOrder",path:"/orders/"+oid+"#order-chat"}]);
+
+  const [{id:ticket}]=await asUser(buyer,"insert into support_threads(user_id,subject) values ($1,'Support') returning id",[buyer]);
+  const support=(question,order)=>asUser(buyer,
+    "insert into support_messages(thread_id,sender_id,sender_role,message,order_id) values ($1,$2,'customer',$3,$4)",[ticket,buyer,question,order]);
+  await support("When can we start?",randomUUID());
+  const info=(actor,id)=>asUser(actor,"select * from admin_ticket_context($1)",[id]);
+  assert.deepEqual(await info(buyer,ticket),[]);
+  assert.equal((await info(admin,ticket))[0].linked,false);
+  await db.query("update support_threads set status='closed' where id=$1",[ticket]);
+  await db.query("update user_notifications set read_at=now() where kind='adminSupport'");
+  await support("This order",oid);
+  assert.equal((await asUser(admin,"select count(*)::int as n from user_notifications where kind='adminSupport' and read_at is null"))[0].n,1);
+  const [detail]=await info(admin,ticket);
+  assert.equal(detail.order_id,oid);
+  assert.equal(detail.linked,true);
+  assert.equal(detail.first_question,"When can we start?");
+  assert.equal(detail.email,buyer+"@example.invalid");
+  const [{id:contact}]=(await db.query("select submit_contact('Guest','guest@example.invalid','Question','Hello') as id")).rows;
+  assert.equal((await info(admin,contact))[0].email,"guest@example.invalid");
+  assert.deepEqual(await requests(),[
+    {kind:"adminContact",path:"/admin/support?ticket="+contact},
+    {kind:"adminOrder",path:"/orders/"+oid+"#order-chat"},
+    {kind:"adminSupport",path:"/admin/support?ticket="+ticket},
+  ]);
+  assert.equal((await db.query("select * from notification_email_queue q join user_notifications n on n.id=q.notification_id where kind like 'admin%'")).rows.length,4);
+  const claim=async()=>(await db.query("select * from claim_admin_push()")).rows;
+  const jobs=await claim();
+  assert.equal(jobs.length,3);
+  assert.deepEqual(await claim(),[]);
+  await db.query("select finish_admin_push($1,false)",[jobs[0].token]);
+  assert.equal((await db.query("select * from admin_push_jobs")).rows.length,2);
+  await db.query("select finish_admin_push($1,true)",[jobs[1].token]);
+  assert.deepEqual((await db.query("select * from admin_push_devices")).rows,[]);
+  assert.deepEqual((await db.query("select * from admin_push_jobs")).rows,[]);
+
   const result = await asUser(staff,"select release_order($1)",[oid]);
   assert.ok(!JSON.stringify(result).includes("test@example.invalid"));
   await assert.rejects(send(staff,"Still here?"),/Forbidden/);
   await assert.rejects(report(staff,messages.find(m=>m.sender_id===buyer).id),/Forbidden/);
   assert.deepEqual(await asUser(staff,"select * from order_messages"),[]);
-  console.log("Order chat moderation and participant access passed");
+  await register(admin,endpoint);
+  await db.query("delete from user_roles where user_id=$1 and role='admin'",[admin]);
+  assert.deepEqual((await db.query("select * from admin_push_devices")).rows,[]);
+  assert.deepEqual((await db.query("select * from notification_email_queue q join user_notifications n on n.id=q.notification_id where kind like 'admin%' and q.state='pending'")).rows,[]);
+  console.log("Order chat, support context, admin email and push queues passed");
 } finally {
   await db.close();
 }

@@ -1,16 +1,16 @@
 import { OrderRoute } from "@/components/OrderRoute";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { OrderAttachments } from "@/components/OrderAttachments";
-import { ReportMessage } from "@/components/ReportMessage";
-import { useEffect, useRef, useState } from "react";
+import { OrderChat } from "@/components/OrderChat";
+import { mergeOrderMessages } from "@/lib/orderChat";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2, Send, MessageCircle, Lock, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Loader2, Lock, Eye, EyeOff } from "lucide-react";
 import { formatOrderTotal, sharedOrderFields, STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import type { Tables } from "@/integrations/supabase/types";
 import { cn } from "@/lib/utils";
@@ -21,19 +21,8 @@ import { OrderProgress } from "@/components/OrderProgress";
 import {OrderNextStep} from '@/components/OrderWorkflow';
 import { useLocale } from "@/i18n/LocaleContext";
 import { dashboardReturnPath } from "@/lib/orderFilters";
-import { readSessionValue, writeSessionValue } from "@/lib/supportState";
 
 type Msg = Tables<"order_messages">;
-
-// Keep likely secrets out of tab storage while typing. The server checks every send.
-const sensitiveDraft = /@|\[at\]|\(at\)|(?:\d[\s().-]*){6}|password|passcode|passwd|passwort|mot de passe|contraseña|otp|2fa|mfa|\bpwd\b|discord|telegram|whatsapp|paypal|iban|cvv/i;
-
-const roleLabel = (role: string, t: (path: string) => string): string => {
-  if (role === "admin") return t("orderDetail.roleAdmin");
-  if (role === "booster") return t("orderDetail.roleBooster");
-  if (role === "customer") return t("orderDetail.roleCustomer");
-  return role;
-};
 
 const OrderDetailSession = () => {
   const { id } = useParams();
@@ -45,21 +34,11 @@ const OrderDetailSession = () => {
   const { t, language } = useLocale();
   const [order, setOrder] = useState<OrderRow | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
-  const draftKey = "cv-order-draft:" + JSON.stringify([user?.id, id]);
-  const [draft, setDraft] = useState(() => readSessionValue(draftKey).slice(0, 2000));
-  const [draftSaved, setDraftSaved] = useState(false);
-  const revision = useRef(0);
-  useEffect(() => {
-    const save = !sensitiveDraft.test(draft.normalize("NFKC"));
-    setDraftSaved(writeSessionValue(draftKey, save ? draft : "") && save);
-  }, [draftKey, draft]);
   const [loading, setLoading] = useState(true);
-  const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState("");
+  const [hasLogin,setHasLogin] = useState(false);
   const [creds, setCreds] = useState<{ username: string | null; password: string | null } | null>(null);
   const [showPwd, setShowPwd] = useState(false);
   const [credsLoading, setCredsLoading] = useState(false);
-  const sendLock = useRef(false);
   const [loadError,setLoadError] = useState(false);
   const [retry,setRetry] = useState(0);
 
@@ -85,7 +64,11 @@ const OrderDetailSession = () => {
         return;
       }
       setOrder(previous => previous?.id===o.id && previous.updated_at>o.updated_at ? previous : o as OrderRow);
-      setMessages(previous=>[...new Map([...(m??[]),...previous].map(row=>[row.id,row as Msg])).values()].sort((a,b)=>a.created_at.localeCompare(b.created_at)));
+      setMessages(previous=>mergeOrderMessages(previous,m??[]));
+      if (o.mode==="solo") {
+        void Promise.resolve(supabase.rpc("order_has_login", {_order_id:o.id}))
+          .then(({data,error})=>{ if(active && !error) setHasLogin(data===true); }).catch(()=>{});
+      }
       setLoading(false);
       } catch {if(active){setLoadError(true);setLoading(false);}}
     };
@@ -93,9 +76,9 @@ const OrderDetailSession = () => {
 
     const ch = supabase
       .channel(`order-${id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_messages", filter: `order_id=eq.${id}` }, (payload) => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "order_messages", filter: `order_id=eq.${id}` }, (payload) => {
         const message = payload.new as Msg;
-        setMessages((prev) => prev.some(m => m.id === message.id) ? prev : [...prev, message]);
+        if (active && message?.id) setMessages(prev=>mergeOrderMessages(prev,[message]));
       })
       .on("postgres_changes", {event:"UPDATE",schema:"public",table:"orders",filter:`id=eq.${id}`}, ({new:row}) => {
         if (active) setOrder(row as OrderRow);
@@ -110,30 +93,6 @@ const OrderDetailSession = () => {
       document.getElementById(where.hash.slice(1))?.scrollIntoView?.({ block: "center" });
     }
   }, [loading, where.hash]);
-
-  const sendMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (sendLock.current || !draft.trim() || !order || !user) return;
-    sendLock.current=true;
-    setSendError("");
-    setSending(true);
-    const body = draft.trim().slice(0,2000);
-    const sentRevision = revision.current;
-    try {
-      const { data, error } = await supabase.rpc("send_order_message", { _order_id: order.id, _message: body });
-      if (error || !data) throw error;
-      if (data !== "sent") {
-        if (revision.current === sentRevision) {
-          writeSessionValue(draftKey, "");
-          setDraftSaved(false);
-        }
-        setSendError(t("moderation.blocked." + data));
-        return;
-      }
-      if (revision.current === sentRevision) setDraft("");
-    } catch {setSendError(t("common.somethingWentWrong"));}
-    finally {setSending(false);sendLock.current=false;}
-  };
 
   if (loading) return <div role="status" aria-label={t("common.loading")} className="flex min-h-screen items-center justify-center bg-background"><Loader2 aria-hidden className="h-6 w-6 animate-spin text-accent" /></div>;
   if(loadError && !order) return <div className="min-h-screen bg-background"><Header/><main id="main-content" className="container py-16"><p role="alert" className="mb-5 text-muted-foreground">{t("experience.loadError")}</p><Button onClick={()=>setRetry(current=>current+1)}>{t("common.tryAgain")}</Button><Button asChild variant="outline" className="ml-3"><Link to="/dashboard">{t("orderDetail.backToDashboard")}</Link></Button></main></div>;
@@ -178,48 +137,9 @@ const OrderDetailSession = () => {
         </>}
         <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* Chat */}
-          <div id="order-chat" className="min-w-0 scroll-mt-24 self-start rounded-2xl border border-border bg-card/60 p-4 sm:p-5">
-            <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
-              <MessageCircle className="h-5 w-5 text-accent" />
-              <h2 className="font-bold">{t("orderDetail.orderChat")}</h2>
-            </div>
-            <div id="chat-rules" className="mb-4 border-l-2 border-accent pl-3 text-sm leading-relaxed">
-              <p>{t("moderation.rules")}</p>
-              <Link to="/privacy#order-chat" className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">{t("moderation.notice")}</Link>
-            </div>
-            {requestClip && <p className="mb-4 border-l-2 border-accent pl-3 text-sm leading-relaxed">{t("coachingPage.clipRequest")}</p>}
-            <div tabIndex={0} role="log" aria-label={t("orderDetail.orderChat")} aria-live="polite" className="flex h-[min(48dvh,420px)] flex-col gap-3 overflow-y-auto pr-2">
-              {messages.length === 0 ? (
-                <div className="m-auto text-sm text-muted-foreground">{t("orderDetail.noMessages")}</div>
-              ) : (
-                messages.map((m) => {
-                  const mine = m.sender_id === user?.id;
-                  return (
-                    <div key={m.id} id={"message-" + m.id} className={cn("flex max-w-[90%] flex-col gap-1 rounded-xl target:ring-2 target:ring-inset target:ring-accent", mine ? "ml-auto items-end" : "items-start")}>
-                      <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                        <span className="font-bold uppercase tracking-wider">{roleLabel(m.sender_role, t)}</span>
-                        <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString(language, {dateStyle:"short", timeStyle:"short"})}</time>
-                        {!mine && <ReportMessage messageId={m.id} />}
-                      </div>
-                      <div className={cn("max-w-full whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm", mine ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
-                        {m.message}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-            <form onSubmit={sendMessage} aria-busy={sending} className="mt-4 flex gap-2">
-              <Input value={draft} onChange={(e) => { revision.current++; setSendError(""); setDraft(e.target.value); }} aria-describedby="chat-rules" autoComplete="off" aria-label={t("orderDetail.orderChat")} placeholder={t("orderDetail.messagePlaceholder")} maxLength={2000} className="min-h-11 min-w-0" />
-              <Button type="submit" className="min-h-11 min-w-11" aria-label={t("common.send")} variant="hero" disabled={sending || !draft.trim()}>
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              </Button>
-            </form>
-            {sendError && <p role="alert" className="mt-3 text-sm text-destructive"><span className="font-semibold">{t("orderDetail.couldNotSend")}</span>{" · "}{sendError}</p>}
-            {draft && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">{draftSaved && <span>{t("supportFlow.draft")}</span>}<Button type="button" variant="ghost" size="sm" onClick={()=>{setDraft("");setSendError("");}}>{t("orderTools.clearDraft")}</Button></div>}
-          </div>
-
-          {/* Order summary */}
+          <OrderChat messages={messages} orderId={order.id} userId={user?.id ?? ""} admin={isAdmin}
+            requestClip={requestClip} hasLogin={hasLogin} anchor={where.hash}
+            onUpdate={message=>setMessages(current=>mergeOrderMessages(current,[message]))}/>
           <aside className="space-y-4">
             <div className="rounded-2xl border border-border bg-card p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -271,7 +191,7 @@ const OrderDetailSession = () => {
               </div>
             )}
 
-            {canRevealCreds && order.mode === "solo" && (
+            {canRevealCreds && order.mode === "solo" && hasLogin && (
               <div className="rounded-2xl border border-accent/30 bg-card p-5 text-sm">
                 <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-accent">
                   <Lock className="h-3.5 w-3.5" /> {t("orderDetail.accountLoginTitle")}
@@ -299,7 +219,7 @@ const OrderDetailSession = () => {
                         )}
                       </div>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">{t("orderDetail.visibleTo")}</p>
+                    <p className="text-sm text-muted-foreground">{t("orderDetail.visibleTo")}</p>
                   </div>
                 )}
               </div>

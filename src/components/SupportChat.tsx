@@ -129,14 +129,15 @@ const SupportChatSession = forwardRef<HTMLDivElement, object>((_, ref) => {
     if(pendingMessage.current?.body !== body) pendingMessage.current = {id:crypto.randomUUID(),body};
     try {
       let id = threadId;
+      const orderId=where.pathname.match(/^\/orders\/([0-9a-f-]{36})\/?$/i)?.[1];
       if(!id) {
-        const {data:created,error} = await supabase.from("support_threads").insert({user_id:user.id,subject:"Support"}).select("id").single();
+        const {data:created,error} = await supabase.from("support_threads").insert({user_id:user.id,subject:body.replace(/\s+/g," ").slice(0,100)}).select("id").single();
         if(error) throw error;
         id=created.id;
         setThreadId(id);
       }
       const requestId = pendingMessage.current!.id;
-      let {data,error} = await supabase.from("support_messages").insert({id:requestId,thread_id:id,sender_id:user.id,sender_role:"customer",message:body}).select("id,message,sender_id,sender_role,created_at").single();
+      let {data,error} = await supabase.from("support_messages").insert({id:requestId,thread_id:id,sender_id:user.id,sender_role:"customer",message:body,...(orderId?{order_id:orderId}:{})}).select("id,message,sender_id,sender_role,created_at").single();
       // A retry after a lost response must not create another copy of the message.
       if(error?.code === "23505") ({data,error} = await supabase.from("support_messages").select("id,message,sender_id,sender_role,created_at").eq("id",requestId).eq("thread_id",id).single());
       if(error) throw error;

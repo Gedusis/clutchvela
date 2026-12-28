@@ -257,8 +257,17 @@ export type Database = {
         }
         Relationships: []
       }
+      order_message_versions: {
+        Row: {id:string; message_id:string; body:string; replaced_at:string}
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       order_messages: {
         Row: {
+          reply_to: string | null
+          edited_at: string | null
+          admin_requested: boolean
           created_at: string
           id: string
           message: string
@@ -678,6 +687,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          order_id?: string | null
           created_at?: string
           id?: string
           message: string
@@ -910,8 +920,21 @@ export type Database = {
       }
     }
     Functions: {
+      order_has_login: { Args: {_order_id:string}; Returns:boolean }
+      set_order_typing: { Args: {_order_id:string;_active:boolean}; Returns:undefined }
+      admin_ticket_context: {
+        Args: {_thread_id:string}
+        Returns: { email:string|null; order_id:string|null; order_number:string|null; summary:string|null; linked:boolean; first_question:string|null }[]
+      }
+      register_admin_push: { Args: {_endpoint:string;_p256dh:string;_auth:string};Returns:undefined }
+      remove_admin_push: { Args: {_endpoint:string};Returns:undefined }
+      admin_push_enabled: { Args: {_endpoint:string};Returns:boolean }
+      edit_order_message: {
+        Args: {_message_id:string;_message:string;_expected_edit:string|null}
+        Returns: "sent" | "contact" | "credentials" | "payment" | "abuse" | "outdated"
+      }
       send_order_message: {
-        Args: { _order_id: string; _message: string }
+        Args: { _order_id: string; _message: string; _reply_to?:string; _request_admin?:boolean }
         Returns: "sent" | "contact" | "credentials" | "payment" | "abuse"
       }
       report_order_message: {

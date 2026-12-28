@@ -1,0 +1,7 @@
+.coaching-date-time { display:grid;gap:.75rem;min-width:0;font-size:.9375rem;font-weight:600 }
+.coaching-date-time > div { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.75rem }
+.coaching-date-time label { display:block;color:hsl(var(--muted-foreground));font-size:.875rem;margin-bottom:.375rem }
+.coaching-date-time :is(button,input) { width:100%;min-width:0;height:3rem;padding-inline:.875rem;justify-content:flex-start;background:hsl(var(--background));border:1px solid hsl(var(--input));border-radius:var(--cv-radius-sm);font-size:1rem;color:hsl(var(--foreground));color-scheme:dark;transition:border-color .18s ease }
+.coaching-date-time :is(button,input):is(:hover,:focus-visible) { border-color:hsl(var(--accent)) }
+.coaching-date-popover button { min-width:min(44px,11vw);min-height:44px }
+@media(prefers-reduced-motion:reduce) { .coaching-date-time :is(button,input) { transition:none } }

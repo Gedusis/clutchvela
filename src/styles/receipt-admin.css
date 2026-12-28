@@ -10,6 +10,13 @@
 
 .cv-admin-layout { display:grid;gap:var(--cv-space-6);grid-template-columns:minmax(0,1fr);align-items:start }
 .cv-admin-content { container:admin-content / inline-size; min-width:0; overflow-wrap:anywhere }
+.cv-admin-filters { display:grid;gap:var(--cv-space-3);align-items:end;grid-template-columns:minmax(0,1fr);margin-top:var(--cv-space-4) }
+.cv-admin-filters label { display:grid;gap:var(--cv-space-2);font-size:.875rem;font-weight:600 }
+.cv-admin-filters [role=status] { align-self:center;color:var(--cv-muted);font-size:.875rem;font-variant-numeric:tabular-nums }
+.cv-admin-content table :is(td,th) { vertical-align:middle;line-height:1.5 }
+.cv-admin-content tbody tr:hover { background:hsl(var(--foreground)/.035) }
+@container admin-content (min-width:520px) { .cv-admin-filters { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) } }
+@container admin-content (min-width:830px) { .cv-admin-filters { grid-template-columns:minmax(0,1fr) 13rem auto auto } }
 .cv-admin-content > div > :first-child { margin-block-start:0 }
 .cv-admin-content :is(.cv-listings fieldset,div)[hidden] { display:none }
 .cv-admin-nav { display:none }
@@ -31,9 +38,10 @@
 .cv-admin-nav a:last-child { margin-top:var(--cv-space-4) }
 @media(min-width:1024px) {
   .cv-admin-layout { grid-template-columns:clamp(195px,19vw,236px) minmax(0,1fr); gap:var(--cv-space-8) }
-  .cv-admin-nav { display:grid;gap:var(--cv-space-1);position:sticky;top:6rem;max-height:calc(100dvh - 7rem);overflow:auto }
+  .cv-admin-nav { display:grid;gap:var(--cv-space-1) }
   .cv-admin-switch { display:none }
 }
+@media(min-width:1024px) and (min-height:720px) { .cv-admin-nav { position:sticky;top:6rem } }
 .cv-admin-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:hsl(var(--border));border:1px solid hsl(var(--border));border-radius:var(--radius);overflow:hidden}
 .cv-admin-metrics>div{display:flex;flex-direction:column;justify-content:space-between;gap:var(--cv-space-2);background:hsl(var(--card));padding:var(--cv-space-4);overflow-wrap:anywhere}
 .cv-admin-metrics>div:last-child{grid-column:span 2}
