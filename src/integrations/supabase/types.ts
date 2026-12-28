@@ -934,6 +934,9 @@ export type Database = {
     Functions: {
       order_has_login: { Args: {_order_id:string}; Returns:boolean }
       set_order_typing: { Args: {_order_id:string;_active:boolean}; Returns:undefined }
+      admin_alert_settings: { Args: Record<PropertyKey, never>; Returns: Json }
+      set_admin_alert: { Args: {_topic:string; _channel:string; _enabled:boolean}; Returns:undefined }
+      test_admin_alert: { Args: {_endpoint?:string | null}; Returns:undefined }
       admin_ticket_context: {
         Args: {_thread_id:string}
         Returns: { email:string|null; order_id:string|null; order_number:string|null; summary:string|null; linked:boolean; first_question:string|null }[]

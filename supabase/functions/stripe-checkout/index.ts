@@ -1,3 +1,4 @@
+import {paymentAlert} from "../_shared/paymentAlerts.ts";
 import {protect} from "../_shared/httpPolicy.ts";
 import {takeActionSlot} from "../_shared/actionLimit.ts";
 import {readJsonBody, RequestBodyError} from "../_shared/requestBody.ts";
@@ -39,9 +40,9 @@ const requestSchema = z.object({
 Deno.serve(protect(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return reply({}, 405);
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   try {
-    const url = Deno.env.get("SUPABASE_URL")!;
-    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const token = req.headers.get("Authorization")?.replace(/^Bearer /, "");
     if (!token) return reply({ error: "Session required" }, 401);
     const {
@@ -63,7 +64,10 @@ Deno.serve(protect(async (req) => {
     }
     if (!await takeActionSlot(admin,user.id,"checkout")) return reply({error:"Too many requests. Please wait before trying again."},429);
     const key = checkoutKey(name => Deno.env.get(name));
-    if (!key) return reply({ error: "Service unavailable" }, 503);
+    if (!key) {
+      paymentAlert(admin,"checkout",false);
+      return reply({ error: "Service unavailable" }, 503);
+    }
     const stripe = new Stripe(key, {
       apiVersion: "2023-10-16",
     });
@@ -205,11 +209,13 @@ Deno.serve(protect(async (req) => {
         },
       })
       .throwOnError();
+    paymentAlert(admin,"checkout",true);
     return reply({ url: session.url, currency, cents });
   } catch (error) {
     if (error instanceof RequestBodyError) return reply({error:"Invalid request"}, error.status);
     if (error && typeof error === "object" && "message" in error && error.message === "Promotion unavailable")
       return reply({error:"Discount code unavailable"}, 409);
+    paymentAlert(admin,"checkout",false);
     return reply(
       {
         error:

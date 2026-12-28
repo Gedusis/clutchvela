@@ -78,7 +78,7 @@ function Provider({ children }: { children: ReactNode }) {
           seen.current.add(row.id);
           try {
             if (
-              !["adminSupport","adminContact","adminOrder"].includes(row.kind) &&
+              ["orderStatus","orderProgress","sessionUpdate","supportReply","buyerPaused","boosterPaused"].includes(row.kind) &&
               "Notification" in window &&
               Notification.permission === "granted" &&
               localStorage.getItem("cv-alerts:" + user.id) === "enabled"
@@ -102,7 +102,7 @@ function Provider({ children }: { children: ReactNode }) {
       void supabase.removeChannel(channel);
     };
   }, [user, t]);
-  const markRead = useCallback(async (path?:string) => {
+  const markRead = useCallback(async (path?:string, noticeId?:string) => {
     if (!user) return;
     const ids = rows.filter((row) => !row.read_at).map((row) => row.id);
     if (!ids.length) return;
@@ -112,7 +112,7 @@ function Provider({ children }: { children: ReactNode }) {
       .update({ read_at })
       .eq("user_id", user.id)
       .is("read_at", null);
-    const result = await (path ? query.eq("path",path) : query).select("id");
+    const result = await (noticeId ? query.eq("id",noticeId) : path ? query.eq("path",path) : query).select("id");
     if (result.error) setError(true);
     else if(result.data.length)
       setRows((current) =>

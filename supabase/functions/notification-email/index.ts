@@ -1,8 +1,39 @@
 import {protect} from "../_shared/httpPolicy.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-type PushJob = { endpoint:string; p256dh:string; auth_key:string; token:string; notice:string; path:string };
-const adminPath = (path:string) => /^\/orders\/[0-9a-f-]{36}#order-chat$/.test(path) ||
+// Only fixed labels go to providers. Never include chat text, payment data or exception details.
+const captions: Record<string,string> = {
+  "siteDown": "The website failed two consecutive checks.",
+  "siteUp": "The website is responding again.",
+  "backendDown": "The backend delivery check failed twice.",
+  "backendUp": "The backend is responding again.",
+  "deliveryDown": "Notifications are delayed or failing.",
+  "deliveryUp": "The notification backlog has cleared.",
+  "checkoutDown": "Checkout encountered a server error.",
+  "checkoutUp": "Checkout is processing requests again.",
+  "webhookDown": "A Stripe event could not be processed.",
+  "webhookUp": "Stripe event processing resumed.",
+  "paymentFailed": "Stripe reported a failed payment.",
+  "boosterApplied": "A booster application needs review.",
+  "orderOverdue": "An order passed its estimated completion time.",
+  "orderPaid": "A new order has been paid.",
+  "orderClaimed": "A booster claimed an order.",
+  "orderFinished": "An order was completed.",
+  "tipPaid": "A new tip was received.",
+  "reviewPosted": "A customer left a review.",
+  "noticeTest": "Your phone test notification has arrived.",
+  "emailTest": "ClutchVela email notification test.",
+  "chatAlert": "A chat needs moderator review.",
+  "refundAlert": "A refund needs review.",
+  "disputeAlert": "A payment dispute needs review.",
+  "lossAlert": "A payment dispute was lost.",
+  "unmatchedAlert": "A payment needs reconciliation."
+};
+const caption = (kind:string) => Object.prototype.hasOwnProperty.call(captions,kind) ? captions[kind] : "";
+type PushJob = { kind:string; endpoint:string; p256dh:string; auth_key:string; token:string; notice:string; path:string };
+const adminPath = (path:string) =>
+  ["/admin","/admin#moderation","/admin#payments","/admin#tips","/admin#notifications","/admin#boosters"].includes(path) ||
+  /^\/orders\/[0-9a-f-]{36}$/.test(path) || /^\/orders\/[0-9a-f-]{36}#order-chat$/.test(path) ||
   /^\/admin\/support\?ticket=[0-9a-f-]{36}$/.test(path);
 
 async function sendPush(db: SupabaseClient, vapidDetails: {publicKey:string; privateKey:string; subject:string}) {
@@ -15,7 +46,7 @@ async function sendPush(db: SupabaseClient, vapidDetails: {publicKey:string; pri
       if (!adminPath(job.path) || !/^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//.test(job.endpoint)) return false;
       const request = webpush.generateRequestDetails(
         {endpoint:job.endpoint,keys:{auth:job.auth_key,p256dh:job.p256dh}},
-        JSON.stringify({id:job.notice,path:job.path}),
+        JSON.stringify({id:job.notice,path:job.path,...(caption(job.kind)?{kind:job.kind}:{})}),
         {vapidDetails, TTL:3600, urgency:"high"},
       );
       const result = await fetch(job.endpoint, {
@@ -69,9 +100,10 @@ Deno.serve(protect(async (req) => {
   for (const job of jobs || []) {
     let provider: string | null = null;
     try {
+      const label = caption(job.kind);
       const admin = ["adminSupport","adminContact","adminOrder"].includes(job.kind);
       const path =
-        (admin && adminPath(job.path)) ||
+        ((admin || label) && adminPath(job.path)) ||
         /^\/orders\/[0-9a-f-]{36}$/.test(job.path) ||
         [
           "/dashboard#support-tickets",
@@ -96,8 +128,8 @@ Deno.serve(protect(async (req) => {
         body: JSON.stringify({
           from,
           to: [job.recipient],
-          subject: "ClutchVela · " + kind + (admin ? " needs a reply" : " update"),
-          text: admin ? `A ClutchVela ${kind} needs your reply.\n\nOpen the conversation securely:\n${origin}${path}` : `There is an update to your ClutchVela ${kind}.\n\nView it securely in your account:\n${origin}${path}\n\nClutchVela team`,
+          subject: "ClutchVela · " + (label || (kind + (admin ? " needs a reply" : " update"))),
+          text: label ? label+"\n\n"+origin+path : admin ? `A ClutchVela ${kind} needs your reply.\n\nOpen the conversation securely:\n${origin}${path}` : `There is an update to your ClutchVela ${kind}.\n\nView it securely in your account:\n${origin}${path}\n\nClutchVela team`,
         }),
       });
       if (result.ok) provider = (await result.json()).id || null;

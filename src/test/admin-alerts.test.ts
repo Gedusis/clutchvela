@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import { edgeHandler } from "../../supabase/tests/edge-handler.mjs";
+import { paymentAlert } from "../../supabase/functions/_shared/paymentAlerts";
 import { safePath } from "@/hooks/useAdminAlerts";
 
 const id="11111111-2222-3333-4444-555555555555";
@@ -51,6 +52,45 @@ it("keeps phone previews private and restricts inbox and push links to recognize
     expect(safePath(path)).toBe(valid?path:"/dashboard");
     expect(openWindow).toHaveBeenLastCalledWith("https://example.invalid"+safePath(path));
   }
-  expect(showNotification).toHaveBeenCalledTimes(2);
+  const path="/admin#notifications";
+  handlers.push({data:{json:()=>({id,path,kind:"siteUp",message:"private text"})},waitUntil:vi.fn()});
+  expect(showNotification).toHaveBeenLastCalledWith("ClutchVela",expect.objectContaining({body:"The website is responding again.",data:{path}}));
+  expect(showNotification).toHaveBeenCalledTimes(3);
   expect(JSON.stringify(showNotification.mock.calls)).not.toContain("private text");
+});
+
+it("only reports failed payments from authenticated events for this Stripe account",async()=>{
+  const rpc=vi.fn().mockResolvedValue({});
+  const webhook=edgeHandler("stripe-webhook",class {
+    webhooks={constructEventAsync:(raw:string,signature:string)=>{
+      if(signature!=="verified")throw Error();
+      return JSON.parse(raw);
+    }};
+  },{rpc},{"../_shared/paymentAlerts.ts":{paymentAlert}});
+  const send=(sig:string,livemode=false)=>webhook(new Request("https://example.invalid",{
+    method:"POST",headers:{"stripe-signature":sig},
+    body:JSON.stringify({id:"evt_fixture",livemode,type:"payment_intent.payment_failed",data:{object:{}}}),
+  }));
+  expect((await send("bad")).status).toBe(400);
+  expect((await send("verified",true)).status).toBe(400);
+  expect(rpc).not.toHaveBeenCalled();
+  expect((await send("verified")).status).toBe(200);
+  expect(rpc).toHaveBeenCalledExactlyOnceWith("admin_payment_signal",{_service:"failed",_event:"evt_fixture",_ok:false});
+});
+
+it("a failed reporting request never changes the Stripe response",async()=>{
+  const rpc=vi.fn((name:string)=>{
+    if(name==="admin_payment_signal")throw Error("offline");
+    return {throwOnError:async()=>{throw Error("settlement failed");}};
+  });
+  const webhook=edgeHandler("stripe-webhook",class {
+    webhooks={constructEventAsync:(raw:string)=>JSON.parse(raw)};
+  },{rpc},{"../_shared/paymentAlerts.ts":{paymentAlert}});
+  const res=await webhook(new Request("https://example.invalid",{
+    method:"POST",headers:{"stripe-signature":"fixture"},
+    body:JSON.stringify({id:"evt_fixture",livemode:false,type:"checkout.session.completed",
+      data:{object:{id:"session",payment_status:"paid",livemode:false,metadata:{kind:"clutchvela_order",order_id:id}}}}),
+  }));
+  expect(res.status).toBe(500);
+  expect(rpc).toHaveBeenCalledWith("admin_payment_signal",{_service:"webhook",_event:null,_ok:false});
 });

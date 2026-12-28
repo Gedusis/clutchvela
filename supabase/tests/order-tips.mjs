@@ -142,6 +142,7 @@ try {
   await send({...second,payment_status:"unpaid"},"checkout.session.async_payment_failed");
   await start(input,409);
   assert.equal((await mine(buyer))[0].state,"paid");
+  assert.equal((await query("select id from user_notifications where user_id=$1 and kind='tipPaid'",[admin])).length,1);
   const [tip] = await reviews(admin);
   assert.equal(tip.recipient,"booster");
   assert.equal(tip.intent_id,second.payment_intent);

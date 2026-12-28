@@ -8,6 +8,7 @@ import { z } from "zod";
 export function edgeHandler(name, Stripe, db, shared = {}, fetchStub = () => { throw Error("Network disabled"); }) {
   const modules = {
     "../_shared/httpPolicy.ts": {protect},
+    "../_shared/paymentAlerts.ts": {paymentAlert: () => {}},
     "../_shared/payments.ts": payments,
     "npm:stripe@14.21.0": {default: Stripe},
     "npm:stripe@23.4.0": {default: Stripe},

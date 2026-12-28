@@ -7,11 +7,12 @@ import { useAdminAlerts } from "@/hooks/useAdminAlerts";
 import { Button } from "./ui/button";
 import { Popover, PopoverTrigger, PopoverContent } from "./ui/popover";
 
-function PhoneAlerts() {
+export function PhoneAlerts({center=false}: {center?:boolean}) {
   const { t } = useLocale();
   const key = import.meta.env.VITE_VAPID_PUBLIC_KEY;
   const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  const [enabled, setEnabled] = useState(false);
+  const [endpoint, setEndpoint] = useState("");
+  const enabled = !!endpoint;
   const [busy, setBusy] = useState(supported);
   const [status, setStatus] = useState("");
 
@@ -21,15 +22,16 @@ function PhoneAlerts() {
     async function check() {
       const registration = await navigator.serviceWorker.getRegistration("/");
       const sub = await registration?.pushManager.getSubscription();
-      if (!sub) return;
+      if (!sub || Notification.permission==="denied") return;
+      if (center && registration?.update) void registration.update().catch(()=>{});
       const { data, error } = await supabase.rpc("admin_push_enabled", { _endpoint: sub.endpoint });
       if (error) throw error;
-      if (active) setEnabled(!!data);
+      if (active) setEndpoint(data ? sub.endpoint : "");
     }
     void check().catch(() => { if (active) setStatus("experience.loadError"); })
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, [supported]);
+  }, [center, supported]);
 
   async function toggle() {
     setBusy(true);
@@ -57,26 +59,51 @@ function PhoneAlerts() {
         });
         if (error) throw error;
       }
-      setEnabled(!enabled);
+      setEndpoint(enabled ? "" : sub!.endpoint);
       setStatus(enabled ? "studio.off" : "studio.on");
     } catch { setStatus("common.somethingWentWrong"); }
     finally { setBusy(false); }
   }
 
-  return <div className="space-y-3 border-t border-border pt-3 text-sm leading-relaxed">
-    <p>{t("studio.delivery")}</p>
+  return <div className={center ? "space-y-2 text-sm leading-relaxed" : "space-y-3 border-t border-border pt-3 text-sm leading-relaxed"}>
+    {!center && <p>{t("alerts.channels")}</p>}
     {!key && !enabled ? <p>{t("studio.setup")}</p> : !supported ? <p>{t("studio.unsupported")}</p> :
-      <Button variant={enabled ? "outline" : "default"} className="min-h-11 w-full whitespace-normal" disabled={busy} onClick={toggle}>
+      <Button variant={enabled ? "outline" : "default"} className="h-auto min-h-11 w-full whitespace-normal" disabled={busy} onClick={toggle}>
         <Smartphone aria-hidden/>{t(enabled ? "studio.disable" : "studio.enable")}
       </Button>}
-    <p role="status" className="text-muted-foreground">{t(status || "studio.ios")}</p>
+    {center && enabled && <TestAlert endpoint={endpoint}/>}
+    <p role="status" className="text-muted-foreground">{t(status || (enabled ? "studio.on" : "studio.ios"))}</p>
+  </div>;
+}
+
+export function TestAlert({endpoint=null}: {endpoint?:string | null}) {
+  const {t}=useLocale();
+  const [busy,setBusy]=useState(false);
+  const [status,setStatus]=useState("");
+  async function send(){
+    setBusy(true);
+    setStatus("");
+    try {
+      const {error}=await supabase.rpc("test_admin_alert",{_endpoint:endpoint});
+      if (error) throw error;
+      setStatus("alerts.queued");
+    } catch (error) {
+      setStatus((error as {message?:string})?.message==="Rate limited" ? "alerts.limited" : "common.somethingWentWrong");
+    } finally {setBusy(false);}
+  }
+  return <div>
+    <Button className="h-auto min-h-11 w-full whitespace-normal" disabled={busy} onClick={send} variant="outline">
+      {t(busy?"common.loading":endpoint?"alerts.test":"alerts.testEmail")}
+    </Button>
+    {status && <p role="status" className="mt-2 text-sm">{t(status)}</p>}
   </div>;
 }
 
 export function AdminAlerts() {
+  const [open,setOpen]=useState(false);
   const rows = useAdminAlerts();
   const {t, language} = useLocale();
-  return <Popover>
+  return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger asChild>
       <Button variant="outline"><Bell aria-hidden/>{t("studio.alerts")}{rows.length>0 && <b className="text-accent">{rows.length}</b>}</Button>
     </PopoverTrigger>
@@ -90,6 +117,7 @@ export function AdminAlerts() {
         </Link>)}
       </div>
       <PhoneAlerts/>
+      <Button asChild variant="outline" className="min-h-11 w-full"><Link to="/admin#notifications" onClick={()=>setOpen(false)}>{t("alerts.title")}</Link></Button>
     </PopoverContent>
   </Popover>;
 }

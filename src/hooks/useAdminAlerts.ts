@@ -11,12 +11,12 @@ export type Notice = {
 export const Inbox = createContext<{
   rows: Notice[];
   error: boolean;
-  markRead: (path?: string) => Promise<void>;
+  markRead: (path?: string, noticeId?: string) => Promise<void>;
 }>({ rows: [], error: false, markRead: async () => {} });
 export const safePath = (path: string) =>
   /^\/orders\/[0-9a-f-]{36}(?:#order-chat)?$/.test(path) ||
   /^\/admin\/support\?ticket=[0-9a-f-]{36}$/.test(path) ||
-  ["/admin#moderation", "/dashboard#support-tickets", "/coaching-studio#coaching-calendar"].includes(
+  ["/admin#moderation", "/admin#notifications", "/admin#payments", "/admin#boosters", "/admin#tips", "/admin", "/dashboard#support-tickets", "/coaching-studio#coaching-calendar"].includes(
     path,
   )
     ? path

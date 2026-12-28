@@ -28,10 +28,11 @@ import { BoosterRegions, type Region } from "@/components/BoosterRegions";
 import { AccountAdmin } from "@/components/AccountAdmin";
 import { PaymentIssues } from "@/components/PaymentIssues";
 import { AdminTips } from "@/components/AdminTips";
+import { NotificationCenter } from "@/components/NotificationCenter";
 import { AdminAlerts } from "@/components/AdminAlerts";
 import { useAdminAlerts } from "@/hooks/useAdminAlerts";
 import { ChatModeration } from "@/components/ChatModeration";
-import { Heart, ShieldAlert } from "lucide-react";
+import { Heart, ShieldAlert, Bell } from "lucide-react";
 
 const STATUSES = ["pending", "paid", "in_progress", "completed", "cancelled", "refunded"] as const;
 
@@ -225,6 +226,7 @@ const Admin = () => {
     {id:"coaching", label:t("coachingPage.nav"), icon:GraduationCap},
     {id:"support", label:t("adminDesign.support"), icon:Headset,count:alerts.filter(row=>row.kind!=="adminOrder").length},
     ...(isOwner ? [{id:"staff", label:t("adminDesign.staff"), icon:ShieldCheck}] : []),
+    ...(isAdmin ? [{id:"notifications", label:t("alerts.title"), icon:Bell}] : []),
     {id:"system", label:t("polish.diagnostics"), icon:Activity},
   ];
   const aliases: Record<string,string> = {
@@ -273,6 +275,7 @@ const Admin = () => {
           <div hidden={panel.id!=="payments"}><PaymentIssues refresh={load} onCount={setPaymentCount} /></div>
           <ChatModeration active={panel.id==="moderation"} onCount={setChatCount}/>
           {panel.id==="tips" && <AdminTips/>}
+          {panel.id==="notifications" && isAdmin && <NotificationCenter/>}
           {panel.id==="system" && <OperationalStatus/>}
           {panel.id==="coaching" && <div id="coaches"><CoachingSessions /><CoachProfileEditor review /></div>}
           {panel.id==="staff" && isOwner && <div id="access"><OwnerPanel /></div>}

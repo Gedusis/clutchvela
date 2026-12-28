@@ -59,6 +59,7 @@ try {
   assert.deepEqual(await available(staff),[{id:oid}]);
 
   const [{id:app}]=await asUser(applicant,"insert into booster_applications(user_id,display_name,peak_rank,pitch) values($1,'Sky','Diamond','[EU] Test applicant') returning id",[applicant]);
+  assert.equal((await asUser(admin,"select id from user_notifications where kind='boosterApplied'")).length,1);
   // PGlite knows the text[] encoder but not the custom enum array's OID.
   const approve=(actor,list)=>asUser(actor,"select approve_booster_for_regions($1,$2::text[]::order_region[])",[app,list]);
   await assert.rejects(approve(applicant,['EU']),/Forbidden/);
@@ -114,7 +115,7 @@ try {
   assert.equal(JSON.stringify(flags).includes("secret123"),false);
   const notices = await asUser(admin,"select details,path from user_notifications where kind='chatAlert'");
   assert.deepEqual(notices,[{details:{number:flags[0].order_number},path:"/admin#moderation"}]);
-  assert.equal((await db.query("select 1 from notification_email_queue q join user_notifications n on n.id=q.notification_id where kind='chatAlert'")).rows.length,0);
+  assert.equal((await db.query("select 1 from notification_email_queue q join user_notifications n on n.id=q.notification_id where kind='chatAlert'")).rows.length,1);
 
   const msg = messages.find(m=>m.sender_id===staff);
   for (const actor of [staff,outsider]) await assert.rejects(report(actor,msg.id),/Forbidden/);
