@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useLocale } from "@/i18n/LocaleContext";
+import { Paperclip, FileText, X, Upload, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 const db = supabase as SupabaseClient;
 type Attachment = { id: string; filename: string; storage_path: string };
@@ -13,6 +14,7 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
   const [rows, setRows] = useState<Attachment[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [selected, setSelected] = useState<File>();
   const file = useRef<HTMLInputElement>(null);
   const [loadError,setLoadError] = useState(false),[retry,setRetry] = useState(0);
   useEffect(() => {
@@ -58,7 +60,7 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
     };
   }, [orderId,retry]);
   async function upload() {
-    const media = file.current?.files?.[0];
+    const media = selected;
     if (!media || !user || busy) return;
     if (
       media.size > 10 * 1024 * 1024 ||
@@ -103,6 +105,7 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
           ? current
           : [...current, record.data],
       );
+      setSelected(undefined);
       if (file.current) file.current.value = "";
     } catch (error) {
       setError((error as Error).message);
@@ -125,39 +128,43 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
     }
   }
   return (
-    <div className="mt-5 border-t border-border pt-5">
-      <h3 className="mb-3 text-sm font-semibold">
-        {t("experience.attachment")}
-      </h3>
-      <div className="flex flex-wrap gap-3">
-        <input
-          ref={file}
-          type="file"
-          accept="image/png,image/jpeg,application/pdf"
-          aria-label={t("experience.attachFile")}
-          className="min-w-0 flex-1 text-xs"
-        />
-        <Button variant="outline" size="sm" disabled={busy} onClick={upload}>
-          {t("experience.attachFile")}
+    <section id="order-files" className="mt-4 scroll-mt-24 px-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 font-semibold"><Paperclip size={17} aria-hidden/>{t("room.files")} · {rows.length}</h2>
+          <p id="file-formats" className="mt-1 text-sm text-muted-foreground">PNG / JPEG / PDF · 10 MB</p>
+        </div>
+        <input ref={file} type="file" accept="image/png,image/jpeg,application/pdf" hidden
+          onChange={event => {
+            setSelected(event.target.files?.[0]);
+            event.target.value = "";
+            setError("");
+          }}/>
+        <Button variant="outline" aria-describedby="file-formats" className="min-h-11" disabled={busy} onClick={() => file.current?.click()}>
+          {t("room.choose")}
         </Button>
       </div>
-      {loadError && <div role="alert" className="mt-3 text-xs text-destructive"><p>{t("fileFlow.loadFailed")}</p><Button type="button" variant="outline" size="sm" className="mt-2" onClick={()=>setRetry(value=>value+1)}>{t("fileFlow.retry")}</Button></div>}
-      {error && (
-        <p role="alert" className="mt-3 text-xs text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {rows.map((row) => (
-          <button
-            key={row.id}
-            onClick={() => open(row.storage_path)}
-            className="max-w-full rounded-lg border border-border px-3 py-2 text-left text-xs text-accent [overflow-wrap:anywhere]"
-          >
-            {row.filename} ↗
-          </button>
+      {selected && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+        <span className="min-w-0 flex-1 basis-36 text-sm [overflow-wrap:anywhere]">{selected.name}</span>
+        <Button variant="ghost" className="size-11 p-0" aria-label={t("common.cancel")} disabled={busy}
+          onClick={() => {setSelected(undefined); setError("");}}><X aria-hidden/></Button>
+        <Button className="min-h-11" disabled={busy} onClick={upload}>
+          {busy ? <Loader2 aria-hidden className="motion-safe:animate-spin"/> : <Upload aria-hidden/>}{t("experience.attachFile")}
+        </Button>
+      </div>}
+      {loadError && <div role="alert" className="mt-3 border-l-2 border-destructive pl-3 text-sm">
+        <p>{t("fileFlow.loadFailed")}</p>
+        <Button variant="outline" className="mt-2 min-h-11" onClick={()=>setRetry(value=>value+1)}>{t("fileFlow.retry")}</Button>
+      </div>}
+      {error && <p role="alert" className="mt-3 border-l-2 border-destructive pl-3 text-sm">{error}</p>}
+      {rows.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
+        {rows.map(row => (
+          <Button key={row.id} variant="outline" onClick={() => open(row.storage_path)}
+            className="h-auto min-h-11 max-w-full whitespace-normal text-left">
+            <FileText aria-hidden className="text-accent"/><span className="min-w-0 [overflow-wrap:anywhere]">{row.filename} ↗</span>
+          </Button>
         ))}
-      </div>
-    </div>
+      </div>}
+    </section>
   );
 }

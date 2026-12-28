@@ -4,8 +4,11 @@ import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Slider } from "@/components/ui/slider";
-import { CalendarClock, Loader2, Save, CheckCircle2 } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { CalendarClock, Loader2, Save, CheckCircle2, SlidersHorizontal } from "lucide-react";
 import { useLocale } from "@/i18n/LocaleContext";
 
 interface Props {
@@ -13,82 +16,117 @@ interface Props {
   progressPct: number;
   etaAt: string | null;
   status: string;
+  boosterId: string | null;
   canEdit: boolean;
-  onUpdated: (patch: { progress_pct?: number; eta_at?: string | null; status?: string }) => void;
+  onUpdated: (patch: { progress_pct?: number; eta_at?: string | null; status?: "completed" | "in_progress" }) => void;
 }
 
-/** Combined ETA + progress card. Read-only for customers, editable for booster/admin. */
-export const OrderProgress = ({ orderId, progressPct, etaAt, status, canEdit, onUpdated }: Props) => {
+// A datetime-local field stores wall time. Use the offset at the ETA, including DST.
+function localTime(iso: string | null) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+export const OrderProgress = ({ orderId, boosterId, progressPct, etaAt, status, canEdit, onUpdated }: Props) => {
   const { toast } = useToast();
-  const { t } = useLocale();
-  const [pct, setPct] = useState(progressPct);
-  const [eta, setEta] = useState(etaAt ? new Date(etaAt).toISOString().slice(0, 16) : "");
-  const [saving, setSaving] = useState(false);
-  const [completing, setCompleting] = useState(false);
+  const { t, language } = useLocale();
+  const [draft, setDraft] = useState<{ pct: number; eta: string; initialPct: number; initialEta: string }>();
+  const [busy, setBusy] = useState(false);
+  const completed = status === "completed";
+  const editable = canEdit && boosterId && (status === "paid" || status === "in_progress");
+  const editing = editable && draft;
+  const pct = completed ? 100 : editing ? editing.pct : progressPct;
 
-  const isComplete = status === "completed";
-  const etaDate = etaAt ? new Date(etaAt) : null;
-  const etaLabel = etaDate
-    ? etaDate > new Date()
-      ? t("orderDetail.etaEstCompletion").replace("{value}", etaDate.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))
-      : t("orderDetail.etaPast")
-    : t("orderDetail.etaNotSet");
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    if (!draft || !boosterId || !editable || busy) return;
+    const patch: { progress_pct?: number; eta_at?: string | null; status?: "in_progress" } = {};
+    if (draft.pct !== draft.initialPct) {
+      patch.progress_pct = draft.pct;
+      if (status === "paid" && draft.pct > 0) patch.status = "in_progress";
+    }
+    if (draft.eta !== draft.initialEta) patch.eta_at = draft.eta ? new Date(draft.eta).toISOString() : null;
+    if (!Object.keys(patch).length) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("orders").update(patch).eq("id", orderId)
+        .eq("booster_id", boosterId).eq("status", status).select("id").single();
+      if (error) throw error;
+      onUpdated(patch);
+      setDraft(undefined);
+      toast({ title: t("orderDetail.toastProgressUpdated") });
+    } catch {
+      toast({ title: t("orderDetail.toastCouldNotUpdate"), description: t("room.failed"), variant: "destructive" });
+    } finally { setBusy(false); }
+  }
 
-  const save = async () => {
-    setSaving(true);
-    const patch: { progress_pct: number; eta_at: string | null; status?: "in_progress" } = {
-      progress_pct: pct,
-      eta_at: eta ? new Date(eta).toISOString() : null,
-    };
-    if (status === "paid" && pct > 0) patch.status = "in_progress";
-    const { error } = await supabase.from("orders").update(patch).eq("id", orderId);
-    setSaving(false);
-    if (error) { toast({ title: t("orderDetail.toastCouldNotUpdate"), description: error.message, variant: "destructive" }); return; }
-    toast({ title: t("orderDetail.toastProgressUpdated") });
-    onUpdated(patch);
-  };
+  async function complete() {
+    if (!editable || busy) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc("complete_order_with_payout", { _order_id: orderId });
+      if (error) throw error;
+      onUpdated({ status: "completed", progress_pct: 100 });
+      toast({ title: t("orderDetail.toastOrderCompletedTitle") });
+    } catch {
+      toast({ title: t("orderDetail.toastCouldNotComplete"), description: t("room.failed"), variant: "destructive" });
+    } finally { setBusy(false); }
+  }
 
-  const complete = async () => {
-    setCompleting(true);
-    const { data, error } = await supabase.rpc("complete_order_with_payout", { _order_id: orderId });
-    setCompleting(false);
-    if (error) { toast({ title: t("orderDetail.toastCouldNotComplete"), description: error.message, variant: "destructive" }); return; }
-    toast({ title: t("orderDetail.toastOrderCompletedTitle"), description: t("orderDetail.toastOrderCompletedDesc").replace("{value}", `€${Number(data ?? 0).toFixed(2)}`) });
-    onUpdated({ status: "completed", progress_pct: 100 });
-    setPct(100);
-  };
-
-  return (
-    <div className="rounded-2xl border border-border bg-card p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("orderDetail.progressLabel")}</div>
-        <div className="text-sm font-bold">{pct}%</div>
-      </div>
-      <Progress value={pct} aria-label={t("orderDetail.progressLabel")} className="h-2" />
-      <div className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <CalendarClock className="h-3.5 w-3.5" /> {etaLabel}
-      </div>
-
-      {canEdit && !isComplete && (
-        <div className="mt-4 space-y-3 border-t border-border pt-4">
-          <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t("orderDetail.updateProgress")}</label>
-            <Slider value={[pct]} onValueChange={(v) => setPct(v[0])} min={0} max={100} step={5} className="mt-2" />
-          </div>
-          <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t("orderDetail.estimatedCompletion")}</label>
-            <Input type="datetime-local" value={eta} onChange={(e) => setEta(e.target.value)} className="mt-1" />
-          </div>
-          <div className="flex gap-2">
-            <Button size="sm" variant="hero" className="flex-1 gap-1.5" onClick={save} disabled={saving}>
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} {t("core.save")}
-            </Button>
-            <Button size="sm" variant="outline" className="gap-1.5" onClick={complete} disabled={completing}>
-              {completing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />} {t("orderDetail.markComplete")}
-            </Button>
-          </div>
-        </div>
-      )}
+  return <section className="cv-room-panel">
+    <div className="mb-3 flex items-center justify-between gap-2">
+      <h2 className="text-lg font-semibold tracking-tight">{t("orderDetail.progressLabel")}</h2>
+      <strong className="text-2xl tracking-tight tabular-nums">{pct}%</strong>
     </div>
-  );
+    {editing ? <form onSubmit={save} className="space-y-3">
+      <input type="range" min={0} max={100} step={5} aria-label={t("orderDetail.progressLabel")} value={editing.pct}
+        className="block h-11 w-full cursor-pointer rounded accent-primary hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring"
+        disabled={busy} onChange={event => setDraft({ ...editing, pct: event.target.valueAsNumber })}/>
+      <label className="block text-sm font-medium">
+        {t("orderDetail.estimatedCompletion")}
+        <Input type="datetime-local" value={editing.eta} disabled={busy}
+          onChange={event => setDraft({ ...editing, eta: event.target.value })} className="mt-2 min-h-11 min-w-0 max-w-full [color-scheme:dark]"/>
+      </label>
+      <p className="text-sm text-muted-foreground">{t("room.local")} · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" className="min-h-11 flex-1" disabled={busy || (editing.pct===editing.initialPct && editing.eta===editing.initialEta)}>
+          {busy ? <Loader2 aria-hidden className="motion-safe:animate-spin"/> : <Save aria-hidden/>}{t("common.save")}
+        </Button>
+        <Button type="button" className="min-h-11" variant="outline" disabled={busy} onClick={() => setDraft(undefined)}>{t("common.cancel")}</Button>
+      </div>
+    </form> : <>
+      <Progress value={pct} aria-label={t("orderDetail.progressLabel")} className="h-2.5 motion-reduce:[&>div]:transition-none"/>
+      {!completed && <div className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
+        <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden/>
+        {etaAt ? <div>
+          <p>{t(Date.parse(etaAt)<Date.now() ? "workflow.overdue" : "orderDetail.estimatedCompletion")}</p>
+          <time className="font-medium text-foreground" dateTime={etaAt}>{new Date(etaAt).toLocaleString(language,{dateStyle:"medium",timeStyle:"short"})}</time>
+        </div> : t("orderDetail.etaNotSet")}
+      </div>}
+      {editable && <div className="mt-5 flex flex-wrap gap-2">
+        <Button className="h-auto min-h-11 flex-1 whitespace-normal px-3" disabled={busy}
+          onClick={() => setDraft({ pct, eta: localTime(etaAt), initialPct: pct, initialEta: localTime(etaAt) })}>
+          <SlidersHorizontal aria-hidden/>{t("orderDetail.updateProgress")}
+        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button className="h-auto min-h-11 flex-1 whitespace-normal px-3" disabled={busy} variant="outline">
+              {busy ? <Loader2 aria-hidden className="motion-safe:animate-spin"/> : <CheckCircle2 aria-hidden/>}{t("orderDetail.markComplete")}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent className="max-w-[min(28rem,92vw)] rounded-xl motion-reduce:animate-none">
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("room.confirm")}</AlertDialogTitle>
+              <AlertDialogDescription>{t("room.confirmBody")}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="gap-2">
+              <AlertDialogCancel className="min-h-11">{t("common.cancel")}</AlertDialogCancel>
+              <AlertDialogAction className="min-h-11" onClick={complete}>{t("orderDetail.markComplete")}</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>}
+    </>}
+  </section>;
 };

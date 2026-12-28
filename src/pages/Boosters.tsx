@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ChevronRight, CheckCircle2, Clock3, Hand, BadgeCheck, ShieldAlert } from "lucide-react";
+import { Loader2, RefreshCw, ChevronRight, CheckCircle2, Clock3, Hand, BadgeCheck, ShieldAlert } from "lucide-react";
 import { sharedOrderFields, type OrderRow } from "@/lib/orderHelpers";
 import { OrderRoute } from "@/components/OrderRoute";
 import { Progress } from "@/components/ui/progress";
@@ -33,8 +33,9 @@ const Boosters = () => {
   const claimLock=useRef(false);
   const [claiming, setClaiming] = useState<string | null>(null);
   const [verified, setVerified] = useState<boolean | null>(null);
+  const [regions, setRegions] = useState<string[]>([]);
   // Match available_boosts and claim_order without presenting admins as verified boosters.
-  const canClaim = isAdmin || verified === true;
+  const canClaim = (order: QueueOrder) => isAdmin || (verified === true && regions.includes(order.region));
   const [mineView,setMineView]=useState<'active'|'overdue'|'completed'>('active');
   const [now,setNow]=useState(Date.now);
   const [claimed,setClaimed]=useState<QueueOrder|null>(null);
@@ -54,14 +55,16 @@ const Boosters = () => {
     if (!user) return;
     if (!afterClaim) setLoading(true);
     setLoadError(false);
+    if (!afterClaim) setClaimError("");
     try {const [{ data: q,error:qe }, { data: m,error:me }, { data: prof,error:pe }] = await Promise.all([
       boundedRead(()=> (supabase.rpc as (name:"available_boosts")=>PromiseLike<{data:QueueOrder[] | null;error:{message:string}|null}>)("available_boosts")),
       boundedRead(signal=>supabase.from("orders").select(sharedOrderFields).eq("booster_id", user.id).order("created_at", { ascending: false }).abortSignal(signal)),
-      boundedRead(signal=>supabase.from("booster_profiles").select("is_verified").eq("user_id", user.id).eq("is_active", true).abortSignal(signal).maybeSingle()),
+      boundedRead(signal=>supabase.from("booster_profiles").select("is_verified, booster_regions(region)").eq("user_id", user.id).eq("is_active", true).abortSignal(signal).maybeSingle()),
     ]);
     if(qe||me||pe)throw Error('Unavailable');
     setQueue((q ?? []) as QueueOrder[]);
     setMine((m ?? []) as OrderRow[]);
+    setRegions((prof?.booster_regions ?? []).map(row => row.region).sort());
     setVerified(prof?.is_verified ?? false);
     return m ?? [];
     }catch{setLoadError(true);}finally{setLoading(false);}
@@ -80,7 +83,7 @@ const Boosters = () => {
   const claim = async (order: QueueOrder) => {
     const {id}=order;
     setClaimed(null);
-    if(!canClaim || claimLock.current)return;claimLock.current=true;
+    if(!canClaim(order) || claimLock.current)return;claimLock.current=true;
     setClaimError('');
     setClaiming(id);
     try {const { error } = await supabase.rpc("claim_order", { _order_id: id });
@@ -91,7 +94,10 @@ const Boosters = () => {
       setMineView("active");
       setClaimed(order);
     }
-    }catch(error){setClaimError(error instanceof Error?error.message:t('experience.loadError'));}finally{claimLock.current=false;setClaiming(null);}
+    } catch (error) {
+      setClaimError(error instanceof Error ? error.message : t("experience.loadError"));
+      await load(true);
+    }finally{claimLock.current=false;setClaiming(null);}
   };
 
   return (
@@ -133,13 +139,14 @@ const Boosters = () => {
                   const late = isOverdue(order,now);
                   const pct = order.status==="completed"?100:Math.max(0,Math.min(100,order.progress_pct ?? 0));
                   return <li key={order.id}>
-                    <Link to={"/orders/"+order.id} className="cv-assigned-order" data-late={late} data-claimed={order.id===claimed?.id}>
+                    <Link to={"/orders/"+order.id+(order.id===claimed?.id ? "#order-chat" : "")} className="cv-assigned-order" data-late={late} data-claimed={order.id===claimed?.id}>
                       <div className="cv-order-meta">
                         <span>{order.order_number}</span>
                         <strong>{t(late?"workflow.overdue":"orderFlow.status."+order.status)}</strong>
                         <ChevronRight className="ml-auto" size={18} aria-hidden/>
                       </div>
                       <OrderRoute order={order}/>
+                      {order.id===claimed?.id && <span className="text-sm font-semibold text-accent">{t("workflow.chat")} →</span>}
                       <div className="flex items-center gap-3 text-sm tabular-nums">
                         <Progress className="h-1.5" value={pct} aria-label={t("workspace.progress")}/>{pct}%
                       </div>
@@ -152,7 +159,15 @@ const Boosters = () => {
               </ul>}
             </section>
             <section aria-labelledby="queue-title">
-              <h2 id="queue-title">{t("boostersPage.queueHeading",{count:queue.length})}</h2>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2">
+                <h2 id="queue-title">{t("boostersPage.queueHeading",{count:queue.length})}</h2>
+                <Button variant="ghost" className="min-h-11 gap-2" disabled={!!claiming} onClick={() => void load()}>
+                  <RefreshCw aria-hidden/>{t("room.refresh")}
+                </Button>
+              </div>
+              {verified && !isAdmin && <p className="mb-4 text-sm text-muted-foreground">
+                {regions.length ? <>{t("room.regions")} · <strong className="text-foreground">{regions.join(" · ")}</strong></> : t("room.noRegions")}
+              </p>}
               {!queue.length ? <p className="cv-portal-empty">{t("boostersPage.queueEmpty")}</p> :
               <ul>
                 {prioritizedQueue.map(order=>(
@@ -167,7 +182,7 @@ const Boosters = () => {
                         <strong>{t("access.net")} {formatPrice(Math.round(Math.round(Number(order.total_price)*100)*7/10)/100)}</strong>
                         <p>{t("access.gross")} {formatPrice(Number(order.total_price))} · {t("access.fee")} 30% ({formatPrice(Math.round(Math.round(Number(order.total_price)*100)*3/10)/100)})</p>
                       </div>
-                      <Button disabled={claiming!==null || !canClaim} onClick={()=>void claim(order)}>
+                      <Button disabled={claiming!==null || !canClaim(order)} onClick={()=>void claim(order)}>
                         {claiming===order.id ? <><Loader2 aria-hidden className="motion-safe:animate-spin"/>{t("workspace.claiming")}</> :
                           <><Hand aria-hidden/>{t("boostersPage.claim")}</>}
                       </Button>

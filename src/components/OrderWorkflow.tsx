@@ -12,6 +12,12 @@ export function OrderWorkflow({orders}:{orders:OrderRow[]}){
 }
 export function OrderNextStep({order,canReview}:{order:OrderRow;canReview:boolean}){
  const {t}=useLocale(),now=useMinute(),state=nextStep(order,now);
- const href=state==='payment'?'/checkout/success/'+order.id:state==='completed'&&canReview?'#order-review':'#order-chat';
- return <section aria-labelledby="next-step-title" className="mb-6 rounded-2xl border border-accent/30 bg-card/70 p-5 sm:p-6"><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-accent">{t('workflow.next')}</p><h2 id="next-step-title" className="text-xl font-bold">{t('workflow.'+state)}</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t('workflow.'+state+'Body')}</p><Button asChild variant="outline" className="mt-4">{state==='payment'?<Link to={href}>{t('workflow.check')}</Link>:<a href={href}>{t(state==='completed'&&canReview?'workflow.review':'workflow.chat')}</a>}</Button></section>;
+ const href=state==='payment'?'/checkout/success/'+order.id:'#order-review';
+ return <section aria-labelledby="next-step-title" className="border-l-2 border-accent pl-4">
+   <h2 id="next-step-title" className="text-lg font-semibold">{t('workflow.'+state)}</h2>
+   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t('workflow.'+state+'Body')}</p>
+   {(state==='payment'||(state==='completed'&&canReview)) && <Button asChild variant="outline" className="mt-3 min-h-11">
+     {state==='payment'?<Link to={href}>{t('workflow.check')}</Link>:<a href={href}>{t('workflow.review')}</a>}
+   </Button>}
+ </section>;
 }

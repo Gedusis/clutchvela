@@ -129,6 +129,7 @@ try {
   await db.query("insert into user_roles(user_id,role) values($1,'booster')",[booster]);
   await db.query("insert into booster_profiles(user_id,display_name,is_verified) values($1,'Fixture',true)",[booster]);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[booster]);
+  await db.query("insert into booster_regions(user_id,region) values($1,'EU')",[booster]);
   const claim=session=>db.query("select claim_order($1)",[session.metadata.order_id]);
   await assert.rejects(claim(pending),/no longer available/);
   await claim(order);

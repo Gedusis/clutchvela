@@ -99,6 +99,7 @@ try {
   await query("insert into auth.users(id) values($1),($2),($3),($4)", [buyer,booster,admin,stranger]);
   await query("insert into user_roles(user_id,role) values($1,'booster'),($2,'admin')", [booster,admin]);
   await query("insert into booster_profiles(user_id,display_name,is_verified) values($1,'Fixture',true)", [booster]);
+  await query("insert into booster_regions(user_id,region) values($1,'EU')",[booster]);
   const orderId = await order();
   const input = {orderId, action:"start", cents:1234, currency:"cad", recipient:"booster"};
   await start(input,401,"");

@@ -20,6 +20,22 @@ function mount(){return render(<LocaleProvider><MemoryRouter initialEntries={[{p
 const input=()=>screen.findByRole("textbox",{name:"Order chat"});
 beforeEach(()=>{vi.clearAllMocks();sessionStorage.clear();localStorage.clear();api.user={id:"alice"};api.orderId="order-a";api.status="paid";api.selection="";api.messages=[];});
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
+it("shows who has access and supports multiline drafts with Enter to send",async()=>{
+ api.messages=[{id:"first",sender_id:"alice",sender_role:"customer",message:"Hello",created_at:"2026-12-01T10:00:00Z"}];
+ api.send.mockResolvedValue({data:"sent",error:null});
+ mount();
+ const box=await input();
+ expect(screen.getByText("Customer and admins")).toBeVisible();
+ expect(screen.getByText("You · Customer")).toBeVisible();
+ expect(screen.getByText(/assigned booster can read earlier messages/)).toBeVisible();
+ fireEvent.change(box,{target:{value:"Good morning!\nAny news?"}});
+ fireEvent.keyDown(box,{key:"Enter",shiftKey:true});
+ expect(api.send).not.toHaveBeenCalled();
+ fireEvent.keyDown(box,{key:"Enter"});
+ await waitFor(()=>expect(api.send).toHaveBeenCalledWith("send_order_message",{_order_id:"order-a",_message:"Good morning!\nAny news?"}));
+ await waitFor(()=>expect(box).toHaveValue(""));
+});
+
 it("follows live messages unless reading older ones, and clears the typing hint",async()=>{
  mount();await input();
  const log=screen.getByRole("log");

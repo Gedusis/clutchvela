@@ -24,6 +24,7 @@ import {useLocale} from '@/i18n/LocaleContext';
 import {StatePanel} from '@/components/StatePanel';
 import {boundedRead} from '@/lib/boundedRead';
 
+import { BoosterRegions, type Region } from "@/components/BoosterRegions";
 import { AccountAdmin } from "@/components/AccountAdmin";
 import { PaymentIssues } from "@/components/PaymentIssues";
 import { AdminTips } from "@/components/AdminTips";
@@ -35,6 +36,7 @@ import { Heart, ShieldAlert } from "lucide-react";
 const STATUSES = ["pending", "paid", "in_progress", "completed", "cancelled", "refunded"] as const;
 
 interface BoosterRow {
+  booster_regions: { region: Region }[];
   id: string;
   user_id: string;
   display_name: string;
@@ -71,6 +73,8 @@ const Admin = () => {
   const [query,setQuery]=useState(""), [statusFilter,setStatusFilter]=useState("all");
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [boosters, setBoosters] = useState<BoosterRow[]>([]);
+  const [selections, setSelections] = useState<Record<string, Region[]>>({});
+  const [saving, setSaving] = useState<string | null>(null);
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
   const [showClosed, setShowClosed] = useState(false);
   const [proofUrls, setProofUrls] = useState<Record<string, string>>({});
@@ -82,7 +86,7 @@ const Admin = () => {
     setLoadError(false);
     try {const [{ data: o,error:oe }, { data: b,error:be }, { data: a,error:ae }] = await Promise.all([
       boundedRead(signal=>supabase.from("order_receipts").select("*").order("created_at", { ascending: false }).abortSignal(signal)),
-      boundedRead(signal=>supabase.from("booster_profiles").select("id, user_id, display_name, is_verified, is_active, peak_rank, main_games, created_at").order("created_at", { ascending: false }).abortSignal(signal)),
+      boundedRead(signal=>supabase.from("booster_profiles").select("id, user_id, display_name, is_verified, is_active, peak_rank, main_games, created_at, booster_regions(region)").order("created_at", { ascending: false }).abortSignal(signal)),
       boundedRead(signal=>supabase.from("booster_applications").select("id, user_id, display_name, peak_rank, main_games, languages, pitch, proof_url, status, created_at").order("created_at", { ascending: false }).abortSignal(signal)),
     ]);
     if(oe||be||ae)throw Error('Unavailable');
@@ -136,14 +140,36 @@ const Admin = () => {
     load();
   };
 
+  const saveRegion = async (b: BoosterRow, region: Region, enabled: boolean) => {
+    if (saving) return;
+    setSaving(b.id);
+    try {
+      const { error } = await supabase.rpc("set_booster_region", { _user_id: b.user_id, _region: region, _enabled: enabled });
+      if (error) throw error;
+      setBoosters(rows => rows.map(row => row.id !== b.id ? row : { ...row, booster_regions: enabled
+        ? [...row.booster_regions, { region }] : row.booster_regions.filter(r => r.region !== region) }));
+      toast({ title: t("room.updated"), description: b.display_name });
+    } catch {
+      toast({ title: t("room.failed"), variant: "destructive" });
+    } finally { setSaving(null); }
+  };
+
   const reviewApplication = async (app: ApplicationRow, decision: "approve" | "reject") => {
+    const regions = selections[app.id] ?? [];
+    if (saving || (decision === "approve" && !regions.length)) return;
     const note = decision === "reject" ? window.prompt(t("workspace.reason")) : null;
     if (decision === "reject" && note === null) return;
-    const fnName = decision === "approve" ? "approve_booster_application" : "reject_booster_application";
-    const { error } = await supabase.rpc(fnName, { _application_id: app.id, _note: note });
-    if (error) { toast({ title: "Update failed", description: error.message, variant: "destructive" }); return; }
-    toast({ title: decision === "approve" ? "Application approved" : "Application rejected", description: app.display_name });
-    load();
+    setSaving(app.id);
+    try {
+      const { error } = decision === "approve"
+        ? await supabase.rpc("approve_booster_for_regions", { _application_id: app.id, _regions: regions })
+        : await supabase.rpc("reject_booster_application", { _application_id: app.id, _note: note });
+      if (error) throw error;
+      toast({ title: decision === "approve" ? "Application approved" : "Application rejected", description: app.display_name });
+      await load();
+    } catch {
+      toast({ title: t("room.failed"), variant: "destructive" });
+    } finally { setSaving(null); }
   };
 
   const deleteApplication = async (app: ApplicationRow) => {
@@ -306,11 +332,16 @@ const Admin = () => {
                     </a>
                   )}
                   {a.status === "pending" && (
-                    <div className="mt-3 flex gap-2">
-                      <Button size="sm" variant="hero" className="gap-1" onClick={() => reviewApplication(a, "approve")}>
+                    <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-border pt-3">
+                      <BoosterRegions name={a.display_name} regions={selections[a.id] ?? []} busy={saving !== null}
+                        onToggle={(region, enabled) => setSelections(prev => {
+                          const current = prev[a.id] ?? [];
+                          return { ...prev, [a.id]: enabled ? [...current, region] : current.filter(r => r !== region) };
+                        })}/>
+                      <Button size="sm" variant="hero" className="min-h-11 gap-1" disabled={saving !== null || !selections[a.id]?.length} onClick={() => reviewApplication(a, "approve")}>
                         <CheckCircle2 className="h-4 w-4" /> Approve
                       </Button>
-                      <Button size="sm" variant="outline" className="gap-1" onClick={() => reviewApplication(a, "reject")}>
+                      <Button size="sm" variant="outline" className="min-h-11 gap-1" disabled={saving !== null} onClick={() => reviewApplication(a, "reject")}>
                         <XCircle className="h-4 w-4" /> Reject
                       </Button>
                     </div>
@@ -342,50 +373,39 @@ const Admin = () => {
               No booster profiles yet.
             </div>
           ) : (
-            <div tabIndex={0} role="region" aria-labelledby="booster-table-title" className="overflow-x-auto rounded-2xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <table className="w-full text-sm">
-                <thead className="border-b border-border bg-background/40 text-xs uppercase tracking-wider text-muted-foreground">
-                  <tr><th className="p-3 text-left">Booster</th><th className="p-3 text-left">Games</th><th className="p-3 text-left">Peak</th><th className="p-3 text-left">Status</th><th className="p-3"></th></tr>
-                </thead>
-                <tbody>
-                  {boosters.map((b) => (
-                    <tr key={b.id} className="border-b border-border/50 last:border-0">
-                      <td className="p-3">
-                        <Link to={`/boosters/${b.id}`} className="font-semibold hover:text-accent">{b.display_name}</Link>
-                        <div className="text-xs text-muted-foreground">Joined {new Date(b.created_at).toLocaleDateString()}</div>
-                      </td>
-                      <td className="p-3 text-xs capitalize text-muted-foreground">{b.main_games.join(", ") || "—"}</td>
-                      <td className="p-3 text-xs">{b.peak_rank ?? "—"}</td>
-                      <td className="p-3">
-                        {b.is_verified ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-success">
-                            <BadgeCheck className="h-3 w-3" /> Verified
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
-                            Pending
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-3 text-right">
-                        <div className="flex justify-end gap-1.5">
-                          {b.is_verified ? (
-                            <Button size="sm" variant="ghost" onClick={() => setVerification(b, false)}>Revoke</Button>
-                          ) : (
-                            <Button size="sm" variant="hero" onClick={() => setVerification(b, true)}>Verify</Button>
-                          )}
-                          <Button size="sm" variant="ghost" className="gap-1 text-destructive hover:text-destructive" onClick={() => removeBoosterAccess(b)}>
-                            <UserMinus className="h-3.5 w-3.5" /> Remove
-                          </Button>
-                          <Button size="sm" variant="ghost" className="gap-1 text-destructive hover:text-destructive" onClick={() => deleteBoosterProfile(b)}>
-                            <Trash2 className="h-3.5 w-3.5" /> Delete
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div role="region" aria-labelledby="booster-table-title">
+              <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{t("room.regionHelp")}</p>
+              <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+                {boosters.map(b => (
+                  <li key={b.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 p-4 text-sm">
+                    <div className="min-w-0 flex-1 basis-52 [overflow-wrap:anywhere]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link to={`/boosters/${b.id}`} className="font-semibold hover:text-accent focus-visible:underline">{b.display_name}</Link>
+                        {!b.is_active ? <span className="text-muted-foreground">{t("room.inactive")}</span> : b.is_verified
+                          ? <span className="inline-flex items-center gap-1 text-success"><BadgeCheck size={15}/> Verified</span>
+                          : <span className="text-accent">Pending</span>}
+                      </div>
+                      <p className="mt-1 capitalize">{b.main_games.join(", ") || "—"} · {b.peak_rank ?? "—"}</p>
+                      <p className="text-muted-foreground">Joined {new Date(b.created_at).toLocaleDateString(language)}</p>
+                    </div>
+                    <BoosterRegions name={b.display_name} regions={b.booster_regions.map(r => r.region)} busy={saving !== null}
+                      onToggle={(region, enabled) => void saveRegion(b, region, enabled)}/>
+                    <div className="flex flex-wrap gap-1 [&>button]:min-h-11">
+                      {b.is_verified ? (
+                        <Button size="sm" variant="ghost" onClick={() => setVerification(b, false)}>Revoke</Button>
+                      ) : (
+                        <Button size="sm" variant="hero" onClick={() => setVerification(b, true)}>Verify</Button>
+                      )}
+                      <Button size="sm" variant="ghost" className="gap-1 text-destructive hover:text-destructive" onClick={() => removeBoosterAccess(b)}>
+                        <UserMinus className="h-3.5 w-3.5" /> Remove
+                      </Button>
+                      <Button size="sm" variant="ghost" className="gap-1 text-destructive hover:text-destructive" onClick={() => deleteBoosterProfile(b)}>
+                        <Trash2 className="h-3.5 w-3.5" /> Delete
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </section>

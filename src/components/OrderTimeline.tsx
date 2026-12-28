@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { useToast } from "@/hooks/use-toast";
 import { Activity, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,108 +17,112 @@ interface Event {
   created_at: string;
 }
 
-const STATUS_OPTIONS = ["in_progress", "completed"];
-
-const statusOptionLabel = (status: string, t: (path: string) => string): string => {
-  if (status === "paid") return t("orderStatus.statusPaid");
-  if (status === "in_progress") return t("orderStatus.statusInProgress");
-  if (status === "completed") return t("orderStatus.statusCompleted");
-  if (status === "cancelled") return t("orderStatus.statusCancelled");
-  return status.replace("_", " ");
+const roles: Record<string, string> = {
+  admin: "orderDetail.roleAdmin", booster: "orderDetail.roleBooster",
+  customer: "orderDetail.roleCustomer", staff: "room.staff", system: "orderStatus.system",
 };
 
-/** Order status timeline + booster/admin update form. */
-export const OrderTimeline = ({
-  orderId,
-  canUpdate,
-  currentStatus,
-  onStatusChanged,
-}: {
+function eventText(event: Event, t: (key: string) => string) {
+  const { status, note } = event;
+  if (status === "claimed") return { title: t("room.claimed") };
+  if (status === "paid" && note === "Order released back to queue") return { title: t("room.released") };
+  if (status === "paid" && note === "Stripe payment confirmed") return { title: t("room.paid") };
+  const title = ["pending", "paid", "in_progress", "completed", "cancelled", "refunded"].includes(status)
+    ? t("orderFlow.status." + status) : status.replace(/_/g, " ");
+  return { title, note: status === "completed" && note === "Order completed" ? null : note };
+}
+
+export const OrderTimeline = ({ orderId, canUpdate, currentStatus }: {
   orderId: string;
   canUpdate: boolean;
   currentStatus: string;
-  onStatusChanged?: (s: string) => void;
 }) => {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { t } = useLocale();
+  const { t, language } = useLocale();
   const [events, setEvents] = useState<Event[]>([]);
-  const [status, setStatus] = useState(currentStatus);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    supabase
-      .from("order_status_events")
-      .select("id, status, note, actor_role, created_at")
-      .eq("order_id", orderId)
-      .order("created_at")
-      .then(({ data }) => setEvents((data ?? []) as Event[]));
-
-    const ch = supabase
-      .channel(`status-${orderId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_status_events", filter: `order_id=eq.${orderId}` }, (p) => {
-        setEvents((prev) => prev.some(event=>event.id===p.new.id)?prev:[...prev,p.new as Event]);
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [orderId]);
-
-  const submit = async () => {
-    if (!user) return;
-    setBusy(true);
-    if(status === "completed") {
-      const {error}=await supabase.rpc("complete_order_with_payout",{_order_id:orderId});
-      setBusy(false);
-      if(error) toast({title:t("orderStatus.updateFailedTitle"),description:error.message,variant:"destructive"});
-      else onStatusChanged?.(status);
-      return;
+    let active = true;
+    function merge(rows: Event[]) {
+      if (!active) return;
+      setEvents(previous => {
+        const unique = new Map([...previous, ...rows].map(row => [row.id, row]));
+        return [...unique.values()].sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+      });
     }
-    const updateStatus=supabase.rpc.bind(supabase) as (name:string,args:Record<string,unknown>)=>PromiseLike<{error:{message:string}|null}>;
-    const {error}=await updateStatus("record_order_status",{_order_id:orderId,_status:status,_note:note.trim()||null});
-    setBusy(false);
-    if(error){toast({title:t("orderStatus.updateFailedTitle"),description:error.message,variant:"destructive"});return}
-    setNote("");
-    toast({ title: t("orderStatus.statusUpdatedTitle") });
-    onStatusChanged?.(status);
+    async function load() {
+      try {
+        const { data, error } = await supabase.from("order_status_events").select("id, status, note, actor_role, created_at")
+          .eq("order_id", orderId).order("created_at", { ascending: false });
+        if (error) throw error;
+        if (active) setFailed(false);
+        merge(data ?? []);
+      } catch { if (active) setFailed(true); }
+    }
+    void load();
+    const channel = supabase.channel("status-" + orderId)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "order_status_events", filter: "order_id=eq." + orderId },
+        payload => merge([payload.new as Event]));
+    subscribeWithSnapshot(channel, load);
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [orderId, refresh]);
 
-  };
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!user || busy || !canUpdate || !note.trim()) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc("record_order_status", {
+        _order_id: orderId, _status: currentStatus, _note: note.trim(),
+      });
+      if (error) throw error;
+      setNote("");
+      setRefresh(count => count + 1);
+      toast({ title: t("orderStatus.statusUpdatedTitle") });
+    } catch {
+      toast({ title: t("orderStatus.updateFailedTitle"), description: t("room.failed"), variant: "destructive" });
+    } finally { setBusy(false); }
+  }
 
-  return (
-    <div className="rounded-2xl border border-border bg-card/60 p-5">
-      <div className="mb-4 flex items-center gap-2 border-b border-border pb-3">
-        <Activity className="h-5 w-5 text-accent" />
-        <h2 className="font-bold">{t("orderStatus.title")}</h2>
-      </div>
-      <ol className="relative space-y-4 border-l-2 border-border pl-5">
-        {events.length === 0 && (
-          <li className="text-sm text-muted-foreground">{t("orderStatus.noUpdates")}</li>
-        )}
-        {events.map((e) => (
-          <li key={e.id} className="relative">
-            <span className={cn("absolute -left-[27px] grid h-4 w-4 place-items-center rounded-full border-2 border-background", e.status === "completed" ? "bg-success" : e.status === "in_progress" ? "bg-primary" : "bg-muted")} />
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">{e.actor_role ?? t("orderStatus.system")} · {new Date(e.created_at).toLocaleString()}</div>
-            <div className="text-sm font-bold capitalize">{statusOptionLabel(e.status, t)}</div>
-            {e.note && <div className="text-sm text-foreground/90">{e.note}</div>}
-          </li>
-        ))}
-      </ol>
-
-      {canUpdate && (
-        <div className="mt-5 space-y-3 border-t border-border pt-4">
-          <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("orderStatus.postUpdate")}</div>
-          <div className="flex flex-wrap gap-2">
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-              <SelectContent>{STATUS_OPTIONS.map((opt) => <SelectItem key={opt} value={opt}>{statusOptionLabel(opt, t)}</SelectItem>)}</SelectContent>
-            </Select>
-            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("orderStatus.notePlaceholder")} maxLength={500} className="flex-1" />
-            <Button variant="hero" onClick={submit} disabled={busy}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("orderStatus.post")}
-            </Button>
+  return <section className="cv-room-panel">
+    <h2 className="mb-5 flex items-center gap-2 text-lg font-semibold tracking-tight">
+      <Activity aria-hidden className="size-5 text-accent"/>{t("orderStatus.title")}
+    </h2>
+    {failed && <div role="alert" className="mb-3 text-sm">
+      <p>{t("experience.loadError")}</p>
+      <Button variant="outline" className="mt-2 min-h-11" onClick={()=>setRefresh(count=>count+1)}>{t("common.tryAgain")}</Button>
+    </div>}
+    {!events.length && !failed && <p className="text-sm text-muted-foreground">{t("orderStatus.noUpdates")}</p>}
+    <ol className="max-h-80 overflow-y-auto pl-2 pr-1">
+      {events.map((event,index) => {
+        const { title, note: content } = eventText(event, t);
+        return <li key={event.id} className="relative border-l border-border pb-5 pl-5 text-sm last:border-transparent last:pb-0">
+          <span aria-hidden className={cn("absolute -left-1.5 top-1 size-3 rounded-full ring-4 ring-card", index === 0 ? "bg-accent" : "bg-muted-foreground")}/>
+          <strong className="text-[.9375rem] font-semibold">{title}</strong>
+          <div className="mt-0.5 text-[.8125rem] leading-5 text-muted-foreground">
+            <span className="capitalize">{t(roles[event.actor_role ?? ""] ?? "orderStatus.system")}</span>
+            {" · "}<time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString(language,{dateStyle:"medium",timeStyle:"short"})}</time>
           </div>
-        </div>
-      )}
-    </div>
-  );
+          {content && <p dir="auto" className="mt-1 whitespace-pre-wrap leading-relaxed">{content}</p>}
+        </li>;
+      })}
+    </ol>
+    {canUpdate && <form onSubmit={submit} className="mt-5 border-t border-border pt-4">
+      <label className="text-sm font-semibold">{t("orderStatus.postUpdate")}
+        <Textarea value={note} onChange={event => setNote(event.target.value)} readOnly={busy}
+          placeholder={t("room.note")} maxLength={500} className="mt-2 resize-y text-base font-normal sm:text-sm"/>
+      </label>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="text-xs tabular-nums text-muted-foreground">{note.length} / 500</span>
+        <Button type="submit" className="min-h-11" variant="outline" disabled={busy || !note.trim()}>
+          {busy && <Loader2 aria-hidden className="motion-safe:animate-spin"/>}{t("orderStatus.post")}
+        </Button>
+      </div>
+    </form>}
+  </section>;
 };

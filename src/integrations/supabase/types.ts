@@ -146,6 +146,18 @@ export type Database = {
         }
         Relationships: []
       }
+      booster_regions: {
+        Row: { user_id:string; region:Database["public"]["Enums"]["order_region"]; approved_at:string; approved_by:string|null }
+        Insert: never
+        Update: never
+        Relationships: [{
+          foreignKeyName: "booster_regions_user_id_fkey"
+          columns: ["user_id"]
+          isOneToOne: false
+          referencedRelation: "booster_profiles"
+          referencedColumns: ["user_id"]
+        }]
+      }
       booster_profiles: {
         Row: {
           avatar_url: string | null
@@ -975,6 +987,18 @@ export type Database = {
       activate_membership:
         | { Args: { _user_id: string }; Returns: undefined }
         | { Args: { _tier?: number; _user_id: string }; Returns: undefined }
+      approve_booster_for_regions: {
+        Args: {_application_id:string;_regions:Database["public"]["Enums"]["order_region"][]}
+        Returns: undefined
+      }
+      record_order_status: {
+        Args: { _order_id: string; _status: string; _note?: string }
+        Returns: undefined
+      }
+      set_booster_region: {
+        Args: {_user_id:string;_region:Database["public"]["Enums"]["order_region"];_enabled:boolean}
+        Returns: undefined
+      }
       approve_booster_application: {
         Args: { _application_id: string; _note?: string }
         Returns: undefined

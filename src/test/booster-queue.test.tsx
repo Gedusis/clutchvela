@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import Boosters from "@/pages/Boosters";
 
 const api = vi.hoisted(() => ({
-  user: {id: "staff"}, admin: false, verified: false,
+  user: {id: "staff"}, admin: false, verified: false, region: "EU",
   orders: [] as Record<string,unknown>[], claim: vi.fn(), presence: vi.fn(), toast: vi.fn(),
 }));
 vi.mock("@/hooks/useAuth", () => ({useAuth: () => ({user: api.user, isAdmin: api.admin})}));
@@ -18,13 +18,13 @@ vi.mock("@/integrations/supabase/client", () => ({supabase: {
   rpc: (name:string, args:unknown) => {
     if (name === "claim_order") return api.claim(args);
     if (name !== "available_boosts") throw Error(name);
-    return Promise.resolve({data: [{id:"order-1", order_number:"CV-1", total_price:15}]});
+    return Promise.resolve({data: [{id:"order-1", order_number:"CV-1", total_price:15, region:"EU"}]});
   },
   from: (table:string) => ({
     select() {return this;}, eq() {return this;}, order() {return this;},
     abortSignal() {
       if (table === "orders") return Promise.resolve({data: api.orders});
-      return {maybeSingle: () => Promise.resolve({data: api.verified ? {is_verified:true} : null})};
+      return {maybeSingle: () => Promise.resolve({data: api.verified ? {is_verified:true,booster_regions:api.region ? [{region:api.region}] : []} : null})};
     },
   }),
 }}));
@@ -32,6 +32,7 @@ vi.mock("@/integrations/supabase/client", () => ({supabase: {
 beforeEach(() => {
   vi.clearAllMocks();
   api.admin = false;
+  api.region = "EU";
   api.orders=[];
   api.verified = false;
   api.claim.mockResolvedValue({error:null});
@@ -62,9 +63,20 @@ it("highlights a confirmed claim in My orders and flags the overdue ETA",async()
   expect(await screen.findByText("workspace.claimedOrder")).toBeVisible();
   expect(screen.getByRole("link")).toHaveAttribute("data-claimed","true");
   expect(screen.getByRole("link")).toHaveAttribute("data-late","true");
+  expect(screen.getByRole("link")).toHaveAttribute("href","/orders/order-1#order-chat");
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow","45");
   fireEvent.click(screen.getByRole("button",{name:/workflow.completed/}));
   expect(screen.queryByRole("link")).toBeNull();
+});
+
+it.each(["", "NA"])("blocks stale EU claims without matching approval (%s)", async region => {
+  api.verified = true;
+  api.region = region;
+  render(<Boosters/>);
+  const claim = await screen.findByRole("button", {name:"boostersPage.claim"});
+  expect(claim).toBeDisabled();
+  fireEvent.click(claim);
+  expect(api.claim).not.toHaveBeenCalled();
 });
 
 it.each([true,false])("keeps the active profile requirement for ordinary boosters (verified %s)", async verified => {

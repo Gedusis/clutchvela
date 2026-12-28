@@ -1,4 +1,4 @@
-import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
+import {within,cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
 import {MemoryRouter} from "react-router-dom";
 import {afterEach,beforeEach,expect,it,vi} from "vitest";
 import {LocaleProvider} from "@/i18n/LocaleContext";
@@ -21,6 +21,8 @@ vi.mock("@/integrations/supabase/client",()=>({supabase:{
       if(table==="booster_earnings")return api.earnings();
       return {data:table==="booster_applications"?[{
         id:"pending",display_name:"Test booster",created_at:"2026-01-01",status:"pending",languages:[],main_games:[]
+      }]:table==="booster_profiles"?[{
+        id:"b1",user_id:"booster1",display_name:"Leo",created_at:"2026-01-01",is_active:true,is_verified:true,main_games:[],booster_regions:[{region:"EU"}]
       }]:[],maybeSingle:api.profile};
     },
   }),
@@ -30,6 +32,25 @@ function mount(child:React.ReactNode){
 }
 beforeEach(()=>{localStorage.clear();api.rpc.mockResolvedValue({error:null});});
 afterEach(()=>{cleanup();vi.clearAllMocks();vi.restoreAllMocks();});
+
+it("requires a region before approving and sends just the selected regions",async()=>{
+  mount(<Admin/>);
+  const approve=await screen.findByRole("button",{name:"Approve"});
+  expect(approve).toBeDisabled();
+  const group=within(screen.getByRole("group",{name:/Test booster/}));
+  fireEvent.click(group.getByRole("button",{name:"NA"}));
+  fireEvent.click(approve);
+  await waitFor(()=>expect(api.rpc).toHaveBeenCalledWith("approve_booster_for_regions",{_application_id:"pending",_regions:["NA"]}));
+});
+
+it("can pause claims for an existing booster without revoking verification",async()=>{
+  mount(<Admin/>);
+  const group=within(await screen.findByRole("group",{name:/Leo/}));
+  const eu=group.getByRole("button",{name:"EU",pressed:true});
+  fireEvent.click(eu);
+  await waitFor(()=>expect(eu).toHaveAttribute("aria-pressed","false"));
+  expect(api.rpc).toHaveBeenCalledWith("set_booster_region",{_user_id:"booster1",_region:"EU",_enabled:false});
+});
 
 it("distinguishes cancelling a rejection from submitting a blank reason",async()=>{
   mount(<Admin/>);

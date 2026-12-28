@@ -9,6 +9,15 @@ import {LocaleProvider} from "@/i18n/LocaleContext";
 beforeEach(()=>{localStorage.clear();vi.clearAllMocks();api.load.mockResolvedValue({data:[{id:'one',filename:'proof.png',storage_path:'private.png'}],error:null});vi.spyOn(window,'open').mockReturnValue({opener:window,close:api.close,location:{replace:api.replace}} as unknown as Window);});
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 const mount=()=>render(<LocaleProvider><OrderAttachments orderId="order"/></LocaleProvider>);
+it("supports cancelling a selected file before uploading",async()=>{
+ const {container}=mount();
+ await screen.findByRole("button",{name:/proof.png/});
+ const input=container.querySelector("input[type=file]")!;
+ fireEvent.change(input,{target:{files:[new File([""],"new-file.pdf",{type:"application/pdf"})]}});
+ expect(screen.getByText("new-file.pdf")).toBeVisible();
+ fireEvent.click(screen.getByRole("button",{name:"Cancel"}));
+ expect(screen.queryByText("new-file.pdf")).toBeNull();
+});
 it("recovers an unavailable attachment list using the retry control",async()=>{
  api.load.mockRejectedValueOnce(Error('Offline'));mount();
  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load attachments');

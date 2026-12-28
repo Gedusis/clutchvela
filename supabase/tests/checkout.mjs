@@ -137,6 +137,7 @@ await db.query(
 await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
   booster,
 ]);
+await db.query("insert into booster_regions(user_id,region) values($1,'EU')",[booster]);
 const { rows: queue } = await db.query("select * from available_boosts()");
 if (queue.length !== 1 || queue[0].id !== id)
   throw Error("Expected only the paid order in the queue");

@@ -17,7 +17,7 @@ async function asUser(actor, sql, args = []) {
 
 try {
   await db.exec(readFileSync("supabase/tests/payment-holds.sql","utf8"));
-  await db.exec("grant usage on schema auth to authenticated");
+  await db.exec("grant usage on schema auth to authenticated; grant select on storage.objects to authenticated");
   const [{ buyer, staff, owner_id: admin, oid }] = (await db.query("select * from actors")).rows;
   const outsider = randomUUID();
   const send = async (actor, body) => (await asUser(actor, "select send_order_message($1,$2) as result", [oid,body]))[0].result;
@@ -26,7 +26,59 @@ try {
   const report = (actor,id) => asUser(actor,"select report_order_message($1,'other')",[id]);
   const review = (actor,id,decision) => asUser(actor,"select review_chat_flag($1,$2)",[id,decision]);
 
+  const [secondAdmin,applicant]=[randomUUID(),randomUUID()];
+  for (const id of [secondAdmin,applicant]) {
+    await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())",[id,id+"@example.invalid"]);
+  }
+  await db.query("insert into user_roles(user_id,role) values($1,'admin')",[secondAdmin]);
+  const chat=actor=>asUser(actor,"select sender_role from order_messages where order_id=$1 order by created_at",[oid]);
+  assert.equal(await send(buyer,"Please send me an update on CV-12345678. Clip https://dropbox.com/clip"),"sent");
+  assert.equal(await send(secondAdmin,"Keep tips on ClutchVela."),"sent");
+  assert.equal((await chat(admin)).length,2);
+  assert.deepEqual(await chat(staff),[]);
+  await assert.rejects(send(staff,"Before claiming"),/Forbidden/);
+
+  const regions=(actor)=>asUser(actor,"select region from booster_regions where user_id=$1 order by region",[staff]);
+  const setRegion=(actor,region,value)=>asUser(actor,"select set_booster_region($1,$2,$3)",[staff,region,value]);
+  const available=actor=>asUser(actor,"select id from available_boosts()");
+  assert.deepEqual(await available(staff),[{id:oid}]);
+  assert.deepEqual(await regions(outsider),[]);
+  assert.deepEqual(await regions(staff),[{region:"EU"}]);
+  await assert.rejects(setRegion(staff,"NA",true),/Forbidden/);
+  await assert.rejects(asUser(staff,"insert into booster_regions(user_id,region) values($1,'NA')",[staff]),/permission denied/);
+  await assert.rejects(asUser(staff,"select * from available_boosts_before_regions()"),/permission denied/);
+  await assert.rejects(asUser(staff,"select claim_order_before_regions($1)",[oid]),/permission denied/);
+  await setRegion(admin,"EU",false);
+  assert.deepEqual(await available(staff),[]);
+  await setRegion(admin,"NA",true);
+  assert.deepEqual(await available(staff),[]);
+  assert.deepEqual(await available(admin),[{id:oid}]);
+  await assert.rejects(asUser(staff,"select claim_order($1)",[oid]),/no longer available/);
+  await setRegion(admin,"EU",true);
+  assert.equal((await regions(admin)).length,2);
+  assert.deepEqual(await available(staff),[{id:oid}]);
+
+  const [{id:app}]=await asUser(applicant,"insert into booster_applications(user_id,display_name,peak_rank,pitch) values($1,'Sky','Diamond','[EU] Test applicant') returning id",[applicant]);
+  // PGlite knows the text[] encoder but not the custom enum array's OID.
+  const approve=(actor,list)=>asUser(actor,"select approve_booster_for_regions($1,$2::text[]::order_region[])",[app,list]);
+  await assert.rejects(approve(applicant,['EU']),/Forbidden/);
+  await assert.rejects(approve(admin,[]),/Choose a region/);
+  await approve(admin,['NA']);
+  assert.deepEqual(await asUser(applicant,"select region from booster_regions"),[{region:"NA"}]);
+  assert.deepEqual(await available(applicant),[]);
   await asUser(staff, "select claim_order($1)", [oid]);
+  assert.deepEqual(await chat(staff),await chat(admin));
+  assert.equal(await send(staff,"Ready on 2026-12-27 at 18:30 UTC?"),"sent");
+  for (const actor of [buyer,admin,secondAdmin,staff]) {
+    assert.equal((await chat(actor)).length,3);
+  }
+  assert.equal(await send(admin,"Welcome to the order."),"sent");
+  assert.equal((await chat(secondAdmin)).length,4);
+  assert.deepEqual(await chat(applicant),[]);
+  // Return to one administrator for the notification fan-out assertions below.
+  await db.query("delete from user_roles where user_id=$1 and role='admin'",[secondAdmin]);
+  await setRegion(admin,"EU",false);
+  assert.deepEqual(await available(admin),[]);
   for (const actor of [buyer,admin]) assert.equal((await receipt(actor))[0].contact_email,"test@example.invalid");
   for (const actor of [staff,outsider]) assert.deepEqual(await receipt(actor),[]);
   for (const name of ["contact_email","discord_handle","account_password","*"]) {
@@ -40,10 +92,7 @@ try {
   await assert.rejects(send(buyer,"  "),/Invalid message/);
   await assert.rejects(send(staff,"x".repeat(2001)),/Invalid message/);
   await assert.rejects(asUser(buyer,"insert into order_messages(order_id,sender_id,sender_role,message) values ($1,$2,'customer','unfiltered')",[oid,buyer]),/permission denied/);
-  for (const [actor,body] of [
-    [buyer,"Please send me an update on CV-12345678. Clip https://dropbox.com/clip"], [staff,"Ready on 2026-12-27 at 18:30 UTC?"],
-    [admin,"Keep tips on ClutchVela."], [buyer,"Riot ID is Pilot#EUW. Gold 2 to Gold 3. Any tips for me?"]
-  ]) assert.equal(await send(actor,body),"sent",body);
+  assert.equal(await send(buyer,"Riot ID is Pilot#EUW. Gold 2 to Gold 3. Any tips for me?"),"sent");
 
   for (const [reason,body] of [
     ["contact","test@example.invalid"], ["contact","add me on Dis\u200bcord"], ["contact","@privateHandle"],
@@ -56,8 +105,8 @@ try {
   ]) assert.equal(await send(staff,body),reason,body);
 
   const messages = await asUser(admin,"select * from order_messages");
-  assert.equal(messages.length,4);
-  assert.deepEqual(messages.map(x=>x.sender_role).sort(),["admin","booster","customer","customer"]);
+  assert.equal(messages.length,5);
+  assert.deepEqual(messages.map(x=>x.sender_role).sort(),["admin","admin","booster","customer","customer"]);
   assert.deepEqual(await asUser(outsider,"select * from order_messages"),[]);
   const flags = await reviews(admin);
   assert.equal(flags.length,4);

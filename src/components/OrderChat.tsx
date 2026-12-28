@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, Headset, History, Loader2, MessageCircle, Pencil, Reply, Send, Smile, X } from "lucide-react";
+import { ArrowDown, Gamepad2, ShieldCheck, UserRound, Headset, History, Loader2, MessageCircle, Pencil, Reply, Send, Smile, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { useReadAdminAlerts } from "@/hooks/useAdminAlerts";
 import { ReportMessage } from "@/components/ReportMessage";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 const roleKeys: Record<string,string> = {admin:"orderDetail.roleAdmin",customer:"orderDetail.roleCustomer",booster:"orderDetail.roleBooster"};
 const sensitiveDraft = /@|\[at\]|\(at\)|(?:\d[\s().-]*){6}|password|passcode|passwd|passwort|mot de passe|contraseña|otp|2fa|mfa|\bpwd\b|discord|telegram|whatsapp|paypal|iban|cvv/i;
 const iconButton = "size-11 shrink-0 p-0";
-const action = "min-h-11 gap-1 px-2 text-sm text-muted-foreground";
+const action = "min-h-11 gap-1 px-2 text-[.8125rem] text-muted-foreground";
 
 function Versions({message}: {message:ChatMessage}) {
   const {t,language}=useLocale();
@@ -70,9 +70,9 @@ function useTyping(orderId:string,userId:string) {
   return {typing,signal};
 }
 
-type Props = {messages:ChatMessage[];orderId:string;userId:string;admin:boolean;hasLogin:boolean;requestClip:boolean;anchor:string;onUpdate:(message:ChatMessage)=>void};
+type Props = {messages:ChatMessage[];orderId:string;userId:string;admin:boolean;assigned:boolean;hasLogin:boolean;requestClip:boolean;anchor:string;onUpdate:(message:ChatMessage)=>void};
 
-export function OrderChat({messages,orderId,userId,admin,hasLogin,requestClip,anchor,onUpdate}:Props){
+export function OrderChat({messages,orderId,userId,admin,assigned,hasLogin,requestClip,anchor,onUpdate}:Props){
   const {t,language}=useLocale();
   useReadAdminAlerts(admin ? "/orders/"+orderId+"#order-chat" : undefined);
   const key="cv-order-draft:"+JSON.stringify([userId,orderId]);
@@ -88,7 +88,7 @@ export function OrderChat({messages,orderId,userId,admin,hasLogin,requestClip,an
   const {typing,signal}=useTyping(orderId,userId);
   const editMode=context?.kind==="edit";
   const value=editMode?edit:draft;
-  const input=useRef<HTMLInputElement>(null);
+  const input=useRef<HTMLTextAreaElement>(null);
   const log=useRef<HTMLDivElement>(null);
   const follow=useRef(!anchor.startsWith("#message-"));
   const revision=useRef(0);
@@ -161,42 +161,55 @@ export function OrderChat({messages,orderId,userId,admin,hasLogin,requestClip,an
     }catch{setError(t("common.somethingWentWrong"));}
     finally{lock.current=false;setBusy(false);}
   }
-  return <section id="order-chat" data-no-reveal className="min-w-0 scroll-mt-24 self-start rounded-2xl border border-border bg-card/70">
-    <div className="space-y-2 border-b border-border p-4 sm:px-5">
-      <h2 className="flex items-center gap-2 text-lg font-bold"><MessageCircle aria-hidden className="size-5 text-accent"/>{t("orderDetail.orderChat")}</h2>
-      <div id="chat-rules" className="text-sm leading-relaxed text-muted-foreground">
-        <p>{t(hasLogin?"moderation.rules":"studio.rules")}</p>
-        <Link to="/privacy#order-chat" className="font-medium text-foreground underline decoration-muted-foreground underline-offset-4 hover:text-accent focus-visible:ring-2 focus-visible:ring-ring">{t("moderation.notice")}</Link>
+  return <section id="order-chat" data-no-reveal className="cv-room-chat scroll-mt-24">
+    <div className="border-b border-border p-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight"><MessageCircle aria-hidden className="size-5 text-accent"/>{t("orderDetail.orderChat")}</h2>
+        <span className="text-sm font-medium text-muted-foreground">{t(assigned ? "room.team" : "room.unassigned")}</span>
+      </div>
+      <div id="chat-rules" className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        <p>{t(hasLogin?"moderation.rules":"studio.rules")} {!assigned && t("room.history")}</p>
+        <Link to="/privacy#order-chat" className="inline-flex items-center gap-1.5 font-medium text-foreground underline decoration-muted-foreground underline-offset-4 hover:text-accent focus-visible:ring-2 focus-visible:ring-ring">
+          <ShieldCheck aria-hidden className="size-4 shrink-0 text-muted-foreground"/>{t("moderation.notice")}
+        </Link>
       </div>
       {requestClip && <p className="text-sm">{t("coachingPage.clipRequest")}</p>}
     </div>
     <div className="relative">
       <div tabIndex={0} role="log" ref={log} aria-label={t("orderDetail.orderChat")} aria-live="polite"
         onScroll={e=>{follow.current=followOrderChat(e.currentTarget);if(follow.current)setUnread(false);}}
-        className="flex h-[clamp(20rem,50dvh,34rem)] flex-col gap-4 overflow-y-auto overscroll-contain p-4 focus-visible:ring-2 focus-visible:ring-ring sm:p-5">
+        className="cv-room-log focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         {!messages.length && <p className="m-auto text-sm text-muted-foreground">{t("orderDetail.noMessages")}</p>}
-        {messages.map(m=>{
+        {messages.map((m,index)=>{
           const mine=m.sender_id===userId;
           const parent=m.reply_to?byId.get(m.reply_to):undefined;
-          return <article id={"message-"+m.id} key={m.id} className={cn("flex max-w-[96%] shrink-0 flex-col rounded-xl target:ring-2 target:ring-accent sm:max-w-[85%]",mine?"ml-auto items-end":"items-start")}>
-            <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-              <strong className="text-sm text-foreground">{label(m.sender_role)}</strong>
-              <time dateTime={m.created_at}>{new Date(m.created_at).toLocaleString(language,{dateStyle:"short",timeStyle:"short"})}</time>
-              {m.edited_at && <span title={new Date(m.edited_at).toLocaleString(language)}>{t("studio.edited")}</span>}
-              {m.admin_requested && <span className="font-semibold text-accent">{t("studio.requested")}</span>}
-            </div>
-            <div className={cn("max-w-full rounded-2xl px-4 py-2.5 text-[.975rem] leading-relaxed [overflow-wrap:anywhere]",mine?"rounded-tr-sm bg-primary text-primary-foreground":"rounded-tl-sm bg-secondary text-foreground")}>
-              {parent && <a className="mb-2 block border-l-2 border-current pl-2 text-sm hover:underline" href={"#message-"+parent.id}>
-                <strong>{label(parent.sender_role)}</strong><span className="line-clamp-2">{parent.message}</span>
-              </a>}
-              <p dir="auto" className="whitespace-pre-wrap">{m.message}</p>
-            </div>
-            <div className="flex flex-wrap items-center">
-              <Button type="button" className={action} variant="ghost" disabled={busy} onClick={()=>select("reply",m)}><Reply aria-hidden/>{t("studio.reply")}</Button>
-              {mine?<Button type="button" className={action} variant="ghost" disabled={busy} onClick={()=>select("edit",m)}><Pencil aria-hidden/>{t("common.edit")}</Button>:<ReportMessage messageId={m.id}/>}
-              {admin && m.edited_at && <Versions message={m}/>}
-            </div>
-          </article>;
+          const Icon = m.sender_role==="admin" ? ShieldCheck : m.sender_role==="booster" ? Gamepad2 : UserRound;
+          const sent = new Date(m.created_at);
+          const day = !index || sent.toDateString() !== new Date(messages[index-1].created_at).toDateString();
+          return <Fragment key={m.id}>
+            {day && <div className="cv-room-day">{sent.toLocaleDateString(language,{dateStyle:"medium"})}</div>}
+            <article id={"message-"+m.id} data-mine={mine} className={cn("cv-room-message target:ring-2 target:ring-accent",mine?"ml-auto items-end":"items-start")}>
+              <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                <strong className={cn("inline-flex items-center gap-1.5 text-sm",m.sender_role==="admin"?"text-accent":"text-foreground")}>
+                  <Icon aria-hidden size={16}/>{mine && t("room.you")+" · "}{label(m.sender_role)}
+                </strong>
+                <time dateTime={m.created_at} title={sent.toLocaleString(language)}>{sent.toLocaleTimeString(language,{timeStyle:"short"})}</time>
+                {m.edited_at && <span title={new Date(m.edited_at).toLocaleString(language)}>{t("studio.edited")}</span>}
+                {m.admin_requested && <span className="font-semibold text-accent">{t("studio.requested")}</span>}
+              </div>
+              <div className="cv-room-bubble">
+                {parent && <a className="mb-2 block border-l-2 border-current pl-2 text-sm hover:underline" href={"#message-"+parent.id}>
+                  <strong>{label(parent.sender_role)}</strong><span className="line-clamp-2">{parent.message}</span>
+                </a>}
+                <p dir="auto" className="whitespace-pre-wrap">{m.message}</p>
+              </div>
+              <div className="cv-room-actions">
+                <Button type="button" className={action} variant="ghost" disabled={busy} onClick={()=>select("reply",m)}><Reply aria-hidden/>{t("studio.reply")}</Button>
+                {mine?<Button type="button" className={action} variant="ghost" disabled={busy} onClick={()=>select("edit",m)}><Pencil aria-hidden/>{t("common.edit")}</Button>:<ReportMessage messageId={m.id}/>}
+                {admin && m.edited_at && <Versions message={m}/>}
+              </div>
+            </article>
+          </Fragment>;
         })}
       </div>
       {unread && <Button type="button" onClick={latest} className="absolute bottom-2 left-1/2 min-h-11 -translate-x-1/2 shadow-lg"><ArrowDown aria-hidden/>{t("studio.new")}</Button>}
@@ -211,15 +224,21 @@ export function OrderChat({messages,orderId,userId,admin,hasLogin,requestClip,an
           <p className="truncate text-muted-foreground">{context.message.message}</p></div>
         <Button type="button" variant="ghost" className={iconButton} aria-label={t("common.cancel")} disabled={busy} onClick={()=>{setContext(undefined);setError("");setEdit("");input.current?.focus();}}><X aria-hidden/></Button>
       </div>}
-      <div className="flex items-center gap-1.5">
+      <div className="cv-room-composer">
         <Popover open={emoji} onOpenChange={setEmoji}>
           <PopoverTrigger asChild><Button type="button" variant="ghost" className={iconButton} aria-label={t("studio.emoji")} disabled={busy}><Smile aria-hidden/></Button></PopoverTrigger>
           <PopoverContent align="start" className="grid w-fit grid-cols-4 p-1">{["👍","🙌","🎯","🔥","😊","😅","🤝","👏","💪","🎉","❤️","✅"].map(symbol=>
             <Button type="button" key={symbol} variant="ghost" className="size-11 p-0 text-xl" onClick={()=>addEmoji(symbol)}>{symbol}</Button>)}</PopoverContent>
         </Popover>
-        <Input ref={input} value={value} onChange={e=>change(e.target.value)} onBlur={()=>signal(false)} readOnly={busy&&editMode}
+        <Textarea ref={input} rows={1}
+          onKeyDown={e=>{
+            if(e.key==="Enter" && !e.shiftKey && !e.nativeEvent.isComposing){
+              e.preventDefault();
+              if(!e.repeat) e.currentTarget.form?.requestSubmit();
+            }
+          }} value={value} onChange={e=>change(e.target.value)} onBlur={()=>signal(false)} readOnly={busy&&editMode}
           aria-describedby="chat-rules" autoComplete="off" aria-label={t("orderDetail.orderChat")} placeholder={t("orderDetail.messagePlaceholder")} maxLength={2000}
-          className="min-h-11 min-w-0 flex-1 text-base" />
+          className="max-h-36 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2.5 text-base leading-6 focus-visible:ring-0 focus-visible:ring-offset-0" />
         <Button type="submit" className={iconButton} aria-label={t(editMode?"common.save":"common.send")} disabled={busy || !value.trim()}>
           {busy?<Loader2 aria-hidden className="motion-safe:animate-spin"/>:<Send aria-hidden/>}
         </Button>

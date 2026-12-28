@@ -1,3 +1,5 @@
+import "@/styles/order-room.css";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { OrderRoute } from "@/components/OrderRoute";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { OrderAttachments } from "@/components/OrderAttachments";
@@ -10,7 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2, Lock, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, ReceiptText, ChevronDown, Loader2, Lock, Eye, EyeOff } from "lucide-react";
 import { formatOrderTotal, sharedOrderFields, STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import type { Tables } from "@/integrations/supabase/types";
 import { cn } from "@/lib/utils";
@@ -49,6 +51,7 @@ const OrderDetailSession = () => {
     setMessages([]);
     setLoading(true);
     setCreds(null);
+    setHasLogin(false);
     setShowPwd(false);
     const load = async () => {
       try { const [{ data: o,error:orderError }, { data: m,error:messageError }] = await Promise.all([
@@ -99,7 +102,11 @@ const OrderDetailSession = () => {
   if (!order) return null;
 
   const style = STATUS_STYLES[order.status] ?? STATUS_STYLES.pending;
-  const canPostUpdate = !!user && (isAdmin || (isBooster && order.booster_id === user.id));
+  const customer = order.user_id === user?.id;
+  const active = ["paid", "in_progress"].includes(order.status);
+  const canPostUpdate = active && !!user && (isAdmin || (isBooster && order.booster_id === user.id));
+  const back = customer ? dashboardPath : isAdmin ? "/admin#orders" : "/boosters";
+  const backLabel = customer ? "orderDetail.backToDashboard" : isAdmin ? "dashboard.admin" : "boostersPage.boosterPortal";
   const selection = new URLSearchParams(order.checkout_selection ?? "");
   const requestClip = user?.id===order.user_id && ["paid","in_progress"].includes(order.status) &&
     ["faceit","coaching"].includes(selection.get("service")??"") && selection.get("focus")==="analysis";
@@ -121,66 +128,74 @@ const OrderDetailSession = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header variant="product" game={order.game}/>
-      <main id="main-content" data-boost-game={order.game} className="container max-w-6xl py-4 sm:py-7">
-        <Link to={dashboardPath} className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" /> {t("orderDetail.backToDashboard")}
-        </Link>
-
-        {order.user_id===user?.id&&<>
-          <OrderNextStep order={order} canReview={canReview}/>
-          <div className="mb-5 flex flex-wrap items-center gap-x-4">
-            <span className="text-sm font-semibold">{order.order_number} · {t("orderFlow.status."+order.status)}</span>
-            {canReview && <a className="context-link py-3" href="#order-tip">{t("tips.title")}</a>}
-            <Link className="context-link py-3" to={"/contact?"+new URLSearchParams({topic:"Order question",order:order.order_number})}>{t(["paid","in_progress","completed"].includes(order.status)?"access.help":"journey.orderHelp")}</Link>
-            {["paid","in_progress","completed"].includes(order.status) && <Link className="context-link py-3" to="/refund-policy#stages">{t("footer.refundPolicy")}</Link>}
+      <main id="main-content" data-boost-game={order.game} className="container max-w-7xl pb-12 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <Link to={back} className="inline-flex min-h-11 items-center gap-2 rounded text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            <ArrowLeft size={16} aria-hidden/> {t(backLabel)}
+          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-sm font-semibold text-muted-foreground">{order.order_number}</span>
+            <span className={cn("rounded-full border px-3 py-1 text-sm font-semibold", style.className)}>
+              {t("orderFlow.status."+order.status)}
+            </span>
           </div>
-        </>}
-        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          {/* Chat */}
-          <OrderChat messages={messages} orderId={order.id} userId={user?.id ?? ""} admin={isAdmin}
-            requestClip={requestClip} hasLogin={hasLogin} anchor={where.hash}
-            onUpdate={message=>setMessages(current=>mergeOrderMessages(current,[message]))}/>
-          <aside className="space-y-4">
-            <div className="rounded-2xl border border-border bg-card p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="break-all font-mono text-sm font-bold">{order.order_number}</div>
-                <span className={cn("rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-wider", style.className)}>
-                  {t("orderFlow.status."+order.status)}
-                </span>
-              </div>
-              <div className="mt-3 text-lg"><OrderRoute order={order}/></div>
-              <ul className="mt-4 space-y-1.5 text-sm">
-                <li className="flex justify-between"><span className="text-muted-foreground">{t("orderDetail.addOns")}</span><span>{order.add_ons.length}</span></li>
-                <li className="flex justify-between"><span className="text-muted-foreground">{t("orderDetail.priority")}</span><span>{order.priority ? t("orderDetail.priorityYes") : t("orderDetail.priorityNo")}</span></li>
-                <li className="flex justify-between"><span className="text-muted-foreground">{t("orderDetail.created")}</span><span>{new Date(order.created_at).toLocaleDateString(language)}</span></li>
-              </ul>
+        </div>
 
-              <div className="mt-4 border-t border-border pt-4">
-                <div className="flex items-end justify-between">
-                  <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("common.total")}</div>
-                  <div className="text-2xl font-extrabold text-success">{formatOrderTotal(order,language)}</div>
-                </div>
-              </div>
+        <div className="cv-room-summary">
+          <OrderRoute order={order} prominent/>
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+            <div className="flex flex-wrap items-baseline gap-2 sm:block sm:text-right">
+              <span className="text-sm text-muted-foreground">{t("common.total")}</span>
+              <strong className="text-lg tracking-tight tabular-nums sm:block sm:text-2xl">{formatOrderTotal(order,language)}</strong>
             </div>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="min-h-11 px-3">
+                  <ReceiptText aria-hidden/>{t("room.details")}<ChevronDown aria-hidden/>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="max-w-[90vw] rounded-xl text-sm motion-reduce:animate-none">
+                <h2 className="mb-3 font-semibold">{order.order_number}</h2>
+                <dl className="space-y-2 [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&_dt]:text-muted-foreground">
+                  <div><dt>{t("orderDetail.created")}</dt><dd>{new Date(order.created_at).toLocaleDateString(language,{dateStyle:"medium"})}</dd></div>
+                  <div><dt>{t("orderDetail.addOns")}</dt><dd>{order.add_ons.length}</dd></div>
+                  <div><dt>{t("orderDetail.priority")}</dt><dd>{t(order.priority ? "common.yes" : "common.no")}</dd></div>
+                  <div className="border-t border-border pt-3 font-bold"><dt>{t("common.total")}</dt><dd>{formatOrderTotal(order,language)}</dd></div>
+                </dl>
+              </PopoverContent>
+            </Popover>
+          </div>
+        </div>
 
-            {canReview && <OrderTip order={order} />}
+        {customer && !active && <div className="mb-5">
+          <OrderNextStep order={order} canReview={canReview}/>
+        </div>}
+        <div className="cv-room-jumps">
+          <Button asChild variant="ghost" className="min-h-11 px-2"><a href="#order-chat">{t("orderDetail.orderChat")}</a></Button>
+          <Button asChild variant="ghost" className="min-h-11 px-2"><a href="#order-details">{t("orderDetail.progressLabel")}</a></Button>
+          <Button asChild variant="ghost" className="min-h-11 px-2"><a href="#order-files">{t("room.files")}</a></Button>
+        </div>
+        <div className="cv-room-grid">
+          <div className="min-w-0">
+            <OrderChat messages={messages} orderId={order.id} userId={user?.id ?? ""} admin={isAdmin}
+              assigned={!!order.booster_id} requestClip={requestClip} hasLogin={hasLogin} anchor={where.hash}
+              onUpdate={message=>setMessages(current=>mergeOrderMessages(current,[message]))}/>
             <OrderAttachments orderId={order.id}/>
-            <OrderProgress
+          </div>
+          <aside id="order-details" className="min-w-0 scroll-mt-24 space-y-4 [overflow-wrap:anywhere]">
+            {customer && active && <OrderNextStep order={order} canReview={canReview}/>}
+            {(active || order.status==="completed") && <OrderProgress
               orderId={order.id}
+              key={order.booster_id ?? "unassigned"}
+              boosterId={order.booster_id}
               progressPct={order.progress_pct ?? 0}
               etaAt={order.eta_at}
               status={order.status}
-              canEdit={canPostUpdate}
-              onUpdated={(patch) => setOrder({ ...order, ...patch } as OrderRow)}
-            />
-            <OrderTimeline
-              orderId={order.id}
-              canUpdate={canPostUpdate}
-              currentStatus={order.status}
-              onStatusChanged={(s) => setOrder({ ...order, status: s as OrderRow["status"] })}
-            />
-            <Button asChild variant="outline"><Link to={"/configure?"+(order.checkout_selection||new URLSearchParams({game:order.game,service:"rank"}).toString())}>{t("experience.repeatOrder")}</Link></Button>
-            {user?.is_anonymous && order.user_id === user.id && ["paid","in_progress","completed"].includes(order.status) && <Button asChild variant="outline"><Link to={"/checkout/success/"+order.id}>{t("orderFlow.saveEmail")}</Link></Button>}
+              canEdit={canPostUpdate && !!order.booster_id}
+              onUpdated={patch => setOrder(current => current && { ...current, ...patch })}
+            />}
+            {canReview && <OrderTip order={order} />}
+            {user?.is_anonymous && customer && (active || canReview) && <Button asChild variant="outline" className="min-h-11"><Link to={"/checkout/success/"+order.id}>{t("orderFlow.saveEmail")}</Link></Button>}
             {canReview && (
               <div id="order-review" className="scroll-mt-24"><ReviewForm orderId={order.id} boosterId={order.booster_id} customerName={user?.email?.split("@")[0] ?? null} /></div>
             )}
@@ -197,7 +212,7 @@ const OrderDetailSession = () => {
                   <Lock className="h-3.5 w-3.5" /> {t("orderDetail.accountLoginTitle")}
                 </div>
                 {!creds ? (
-                  <Button variant="outline" size="sm" onClick={loadCreds} disabled={credsLoading}>
+                  <Button variant="outline" size="sm" className="min-h-11" onClick={loadCreds} disabled={credsLoading}>
                     {credsLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("orderDetail.revealCredentials")}
                   </Button>
                 ) : (
@@ -213,7 +228,7 @@ const OrderDetailSession = () => {
                           {creds.password ? (showPwd ? creds.password : "•".repeat(Math.min(12, creds.password.length))) : <span className="text-muted-foreground">{t("orderDetail.notProvided")}</span>}
                         </span>
                         {creds.password && (
-                          <button type="button" aria-label={t(showPwd ? "authFlow.hidePassword" : "authFlow.showPassword")} aria-pressed={showPwd} onClick={() => setShowPwd((s) => !s)} className="text-muted-foreground hover:text-foreground">
+                          <button type="button" aria-label={t(showPwd ? "authFlow.hidePassword" : "authFlow.showPassword")} aria-pressed={showPwd} onClick={() => setShowPwd((s) => !s)} className="grid size-11 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
                             {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
                         )}
@@ -224,6 +239,13 @@ const OrderDetailSession = () => {
                 )}
               </div>
             )}
+            <OrderTimeline orderId={order.id} canUpdate={canPostUpdate} currentStatus={order.status}/>
+            {customer && <div className="flex flex-wrap items-center gap-x-4">
+              <Button asChild variant="outline" className="min-h-11"><Link to={"/configure?"+(order.checkout_selection||new URLSearchParams({game:order.game,service:"rank"}).toString())}>{t("experience.repeatOrder")}</Link></Button>
+              {canReview && <a className="context-link py-3" href="#order-tip">{t("tips.title")}</a>}
+              <Link className="context-link py-3" to={"/contact?"+new URLSearchParams({topic:"Order question",order:order.order_number})}>{t(active || canReview ? "access.help" : "journey.orderHelp")}</Link>
+              {(active || canReview) && <Link className="context-link py-3" to="/refund-policy#stages">{t("footer.refundPolicy")}</Link>}
+            </div>}
           </aside>
         </div>
       </main>
