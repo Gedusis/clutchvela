@@ -31,6 +31,14 @@ describe("i18n dictionaries stay in sync", () => {
   }
 });
 
+it("advertises the standard booster share before Stripe fees in every locale", () => {
+  for (const {code} of LANGUAGES) {
+    const perks = TRANSLATIONS[code].becomeBooster as DictNode;
+    expect(perks.perk1Title).toMatch(/^60\s?%/);
+    expect(perks.perk1Body).toContain("Stripe");
+  }
+});
+
 it("uses the current support brand in every locale", () => {
   for (const {code} of LANGUAGES) {
     const dictionary = TRANSLATIONS[code];

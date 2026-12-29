@@ -70,7 +70,7 @@ export const account: LangMap = {
     becomeBooster: {
       eyebrow: "Careers", title: "Become a ClutchVela booster.",
       subtitle: "If you're high elo and reliable, we want you on the roster. Apply in under 60 seconds.",
-      perk1Title: "Up to 70% revenue share", perk1Body: "Top-tier splits paid out weekly via PayPal, crypto, or bank transfer.",
+      perk1Title: "60% revenue share", perk1Body: "We calculate your share on the order price before Stripe fees. Payouts are weekly via PayPal, crypto, or bank transfer.",
       perk2Title: "Pick your own hours", perk2Body: "Claim orders that fit your schedule. No quotas, no shifts.",
       perk3Title: "Climb the leaderboard", perk3Body: "Top boosters get priority on premium orders and special bonuses.",
       req1: "For Valorant, you need Immortal 1+ in the current act. For CS2, you need 25,000+ in Premier this season or FACEIT Level 10.",
@@ -234,7 +234,7 @@ export const account: LangMap = {
     becomeBooster: {
       eyebrow: "Carrières", title: "Devenez booster ClutchVela.",
       subtitle: "Si vous êtes high elo et fiable, on vous veut dans l'équipe. Postulez en moins de 60 secondes.",
-      perk1Title: "Jusqu'à 70 % de reversement", perk1Body: "Partages haut de gamme versés chaque semaine via PayPal, crypto ou virement bancaire.",
+      perk1Title: "60 % du prix de la commande", perk1Body: "Votre part est calculée avant déduction des frais Stripe. Paiement chaque semaine par PayPal, en crypto ou par virement bancaire.",
       perk2Title: "Choisissez vos horaires", perk2Body: "Prenez les commandes qui correspondent à votre emploi du temps. Pas de quota, pas de shifts.",
       perk3Title: "Grimpez au classement", perk3Body: "Les meilleurs boosters ont priorité sur les commandes premium et des bonus spéciaux.",
       req1: "Sur Valorant, il faut avoir atteint au moins Immortel 1 pendant l’acte en cours. Sur CS2, il faut au moins 25 000 points en Premier cette saison ou le niveau 10 sur FACEIT.",
@@ -398,7 +398,7 @@ export const account: LangMap = {
     becomeBooster: {
       eyebrow: "Karriere", title: "Werde ClutchVela-Booster.",
       subtitle: "Wenn du High-Elo und zuverlässig bist, wollen wir dich im Team. Bewirb dich in unter 60 Sekunden.",
-      perk1Title: "Bis zu 70 % Umsatzbeteiligung", perk1Body: "Top-Anteile, wöchentlich ausgezahlt via PayPal, Krypto oder Banküberweisung.",
+      perk1Title: "60 % Umsatzbeteiligung", perk1Body: "Wir berechnen deinen Anteil vor Abzug der Stripe-Gebühren. Die Auszahlung erfolgt wöchentlich per PayPal, Krypto oder Banküberweisung.",
       perk2Title: "Deine eigenen Zeiten wählen", perk2Body: "Übernimm Bestellungen, die zu deinem Zeitplan passen. Keine Quoten, keine Schichten.",
       perk3Title: "Klettere im Ranking", perk3Body: "Top-Booster erhalten Priorität bei Premium-Bestellungen und Sonderboni.",
       req1: "Für Valorant brauchst du im aktuellen Akt mindestens Immortal 1. Für CS2 brauchst du in dieser Saison mindestens 25.000 Punkte im Premier-Modus oder FACEIT-Level 10.",
@@ -562,7 +562,7 @@ export const account: LangMap = {
     becomeBooster: {
       eyebrow: "Empleo", title: "Conviértete en booster de ClutchVela.",
       subtitle: "Si tienes elo alto y eres fiable, te queremos en el equipo. Aplica en menos de 60 segundos.",
-      perk1Title: "Hasta 70 % de reparto de ingresos", perk1Body: "Repartos de primer nivel pagados semanalmente vía PayPal, cripto o transferencia bancaria.",
+      perk1Title: "60 % del precio del pedido", perk1Body: "Calculamos tu parte antes de descontar las comisiones de Stripe. Pagos semanales por PayPal, criptomonedas o transferencia bancaria.",
       perk2Title: "Elige tus propios horarios", perk2Body: "Toma pedidos que se ajusten a tu horario. Sin cuotas, sin turnos.",
       perk3Title: "Sube en la clasificación", perk3Body: "Los mejores boosters tienen prioridad en pedidos premium y bonos especiales.",
       req1: "Para Valorant, necesitas haber alcanzado al menos Inmortal 1 en el acto actual. Para CS2, necesitas al menos 25.000 puntos en Premier esta temporada o el nivel 10 de FACEIT.",

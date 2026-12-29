@@ -173,7 +173,7 @@ try {
   await send(second);
   assert.deepEqual(await query("select reviewed_by,recorded_by,payout_reference from order_tips where id=$1",[tid]),
     [{reviewed_by:admin,recorded_by:admin,payout_reference:"manual-1"}]);
-  assert.deepEqual(await query("select net_amount::int as amount from booster_earnings where order_id=$1",[orderId]),[{amount:7}]);
+  assert.deepEqual(await query("select net_amount::int as amount,platform_fee::int as fee from booster_earnings where order_id=$1",[orderId]),[{amount:6,fee:4}]);
 
   for (const when of ["none","before","after"]) {
     await db.exec("truncate edge_action_usage");

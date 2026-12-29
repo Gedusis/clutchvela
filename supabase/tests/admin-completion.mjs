@@ -64,6 +64,20 @@ try {
   assert.equal(await complete({booster:staff,expected:staff}),"completed");
   assert.equal(await count("booster_earnings"),1);
   await db.exec("rollback");
+  for (const [price,currency,cents,override,net,fee] of [
+    [27,"usd",2916,0,16.20,10.80],
+    [27.01,"eur",2701,0,16.21,10.80],
+    [27,"eur",2700,19,19,8],
+  ]) {
+    await db.exec("begin");
+    await query("update orders set base_price=$1,total_price=$1,payment_currency=$2,payment_cents=$3,booster_payout=$4 where id=$5",
+      [price,currency,cents,override,oid]);
+    assert.equal(await complete({booster:staff}),"completed");
+    const [row]=await query("select gross_amount,net_amount,platform_fee,status,paid_at from booster_earnings where order_id=$1",[oid]);
+    assert.deepEqual([Number(row.gross_amount),Number(row.net_amount),Number(row.platform_fee),row.status,row.paid_at],
+      [price,net,fee,"pending",null]);
+    await db.exec("rollback");
+  }
   await db.exec("begin");
   assert.equal(await complete({booster:staff,image:path}),"completed");
   assert.equal(await complete({booster:staff,image:path}),"changed");

@@ -160,11 +160,15 @@ if (dashboard.rows[0]?.status !== "completed" || dashboard.rows[0]?.progress_pct
   throw Error("Completed order missing from customer's dashboard");
 await db.exec("reset role");
 const { rows: payouts } = await db.query(
-  "select net_amount from booster_earnings where order_id=$1",
+  "select gross_amount, net_amount, platform_fee, status, paid_at from booster_earnings where order_id=$1",
   [id],
 );
-if (payouts.length !== 1 || Number(payouts[0].net_amount) !== 7)
-  throw Error("Incorrect booster payout");
+assert.equal(payouts.length, 1);
+assert.equal(Number(payouts[0].gross_amount), 10);
+assert.equal(Number(payouts[0].net_amount), 6);
+assert.equal(Number(payouts[0].platform_fee), 4);
+assert.equal(payouts[0].status, "pending");
+assert.equal(payouts[0].paid_at, null);
 console.log(
   "Verified booster queue, claim, release, completion and single payout: pass.",
 );
