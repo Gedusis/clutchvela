@@ -35,7 +35,7 @@ export function storefrontFeedback(doc) {
 
   const group = doc.createElement("div");
   group.className = "rvGroup";
-  const format = new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"UTC"});
+  const format = new Intl.DateTimeFormat("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
   for(const [date,title,quote] of feedback) {
     const card = doc.createElement("article");
     card.className = "rvCard";
@@ -44,15 +44,27 @@ export function storefrontFeedback(doc) {
     result.textContent = title;
     const message = doc.createElement("blockquote");
     message.className = "rvQuote";
+    message.lang = "en";
     message.textContent = "“"+quote+"”";
     const by = doc.createElement("div");
     by.className = "rvBy";
-    const source = doc.createElement("b");
-    source.textContent = "Discord";
+    // Keep the static build anonymous. Live bylines use only the public feedback channel.
+    const face = doc.createElement("span");
+    face.className = "rvFace";
+    face.setAttribute("aria-hidden","true");
+    face.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="/clutch-icons.svg#user"/></svg>';
+    const details = doc.createElement("span");
+    const author = doc.createElement("b");
+    author.textContent = "Discord player";
     const when = doc.createElement("time");
     when.dateTime = date;
     when.textContent = format.format(new Date(date));
-    by.append(source,when);
+    details.append(author,when);
+    const source = doc.createElement("span");
+    source.setAttribute("data-discord-icon","");
+    source.setAttribute("role","img");
+    source.setAttribute("aria-label","Discord");
+    by.append(face,details,source);
     card.append(result,message,by);
     group.append(card);
   }

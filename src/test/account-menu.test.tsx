@@ -30,7 +30,7 @@ function mount(path = "/dashboard", variant?: "product") {
 }
 
 async function openMenu() {
-  const trigger = screen.getByRole("button", {name:/My account/});
+  const trigger = screen.getByRole("button", {name:/My Account/});
   trigger.focus();
   fireEvent.keyDown(trigger, {key:"Enter"});
   return within(await screen.findByRole("menu"));
@@ -48,7 +48,7 @@ afterEach(cleanup);
 
 it("opens from the keyboard, marks the personal page and restores focus without querying staff data",async()=>{
   mount("/account?tab=profile","product");
-  const trigger=screen.getByRole("button",{name:/My account/});
+  const trigger=screen.getByRole("button",{name:/My Account/});
   expect(api.select).not.toHaveBeenCalled();
   const panel=await openMenu();
   expect(await panel.findByText("Taylor Reed")).toBeVisible();

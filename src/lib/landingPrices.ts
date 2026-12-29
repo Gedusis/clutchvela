@@ -1,4 +1,6 @@
-import { CURRENCIES, LANGUAGES } from "@/i18n/config";
+import { CURRENCIES, LANGUAGES, type LanguageCode } from "@/i18n/config";
+import { landingText } from "@/i18n/landing";
+import { landingLanguage } from "./landingLanguage";
 import { BUNDLES, CS2_MAPS, VALORANT_RANKS, getRanks, getStepPrices, levelPrice } from "../../supabase/functions/_shared/pricing";
 import { coachingQuote } from "@/data/coachingPackages";
 import { premierExample, premierGoal, premierStart, starterRange } from "./startingGoals";
@@ -17,7 +19,7 @@ function levelOffer(game: "valorant" | "cs2") {
 }
 
 const demo = coachingQuote("demo");
-const coaching = { total: demo.total, goal: demo.minutes + " min demo session" };
+const coaching = { total: demo.total, goal: "{n} min demo session" };
 const prices: Record<string, { total: number | null; goal: string }> = {
   "val-0": rankOffer("valorant", "rank"),
   "val-1": levelOffer("valorant"),
@@ -29,15 +31,16 @@ const prices: Record<string, { total: number | null; goal: string }> = {
   "cs-4": levelOffer("cs2"),
 };
 
-export function showLandingPrices(root: ParentNode) {
+export function showLandingPrices(root: ParentNode, code: LanguageCode = landingLanguage()) {
   // Match the calculator's saved display preferences without mounting React.
   const preference=(key:string)=>{try{return localStorage.getItem(key);}catch{return null;}};
-  const language=LANGUAGES.find(item=>item.code===preference("ekb.language"))??LANGUAGES[0];
+  const language=LANGUAGES.find(item=>item.code===code)??LANGUAGES[0];
+  const t=(text:string)=>landingText(text,language.code);
   const currency=CURRENCIES.find(item=>item.code===preference("ekb.currency"))??CURRENCIES[0];
   const money=new Intl.NumberFormat(language.intlLocale,{style:"currency",currency:currency.code});
   const priceText=(total:number)=>money.format(total*currency.rate);
   const premier=[premierStart,premierGoal].map(value=>value.toLocaleString(language.intlLocale)).join(" → ");
-  const routeText=(key:string)=>key==="cs-0"?"CS Rating "+premier:prices[key].goal;
+  const routeText=(key:string)=>key==="cs-0"?"CS Rating "+premier:t(prices[key].goal).replace("{n}",String(demo.minutes));
   const handoff=root.querySelector<HTMLElement>("#catalogLocale");
   if(handoff){
     handoff.hidden=language.code==="en"&&currency.code==="EUR";
@@ -48,7 +51,7 @@ export function showLandingPrices(root: ParentNode) {
     const offer = prices[row.dataset.service ?? ""];
     const label = row.querySelector(".servicePrice");
     const example = row.querySelector(".serviceExample");
-    if (label) label.textContent = offer?.total == null ? "View price" : "From " + priceText(offer.total);
+    if (label) label.textContent = offer?.total == null ? t("View price") : t("From")+" "+priceText(offer.total);
     if (example && offer) example.textContent = routeText(row.dataset.service!);
   });
 
@@ -81,11 +84,11 @@ export function showLandingPrices(root: ParentNode) {
   const title = document.createElement("strong");
   title.textContent = from.name+" "+from.tier+" → "+to.name+" "+to.tier;
   const terms = document.createElement("small");
-  terms.textContent = "EU Solo bundle";
+  terms.textContent = t("EU Solo bundle");
   const price = document.createElement("strong");
   price.textContent = priceText(offer.bundlePrice);
   const savings = document.createElement("small");
-  savings.textContent = "Save " + priceText(offer.originalPrice - offer.bundlePrice);
+  savings.textContent = t("Save")+" "+priceText(offer.originalPrice - offer.bundlePrice);
   route.replaceChildren(medal, title, terms);
   rate.replaceChildren(price, savings);
   link.href = "/bundles/" + offer.id;

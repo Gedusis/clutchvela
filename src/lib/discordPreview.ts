@@ -1,4 +1,5 @@
 import fallback from "../../dist/data/discord-preview.json";
+import {mirrorChannels} from "../../supabase/functions/discord-preview/config";
 import {historyPageSize,discordImage,isDiscordPreview,isPreviewMessage} from "../../supabase/functions/discord-preview/schema";
 import type {DiscordPreview,PreviewPerson,PreviewChannel,PreviewMessage} from "../../supabase/functions/discord-preview/schema";
 export type PreviewResult={data:DiscordPreview;source:"live"|"cached"|"fallback"};
@@ -27,6 +28,37 @@ function avatar(person:PreviewPerson){
  if(person.avatar&&discordImage(person.avatar)){const img=el("img");img.src=person.avatar;img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";img.addEventListener("error",()=>img.remove(),{once:true});node.append(img);}
  if(person.status){const dot=el("i","dcOnlineDot");dot.dataset.presence=person.status;node.append(dot);}
  return node;
+}
+
+async function olderMessages(endpoint:string,channel:string,before:string,signal:AbortSignal){
+ const url=new URL(endpoint,location.href);
+ url.searchParams.set("channel",channel);
+ url.searchParams.set("before",before);
+ const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal});
+ if(!response.ok)throw Error();
+ const page:unknown=await response.json();
+ if(!Array.isArray(page)||page.length>historyPageSize||!page.every(m=>isPreviewMessage(m)&&m.id&&BigInt(m.id)<BigInt(before)))throw Error();
+ return page as PreviewMessage[];
+}
+
+// Only attribute a curated excerpt to a single public post on the same UTC day.
+// The rail includes a second, inert copy for the looping animation.
+export function showFeedbackAuthors(rail:HTMLElement,messages:PreviewMessage[]){
+ const normalize=(text:string)=>text.trim().replace(/\s+/g," ").toLowerCase();
+ for(const card of rail.querySelectorAll<HTMLElement>("article.rvCard")){
+  const date=card.querySelector("time")?.dateTime;
+  const quote=normalize(card.querySelector("blockquote")?.textContent?.slice(1,-1)??"");
+  const face=card.querySelector(".rvFace");
+  const name=card.querySelector("b");
+  if(!date||!quote||!face||!name)continue;
+  const matches=messages.filter(m=>!m.author.bot&&m.timestamp.slice(0,10)===date&&normalize(m.content).includes(quote));
+  if(matches.length!==1||!matches[0].author.name.trim())continue;
+  const author=matches[0].author;
+  face.replaceChildren(avatar({...author,status:undefined}));
+  name.textContent=author.name;
+  name.dir="auto";
+  name.translate=false;
+ }
 }
 const previewIcons:Record<string,string>={verify:"🔐",tiktok:"💻",instagram:"📱",feedback:"🔥",welcome:"🌞","boost-prices":"📜",faq:"🔺",announcements:"📢"};
 const channelHints:Record<string,string>={
@@ -248,13 +280,7 @@ export function renderDiscordPreview(canvas:HTMLElement,data:DiscordPreview,sour
    const controller=new AbortController();
    const timeout=setTimeout(()=>controller.abort(),10000);
    try{
-    const url=new URL(endpoint,location.href);
-    url.searchParams.set("channel",channel.id);
-    url.searchParams.set("before",before);
-    const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal});
-    if(!response.ok)throw Error();
-    const page:unknown=await response.json();
-    if(!Array.isArray(page)||page.length>historyPageSize||!page.every(m=>isPreviewMessage(m)&&m.id&&BigInt(m.id)<BigInt(before)))throw Error();
+    const page=await olderMessages(endpoint,channel.id,before,controller.signal);
     if(!messages.contains(older))return;
     const anchor=older.nextElementSibling;
     const top=anchor?.getBoundingClientRect().top??0;
@@ -312,6 +338,23 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
  let stopped=false,visible=typeof IntersectionObserver==="undefined",pending=false,timer:ReturnType<typeof setTimeout>,freshness:ReturnType<typeof setTimeout>,controller:AbortController|undefined;
  let lastLiveAt=0;
  const orbits=memberOrbits(canvas);
+ const feedback=document.getElementById("player-feedback");
+ let bylinesLoaded=false;
+ async function loadBylines(data:DiscordPreview){
+  if(!feedback||bylinesLoaded)return;
+  const channel=data.categories.flatMap(c=>c.channels).find(c=>c.id===mirrorChannels.feedback[1]);
+  if(!channel?.messages.length)return;
+  const before=channel.messages[0].id;
+  let posts=channel.messages;
+  try{
+   if(before&&posts.length===5){
+    const older=await olderMessages(endpoint,channel.id,before,AbortSignal.timeout(6000));
+    posts=older.concat(posts);
+   }
+   bylinesLoaded=true;
+  }catch{/* Leave unmatched quotes anonymous if history is unavailable. */}
+  if(!stopped)showFeedbackAuthors(feedback,posts);
+ }
  // Community totals come exclusively from the public invite. Bot snapshots can be older.
  const indicator=canvas.querySelector<HTMLElement>(".dcLiveStatus")??el("span","dcLiveStatus","Example preview");
  canvas.querySelector(".dcTitlebar")?.append(indicator);
@@ -323,6 +366,7 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
   canvas.dataset.snapshot=result.data.generatedAt;
   renderDiscordPreview(canvas,result.data,result.source,endpoint);
   orbits?.update(result.data,result.source);
+  if(result.source!=="fallback")void loadBylines(result.data);
   // Clock skew must never extend the live badge beyond two minutes from receipt.
   lastLiveAt=result.source==="live"?Math.min(Date.now(),Date.parse(result.data.generatedAt)):0;
   showFreshness();
@@ -345,6 +389,7 @@ export function mountDiscordPreview(canvas:HTMLElement,endpoint:string){
   if(visible!==next){visible=next;sync();}
  },{rootMargin:"160px 0px"});
  observer?.observe(canvas);
+ if(feedback)observer?.observe(feedback);
  const ready=document.querySelector("#ready");
  if(ready)observer?.observe(ready);
  document.addEventListener("visibilitychange",sync);if(visible)void refresh();

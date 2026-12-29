@@ -9,7 +9,7 @@ export const core: LangMap = {
     nav: {
       selectGame: "Select Game", home: "Home", pricing: "Pricing", bundles: "Bundles",
       membership: "Membership", howItWorks: "How It Works", faq: "FAQ",
-      accounts: "Accounts", memberLogin: "My account", dashboard: "Dashboard", boosterPortal: "Booster portal",
+      accounts: "Accounts", memberLogin: "My Account", dashboard: "Dashboard", boosterPortal: "Booster portal",
       admin: "Admin", supportInbox: "Support inbox", signOut: "Sign out",
       language: "Language", currency: "Currency", menu: "Menu",
     },

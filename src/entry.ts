@@ -41,6 +41,7 @@ if (location.pathname !== "/") {
   preload.href = script.src;
   document.head.append(preload);
   const prices = import("./lib/landingPrices").catch(() => null);
+  const languages = import("./lib/landingLanguage").catch(() => null);
   await Promise.all([ready(tokens),ready(stylesheet),ready(design)]);
   await document.fonts.load('400 16px Inter').catch(()=>undefined);
   const returning = history.state?.cvReturn;
@@ -112,6 +113,10 @@ if (location.pathname !== "/") {
   script.onload = async () => {
     scriptReady = true;
     document.body.classList.remove("catalogOffline");
+    const stopLanguage = (await languages)?.mountLandingLanguage(document, code => {
+      void prices.then(module => module?.showLandingPrices(document,code));
+    });
+    if (stopLanguage && import.meta.hot) import.meta.hot.dispose(stopLanguage);
     const priced = prices.then(module => {
       if (!module) return unavailable();
       module.showLandingPrices(document);

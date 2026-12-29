@@ -184,8 +184,12 @@
 .rvRail article.rvCard{cursor:auto}
 .rvRail article :is(blockquote,h3){margin:0}
 .rvRail article .rvQuote{font-size:1rem}
-.rvRail article .rvBy{justify-content:space-between}
-.rvRail article .rvBy time{font-size:.875rem}
+.rvRail article .rvBy{gap:10px;padding-top:14px}
+.rvRail .rvFace,.rvRail .rvFace .dcGenericAvatar{display:grid;place-items:center;position:relative;width:34px;height:34px;flex:none;border-radius:50%;background:var(--cv-surface-raised);color:var(--cv-text)}
+.rvRail .rvFace+span{min-width:0;line-height:1.45}
+.rvRail .rvFace+span b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}
+.rvRail .rvFace>svg{margin:0;color:var(--cv-muted)}
+.rvRail .rvBy [data-discord-icon]{display:flex;flex:none;margin-left:auto}
 .rvTrack{display:flex;width:max-content}
 .rvGroup{display:flex;gap:14px;padding-right:14px}
 .rvCard{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:20px;text-align:left;background:linear-gradient(145deg,#191920,#101117);border:1px solid #30313b;border-radius:17px;color:#c5c6d1;cursor:pointer;font:inherit}.rvRail .rvCard:focus-visible{outline-offset:0}
@@ -357,13 +361,26 @@ body>header .navlinks a:hover{color:var(--accent)}
 #serviceDrop img,.serviceGridIcon{width:42px;height:31px;border-radius:5px;object-fit:cover}
 
 #serviceDrop b,#serviceDrop small{display:block}#serviceDrop b{font-size:13px}#serviceDrop small{margin-top:2px;color:#adaeba;font:500 12px/1.35 "Segoe UI",sans-serif;text-transform:none;letter-spacing:0}
+.homeLanguage:not([hidden]){
+  position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center;gap:6px;
+  min-width:44px;min-height:44px;padding:0 10px;color:var(--cv-text);font-size:13px;font-weight:650
+}
+.homeLanguage::before{
+  content:"";position:absolute;inset:4px 0;border-radius:8px;
+  background:color-mix(in srgb,var(--cv-text) 5%,transparent);border:1px solid var(--line)
+}
+.homeLanguage select{position:absolute;inset:0;width:100%;height:100%;font-size:16px;cursor:pointer;opacity:0}
+.homeLanguage .languageChevron{color:var(--cv-muted)}
+.homeLanguage:is(:hover,:focus-within)::before{border-color:var(--accent);background:rgb(var(--accent-rgb)/.1)}
+.homeLanguage:focus-within::before{outline:2px solid var(--accent-light);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.homeLanguage::before{transition:border-color .18s ease,background-color .18s ease}}
 @media(max-width:1300px){
- nav{gap:14px}
+ nav{gap:12px}
  .launcher{position:static;width:44px;height:44px;flex-shrink:0;box-shadow:none;background:transparent;color:var(--cv-text)}
  .launcher:is(:hover,[aria-expanded=true]){color:var(--accent-light);background:var(--cv-surface)}
  body>header.isScrolled nav{gap:10px}
 }
-@media(max-width:1060px){
+@media(max-width:1199px){
  .accountLink{margin-left:auto;display:inline-flex;align-items:center;min-height:44px}
  .navdiscord{font-size:13px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
  .menu{display:grid;place-items:center;flex:none;font-size:21px;width:44px;height:44px;padding:0}
@@ -382,12 +399,14 @@ body>header .navlinks a:hover{color:var(--accent)}
  .accountLink{font-size:12px}
  .serviceChoices strong{padding-block:6px}
 }
-@media(max-width:370px){
+@media(max-width:480px){
  body>header nav .accountLink{width:44px;flex-shrink:0;justify-content:center}
  body>header .accountLink svg{display:block}
  body>header .accountLink span{display:none}
 }
 @media(max-width:390px){
+ .homeLanguage:not([hidden]){padding:0 6px;font-size:12px;gap:4px}
+ .homeLanguage .languageChevron{display:none}
  body>header nav .brand{font-size:19px}
  body>header nav .brandmark{width:24px;height:23px;margin-right:4px}
  body>header.isScrolled nav{gap:2px;width:96%}
@@ -577,8 +596,11 @@ body>header {
 }
 body>header nav {transition:height .32s ease,width .32s ease}
 /* Expand link spacing with the header so labels fit throughout the return to the hero. */
-@media(width > 1060px){
+@media(width > 1199px){
   body>header .navlinks{align-items:center}
+  body>header nav{gap:clamp(10px,1vw,18px)}
+  body>header .navlinks{gap:clamp(10px,1vw,16px)}
+  body>header:not(.isScrolled) nav{width:min(1180px,95%)}
   body>header :is(.navlinks>a,.serviceTrigger,.accountLink){min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
   body>header .navdiscord{white-space:nowrap}
   @media(prefers-reduced-motion:no-preference){
@@ -604,16 +626,26 @@ body>header.isScrolled nav {width:calc(100% - 36px);height:60px}
 @media(prefers-reduced-motion:reduce){body>header,body>header nav{transition:none}}
 
 body>header.isScrolled {width:min(900px,calc(100% - 32px));border-radius:12px;background:rgb(12 14 19 / 48%);border-color:#ffffff12;box-shadow:0 6px 22px #0002;backdrop-filter:blur(16px)}
-body>header.isScrolled nav {height:48px;width:calc(100% - 28px);gap:14px}
+body>header.isScrolled nav {height:48px;width:calc(100% - 28px);gap:10px}
 body>header.isScrolled .brand {font-size:clamp(18px,5.1vw,21px)}
 body>header.isScrolled .brandmark {width:clamp(22px,6.6vw,27px);height:22px}
-body>header.isScrolled .navlinks {gap:14px;font-size:12px}
+body>header.isScrolled .navlinks {gap:10px;font-size:12px}
+body>header.isScrolled .homeLanguage{font-size:12px;padding-inline:7px;gap:4px}
+@media(min-width:1200px) and (max-width:1300px){
+  body>header.isScrolled .accountLink span{display:none}
+  body>header.isScrolled .accountLink svg{display:block}
+  body>header.isScrolled .accountLink{min-width:44px;justify-content:center}
+}
 body>header.isScrolled .accountLink {font-size:12px}
 body>header.isScrolled .navdiscord {font-size:12px;padding:5px 10px;border-color:#ffffff24;background:transparent}
 @media(max-width:680px){
   body>header.isScrolled {width:calc(100% - 20px)}
   body>header.isScrolled nav {height:48px;gap:4px;width:95%}
   body>header.isScrolled .navlinks {font-size:14px}
+}
+@media(max-width:350px){
+  .homeLanguage svg:first-child{display:none}
+  body>header nav,body>header.isScrolled nav{gap:1px;width:96%}
 }
 
 .orderGuide{margin:var(--cv-space-6) 0 0;border:0;border-radius:0;padding:0;background:transparent;overflow:visible}
