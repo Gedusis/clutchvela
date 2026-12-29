@@ -35,6 +35,23 @@ function mount(child:React.ReactNode,route="/admin#boosters"){
 beforeEach(()=>{localStorage.clear();api.rpc.mockResolvedValue({error:null});});
 afterEach(()=>{cleanup();vi.clearAllMocks();vi.restoreAllMocks();});
 
+it("opens a completion draft from an unassigned admin row and cancels without changing the order",async()=>{
+  HTMLElement.prototype.scrollIntoView=()=>{};
+  api.receipts.mockReturnValueOnce([{id:"order",order_number:"CV-123",game:"valorant",region:"NA",
+    booster_id:null,status:"in_progress",total_price:27,payment_cents:2916,payment_currency:"usd",from_rank:"Diamond II",to_rank:"Diamond III"}]);
+  api.rpc.mockImplementation(async name=>({data:name==="admin_completion_boosters"?[]:null,error:null}));
+  mount(<Admin/>,"/admin#orders");
+  const status=await screen.findByRole("combobox",{name:/Order status.*CV-123/});
+  expect(status.closest("tr")).toHaveTextContent(/USD\s*29.16/);
+  fireEvent.keyDown(status,{key:"ArrowDown"});
+  fireEvent.click(await screen.findByRole("option",{name:"Completed"}));
+  const dialog=within(await screen.findByRole("dialog",{name:"Complete this order?"}));
+  expect(dialog.getByRole("button",{name:"Send and complete"})).toBeDisabled();
+  fireEvent.click(dialog.getByRole("button",{name:"Cancel"}));
+  expect(status).toHaveTextContent("In progress");
+  expect(api.rpc.mock.calls.some(([name])=>name==="admin_complete_order"||name==="complete_order_with_payout")).toBe(false);
+});
+
 it("keeps a single accessible row with the right controls for each filtered admin order",async()=>{
   const order={game:"valorant",from_rank:"Diamond II",to_rank:"Diamond III",total_price:27,
     contact_email:"player.with.a.long.email.address.for.mobile@example.com"};

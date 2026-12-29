@@ -7,10 +7,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/sections/Header";
 import {OperationalStatus} from '@/components/OperationalStatus';
 import {OrderWorkflow} from '@/components/OrderWorkflow';
+import { AdminCompletion } from "@/components/AdminCompletion";
 import { Button } from "@/components/ui/button";
 import { Loader2, RefreshCw, ShieldCheck, BadgeCheck, Hand, Users, Package, TrendingUp, Clock, Trash2, Archive } from "lucide-react";
 import { CheckCircle2, XCircle, FileImage, UserMinus, CreditCard, Headset, Tags, GraduationCap, Activity, ChevronRight } from "lucide-react";
-import { STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
+import { formatOrderTotal, STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { formatEUR } from "@/data/pricing";
 import { cn } from "@/lib/utils";
@@ -75,6 +76,7 @@ const Admin = () => {
   const orderViews = useAdminOrderViews();
   const [query,setQuery]=useState(""), [statusFilter,setStatusFilter]=useState("all");
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [completion, setCompletion] = useState<OrderRow>();
   const [boosters, setBoosters] = useState<BoosterRow[]>([]);
   const [selections, setSelections] = useState<Record<string, Region[]>>({});
   const [saving, setSaving] = useState<string | null>(null);
@@ -110,11 +112,15 @@ const Admin = () => {
   };
   useEffect(() => { load(); }, []);
 
-  const updateStatus = async (id: string, status: typeof STATUSES[number]) => {
-    const {error} = status === "completed" ? await supabase.rpc("complete_order_with_payout",{_order_id:id}) :
-      await supabase.from("orders").update({status}).eq("id",id);
-    if(error){toast({title:"Update failed",description:error.message,variant:"destructive"});return;}
-    toast({title:"Order updated"});
+  const updateStatus = async (order: OrderRow, status: typeof STATUSES[number]) => {
+    if (status === "completed") {
+      setCompletion(order);
+      return;
+    }
+    const {error} = await supabase.from("orders").update({status})
+      .eq("id",order.id).eq("status",order.status).select("id").single();
+    if(error){toast({title:t("orderDetail.toastCouldNotUpdate"),description:t("room.failed"),variant:"destructive"});return;}
+    toast({title:t("orderDetail.toastProgressUpdated")});
     load();
   };
 
@@ -478,16 +484,19 @@ const Admin = () => {
                         <span className="block text-xs text-muted-foreground">→ {o.to_rank}</span>
                       </td>
                       <td role="cell" className="order-customer p-3 text-muted-foreground">{o.contact_email}</td>
-                      <td role="cell" className="order-total whitespace-nowrap p-3 text-right font-bold tabular-nums text-success">{formatEUR(Number(o.total_price))}</td>
+                      <td role="cell" className="order-total whitespace-nowrap p-3 text-right font-bold tabular-nums text-success">{formatOrderTotal(o,language)}</td>
                       <td role="cell" className="order-status p-3">
                         {o.status==="pending" && o.checkout_selection!=null ?
                           <span className="flex min-h-11 items-center gap-2 rounded-md border border-border bg-secondary px-3 py-2 text-sm font-medium leading-snug text-foreground">
                             <Clock aria-hidden className="size-4 shrink-0 text-accent"/>{t("orderFlow.waiting")}
                           </span> :
-                        <Select value={o.status} onValueChange={(v) => updateStatus(o.id, v as typeof STATUSES[number])}>
+                        <Select value={o.status} onValueChange={(v) => updateStatus(o, v as typeof STATUSES[number])}>
                           <SelectTrigger aria-label={t('orderTools.status')+' · '+o.order_number} className={cn("h-auto min-h-11 gap-2 text-left hover:border-accent [&>span]:line-clamp-none [&>svg]:shrink-0", style.className)}><SelectValue /></SelectTrigger>
                           <SelectContent>
-                            {STATUSES.map((s) => <SelectItem key={s} value={s}>{t("orderFlow.status."+s)}</SelectItem>)}
+                            {STATUSES.map((s) => <SelectItem key={s} value={s}
+                              disabled={(s==="completed" && (Boolean(o.closed_at) || !["paid","in_progress"].includes(o.status))) ||
+                                (o.status==="completed" && s!=="refunded" && s!=="completed")}>
+                              {t("orderFlow.status."+s)}</SelectItem>)}
                           </SelectContent>
                         </Select>}
                       </td>
@@ -515,6 +524,8 @@ const Admin = () => {
           </div>
         </div>
       </main>
+      {completion && <AdminCompletion order={completion} onCancel={()=>setCompletion(undefined)}
+        onComplete={()=>{setCompletion(undefined); void load();}}/>}
     </div>
   );
 };

@@ -18,6 +18,7 @@ interface Props {
   status: string;
   boosterId: string | null;
   canEdit: boolean;
+  onAdminComplete?: () => void;
   onUpdated: (patch: { progress_pct?: number; eta_at?: string | null; status?: "completed" | "in_progress" }) => void;
 }
 
@@ -28,7 +29,7 @@ function localTime(iso: string | null) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
-export const OrderProgress = ({ orderId, boosterId, progressPct, etaAt, status, canEdit, onUpdated }: Props) => {
+export const OrderProgress = ({ orderId, boosterId, progressPct, etaAt, status, canEdit, onAdminComplete, onUpdated }: Props) => {
   const { toast } = useToast();
   const { t, language } = useLocale();
   const [draft, setDraft] = useState<{ pct: number; eta: string; initialPct: number; initialEta: string }>();
@@ -104,11 +105,13 @@ export const OrderProgress = ({ orderId, boosterId, progressPct, etaAt, status, 
           <time className="font-medium text-foreground" dateTime={etaAt}>{new Date(etaAt).toLocaleString(language,{dateStyle:"medium",timeStyle:"short"})}</time>
         </div> : t("orderDetail.etaNotSet")}
       </div>}
-      {editable && <div className="mt-5 flex flex-wrap gap-2">
-        <Button className="h-auto min-h-11 flex-1 whitespace-normal px-3" disabled={busy}
+      {(editable || onAdminComplete) && <div className="mt-5 flex flex-wrap gap-2">
+        {editable && <Button className="h-auto min-h-11 flex-1 whitespace-normal px-3" disabled={busy}
           onClick={() => setDraft({ pct, eta: localTime(etaAt), initialPct: pct, initialEta: localTime(etaAt) })}>
           <SlidersHorizontal aria-hidden/>{t("orderDetail.updateProgress")}
-        </Button>
+        </Button>}
+        {onAdminComplete ? <Button variant="outline" className="h-auto min-h-11 flex-1 whitespace-normal px-3"
+          disabled={busy} onClick={onAdminComplete}><CheckCircle2 aria-hidden/>{t("orderDetail.markComplete")}</Button> :
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button className="h-auto min-h-11 flex-1 whitespace-normal px-3" disabled={busy} variant="outline">
@@ -125,7 +128,7 @@ export const OrderProgress = ({ orderId, boosterId, progressPct, etaAt, status, 
               <AlertDialogAction className="min-h-11" onClick={complete}>{t("orderDetail.markComplete")}</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
-        </AlertDialog>
+        </AlertDialog>}
       </div>}
     </>}
   </section>;

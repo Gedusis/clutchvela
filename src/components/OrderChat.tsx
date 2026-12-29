@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { useReadAdminAlerts } from "@/hooks/useAdminAlerts";
 import { ReportMessage } from "@/components/ReportMessage";
+import { OrderFileButton } from "@/components/OrderAttachments";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { useLocale } from "@/i18n/LocaleContext";
@@ -202,6 +203,9 @@ export function OrderChat({messages,orderId,userId,admin,assigned,hasLogin,reque
                   <strong>{label(parent.sender_role)}</strong><span className="line-clamp-2">{parent.message}</span>
                 </a>}
                 <p dir="auto" className="whitespace-pre-wrap">{m.message}</p>
+                {m.completion_image && m.sender_role==="admin" && <div className="mt-3">
+                  <OrderFileButton path={m.completion_image} label={t("completion.view")}/>
+                </div>}
               </div>
               <div className="cv-room-actions">
                 <Button type="button" className={action} variant="ghost" disabled={busy} onClick={()=>select("reply",m)}><Reply aria-hidden/>{t("studio.reply")}</Button>

@@ -3,6 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { OrderRoute } from "@/components/OrderRoute";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { OrderAttachments } from "@/components/OrderAttachments";
+import { AdminCompletion } from "@/components/AdminCompletion";
 import { OrderChat } from "@/components/OrderChat";
 import { mergeOrderMessages } from "@/lib/orderChat";
 import { useEffect, useState } from "react";
@@ -36,6 +37,7 @@ const OrderDetailSession = () => {
   const { toast } = useToast();
   const { t, language } = useLocale();
   const [order, setOrder] = useState<OrderRow | null>(null);
+  const [completion,setCompletion] = useState<OrderRow>();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasLogin,setHasLogin] = useState(false);
@@ -193,9 +195,12 @@ const OrderDetailSession = () => {
               progressPct={order.progress_pct ?? 0}
               etaAt={order.eta_at}
               status={order.status}
-              canEdit={canPostUpdate && !!order.booster_id}
+              canEdit={canPostUpdate && !!order.booster_id && !order.closed_at}
+              onAdminComplete={isAdmin && active && !order.closed_at ? ()=>setCompletion(order) : undefined}
               onUpdated={patch => setOrder(current => current && { ...current, ...patch })}
             />}
+            {completion && <AdminCompletion order={completion} onCancel={()=>setCompletion(undefined)}
+              onComplete={()=>{setCompletion(undefined); setRetry(current=>current+1);}}/>}
             {canReview && <OrderTip order={order} />}
             {user?.is_anonymous && customer && (active || canReview) && <Button asChild variant="outline" className="min-h-11"><Link to={"/checkout/success/"+order.id}>{t("orderFlow.saveEmail")}</Link></Button>}
             {canReview && (

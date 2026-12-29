@@ -277,6 +277,7 @@ export type Database = {
       }
       order_messages: {
         Row: {
+          completion_image?: string | null
           reply_to: string | null
           edited_at: string | null
           admin_requested: boolean
@@ -1025,6 +1026,14 @@ export type Database = {
       }
       cancel_membership: { Args: { _user_id: string }; Returns: undefined }
       claim_order: { Args: { _order_id: string }; Returns: undefined }
+      admin_completion_boosters: {
+        Args: { _order_id: string }
+        Returns: { user_id: string; display_name: string }[]
+      }
+      admin_complete_order: {
+        Args: { _order_id: string; _expected_booster: string | null; _booster_id: string | null; _manual: boolean; _message: string; _image_path: string | null }
+        Returns: string
+      }
       complete_order_with_payout: {
         Args: { _order_id: string }
         Returns: number

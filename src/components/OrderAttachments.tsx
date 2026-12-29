@@ -8,6 +8,31 @@ import { Paperclip, FileText, X, Upload, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 const db = supabase as SupabaseClient;
 type Attachment = { id: string; filename: string; storage_path: string };
+export function OrderFileButton({path, label}: {path:string; label:string}) {
+  const { t } = useLocale();
+  const [failed,setFailed] = useState(false);
+  async function open() {
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    setFailed(false);
+    try {
+      const { data, error } = await supabase.storage.from("order-attachments").createSignedUrl(path, 60);
+      if (error || !data?.signedUrl) throw error;
+      if (tab) tab.location.replace(data.signedUrl);
+      else window.location.assign(data.signedUrl);
+    } catch {
+      tab?.close();
+      setFailed(true);
+    }
+  }
+  return <div className="min-w-0 max-w-full">
+    <Button type="button" variant="outline" onClick={open} className="h-auto min-h-11 max-w-full whitespace-normal text-left text-foreground">
+      <FileText aria-hidden className="text-accent"/><span className="min-w-0 [overflow-wrap:anywhere]">{label} ↗</span>
+    </Button>
+    {failed && <p role="alert" className="mt-2 text-sm">{t("fileFlow.openFailed")}</p>}
+  </div>;
+}
+
 export function OrderAttachments({ orderId }: { orderId: string }) {
   const { user } = useAuth();
   const { t } = useLocale();
@@ -113,20 +138,6 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
       setBusy(false);
     }
   }
-  async function open(path: string) {
-    const tab = window.open("about:blank", "_blank");
-    if (tab) tab.opener = null;
-    setError("");
-    try {
-      const { data, error } = await supabase.storage.from("order-attachments").createSignedUrl(path, 60);
-      if (error || !data?.signedUrl) throw error || Error("Missing signed URL");
-      if (tab) tab.location.replace(data.signedUrl);
-      else window.location.assign(data.signedUrl);
-    } catch {
-      tab?.close();
-      setError(t("fileFlow.openFailed"));
-    }
-  }
   return (
     <section id="order-files" className="mt-4 scroll-mt-24 px-1">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -159,10 +170,7 @@ export function OrderAttachments({ orderId }: { orderId: string }) {
       {error && <p role="alert" className="mt-3 border-l-2 border-destructive pl-3 text-sm">{error}</p>}
       {rows.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
         {rows.map(row => (
-          <Button key={row.id} variant="outline" onClick={() => open(row.storage_path)}
-            className="h-auto min-h-11 max-w-full whitespace-normal text-left">
-            <FileText aria-hidden className="text-accent"/><span className="min-w-0 [overflow-wrap:anywhere]">{row.filename} ↗</span>
-          </Button>
+          <OrderFileButton key={row.id} path={row.storage_path} label={row.filename}/>
         ))}
       </div>}
     </section>
