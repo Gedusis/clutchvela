@@ -25,6 +25,9 @@ export const room: LangMap = {
     note: "What changed for the customer?",
     details: "Order details",
     local: "Your local time",
+    rules: "Chat rules",
+    respect: "Be respectful and discuss only this order.",
+    payments: "Use ClutchVela for all payments and tips.",
     history: "The assigned booster can read earlier messages.",
   } },
   fr: { room: {
@@ -51,6 +54,9 @@ export const room: LangMap = {
     note: "Qu’est-ce qui a changé pour le client ?",
     details: "Détails de la commande",
     local: "Votre heure locale",
+    rules: "Règles du chat",
+    respect: "Restez courtois et parlez uniquement de cette commande.",
+    payments: "Utilisez ClutchVela pour les paiements et les pourboires.",
     history: "Le booster assigné peut lire les messages précédents.",
   } },
   de: { room: {
@@ -77,6 +83,9 @@ export const room: LangMap = {
     note: "Was hat sich für den Kunden geändert?",
     details: "Auftragsdetails",
     local: "Deine Ortszeit",
+    rules: "Chatregeln",
+    respect: "Bleib höflich und besprich nur diesen Auftrag.",
+    payments: "Nutze ClutchVela für Zahlungen und Trinkgeld.",
     history: "Der zugewiesene Booster kann frühere Nachrichten lesen.",
   } },
   es: { room: {
@@ -103,6 +112,9 @@ export const room: LangMap = {
     note: "¿Qué ha cambiado para el cliente?",
     details: "Detalles del pedido",
     local: "Tu hora local",
+    rules: "Reglas del chat",
+    respect: "Habla con respeto y solo sobre este pedido.",
+    payments: "Usa ClutchVela para los pagos y las propinas.",
     history: "El booster asignado puede leer los mensajes anteriores.",
   } },
 };

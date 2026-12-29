@@ -106,7 +106,10 @@ it("shows who has access and supports multiline drafts with Enter to send",async
  const box=await input();
  expect(screen.getByText("Customer and admins")).toBeVisible();
  expect(screen.getByText("You · Customer")).toBeVisible();
- expect(screen.getByText(/assigned booster can read earlier messages/)).toBeVisible();
+ expect(screen.queryByText(/assigned booster can read earlier messages/)).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:"Chat rules"}));
+ expect(await screen.findByText(/assigned booster can read earlier messages/)).toBeVisible();
+ fireEvent.click(screen.getByRole("button",{name:"Close"}));
  fireEvent.change(box,{target:{value:"Good morning!\nAny news?"}});
  fireEvent.keyDown(box,{key:"Enter",shiftKey:true});
  expect(api.send).not.toHaveBeenCalled();
@@ -170,7 +173,10 @@ it("replies with emoji, explicitly requests an admin and restores the draft afte
  api.send.mockResolvedValue({data:"sent",error:null});
  mount();
  const box=await input();
- expect(screen.getByText(/Be respectful/)).not.toHaveTextContent(/passwords/);
+ fireEvent.click(screen.getByRole("button",{name:"Chat rules"}));
+ expect(await screen.findByRole("dialog",{name:"Chat rules"})).not.toHaveTextContent(/passwords/);
+ fireEvent.keyDown(document,{key:"Escape"});
+ await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
  fireEvent.click(screen.getAllByRole("button",{name:"Reply"})[0]);
  fireEvent.change(box,{target:{value:"Yes"}});
  expect(api.typing).toHaveBeenCalledWith({_active:true,_order_id:api.orderId});
@@ -213,12 +219,29 @@ it("keeps typing and sending available when session storage is denied",async()=>
  const box=await input();fireEvent.change(box,{target:{value:"Still works"}});expect(screen.queryByText("Draft saved in this tab")).not.toBeInTheDocument();fireEvent.click(screen.getByRole("button",{name:"Send"}));await waitFor(()=>expect(box).toHaveValue(""));
 });
 
+it("keeps credential guidance for orders with a login and preserves a draft when closing rules",async()=>{
+  await openBoosterRoom();
+  const box=await input();
+  fireEvent.change(box,{target:{value:"Good morning"}});
+  fireEvent.click(screen.getByRole("button",{name:"Chat rules"}));
+  expect(await screen.findByText(/passwords, codes/)).toBeVisible();
+  expect(screen.queryByText(/assigned booster can read earlier messages/)).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"Close"}));
+  expect(box).toHaveValue("Good morning");
+});
+
 it("explains the rules and keeps blocked text editable without retaining it in session storage", async () => {
   api.send.mockResolvedValueOnce({data:"credentials",error:null});
   mount();
   const box = await input();
   expect(screen.getByRole("link",{name:/admins can review this chat/})).toHaveAttribute("href","/privacy#order-chat");
-  expect(screen.getByText(/Be respectful/)).toBeVisible();
+  const rules=screen.getByRole("button",{name:"Chat rules"});
+  expect(rules).toHaveAttribute("aria-expanded","false");
+  fireEvent.click(rules);
+  expect(await screen.findByText(/Be respectful/)).toBeVisible();
+  expect(screen.getByText(/Use ClutchVela for all payments and tips/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button",{name:"Close"}));
+  await waitFor(()=>expect(rules).toHaveAttribute("aria-expanded","false"));
   fireEvent.change(box,{target:{value:"my password is private"}});
   expect(sessionStorage.getItem('cv-order-draft:["alice","order-a"]')).toBeNull();
   fireEvent.click(screen.getByRole("button",{name:"Send"}));

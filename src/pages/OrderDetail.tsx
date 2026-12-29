@@ -15,7 +15,7 @@ import { useMarkAdminOrderViewed } from "@/hooks/useAdminOrderViews";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, ReceiptText, ChevronDown, Loader2, Lock, Eye, EyeOff } from "lucide-react";
+import { CircleCheck, Star, ArrowLeft, ReceiptText, ChevronDown, Loader2, Lock, Eye, EyeOff } from "lucide-react";
 import { formatOrderTotal, sharedOrderFields, STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import type { Tables } from "@/integrations/supabase/types";
 import { cn } from "@/lib/utils";
@@ -197,14 +197,16 @@ const OrderDetailSession = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header variant="product" game={order.game}/>
-      <main id="main-content" data-boost-game={order.game} className="container max-w-7xl pb-12 pt-3">
+      <main id="main-content" data-boost-game={order.game} className="cv-room container max-w-7xl pb-12 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4">
           <Link to={back} className="inline-flex min-h-11 items-center gap-2 rounded text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
             <ArrowLeft size={16} aria-hidden/> {t(backLabel)}
           </Link>
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-mono text-sm font-semibold text-muted-foreground">{order.order_number}</span>
-            <span className={cn("rounded-full border px-3 py-1 text-sm font-semibold", style.className)}>
+            <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold",
+                order.status==="completed"?"cv-room-complete":style.className)}>
+              {order.status==="completed" && <CircleCheck size={15} aria-hidden/>}
               {t("orderFlow.status."+order.status)}
             </span>
           </div>
@@ -212,14 +214,14 @@ const OrderDetailSession = () => {
 
         <div className="cv-room-summary">
           <OrderRoute order={order} prominent/>
-          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+          <div className="cv-room-total flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
             <div className="flex flex-wrap items-baseline gap-2 sm:block sm:text-right">
               <span className="text-sm text-muted-foreground">{t("common.total")}</span>
               <strong className="text-lg tracking-tight tabular-nums sm:block sm:text-2xl">{formatOrderTotal(order,language)}</strong>
             </div>
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" className="min-h-11 px-3">
+                <Button variant="outline" className="cv-room-receipt min-h-11 rounded-xl px-3">
                   <ReceiptText aria-hidden/>{t("room.details")}<ChevronDown aria-hidden/>
                 </Button>
               </PopoverTrigger>
@@ -313,7 +315,7 @@ const OrderDetailSession = () => {
             )}
             <OrderTimeline orderId={order.id} canUpdate={canPostUpdate} currentStatus={order.status}/>
             {isAdmin && order.status==="completed" && <Button asChild variant="outline" className="min-h-11 w-full">
-              <Link to="/admin#reviews">{t("boosterProfile.reviewsHeading")}</Link>
+              <Link to="/admin#reviews"><Star aria-hidden/>{t("boosterProfile.reviewsHeading")}</Link>
             </Button>}
             {customer && <div className="flex flex-wrap items-center gap-x-4">
               <Button asChild variant="outline" className="min-h-11"><Link to={"/configure?"+(order.checkout_selection||new URLSearchParams({game:order.game,service:"rank"}).toString())}>{t("experience.repeatOrder")}</Link></Button>

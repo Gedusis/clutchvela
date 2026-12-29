@@ -4,7 +4,7 @@ export const moderation: LangMap = {
   en: {
     finish: { chatAlert: "Order {number} needs a chat review." },
     moderation: {
-      rules: "Be respectful and discuss only this order. Keep personal details, contact info, passwords, codes and payment details out of chat. Use ClutchVela for all payments and tips.",
+      rules: "Keep contact info, passwords, codes and payment details out of chat.",
       notice: "Messages are filtered and admins can review this chat.",
       privacyTitle: "Order chat and moderation",
       privacyBody: "The customer, assigned booster and ClutchVela admins can read the order chat. We check messages for personal information, login details, direct payments and abuse. For automated blocks we record the order, sender, time and reason without saving the text in the chat or review queue. Admins can see reported messages, who reported them and review decisions. The typing indicator shares no draft text. If you edit a message, admins can still review its earlier versions.",
@@ -25,7 +25,7 @@ export const moderation: LangMap = {
   fr: {
     finish: { chatAlert: "Une vérification du chat est nécessaire pour la commande {number}." },
     moderation: {
-      rules: "Restez courtois et parlez uniquement de cette commande. Ne partagez ni données personnelles, ni coordonnées, ni mots de passe, ni codes, ni informations de paiement. Utilisez ClutchVela pour les paiements et pourboires.",
+      rules: "Ne partagez ni coordonnées, ni mots de passe, ni codes, ni données bancaires.",
       notice: "Les messages sont filtrés et les admins peuvent lire ce chat.",
       privacyTitle: "Chat de commande et modération",
       privacyBody: "Le client, le booster assigné et les admins de ClutchVela peuvent lire le chat de la commande. Nous détectons les données personnelles, les identifiants, les paiements directs et les propos abusifs. En cas de blocage automatique, nous enregistrons la commande, l’auteur, la date et le motif sans conserver le texte dans le chat ou la liste de modération. Les admins peuvent voir les messages signalés, les auteurs des signalements et les décisions prises. L’indicateur de saisie ne partage pas le brouillon. Les admins peuvent consulter les versions antérieures des messages modifiés.",
@@ -46,7 +46,7 @@ export const moderation: LangMap = {
   de: {
     finish: { chatAlert: "Bitte prüfe den Chat zu Auftrag {number}." },
     moderation: {
-      rules: "Bleib höflich und besprich nur diesen Auftrag. Teile keine persönlichen Daten, Kontaktdaten, Passwörter, Codes oder Zahlungsdaten im Chat. Nutze für Zahlungen und Trinkgeld ausschließlich ClutchVela.",
+      rules: "Teile keine Kontaktdaten, Passwörter, Codes oder Zahlungsdaten im Chat.",
       notice: "Nachrichten werden gefiltert und Admins können den Chat prüfen.",
       privacyTitle: "Auftragschat und Moderation",
       privacyBody: "Der Kunde, der zugewiesene Booster und die ClutchVela-Admins können den Auftragschat lesen. Wir prüfen Nachrichten auf persönliche Daten, Zugangsdaten, direkte Zahlungen und Beleidigungen. Bei einer automatischen Sperre erfassen wir Auftrag, Absender, Zeitpunkt und Grund. Der Text wird weder im Chat noch zur Prüfung gespeichert. Admins sehen gemeldete Nachrichten, die meldende Person und die Entscheidungen. Die Tippanzeige überträgt keinen Entwurfstext. Admins können frühere Versionen bearbeiteter Nachrichten einsehen.",
@@ -67,7 +67,7 @@ export const moderation: LangMap = {
   es: {
     finish: { chatAlert: "El chat del pedido {number} requiere revisión." },
     moderation: {
-      rules: "Mantén un trato respetuoso y habla solo de este pedido. No compartas datos personales, de contacto o de pago, contraseñas ni códigos. Usa ClutchVela para todos los pagos y propinas.",
+      rules: "No compartas datos de contacto o de pago, contraseñas ni códigos.",
       notice: "Los mensajes se filtran y los administradores pueden revisar el chat.",
       privacyTitle: "Chat del pedido y moderación",
       privacyBody: "El cliente, el booster asignado y los administradores de ClutchVela pueden leer el chat del pedido. Buscamos datos personales, credenciales, pagos directos y lenguaje ofensivo. En los bloqueos automáticos registramos el pedido, el remitente, la fecha y el motivo sin guardar el texto en el chat ni en la cola de revisión. Los administradores pueden ver los mensajes denunciados, quién los denunció y las decisiones tomadas. El indicador de escritura no comparte el borrador. Los administradores pueden consultar las versiones anteriores de los mensajes editados.",

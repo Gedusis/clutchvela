@@ -58,9 +58,10 @@ export const OrderProgress = ({ orderId, boosterId, progressPct, etaAt, status, 
     } finally { setBusy(false); }
   }
 
-  return <section className="cv-room-panel">
+  return <section className="cv-room-panel cv-room-progress" data-complete={completed}>
     <div className="mb-3 flex items-center justify-between gap-2">
-      <h2 className="text-lg font-semibold tracking-tight">{t("orderDetail.progressLabel")}</h2>
+      <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        {completed && <CheckCircle2 className="size-5" aria-hidden/>}{t("orderDetail.progressLabel")}</h2>
       <strong className="text-2xl tracking-tight tabular-nums">{pct}%</strong>
     </div>
     {editing ? <form onSubmit={save} className="space-y-3">
@@ -80,7 +81,7 @@ export const OrderProgress = ({ orderId, boosterId, progressPct, etaAt, status, 
         <Button type="button" className="min-h-11" variant="outline" disabled={busy} onClick={() => setDraft(undefined)}>{t("common.cancel")}</Button>
       </div>
     </form> : <>
-      <Progress value={pct} aria-label={t("orderDetail.progressLabel")} className="h-2.5 motion-reduce:[&>div]:transition-none"/>
+      <Progress value={pct} aria-label={t("orderDetail.progressLabel")} className="h-2 motion-reduce:[&>div]:transition-none"/>
       {!completed && <div className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
         <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden/>
         {etaAt ? <div>

@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, Bot, Gamepad2, ShieldCheck, UserRound, Headset, History, Loader2, MessageCircle, Pencil, Reply, Send, Smile, X } from "lucide-react";
+import { ArrowDown, Bot, ChevronDown, CreditCard, Eye, LockKeyhole, Gamepad2, ShieldCheck, UserRound, Headset, History, Loader2, MessageCircle, Pencil, Reply, Send, Smile, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Popover, PopoverClose, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { useReadAdminAlerts } from "@/hooks/useAdminAlerts";
 import { ReportMessage } from "@/components/ReportMessage";
 import { OrderFileButton } from "@/components/OrderAttachments";
@@ -34,7 +34,7 @@ function Versions({message}: {message:ChatMessage}) {
     } catch {setFailed(true);}
   }
   return <Popover onOpenChange={load}>
-    <PopoverTrigger asChild><Button type="button" className={action} variant="ghost"><History aria-hidden/>{t("studio.versions")}</Button></PopoverTrigger>
+    <PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" title={t("studio.versions")} aria-label={t("studio.versions")}><History aria-hidden/></Button></PopoverTrigger>
     <PopoverContent className="max-h-80 w-96 max-w-[90vw] overflow-auto">
       <h3 className="font-bold">{t("studio.versions")}</h3>
       {failed ? <p role="alert">{t("experience.loadError")}</p> : !rows ? <p role="status">{t("common.loading")}</p> :
@@ -42,6 +42,35 @@ function Versions({message}: {message:ChatMessage}) {
           <span className="text-sm text-muted-foreground">{index===0 && t("studio.original")+" · "}{new Date(rows[index-1]?.replaced_at??message.created_at).toLocaleString(language)}</span>
           <p dir="auto" className="whitespace-pre-wrap break-words">{row.body}</p>
         </div>)}
+    </PopoverContent>
+  </Popover>;
+}
+
+function ChatRules({assigned,hasLogin}:{assigned:boolean;hasLogin:boolean}){
+  const {t}=useLocale();
+  const rules=[
+    {Icon:MessageCircle,text:t("room.respect")},
+    {Icon:LockKeyhole,text:t(hasLogin?"moderation.rules":"studio.rules")},
+    {Icon:CreditCard,text:t("room.payments")},
+    ...(!assigned?[{Icon:Eye,text:t("room.history")}]:[]),
+  ];
+  return <Popover>
+    <PopoverTrigger asChild>
+      <Button variant="outline" type="button" className="cv-room-rules min-h-11 rounded-xl px-3">
+        <ShieldCheck aria-hidden/>{t("room.rules")}<ChevronDown aria-hidden/>
+      </Button>
+    </PopoverTrigger>
+    <PopoverContent align="end" sideOffset={8} collisionPadding={14} aria-labelledby="room-rules-title"
+      className="max-h-[var(--radix-popover-content-available-height)] w-[min(22rem,90vw)] overflow-y-auto rounded-2xl p-4 shadow-xl motion-reduce:!animate-none">
+      <div className="flex items-center justify-between">
+        <h3 id="room-rules-title" className="text-lg font-bold tracking-tight">{t("room.rules")}</h3>
+        <PopoverClose asChild><Button variant="ghost" className={iconButton} aria-label={t("common.close")}><X aria-hidden/></Button></PopoverClose>
+      </div>
+      <ul className="mt-1 grid gap-3 text-sm leading-relaxed">
+        {rules.map(({Icon,text})=><li key={text} className="flex items-start gap-3">
+          <Icon aria-hidden className="mt-0.5 size-[18px] shrink-0 text-accent"/><span>{text}</span>
+        </li>)}
+      </ul>
     </PopoverContent>
   </Popover>;
 }
@@ -165,17 +194,20 @@ export function OrderChat({messages,orderId,userId,admin,assigned,hasLogin,reque
     finally{lock.current=false;setBusy(false);}
   }
   return <section id="order-chat" data-no-reveal className="cv-room-chat scroll-mt-24">
-    <div className="border-b border-border p-4 sm:px-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight"><MessageCircle aria-hidden className="size-5 text-accent"/>{t("orderDetail.orderChat")}</h2>
-        <span className="text-sm font-medium text-muted-foreground">{t(assigned ? "room.team" : "room.unassigned")}</span>
+    <div className="cv-room-head">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="cv-room-symbol"><MessageCircle aria-hidden size={21}/></span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold leading-tight tracking-tight">{t("orderDetail.orderChat")}</h2>
+            <p className="mt-0.5 text-[.8125rem] leading-snug text-muted-foreground">{t(assigned ? "room.team" : "room.unassigned")}</p>
+          </div>
+        </div>
+        <ChatRules assigned={assigned} hasLogin={hasLogin}/>
       </div>
-      <div id="chat-rules" className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        <p>{t(hasLogin?"moderation.rules":"studio.rules")} {!assigned && t("room.history")}</p>
-        <Link to="/privacy#order-chat" className="inline-flex items-center gap-1.5 font-medium text-foreground underline decoration-muted-foreground underline-offset-4 hover:text-accent focus-visible:ring-2 focus-visible:ring-ring">
-          <ShieldCheck aria-hidden className="size-4 shrink-0 text-muted-foreground"/>{t("moderation.notice")}
-        </Link>
-      </div>
+      <Link id="chat-rules" to="/privacy#order-chat" className="cv-room-notice">
+        <ShieldCheck aria-hidden size={15}/>{t("moderation.notice")}
+      </Link>
       {requestClip && <p className="text-sm">{t("coachingPage.clipRequest")}</p>}
     </div>
     <div className="relative">
@@ -192,14 +224,19 @@ export function OrderChat({messages,orderId,userId,admin,assigned,hasLogin,reque
           const day = !index || sent.toDateString() !== new Date(messages[index-1].created_at).toDateString();
           return <Fragment key={m.id}>
             {day && <div className="cv-room-day">{sent.toLocaleDateString(language,{dateStyle:"medium"})}</div>}
-            <article id={"message-"+m.id} data-mine={mine} className={cn("cv-room-message target:ring-2 target:ring-accent",mine?"ml-auto items-end":"items-start")}>
-              <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <article id={"message-"+m.id} data-mine={mine} data-role={m.sender_role} className={cn("cv-room-message target:ring-2 target:ring-accent",mine?"ml-auto items-end":"items-start")}>
+              <div className="cv-room-byline">
                 <strong className={cn("inline-flex items-center gap-1.5 text-sm",welcome || m.sender_role==="admin"?"text-accent":"text-foreground")}>
-                  <Icon aria-hidden size={16}/>{mine && t("room.you")+" · "}{label(m.sender_role)}
+                  <span className="cv-room-avatar"><Icon aria-hidden size={15}/></span>{mine && t("room.you")+" · "}{label(m.sender_role)}
                 </strong>
                 <time dateTime={m.created_at} title={sent.toLocaleString(language)}>{sent.toLocaleTimeString(language,{timeStyle:"short"})}</time>
                 {m.edited_at && <span title={new Date(m.edited_at).toLocaleString(language)}>{t("studio.edited")}</span>}
                 {m.admin_requested && <span className="font-semibold text-accent">{t("studio.requested")}</span>}
+                {!welcome && <div className="cv-room-actions">
+                  <Button type="button" variant="ghost" size="icon" title={t("studio.reply")} aria-label={t("studio.reply")} disabled={busy} onClick={()=>select("reply",m)}><Reply aria-hidden/></Button>
+                  {mine?<Button type="button" variant="ghost" size="icon" title={t("common.edit")} aria-label={t("common.edit")} disabled={busy} onClick={()=>select("edit",m)}><Pencil aria-hidden/></Button>:<ReportMessage messageId={m.id}/>}
+                  {admin && m.edited_at && <Versions message={m}/>}
+                </div>}
               </div>
               <div className="cv-room-bubble">
                 {parent && <a className="mb-2 block border-l-2 border-current pl-2 text-sm hover:underline" href={"#message-"+parent.id}>
@@ -210,21 +247,16 @@ export function OrderChat({messages,orderId,userId,admin,assigned,hasLogin,reque
                   <OrderFileButton path={m.completion_image} label={t("completion.view")}/>
                 </div>}
               </div>
-              {!welcome && <div className="cv-room-actions">
-                <Button type="button" className={action} variant="ghost" disabled={busy} onClick={()=>select("reply",m)}><Reply aria-hidden/>{t("studio.reply")}</Button>
-                {mine?<Button type="button" className={action} variant="ghost" disabled={busy} onClick={()=>select("edit",m)}><Pencil aria-hidden/>{t("common.edit")}</Button>:<ReportMessage messageId={m.id}/>}
-                {admin && m.edited_at && <Versions message={m}/>}
-              </div>}
             </article>
           </Fragment>;
         })}
       </div>
       {unread && <Button type="button" onClick={latest} className="absolute bottom-2 left-1/2 min-h-11 -translate-x-1/2 shadow-lg"><ArrowDown aria-hidden/>{t("studio.new")}</Button>}
     </div>
-    <form onSubmit={send} aria-busy={busy} className="border-t border-border p-3 sm:px-5">
+    <form onSubmit={send} aria-busy={busy} className="cv-room-form">
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <span role="status" className="text-sm text-muted-foreground">{typing?t("studio.typing",{role:label(typing)}):""}</span>
-        {!admin && !editMode && <Button type="button" aria-pressed={notify} variant={notify?"secondary":"ghost"} disabled={busy} className={cn(action,notify&&"text-accent")} onClick={()=>setNotify(v=>!v)}><Headset aria-hidden/>{t(notify?"studio.willNotify":"studio.ask")}</Button>}
+        {!admin && !editMode && <Button type="button" aria-pressed={notify} variant={notify?"secondary":"ghost"} disabled={busy} className={cn(action,"cv-room-ask")} onClick={()=>setNotify(v=>!v)}><Headset aria-hidden/>{t(notify?"studio.willNotify":"studio.ask")}</Button>}
       </div>
       {context && <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border-l-2 border-accent bg-secondary pl-3 text-sm">
         <div className="min-w-0"><strong>{editMode?t("studio.editing"):t("studio.replyTo",{role:label(context.message.sender_role)})}</strong>
@@ -246,7 +278,7 @@ export function OrderChat({messages,orderId,userId,admin,assigned,hasLogin,reque
           }} value={value} onChange={e=>change(e.target.value)} onBlur={()=>signal(false)} readOnly={busy&&editMode}
           aria-describedby="chat-rules" autoComplete="off" aria-label={t("orderDetail.orderChat")} placeholder={t("orderDetail.messagePlaceholder")} maxLength={2000}
           className="max-h-36 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-2.5 text-base leading-6 focus-visible:ring-0 focus-visible:ring-offset-0" />
-        <Button type="submit" className={iconButton} aria-label={t(editMode?"common.save":"common.send")} disabled={busy || !value.trim()}>
+        <Button type="submit" className={cn(iconButton,"cv-room-send")} aria-label={t(editMode?"common.save":"common.send")} disabled={busy || !value.trim()}>
           {busy?<Loader2 aria-hidden className="motion-safe:animate-spin"/>:<Send aria-hidden/>}
         </Button>
       </div>

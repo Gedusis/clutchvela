@@ -39,8 +39,8 @@ export function ReportMessage({ messageId }: { messageId: string }) {
       setReason(undefined);
     }}>
       <DialogTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" className="min-h-11 gap-1 px-2 text-xs text-muted-foreground">
-          <Flag aria-hidden className="h-3.5 w-3.5" />{t("moderation.report")}
+        <Button type="button" variant="ghost" size="icon" title={t("moderation.report")} aria-label={t("moderation.report")}>
+          <Flag aria-hidden />
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto motion-reduce:animate-none">

@@ -5,8 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { useToast } from "@/hooks/use-toast";
-import { Activity, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Activity, Check, Loader2, Gamepad2, CreditCard, CircleDot } from "lucide-react";
 import { useLocale } from "@/i18n/LocaleContext";
 
 interface Event {
@@ -98,17 +97,19 @@ export const OrderTimeline = ({ orderId, canUpdate, currentStatus }: {
       <Button variant="outline" className="mt-2 min-h-11" onClick={()=>setRefresh(count=>count+1)}>{t("common.tryAgain")}</Button>
     </div>}
     {!events.length && !failed && <p className="text-sm text-muted-foreground">{t("orderStatus.noUpdates")}</p>}
-    <ol className="max-h-80 overflow-y-auto pl-2 pr-1">
-      {events.map((event,index) => {
+    <ol className="cv-room-events max-h-96 overflow-y-auto pr-1">
+      {events.map(event => {
         const { title, note: content } = eventText(event, t);
-        return <li key={event.id} className="relative border-l border-border pb-5 pl-5 text-sm last:border-transparent last:pb-0">
-          <span aria-hidden className={cn("absolute -left-1.5 top-1 size-3 rounded-full ring-4 ring-card", index === 0 ? "bg-accent" : "bg-muted-foreground")}/>
+        const Marker=event.status==="completed"?Check:event.status==="claimed"?Gamepad2:
+          event.status==="paid" && event.note==="Stripe payment confirmed"?CreditCard:CircleDot;
+        return <li key={event.id} data-status={event.status} className="relative pb-5 pl-10 text-sm last:pb-0">
+          <span className="cv-room-marker" aria-hidden><Marker size={15}/></span>
           <strong className="text-[.9375rem] font-semibold">{title}</strong>
           <div className="mt-0.5 text-[.8125rem] leading-5 text-muted-foreground">
             <span className="capitalize">{t(roles[event.actor_role ?? ""] ?? "orderStatus.system")}</span>
             {" · "}<time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString(language,{dateStyle:"medium",timeStyle:"short"})}</time>
           </div>
-          {content && <p dir="auto" className="mt-1 whitespace-pre-wrap leading-relaxed">{content}</p>}
+          {content && <p dir="auto" className="mt-2 whitespace-pre-wrap rounded-lg bg-secondary/75 px-3 py-2 leading-relaxed">{content}</p>}
         </li>;
       })}
     </ol>
