@@ -160,6 +160,10 @@ export type Database = {
       }
       booster_profiles: {
         Row: {
+          specialties: string[]
+          achievement_text: string
+          achievement_url: string
+          achievement_verified_at: string | null
           avatar_url: string | null
           bio: string | null
           created_at: string
@@ -176,6 +180,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          specialties?: string[]
+          achievement_text?: string
+          achievement_url?: string
+          achievement_verified_at?: string | null
           avatar_url?: string | null
           bio?: string | null
           created_at?: string
@@ -191,6 +199,10 @@ export type Database = {
           verified_at?: string | null
         }
         Update: {
+          specialties?: string[]
+          achievement_text?: string
+          achievement_url?: string
+          achievement_verified_at?: string | null
           avatar_url?: string | null
           bio?: string | null
           created_at?: string
@@ -933,6 +945,10 @@ export type Database = {
       }
     }
     Functions: {
+      public_team_stats: {
+        Args: { _profile?: string }
+        Returns: { profile_id: string; regions: Database["public"]["Enums"]["order_region"][]; completed: number }[]
+      }
       order_has_login: { Args: {_order_id:string}; Returns:boolean }
       set_order_typing: { Args: {_order_id:string;_active:boolean}; Returns:undefined }
       admin_alert_settings: { Args: Record<PropertyKey, never>; Returns: Json }

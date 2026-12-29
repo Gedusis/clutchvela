@@ -1,7 +1,7 @@
 import { BadgeCheck } from "lucide-react";
 import { useLocale } from "@/i18n/LocaleContext";
 import type { CoachingDetails } from "./CoachProfileEditor";
-export function CoachDetails({ profile }: { profile: CoachingDetails }) {
+export function CoachDetails({ profile }: { profile: Omit<CoachingDetails,"achievement_url"> }) {
   const { t } = useLocale();
   return (
     <div className="space-y-5">
