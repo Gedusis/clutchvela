@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useMarkAdminOrderViewed } from "@/hooks/useAdminOrderViews";
 import { Header } from "@/components/sections/Header";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -43,6 +44,7 @@ const OrderDetailSession = () => {
   const [credsLoading, setCredsLoading] = useState(false);
   const [loadError,setLoadError] = useState(false);
   const [retry,setRetry] = useState(0);
+  useMarkAdminOrderViewed(!loading && !loadError && order?.id === id ? order?.id : undefined);
 
   useEffect(() => {
     if (!id || !user) return;

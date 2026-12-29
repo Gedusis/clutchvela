@@ -1,4 +1,5 @@
-import {within,cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
+import {within,cleanup,fireEvent,render,screen,waitFor,renderHook} from "@testing-library/react";
+import {useMarkAdminOrderViewed} from "@/hooks/useAdminOrderViews";
 import {MemoryRouter} from "react-router-dom";
 import {afterEach,beforeEach,expect,it,vi} from "vitest";
 import {LocaleProvider} from "@/i18n/LocaleContext";
@@ -11,7 +12,7 @@ const api=vi.hoisted(()=>({rpc:vi.fn(),earnings:vi.fn(),profile:vi.fn(),receipts
 vi.mock("@/components/sections/Header",()=>({Header:()=>null}));
 vi.mock("@/components/AccountAdmin",()=>({AccountAdmin:()=><p>Editor</p>}));
 vi.mock("@/components/PaymentIssues",()=>({PaymentIssues:()=><p>Payment review</p>}));
-vi.mock("@/hooks/useAuth",()=>({useAuth:()=>({user:{id:"staff"},isOwner:false})}));
+vi.mock("@/hooks/useAuth",()=>({useAuth:()=>({user:{id:"staff"},isAdmin:true,isOwner:false})}));
 vi.mock("@/integrations/supabase/client",()=>({supabase:{
   rpc:api.rpc,
   channel:()=>({on(){return this;},subscribe(){return this;}}),removeChannel:vi.fn(),
@@ -47,6 +48,7 @@ it("keeps a single accessible row with the right controls for each filtered admi
   const table=within(await screen.findByRole("table",{name:"All orders"}));
   const row=(number:string)=>within(table.getByRole("row",{name:new RegExp(number)}));
   const pending=row("CV-12345678");
+  expect(pending.getByText("New").closest("tr")).toHaveClass("order-unseen");
   expect(pending.getByText("Waiting for payment confirmation")).toBeVisible();
   expect(pending.queryByRole("combobox")).toBeNull();
   const active=row("CV-22222222");
@@ -57,12 +59,38 @@ it("keeps a single accessible row with the right controls for each filtered admi
   expect(active.getByRole("combobox",{name:/Order status.*CV-22222222/})).toBeEnabled();
   expect(active.queryByRole("button",{name:"Close"})).toBeNull();
   expect(row("CV-33333333").getByRole("button",{name:"Close"})).toBeEnabled();
+  expect(row("CV-33333333").queryByText("New")).toBeNull();
   fireEvent.change(screen.getByRole("searchbox"),{target:{value:"CV-2222"}});
   expect(table.getAllByRole("rowheader")).toHaveLength(1);
   fireEvent.click(screen.getByRole("button",{name:"Clear filters"}));
   expect(table.getAllByRole("rowheader")).toHaveLength(3);
+  expect(table.getAllByText("New")).toHaveLength(2);
   fireEvent.click(screen.getByRole("button",{name:/Show closed orders/}));
   expect(row("CV-44444444").getByRole("button",{name:"Reopen"})).toBeEnabled();
+  expect(row("CV-44444444").queryByText("New")).toBeNull();
+});
+
+it("keeps orders new until the detail tab is visible and remembers views for this admin",async()=>{
+  const order={game:"valorant",from_rank:"Diamond II",to_rank:"Diamond III",total_price:27,status:"paid",
+    created_at:"2026-12-29T11:00:00Z",priority:false,booster_id:null};
+  const receipts=[{...order,id:"one",order_number:"CV-12345678"},{...order,id:"two",order_number:"CV-22222222"}];
+  api.receipts.mockReturnValueOnce(receipts).mockReturnValueOnce(receipts);
+  localStorage.setItem("cv-inbox-read:orders:other",JSON.stringify({one:new Date().toISOString()}));
+  const page=mount(<Admin/>,"/admin#orders");
+  const table=within(await screen.findByRole("table",{name:"All orders"}));
+  expect(table.getAllByText("New")).toHaveLength(2);
+  const visibility=vi.spyOn(document,"visibilityState","get").mockReturnValue("hidden");
+  renderHook(()=>useMarkAdminOrderViewed("one"));
+  fireEvent(window,new Event("storage"));
+  expect(table.getAllByText("New")).toHaveLength(2);
+  visibility.mockReturnValue("visible");
+  fireEvent(document,new Event("visibilitychange"));
+  fireEvent(window,new Event("storage"));
+  expect(table.getByText("New").closest("tr")).toHaveTextContent("CV-22222222");
+  expect(table.getByText("CV-12345678").closest("tr")).not.toHaveClass("order-unseen");
+  page.unmount();
+  mount(<Admin/>,"/admin#orders");
+  expect(within(await screen.findByRole("table",{name:"All orders"})).getByText("New").closest("tr")).toHaveTextContent("CV-22222222");
 });
 
 it("requires a region before approving and sends just the selected regions",async()=>{

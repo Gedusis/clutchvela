@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ listeners:new Map<string,(payload:unknown)=>void>(), messages: [] as object[], typing:vi.fn(), send: vi.fn(), toast: vi.fn(), user: {id:"alice"}, orderId:"order-a",status:"paid",selection:"" }));
-vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({user:api.user,isAdmin:false,isBooster:false}) }));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({user:api.user,isAdmin:api.user.id==="admin",isBooster:false}) }));
 vi.mock("@/components/sections/Header", () => ({Header:()=>null}));
 vi.mock("@/components/OrderAttachments", () => ({OrderAttachments:()=>null}));
 vi.mock("@/components/OrderProgress", () => ({OrderProgress:()=>null}));
@@ -20,6 +20,16 @@ function mount(){return render(<LocaleProvider><MemoryRouter initialEntries={[{p
 const input=()=>screen.findByRole("textbox",{name:"Order chat"});
 beforeEach(()=>{vi.clearAllMocks();sessionStorage.clear();localStorage.clear();api.user={id:"alice"};api.orderId="order-a";api.status="paid";api.selection="";api.messages=[];});
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
+it("marks a loaded direct order link viewed for the administrator only",async()=>{
+ const customer=mount();
+ await input();
+ expect(localStorage.getItem("cv-inbox-read:orders:alice")).toBeNull();
+ customer.unmount();
+ api.user={id:"admin"};
+ mount();
+ expect(localStorage.getItem("cv-inbox-read:orders:admin")).toBeNull();
+ await waitFor(()=>expect(JSON.parse(localStorage.getItem("cv-inbox-read:orders:admin")??"{}")).toHaveProperty("order-a"));
+});
 it("shows who has access and supports multiline drafts with Enter to send",async()=>{
  api.messages=[{id:"first",sender_id:"alice",sender_role:"customer",message:"Hello",created_at:"2026-12-01T10:00:00Z"}];
  api.send.mockResolvedValue({data:"sent",error:null});

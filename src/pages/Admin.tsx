@@ -31,6 +31,7 @@ import { AdminTips } from "@/components/AdminTips";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { AdminAlerts } from "@/components/AdminAlerts";
 import { useAdminAlerts } from "@/hooks/useAdminAlerts";
+import { useAdminOrderViews } from "@/hooks/useAdminOrderViews";
 import { ChatModeration } from "@/components/ChatModeration";
 import { Heart, ShieldAlert, Bell } from "lucide-react";
 
@@ -71,6 +72,7 @@ const Admin = () => {
   const { toast } = useToast();
   const { isOwner, isAdmin } = useAuth();
   const alerts = useAdminAlerts();
+  const orderViews = useAdminOrderViews();
   const [query,setQuery]=useState(""), [statusFilter,setStatusFilter]=useState("all");
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [boosters, setBoosters] = useState<BoosterRow[]>([]);
@@ -460,9 +462,16 @@ const Admin = () => {
                 {visibleOrders.map((o) => {
                   const style = STATUS_STYLES[o.status] ?? STATUS_STYLES.pending;
                   const numberId = `admin-order-${o.id}`;
+                  const unseen = orderViews && !orderViews[o.id] && !o.closed_at &&
+                    ["pending", "paid", "in_progress"].includes(o.status);
                   return (
-                    <tr key={o.id} role="row" className="border-b border-border/50 last:border-0">
-                      <th role="rowheader" scope="row" id={numberId} className="order-number whitespace-nowrap p-3 text-left font-mono text-xs font-medium">{o.order_number}</th>
+                    <tr key={o.id} role="row" className={cn("border-b border-border/50 last:border-0", unseen && "order-unseen")}>
+                      <th role="rowheader" scope="row" className="order-number p-3 text-left font-mono text-xs font-medium">
+                        <div className="order-identity">
+                          <span id={numberId}>{o.order_number}</span>
+                          {unseen && <span className="order-new">{t("adminDesign.newOrder")}</span>}
+                        </div>
+                      </th>
                       <td role="cell" className="order-game whitespace-nowrap p-3 capitalize">{o.game}</td>
                       <td role="cell" className="order-boost p-3">
                         <span className="font-semibold">{o.from_rank}</span>{" "}

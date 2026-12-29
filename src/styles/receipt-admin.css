@@ -17,7 +17,29 @@
 .cv-admin-content tbody tr:hover { background:hsl(var(--foreground)/.035) }
 .cv-admin-orders { overflow-wrap:normal }
 .cv-admin-orders .order-customer { overflow-wrap:anywhere }
+.cv-admin-orders .order-identity {
+  display:flex;flex-direction:column;align-items:flex-start;gap:var(--cv-space-1);white-space:nowrap
+}
+.cv-admin-orders tbody tr.order-unseen {
+  background-image:linear-gradient(105deg,hsl(var(--accent)/.13),hsl(var(--accent)/.025) 70%)
+}
+.cv-admin-orders .order-new {
+  display:inline-flex;align-items:center;gap:.45rem;color:hsl(var(--foreground));
+  color:color-mix(in srgb,hsl(var(--accent)) 66%,hsl(var(--foreground)));
+  font-size:.6875rem;font-weight:700;line-height:1.5;letter-spacing:.07em;text-transform:uppercase
+}
+.cv-admin-orders .order-new::before {
+  content:"";width:.4375rem;height:.4375rem;border-radius:50%;background:hsl(var(--accent));
+  box-shadow:0 0 0 3px hsl(var(--accent)/.13),0 0 9px hsl(var(--accent)/.7)
+}
+@media (prefers-reduced-motion:no-preference) {
+  .cv-admin-orders .order-new::before { animation:cv-order-beacon 2s ease-in-out 2 }
+}
+@keyframes cv-order-beacon {
+  50% { box-shadow:0 0 0 5px hsl(var(--accent)/.2),0 0 15px hsl(var(--accent)/.95) }
+}
 @container admin-content (min-width:59rem) {
+  .cv-admin-orders .order-unseen .order-number { box-shadow:inset 3px 0 hsl(var(--accent)) }
   .cv-admin-orders .order-customer { min-width:9rem;max-width:16rem }
   .cv-admin-orders .order-status { width:12.5rem }
 }
@@ -32,7 +54,12 @@
     gap:var(--cv-space-1) var(--cv-space-3);padding:var(--cv-space-4);border-color:var(--cv-border)
   }
   .cv-admin-orders tbody :is(td,th) { min-width:0;padding:0 }
+  .cv-admin-orders .order-unseen {
+    box-shadow:inset 3px 0 hsl(var(--accent)),inset 0 0 0 1px hsl(var(--accent)/.36),inset 0 0 20px hsl(var(--accent)/.06)
+  }
   .cv-admin-orders .order-number { grid-area:number;font-size:.875rem }
+  .cv-admin-orders .order-identity { flex-flow:row wrap;align-items:center;column-gap:var(--cv-space-3);white-space:normal;overflow-wrap:anywhere }
+  .cv-admin-orders .order-new { white-space:nowrap }
   .cv-admin-orders .order-total { grid-area:total;font-size:1rem }
   .cv-admin-orders .order-game { grid-area:game;margin-top:var(--cv-space-2);font-size:.8125rem;color:var(--cv-muted) }
   .cv-admin-orders .order-boost { grid-area:boost;font-size:1rem;overflow-wrap:break-word }
