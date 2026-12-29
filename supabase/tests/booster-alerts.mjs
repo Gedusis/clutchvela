@@ -45,6 +45,19 @@ try {
   await query("select finish_booster_alert($1,false)",[test.token]);
   await link(staff,"123456789012345678");
   await assert.rejects(link(other,"123456789012345678"));
+  const target=(actor,mode)=>scalar("select discord_test_target($1,$2)",[actor,mode]);
+  await assert.rejects(as(owner,"select discord_test_target($1,'adminTest')",[owner]),/permission denied/);
+  assert.equal(await target(buyer,"boosterTest"),"denied");
+  assert.equal(await target(staff,"adminTest"),"denied");
+  assert.equal(await target(owner,"boosterTest"),"denied");
+  assert.equal(await target(other,"boosterTest"),"unlinked");
+  assert.equal(await target(owner,"adminConfig"),"admin");
+  assert.equal(await target(owner,"adminTest"),"admin");
+  assert.equal(await target(owner,"adminTest"),"limited");
+  assert.equal(await target(staff,"boosterTest"),"123456789012345678");
+  assert.equal(await target(staff,"boosterTest"),"limited");
+  assert.equal(await scalar("select count(*)::int from booster_alert_preferences where user_id=$1",[owner]),0);
+  assert.equal(await scalar("select count(*)::int from booster_alert_jobs"),0);
   assert.equal(await count("boostAvailable"),0);
   await db.exec(fixture.slice(fixture.indexOf("select settle_checkout")));
   assert.equal(await count("boostAvailable"),2);
@@ -108,6 +121,7 @@ try {
   await query("select set_config('request.jwt.claim.sub',$1,false)",[owner]);
   await query("update booster_profiles set is_verified=false where user_id=$1",[staff]);
   await assert.rejects(settings(staff),/Forbidden/);
+  assert.equal(await target(staff,"boosterTest"),"denied");
   assert.equal(await scalar("select count(*)::int from booster_push_devices"),0);
   assert.equal(await scalar("select count(*)::int from booster_alert_preferences where discord_id is not null"),0);
   console.log("Booster permissions, eligibility, claims, quiet mode, reminders, jobs and revocation passed.");

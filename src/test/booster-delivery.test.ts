@@ -12,6 +12,54 @@ const job={job:id,order_id:id,token:"lease",kind:"boostAvailable",game:"cs2",reg
 const request=()=>new Request("https://example.invalid",{
   method:"POST",headers:{authorization:"Bearer test."+btoa(JSON.stringify({role:"service_role"}))+".test"},
 });
+
+function selfTest(target:string) {
+  const rpc=vi.fn(async()=>({data:target}));
+  const discord=vi.fn<typeof fetch>().mockImplementation(async url=>{
+    if(String(url).endsWith("/token"))return Response.json({access_token:"temporary"});
+    if(String(url).endsWith("/users/@me"))return Response.json({id:job.discord_id});
+    return Response.json({id:"234567890123456789"});
+  });
+  const db={auth:{getUser:async()=>({data:{user:{id:"actor"}}})},rpc};
+  const handler=edgeHandler("booster-discord",null,db,{},discord);
+  const call=(body:unknown)=>handler(new Request("https://example.invalid",{
+    method:"POST",headers:{authorization:"Bearer session"},body:JSON.stringify(body),
+  }));
+  return {call,discord,rpc};
+}
+
+it("sends a fixed private admin test to the identity returned by Discord without linking or creating orders",async()=>{
+  const {call,discord,rpc}=selfTest("admin");
+  const result=await call({action:"adminTest",code:"one-time",verifier:"s".repeat(64)});
+  expect(await result.json()).toEqual({status:"sent"});
+  expect(rpc).toHaveBeenCalledExactlyOnceWith("discord_test_target",{_actor:"actor",_action:"adminTest"});
+  expect(discord).toHaveBeenCalledTimes(4);
+  expect(JSON.parse(String(discord.mock.calls[2][1]?.body))).toEqual({recipient_id:job.discord_id});
+  const message=JSON.parse(String(discord.mock.calls[3][1]?.body));
+  expect(message.content).toContain("Test notification");
+  expect(message.components).toBeUndefined();
+  expect(message.allowed_mentions.parse).toEqual([]);
+});
+
+it("uses the stored booster recipient and reports a closed DM without posting to a server",async()=>{
+  const {call,discord}=selfTest(job.discord_id);
+  discord.mockResolvedValueOnce(Response.json({id:"234567890123456789"})).mockResolvedValueOnce(new Response(null,{status:403}));
+  expect(await (await call({action:"boosterTest"})).json()).toEqual({status:"expired"});
+  expect(JSON.parse(String(discord.mock.calls[0][1]?.body))).toEqual({recipient_id:job.discord_id});
+  expect(discord).toHaveBeenCalledTimes(2);
+});
+
+it("rejects supplied Discord recipients, missing access, unlinked accounts and repeats without sending",async()=>{
+  for(const mode of ["denied","unlinked","limited"]) {
+    const {call,discord}=selfTest(mode);
+    expect((await call({action:"boosterTest",discord_id:job.discord_id})).status).toBe(400);
+    expect((await call({action:"adminTest",message:"other"})).status).toBe(400);
+    const result=await call({action:"boosterTest"});
+    if(mode==="denied") expect(result.status).toBe(403);
+    else expect(await result.json()).toEqual({status:mode});
+    expect(discord).not.toHaveBeenCalled();
+  }
+});
 it("routes a private Discord DM with a safe link, without order contents or mentions",async()=>{
   const send=vi.fn<typeof fetch>().mockImplementation(async()=>Response.json({id:"234567890123456789"}));
   expect(await discordNotice(job,"bot","https://example.invalid",send)).toBe("sent");

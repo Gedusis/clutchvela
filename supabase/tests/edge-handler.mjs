@@ -25,7 +25,8 @@ export function edgeHandler(name, Stripe, db, shared = {}, fetchStub = () => { t
   let handle;
   const deno = {
     serve(fn) { handle = fn; },
-    env: {get: key => key === "STRIPE_SECRET_KEY" ? "sk_test_offline" : ["SITE_URL","DISCORD_PREVIEW_ALLOWED_ORIGINS"].includes(key) ? "https://example.invalid" : key === "CHECKOUT_ALLOWED_ORIGINS" ? "" : "fixture"},
+    env: {get: key => key === "BOOSTER_DISCORD_CLIENT_ID" ? "111111111111111111" :
+      key === "STRIPE_SECRET_KEY" ? "sk_test_offline" : ["SITE_URL","DISCORD_PREVIEW_ALLOWED_ORIGINS"].includes(key) ? "https://example.invalid" : key === "CHECKOUT_ALLOWED_ORIGINS" ? "" : "fixture"},
   };
   new Function("require", "exports", "Deno", "fetch", outputText)(id => {
     if (!Object.hasOwn(modules,id)) throw Error("Unexpected import " + id);

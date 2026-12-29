@@ -43,6 +43,7 @@ it("queues a test to the verified address without accepting a recipient",async()
   expect(await screen.findByText(/Test queued/)).toBeVisible();
   expect(rpc).toHaveBeenCalledWith("test_admin_alert",{_endpoint:null});
   expect(screen.queryByRole("button",{name:"Send test notification"})).toBeNull();
+  expect(screen.getByRole("button",{name:"Send test Discord notification"})).toBeEnabled();
 });
 
 it("tests only this phone after confirming its subscription",async()=>{

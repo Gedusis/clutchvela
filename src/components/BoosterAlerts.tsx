@@ -8,6 +8,7 @@ import { completeDiscord, discordAuthorization, discordConfig } from "@/lib/boos
 import { Button } from "./ui/button";
 import { Switch } from "./ui/switch";
 import { PhoneAlerts } from "./AdminAlerts";
+import { DiscordTest } from "./DiscordTest";
 
 type Preference="web"|"quiet"|"offers"|"messages"|"deadlines"|"discord";
 type Settings=Record<Preference|"linked",boolean>;
@@ -107,6 +108,7 @@ export function BoosterAlerts({userId}:{userId:string}) {
             {!settings.linked && <h3 className="flex items-center gap-2 font-semibold"><MessageSquare aria-hidden size={17} className="text-accent"/>{t("boosterAlerts.discord")}</h3>}
             {settings.linked ? <>
               {toggle("discord")}
+              <DiscordTest disabled={busy}/>
               <Button variant="ghost" disabled={busy} className="mt-1 whitespace-normal" onClick={()=>void save("unlink",false)}>{t("boosterAlerts.disconnect")}</Button>
             </> : config?.configured ? <>
               <p className="my-2 text-sm text-muted-foreground">{t("boosterAlerts.consent")}</p>

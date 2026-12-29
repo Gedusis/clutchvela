@@ -2,6 +2,17 @@ import type { LangMap } from "./types";
 
 export const boosterAlerts: LangMap = {
   en: {
+    discordTest: {
+      send: "Send test Discord notification",
+      admin: "Authorize Discord to receive one private test. This won’t link your admin account or create an order.",
+      booster: "Sends one private message to your linked Discord account, even if alerts are paused.",
+      sent: "Discord accepted the test. Check your DMs and message requests.",
+      expired: "Discord blocked the message. Join the ClutchVela server and allow direct messages from server members.",
+      authorization: "Discord authorization didn’t finish. Try again in this browser.",
+      invalid: "The Discord bot configuration needs attention.",
+      unlinked: "Connect Discord before sending a test.",
+      retry: "Couldn’t confirm delivery. Check your DMs before retrying in one minute.",
+    },
     boosterAlerts: {
       title: "Booster alerts", web: "Website popups and inbox", offers: "New orders", messages: "Customer messages",
       deadlines: "Deadline reminders", quiet: "Do not disturb", paused: "All booster alerts are paused until you turn this off.",
@@ -18,6 +29,17 @@ export const boosterAlerts: LangMap = {
     },
   },
   fr: {
+    discordTest: {
+      send: "Envoyer une notification test sur Discord",
+      admin: "Autorisez Discord pour recevoir un seul message privé. Aucun compte admin ne sera lié et aucune commande ne sera créée.",
+      booster: "Envoie un message privé au compte Discord associé, même si les alertes sont en pause.",
+      sent: "Discord a accepté le test. Consultez vos messages privés et vos demandes de messages.",
+      expired: "Discord a bloqué le message. Rejoignez le serveur ClutchVela et autorisez les messages privés des membres.",
+      authorization: "Autorisation Discord incomplète. Réessayez dans ce navigateur.",
+      invalid: "Vérifiez la configuration du bot Discord.",
+      unlinked: "Connectez Discord avant de lancer un test.",
+      retry: "Envoi non confirmé. Consultez vos messages privés avant de réessayer dans une minute.",
+    },
     boosterAlerts: {
       title: "Alertes booster", web: "Pop-ups et boîte de réception du site", offers: "Nouvelles commandes", messages: "Messages des clients",
       deadlines: "Rappels d’échéance", quiet: "Ne pas déranger", paused: "Les alertes booster sont suspendues jusqu’à la désactivation de ce mode.",
@@ -34,6 +56,17 @@ export const boosterAlerts: LangMap = {
     },
   },
   de: {
+    discordTest: {
+      send: "Discord-Testnachricht senden",
+      admin: "Autorisiere Discord für eine private Testnachricht. Dein Admin-Konto wird nicht verknüpft und es entsteht kein Auftrag.",
+      booster: "Sendet eine Privatnachricht an dein verknüpftes Discord-Konto, auch bei pausierten Benachrichtigungen.",
+      sent: "Discord hat den Test angenommen. Prüfe deine Direktnachrichten und Nachrichtenanfragen.",
+      expired: "Discord hat die Nachricht blockiert. Tritt dem ClutchVela-Server bei und erlaube Direktnachrichten von Mitgliedern.",
+      authorization: "Discord-Autorisierung unvollständig. Versuche es in diesem Browser erneut.",
+      invalid: "Überprüfe die Konfiguration des Discord-Bots.",
+      unlinked: "Verbinde Discord vor dem Test.",
+      retry: "Versand unbestätigt. Prüfe deine Nachrichten, bevor du es in einer Minute erneut versuchst.",
+    },
     boosterAlerts: {
       title: "Booster-Benachrichtigungen", web: "Pop-ups und Posteingang auf der Website", offers: "Neue Aufträge", messages: "Kundennachrichten",
       deadlines: "Erinnerungen an Fristen", quiet: "Nicht stören", paused: "Alle Booster-Benachrichtigungen sind pausiert, bis du diesen Modus ausschaltest.",
@@ -50,6 +83,17 @@ export const boosterAlerts: LangMap = {
     },
   },
   es: {
+    discordTest: {
+      send: "Enviar notificación de prueba por Discord",
+      admin: "Autoriza Discord para recibir un mensaje privado de prueba. No se vinculará tu cuenta de administrador ni se creará un pedido.",
+      booster: "Envía un mensaje privado al Discord vinculado, incluso si las alertas están en pausa.",
+      sent: "Discord aceptó la prueba. Revisa tus mensajes directos y las solicitudes de mensajes.",
+      expired: "Discord bloqueó el mensaje. Únete al servidor de ClutchVela y permite los mensajes directos de sus miembros.",
+      authorization: "No se completó la autorización de Discord. Vuelve a intentarlo en este navegador.",
+      invalid: "Revisa la configuración del bot de Discord.",
+      unlinked: "Conecta Discord antes de enviar una prueba.",
+      retry: "No se pudo confirmar el envío. Revisa tus mensajes antes de reintentarlo en un minuto.",
+    },
     boosterAlerts: {
       title: "Alertas de booster", web: "Avisos y bandeja de entrada en la web", offers: "Nuevos pedidos", messages: "Mensajes de clientes",
       deadlines: "Recordatorios de plazos", quiet: "No molestar", paused: "Las alertas de booster están en pausa hasta que desactives este modo.",

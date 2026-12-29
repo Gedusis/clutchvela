@@ -14,6 +14,8 @@ import "@/styles/dashboard.css";
 import "@/styles/portal.css";
 import { BoosterEarnings } from "@/components/BoosterEarnings";
 import { BoosterAlerts } from "@/components/BoosterAlerts";
+import { AdminDiscordCallback } from "@/components/DiscordTest";
+import { testPrefix } from "@/lib/boosterDiscord";
 import { useReadAdminAlerts } from "@/hooks/useAdminAlerts";
 import { CoachProfileEditor } from "@/components/CoachProfileEditor";
 import { useLocale } from "@/i18n/LocaleContext";
@@ -27,6 +29,15 @@ function readQueue() {
   return boundedRead(()=> (supabase.rpc as (name:"available_boosts")=>PromiseLike<{data:QueueOrder[] | null;error:{message:string}|null}>)("available_boosts"));
 }
 const Boosters = () => {
+  const {user,isAdmin}=useAuth();
+  const {search}=useLocation();
+  if (isAdmin && user && new URLSearchParams(search).get("state")?.startsWith(testPrefix)) {
+    return <AdminDiscordCallback userId={user.id} search={search}/>;
+  }
+  return <BoosterPortal/>;
+};
+
+const BoosterPortal = () => {
   const { user, isAdmin } = useAuth();
   const { toast } = useToast();
   const { t, formatPrice,language } = useLocale();

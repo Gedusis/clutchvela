@@ -5,6 +5,7 @@ import { useLocale } from "@/i18n/LocaleContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Inbox, isBoosterNotice, safePath } from "@/hooks/useAdminAlerts";
 import { PhoneAlerts, TestAlert } from "./AdminAlerts";
+import { DiscordTest } from "./DiscordTest";
 import { Button } from "./ui/button";
 import { Switch } from "./ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
@@ -76,7 +77,7 @@ export function NotificationCenter(){
         <RefreshCw aria-hidden className={loading?"motion-safe:animate-spin":""}/>{t("room.refresh")}
       </Button>
     </div>
-    <div className="grid gap-5 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 sm:p-5">
+    <div className="grid gap-5 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
       <div className="min-w-0">
         <h3 className="mb-3 flex items-center gap-2 font-semibold"><Smartphone size={17} aria-hidden className="text-accent"/>{t("alerts.device")}</h3>
         <PhoneAlerts center/>
@@ -85,6 +86,9 @@ export function NotificationCenter(){
         <h3 className="mb-3 flex items-center gap-2 font-semibold"><Mail size={17} aria-hidden className="text-accent"/>{t("alerts.email")}</h3>
         {config?.emailReady && <TestAlert/>}
         {config && <p className="mt-2 text-sm text-muted-foreground">{t(config.emailReady?"alerts.emailReady":"alerts.verify")}</p>}
+      </div>
+      <div className="min-w-0 border-t border-border pt-4 sm:col-span-2 xl:col-span-1 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+        <DiscordTest admin/>
       </div>
     </div>
     <div role={status && status!=="alerts.saved"?"alert":"status"} className="min-h-5 text-sm font-medium">{status && t(status)}</div>

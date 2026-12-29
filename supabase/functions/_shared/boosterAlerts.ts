@@ -21,22 +21,35 @@ export async function discordNotice(job:Job, token:string, origin:string, reques
   if (!path || job.kind==="boostTest" || !job.discord_id || !/^\d{17,20}$/.test(job.discord_id)
     || !["valorant","cs2"].includes(job.game) || !["EU","NA"].includes(job.region)
     || !origin.startsWith("https://")) return "invalid";
+  const title=job.kind==="boostAvailable"?"New order available":
+    job.kind==="boostMessage"?"A customer sent a message":"An order is due within 30 minutes";
+  const label=job.kind==="boostAvailable"?"View & claim":job.kind==="boostMessage"?"Open chat":"View order";
+  return sendDirect(job.discord_id,token,job.job,{
+    content:"**ClutchVela · "+title+"**\n"+(job.game==="cs2"?"CS2":"Valorant")+" · "+job.region,
+    components:[{type:1,components:[{type:2,style:5,label,url:origin+path}]}],
+  },request);
+}
+
+export async function discordTest(recipient:string,token:string,request:typeof fetch=fetch) {
+  if (!/^\d{17,20}$/.test(recipient)) return "invalid";
+  return sendDirect(recipient,token,crypto.randomUUID(),{
+    content:"**ClutchVela · Test notification**\nYour private Discord alerts are working. No order was created.",
+  },request);
+}
+
+async function sendDirect(recipient:string,token:string,nonce:string,message:{content:string;components?:unknown[]},request:typeof fetch) {
   const post=(route:string,body:unknown)=>request("https://discord.com/api/v10"+route,{
     method:"POST",redirect:"error",signal:AbortSignal.timeout(5000),
     headers:{Authorization:"Bot "+token,"Content-Type":"application/json"},
     body:JSON.stringify(body),
   });
-  const channel=await post("/users/@me/channels",{recipient_id:job.discord_id});
+  const channel=await post("/users/@me/channels",{recipient_id:recipient});
+  if (channel.status===401) return "invalid";
   if (!channel.ok) return channel.status===403 || channel.status===404 ? "expired" : "retry";
   const {id}=await channel.json();
   if (typeof id!=="string" || !/^\d{17,20}$/.test(id)) return "retry";
-  const title=job.kind==="boostAvailable"?"New order available":
-    job.kind==="boostMessage"?"A customer sent a message":"An order is due within 30 minutes";
-  const label=job.kind==="boostAvailable"?"View & claim":job.kind==="boostMessage"?"Open chat":"View order";
   const result=await post("/channels/"+id+"/messages",{
-    content:"**ClutchVela · "+title+"**\n"+(job.game==="cs2"?"CS2":"Valorant")+" · "+job.region,
-    allowed_mentions:{parse:[]},nonce:job.job.replace(/-/g,"").slice(0,24),enforce_nonce:true,
-    components:[{type:1,components:[{type:2,style:5,label,url:origin+path}]}],
+    ...message,allowed_mentions:{parse:[]},nonce:nonce.replace(/-/g,"").slice(0,24),enforce_nonce:true,
   });
   await result.body?.cancel();
   return result.ok?"sent":result.status===403?"expired":"retry";
