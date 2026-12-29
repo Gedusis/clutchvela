@@ -41,7 +41,7 @@ afterEach(cleanup);
 
 it("lets an admin claim an order without claiming a verified booster identity", async () => {
   api.admin = true;
-  render(<Boosters/>);
+  render(<MemoryRouter><Boosters/></MemoryRouter>);
   const claim = await screen.findByRole("button", {name:"boostersPage.claim"});
   expect(claim).toBeEnabled();
   expect(screen.queryByText("boostersPage.pendingTitle")).toBeNull();
@@ -50,6 +50,13 @@ it("lets an admin claim an order without claiming a verified booster identity", 
   fireEvent.click(claim);
   await waitFor(() => expect(api.toast).toHaveBeenCalledTimes(1));
   expect(api.claim).toHaveBeenCalledWith({_order_id:"order-1"});
+});
+
+it("shows a clear result when an offer link has already been taken", async()=>{
+  api.verified=true;
+  render(<MemoryRouter initialEntries={["/boosters#offer-11111111-2222-3333-4444-555555555555"]}><Boosters/></MemoryRouter>);
+  expect(await screen.findByText("boosterAlerts.gone")).toBeVisible();
+  expect(api.claim).not.toHaveBeenCalled();
 });
 
 it("highlights a confirmed claim in My orders and flags the overdue ETA",async()=>{
@@ -72,7 +79,7 @@ it("highlights a confirmed claim in My orders and flags the overdue ETA",async()
 it.each(["", "NA"])("blocks stale EU claims without matching approval (%s)", async region => {
   api.verified = true;
   api.region = region;
-  render(<Boosters/>);
+  render(<MemoryRouter><Boosters/></MemoryRouter>);
   const claim = await screen.findByRole("button", {name:"boostersPage.claim"});
   expect(claim).toBeDisabled();
   fireEvent.click(claim);
@@ -81,7 +88,7 @@ it.each(["", "NA"])("blocks stale EU claims without matching approval (%s)", asy
 
 it.each([true,false])("keeps the active profile requirement for ordinary boosters (verified %s)", async verified => {
   api.verified = verified;
-  render(<Boosters/>);
+  render(<MemoryRouter><Boosters/></MemoryRouter>);
   const claim = await screen.findByRole("button", {name:"boostersPage.claim"});
   if (verified) expect(claim).toBeEnabled();
   else {

@@ -937,6 +937,12 @@ export type Database = {
       admin_alert_settings: { Args: Record<PropertyKey, never>; Returns: Json }
       set_admin_alert: { Args: {_topic:string; _channel:string; _enabled:boolean}; Returns:undefined }
       test_admin_alert: { Args: {_endpoint?:string | null}; Returns:undefined }
+      booster_alert_settings: { Args: Record<never,never>; Returns:Json }
+      set_booster_alert: { Args: {_key:string;_enabled:boolean}; Returns:Json }
+      booster_push_enabled: { Args: {_endpoint:string};Returns:boolean }
+      register_booster_push: { Args: {_endpoint:string;_p256dh:string;_auth:string};Returns:undefined }
+      remove_booster_push: { Args: {_endpoint:string};Returns:undefined }
+      test_booster_alert: { Args: {_endpoint:string}; Returns:undefined }
       admin_ticket_context: {
         Args: {_thread_id:string}
         Returns: { email:string|null; order_id:string|null; order_number:string|null; summary:string|null; linked:boolean; first_question:string|null }[]

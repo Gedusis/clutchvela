@@ -1,5 +1,6 @@
 import {protect} from "../functions/_shared/httpPolicy.ts";
 import * as payments from "../functions/_shared/payments.ts";
+import * as boosterAlerts from "../functions/_shared/boosterAlerts.ts";
 import fs from "node:fs";
 import ts from "typescript";
 import { z } from "zod";
@@ -10,6 +11,7 @@ export function edgeHandler(name, Stripe, db, shared = {}, fetchStub = () => { t
     "../_shared/httpPolicy.ts": {protect},
     "../_shared/paymentAlerts.ts": {paymentAlert: () => {}},
     "../_shared/payments.ts": payments,
+    "../_shared/boosterAlerts.ts": boosterAlerts,
     "npm:stripe@14.21.0": {default: Stripe},
     "npm:stripe@23.4.0": {default: Stripe},
     "https://esm.sh/@supabase/supabase-js@2.45.0": {createClient: () => db},

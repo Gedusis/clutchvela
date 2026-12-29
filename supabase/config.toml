@@ -12,6 +12,9 @@ verify_jwt = false
 [functions.notification-email]
 verify_jwt = true
 
+[functions.booster-discord]
+verify_jwt = true
+
 [auth]
 enable_anonymous_sign_ins = true
 enable_manual_linking = true

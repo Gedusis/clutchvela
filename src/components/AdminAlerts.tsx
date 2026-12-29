@@ -7,7 +7,7 @@ import { useAdminAlerts } from "@/hooks/useAdminAlerts";
 import { Button } from "./ui/button";
 import { Popover, PopoverTrigger, PopoverContent } from "./ui/popover";
 
-export function PhoneAlerts({center=false}: {center?:boolean}) {
+export function PhoneAlerts({center=false,booster=false}: {center?:boolean;booster?:boolean}) {
   const { t } = useLocale();
   const key = import.meta.env.VITE_VAPID_PUBLIC_KEY;
   const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -24,14 +24,14 @@ export function PhoneAlerts({center=false}: {center?:boolean}) {
       const sub = await registration?.pushManager.getSubscription();
       if (!sub || Notification.permission==="denied") return;
       if (center && registration?.update) void registration.update().catch(()=>{});
-      const { data, error } = await supabase.rpc("admin_push_enabled", { _endpoint: sub.endpoint });
+      const { data, error } = await supabase.rpc(booster?"booster_push_enabled":"admin_push_enabled", { _endpoint: sub.endpoint });
       if (error) throw error;
       if (active) setEndpoint(data ? sub.endpoint : "");
     }
     void check().catch(() => { if (active) setStatus("experience.loadError"); })
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, [center, supported]);
+  }, [center, supported, booster]);
 
   async function toggle() {
     setBusy(true);
@@ -46,15 +46,17 @@ export function PhoneAlerts({center=false}: {center?:boolean}) {
       let sub = await pushManager.getSubscription();
       if (enabled) {
         if (sub) {
-          const { error } = await supabase.rpc("remove_admin_push", { _endpoint: sub.endpoint });
+          const { error } = await supabase.rpc(booster?"remove_booster_push":"remove_admin_push", { _endpoint: sub.endpoint });
           if (error) throw error;
-          await sub.unsubscribe();
+          // A single browser subscription can serve both roles on the same account.
+          const other=await supabase.rpc(booster?"admin_push_enabled":"booster_push_enabled",{_endpoint:sub.endpoint});
+          if (!other.error && !other.data) await sub.unsubscribe();
         }
       } else {
         sub ??= await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
         const { keys } = sub.toJSON();
         if (!keys?.p256dh || !keys.auth) throw new Error();
-        const { error } = await supabase.rpc("register_admin_push", {
+        const { error } = await supabase.rpc(booster?"register_booster_push":"register_admin_push", {
           _endpoint: sub.endpoint, _p256dh: keys.p256dh, _auth: keys.auth,
         });
         if (error) throw error;
@@ -71,12 +73,12 @@ export function PhoneAlerts({center=false}: {center?:boolean}) {
       <Button variant={enabled ? "outline" : "default"} className="h-auto min-h-11 w-full whitespace-normal" disabled={busy} onClick={toggle}>
         <Smartphone aria-hidden/>{t(enabled ? "studio.disable" : "studio.enable")}
       </Button>}
-    {center && enabled && <TestAlert endpoint={endpoint}/>}
+    {center && enabled && <TestAlert endpoint={endpoint} booster={booster}/>}
     <p role="status" className="text-muted-foreground">{t(status || (enabled ? "studio.on" : "studio.ios"))}</p>
   </div>;
 }
 
-export function TestAlert({endpoint=null}: {endpoint?:string | null}) {
+export function TestAlert({endpoint=null,booster=false}: {endpoint?:string | null;booster?:boolean}) {
   const {t}=useLocale();
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState("");
@@ -84,7 +86,8 @@ export function TestAlert({endpoint=null}: {endpoint?:string | null}) {
     setBusy(true);
     setStatus("");
     try {
-      const {error}=await supabase.rpc("test_admin_alert",{_endpoint:endpoint});
+      const {error}=booster && endpoint ? await supabase.rpc("test_booster_alert",{_endpoint:endpoint})
+        : await supabase.rpc("test_admin_alert",{_endpoint:endpoint});
       if (error) throw error;
       setStatus("alerts.queued");
     } catch (error) {

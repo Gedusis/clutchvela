@@ -8,12 +8,15 @@ export type Notice = {
   created_at: string;
   read_at: string | null;
 };
+export const isBoosterNotice = (kind:string) =>
+  ["boostAvailable","boostMessage","boostDeadline","boostTaken","boostUnavailable"].includes(kind);
 export const Inbox = createContext<{
   rows: Notice[];
   error: boolean;
   markRead: (path?: string, noticeId?: string) => Promise<void>;
 }>({ rows: [], error: false, markRead: async () => {} });
 export const safePath = (path: string) =>
+  /^\/boosters#(?:offer-[0-9a-f-]{36}|queue-title|notifications)$/.test(path) ||
   /^\/orders\/[0-9a-f-]{36}(?:#order-chat)?$/.test(path) ||
   /^\/admin\/support\?ticket=[0-9a-f-]{36}$/.test(path) ||
   ["/admin#moderation", "/admin#notifications", "/admin#payments", "/admin#boosters", "/admin#tips", "/admin", "/dashboard#support-tickets", "/coaching-studio#coaching-calendar"].includes(

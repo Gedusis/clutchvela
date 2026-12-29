@@ -1,5 +1,9 @@
 // Notification-only service worker. Never cache account or order pages.
 const labelsByKind = {
+  boostAvailable: ["A new order is available.","Une nouvelle commande est disponible.","Ein neuer Auftrag ist verfügbar.","Hay un nuevo pedido disponible."],
+  boostMessage: ["A customer sent you a message.","Un client vous a écrit.","Ein Kunde hat dir geschrieben.","Un cliente te ha escrito."],
+  boostDeadline: ["An order is due within 30 minutes.","Une commande arrive à échéance dans les 30 prochaines minutes.","Ein Auftrag ist in spätestens 30 Minuten fällig.","Un pedido vence en los próximos 30 minutos."],
+  boostTest: ["Booster phone alerts are working.","Les alertes booster fonctionnent.","Booster-Benachrichtigungen funktionieren.","Las alertas de booster funcionan."],
   siteDown: ["The website failed two consecutive checks.","Le site a échoué à deux contrôles de suite.","Zwei Website-Prüfungen sind fehlgeschlagen.","El sitio falló dos comprobaciones seguidas."],
   siteUp: ["The website is responding again.","Le site répond de nouveau.","Die Website antwortet wieder.","El sitio vuelve a responder."],
   backendDown: ["The backend delivery check failed twice.","Le contrôle du serveur a échoué deux fois.","Die Serverprüfung ist zweimal fehlgeschlagen.","El servidor falló dos comprobaciones."],
@@ -27,7 +31,8 @@ const labelsByKind = {
   unmatchedAlert: ["A payment needs review.","Un paiement est à examiner.","Eine Zahlung muss geprüft werden.","Hay un pago por revisar."],
 };
 
-const adminPath = path => typeof path === "string" && (
+const notificationPath = path => typeof path === "string" && (
+  /^\/boosters#(?:offer-[0-9a-f-]{36}|notifications)$/.test(path) ||
   ["/admin","/admin#moderation","/admin#payments","/admin#tips","/admin#notifications","/admin#boosters"].includes(path) ||
   /^\/orders\/[0-9a-f-]{36}$/.test(path) ||
   /^\/orders\/[0-9a-f-]{36}#order-chat$/.test(path) ||
@@ -36,7 +41,7 @@ const adminPath = path => typeof path === "string" && (
 
 self.addEventListener("push", event => {
   const {id, path, kind} = event.data?.json() || {};
-  if (!adminPath(path)) return;
+  if (!notificationPath(path)) return;
   const copy = {
     en: ["New support message", "An order needs an admin reply"],
     fr: ["Nouveau message au service client", "Une commande attend la réponse d’un admin"],
@@ -56,7 +61,7 @@ self.addEventListener("push", event => {
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const path = event.notification.data?.path;
-  const safe = typeof path === "string" && (adminPath(path) ||
+  const safe = typeof path === "string" && (notificationPath(path) ||
     ["/dashboard#support-tickets", "/coaching-studio#coaching-calendar"].includes(path)) ? path : "/dashboard";
   event.waitUntil(self.clients.openWindow(new URL(safe, self.location.origin).href));
 });

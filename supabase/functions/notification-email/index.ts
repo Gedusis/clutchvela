@@ -1,4 +1,5 @@
 import {protect} from "../_shared/httpPolicy.ts";
+import {destination,discordNotice} from "../_shared/boosterAlerts.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 // Only fixed labels go to providers. Never include chat text, payment data or exception details.
@@ -63,6 +64,44 @@ async function sendPush(db: SupabaseClient, vapidDetails: {publicKey:string; pri
   return {sent:results.filter(Boolean).length,failed:results.filter(ok=>!ok).length};
 }
 
+async function boosterDelivery(db:SupabaseClient, vapidDetails:{publicKey:string; privateKey:string; subject:string}|null, site?:string) {
+  const bot=Deno.env.get("BOOSTER_DISCORD_BOT_TOKEN");
+  const origin=site ? new URL(site).origin : "";
+  const {data,error}=await db.rpc("claim_booster_alerts",{
+    _phone:!!vapidDetails,_discord:!!bot && origin.startsWith("https://"),
+  });
+  if (error) throw error;
+  const jobs:Parameters<typeof destination>[0][]=data || [];
+  const results=await Promise.all(jobs.map(async job=>{
+    try {
+      const path=destination(job);
+      if (!path) return false;
+      let expired=false;
+      if (job.discord_id && bot) {
+        const status=await discordNotice(job,bot,origin,fetch);
+        if (status==="retry" || status==="invalid") return false;
+        expired=status==="expired";
+      } else {
+        if (!vapidDetails || !job.endpoint || !/^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)\//.test(job.endpoint)) return false;
+        const {default:webpush}=await import("npm:web-push@3.6.7");
+        const request=webpush.generateRequestDetails(
+          {endpoint:job.endpoint,keys:{auth:job.auth_key,p256dh:job.p256dh}},
+          JSON.stringify({id:job.job,path,kind:job.kind}),
+          {vapidDetails,TTL:job.kind==="boostAvailable"?120:900,urgency:"high"},
+        );
+        const result=await fetch(job.endpoint,{method:"POST",headers:request.headers,body:request.body,
+          redirect:"error",signal:AbortSignal.timeout(8000)});
+        await result.body?.cancel();
+        expired=result.status===404 || result.status===410;
+        if (!result.ok && !expired) return false;
+      }
+      const done=await db.rpc("finish_booster_alert",{_token:job.token,_expired:expired});
+      return !done.error && !expired;
+    } catch { return false; }
+  }));
+  return {sent:results.filter(Boolean).length,failed:results.filter(ok=>!ok).length};
+}
+
 Deno.serve(protect(async (req) => {
   if (req.method !== "POST")
     return new Response("Method not allowed", { status: 405 });
@@ -82,11 +121,13 @@ Deno.serve(protect(async (req) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, service);
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY"), privateKey = Deno.env.get("VAPID_PRIVATE_KEY"),
     subject = Deno.env.get("VAPID_SUBJECT");
-  const push = publicKey && privateKey && subject
-    ? await sendPush(db, {publicKey,privateKey,subject}).catch(()=>({unavailable:true}))
-    : null;
+  const vapid = publicKey && privateKey && subject ? {publicKey,privateKey,subject} : null;
+  const [push,boosters]=await Promise.all([
+    vapid ? sendPush(db,vapid).catch(()=>({unavailable:true})) : null,
+    boosterDelivery(db,vapid,site).catch(()=>({unavailable:true})),
+  ]);
   if (!key || !from || !site)
-    return push ? Response.json({push, email:"disabled"}, {status:"unavailable" in push ? 503 : 200})
+    return push ? Response.json({push,boosters, email:"disabled"}, {status:"unavailable" in push ? 503 : 200})
       : new Response("Delivery is not configured", { status: 503 });
   const origin = new URL(site).origin;
   if (!origin.startsWith("https://"))
@@ -144,5 +185,5 @@ Deno.serve(protect(async (req) => {
     if (provider && !finished.error) sent++;
     else failed++;
   }
-  return Response.json({ sent, failed, push },{status:push && 'unavailable' in push ? 503 : 200});
+  return Response.json({ sent, failed, push, boosters },{status:push && 'unavailable' in push ? 503 : 200});
 }, "server", key => Deno.env.get(key)));

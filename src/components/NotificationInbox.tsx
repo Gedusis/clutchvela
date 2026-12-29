@@ -2,7 +2,6 @@ import {
   useContext,
   useCallback,
   useEffect,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -14,7 +13,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLocale } from "@/i18n/LocaleContext";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { Button } from "@/components/ui/button";
-import { Inbox, safePath, type Notice } from "@/hooks/useAdminAlerts";
+import { Inbox, isBoosterNotice, safePath, type Notice } from "@/hooks/useAdminAlerts";
+import { toast } from "sonner";
 
 const db = supabase as SupabaseClient;
 
@@ -23,11 +23,10 @@ function Provider({ children }: { children: ReactNode }) {
   const { t } = useLocale();
   const [rows, setRows] = useState<Notice[]>([]),
     [error, setError] = useState(false);
-  const seen = useRef(new Set<string>());
   useEffect(() => {
+    const seen=new Set<string>();
     setRows([]);
     setError(false);
-    seen.current.clear();
     if (!user || user.is_anonymous) return;
     let active = true;
     const refresh = async () => {
@@ -74,8 +73,15 @@ function Provider({ children }: { children: ReactNode }) {
           setRows((current) =>
             [row, ...current.filter((item) => item.id !== row.id)].slice(0, 50),
           );
-          if (seen.current.has(row.id)) return;
-          seen.current.add(row.id);
+          if (seen.has(row.id)) return;
+          seen.add(row.id);
+          if (isBoosterNotice(row.kind)) {
+            if (row.kind==="boostAvailable") window.dispatchEvent(new Event("cv-offers"));
+            toast(t("finish."+row.kind,row.details),{id:row.id,duration:8000,action:{
+              label:t("boosterAlerts.view"),onClick:()=>window.location.assign(safePath(row.path)),
+            }});
+            return;
+          }
           try {
             if (
               ["orderStatus","orderProgress","sessionUpdate","supportReply","buyerPaused","boosterPaused"].includes(row.kind) &&
@@ -96,9 +102,21 @@ function Provider({ children }: { children: ReactNode }) {
           }
         },
       );
+    channel.on("postgres_changes",{
+      event:"UPDATE", schema:"public",table:"user_notifications",filter:"user_id=eq."+user.id,
+    },({new:value})=>{
+      if (!active) return;
+      const row=value as Notice;
+      setRows(current=>current.map(item=>item.id===row.id?row:item));
+      if (row.kind==="boostTaken" || row.kind==="boostUnavailable") {
+        toast.dismiss(row.id);
+        window.dispatchEvent(new Event("cv-offers"));
+      }
+    });
     subscribeWithSnapshot(channel, refresh);
     return () => {
       active = false;
+      seen.forEach(id=>toast.dismiss(id));
       void supabase.removeChannel(channel);
     };
   }, [user, t]);
@@ -179,6 +197,7 @@ export function NotificationInbox() {
           <Link
             key={row.id}
             to={safePath(row.path)}
+            onClick={()=>void markRead(undefined,row.id)}
             className={
               "block rounded-xl border p-4 transition hover:border-accent/50 " +
               (row.read_at ? "border-border" : "border-accent/30 bg-accent/5")

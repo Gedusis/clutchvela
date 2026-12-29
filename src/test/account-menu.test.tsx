@@ -83,7 +83,7 @@ it("counts unread conversations using the same read receipts as the inbox",async
 
 it.each([
   ["isSupport",["Support inbox"]],
-  ["isBooster",["Booster portal"]],
+  ["isBooster",["Booster portal","Booster alerts"]],
   ["isOwner",["Booster portal","Admin","Support inbox"]],
 ] as const)("keeps %s links usable in the mobile drawer even if optional data is unavailable",async(flag,links)=>{
   api.auth[flag]=true;
@@ -94,6 +94,7 @@ it.each([
   const drawer=within(document.getElementById("mobile-navigation")!);
   const group=drawer.getByRole("group",{name:"Staff tools"});
   expect(within(group).getAllByRole("link").map(a=>a.textContent)).toEqual(links);
+  if(flag==="isBooster") expect(within(group).getByRole("link",{name:"Booster alerts"})).toHaveAttribute("href","/boosters#notifications");
   expect(drawer.getByText("tester")).toBeVisible();
   await waitFor(()=>expect(api.profile).toHaveBeenCalled());
   expect(api.threads).toHaveBeenCalledTimes(flag==="isBooster"?0:1);

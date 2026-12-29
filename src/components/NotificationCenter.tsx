@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Activity, BellRing, ChevronRight, CircleAlert, Mail, RefreshCw, ShieldAlert, Smartphone } from "lucide-react";
 import { useLocale } from "@/i18n/LocaleContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Inbox, safePath } from "@/hooks/useAdminAlerts";
+import { Inbox, isBoosterNotice, safePath } from "@/hooks/useAdminAlerts";
 import { PhoneAlerts, TestAlert } from "./AdminAlerts";
 import { Button } from "./ui/button";
 import { Switch } from "./ui/switch";
@@ -27,7 +27,7 @@ const customer=["orderStatus","orderProgress","sessionUpdate","supportReply","bu
 export function NotificationCenter(){
   const {t,language}=useLocale();
   const {rows,markRead,error}=useContext(Inbox);
-  const recent=rows.filter(row=>!customer.includes(row.kind));
+  const recent=rows.filter(row=>!customer.includes(row.kind)&&!isBoosterNotice(row.kind));
   const [config,setConfig]=useState<Settings>();
   const [status,setStatus]=useState("");
   const [saving,setSaving]=useState("");

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Check, Headset, LayoutDashboard, LogOut, Settings, ShieldCheck, Swords, type LucideIcon } from "lucide-react";
+import { Inbox, isBoosterNotice } from "@/hooks/useAdminAlerts";
+import { Bell, Check, Headset, LayoutDashboard, LogOut, Settings, ShieldCheck, Swords, type LucideIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
@@ -58,6 +59,7 @@ export function AccountMenu({leaving, exit, closeDrawer}: Props) {
   const admin = isOwner || isAdmin;
   const inbox = admin || isSupport;
   const {profile, unread} = useMenuDetails(user?.is_anonymous ? undefined : user?.id, inbox);
+  const boosterUnread=useContext(Inbox).rows.filter(row=>!row.read_at && isBoosterNotice(row.kind)).length;
   if (!user) return null;
   const name = profile?.display_name?.trim() || user.email?.split("@")[0] || t("nav.memberLogin");
   const initials = name.split(/[\s._-]+/u).filter(Boolean).slice(0,2).map(part => Array.from(part)[0]).join("").toUpperCase();
@@ -96,6 +98,7 @@ export function AccountMenu({leaving, exit, closeDrawer}: Props) {
     {(isBooster || inbox) && <div className="cv-account-group" role="group" aria-label={t("accountMenu.tools")}>
       <div className="cv-account-caption" aria-hidden>{t("accountMenu.tools")}</div>
       {(isBooster || admin) && item("/boosters","nav.boosterPortal",Swords)}
+      {isBooster && item("/boosters#notifications","boosterAlerts.title",Bell,boosterUnread)}
       {admin && item("/admin","nav.admin",ShieldCheck)}
       {inbox && item("/admin/support","nav.supportInbox",Headset,unread)}
     </div>}

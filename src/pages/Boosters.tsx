@@ -1,6 +1,6 @@
 import { touchPresence } from "@/lib/boosterPresence";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Header } from "@/components/sections/Header";
@@ -13,6 +13,8 @@ import { Progress } from "@/components/ui/progress";
 import "@/styles/dashboard.css";
 import "@/styles/portal.css";
 import { BoosterEarnings } from "@/components/BoosterEarnings";
+import { BoosterAlerts } from "@/components/BoosterAlerts";
+import { useReadAdminAlerts } from "@/hooks/useAdminAlerts";
 import { CoachProfileEditor } from "@/components/CoachProfileEditor";
 import { useLocale } from "@/i18n/LocaleContext";
 import {workflowQueue,isOverdue} from '@/lib/orderWorkflow';
@@ -21,6 +23,9 @@ import {boundedRead} from '@/lib/boundedRead';
 
 /** Booster portal: queue of unclaimed orders + booster's active orders. */
 type QueueOrder = Pick<OrderRow,"id"|"order_number"|"game"|"region"|"mode"|"from_rank"|"to_rank"|"total_price"|"priority">;
+function readQueue() {
+  return boundedRead(()=> (supabase.rpc as (name:"available_boosts")=>PromiseLike<{data:QueueOrder[] | null;error:{message:string}|null}>)("available_boosts"));
+}
 const Boosters = () => {
   const { user, isAdmin } = useAuth();
   const { toast } = useToast();
@@ -39,6 +44,15 @@ const Boosters = () => {
   const [mineView,setMineView]=useState<'active'|'overdue'|'completed'>('active');
   const [now,setNow]=useState(Date.now);
   const [claimed,setClaimed]=useState<QueueOrder|null>(null);
+  const {hash}=useLocation();
+  const offerId=/^#offer-([0-9a-f-]{36})$/.exec(hash)?.[1];
+  const targetAvailable=queue.some(order=>order.id===offerId);
+  useReadAdminAlerts(offerId?"/boosters"+hash:undefined);
+  useEffect(()=>{
+    if (!loading && !loadError && (offerId || hash==="#queue-title")) {
+      document.getElementById(targetAvailable?"offer-"+offerId:"queue-title")?.scrollIntoView?.({block:"start"});
+    }
+  },[hash,offerId,targetAvailable,loading,loadError]);
   useEffect(()=>{
     const timer=window.setInterval(()=>setNow(Date.now()),60000);
     return ()=>window.clearInterval(timer);
@@ -57,7 +71,7 @@ const Boosters = () => {
     setLoadError(false);
     if (!afterClaim) setClaimError("");
     try {const [{ data: q,error:qe }, { data: m,error:me }, { data: prof,error:pe }] = await Promise.all([
-      boundedRead(()=> (supabase.rpc as (name:"available_boosts")=>PromiseLike<{data:QueueOrder[] | null;error:{message:string}|null}>)("available_boosts")),
+      readQueue(),
       boundedRead(signal=>supabase.from("orders").select(sharedOrderFields).eq("booster_id", user.id).order("created_at", { ascending: false }).abortSignal(signal)),
       boundedRead(signal=>supabase.from("booster_profiles").select("is_verified, booster_regions(region)").eq("user_id", user.id).eq("is_active", true).abortSignal(signal).maybeSingle()),
     ]);
@@ -79,6 +93,28 @@ const Boosters = () => {
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange",touch); };
   },[verified,user]);
   useEffect(() => { load(); }, [user]);
+  // Realtime covers website alerts. Recheck on return and while visible even for muted accounts.
+  useEffect(()=>{
+    if (!user || loading || claiming || loadError) return;
+    let active=true,revision=0;
+    async function refreshOffers(){
+      if (document.hidden || claimLock.current) return;
+      const request=++revision;
+      try {
+        const {data,error}=await readQueue();
+        if (active && request===revision && !claimLock.current && !error) setQueue((data??[]) as QueueOrder[]);
+      } catch { /* Leave the last successful queue visible until the next refresh. */ }
+    }
+    const timer=window.setInterval(refreshOffers,45000);
+    window.addEventListener("cv-offers",refreshOffers);
+    document.addEventListener("visibilitychange",refreshOffers);
+    return ()=>{
+      active=false;
+      window.clearInterval(timer);
+      window.removeEventListener("cv-offers",refreshOffers);
+      document.removeEventListener("visibilitychange",refreshOffers);
+    };
+  },[user,loading,claiming,loadError]);
 
   const claim = async (order: QueueOrder) => {
     const {id}=order;
@@ -111,6 +147,7 @@ const Boosters = () => {
           </div>
           {verified && <span className="cv-result"><BadgeCheck aria-hidden/>{t("boostersPage.verifiedBadge")}</span>}
         </div>
+        {verified && user && <BoosterAlerts key={user.id} userId={user.id}/>}
         {!isAdmin && verified === false && <div className="cv-verification-note">
           <ShieldAlert aria-hidden size={20}/>
           <div><strong>{t("boostersPage.pendingTitle")}</strong><p>{t("boostersPage.pendingBody")}</p></div>
@@ -160,7 +197,7 @@ const Boosters = () => {
             </section>
             <section aria-labelledby="queue-title">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-2">
-                <h2 id="queue-title">{t("boostersPage.queueHeading",{count:queue.length})}</h2>
+                <h2 id="queue-title" className="scroll-mt-24">{t("boostersPage.queueHeading",{count:queue.length})}</h2>
                 <Button variant="ghost" className="min-h-11 gap-2" disabled={!!claiming} onClick={() => void load()}>
                   <RefreshCw aria-hidden/>{t("room.refresh")}
                 </Button>
@@ -168,10 +205,11 @@ const Boosters = () => {
               {verified && !isAdmin && <p className="mb-4 text-sm text-muted-foreground">
                 {regions.length ? <>{t("room.regions")} · <strong className="text-foreground">{regions.join(" · ")}</strong></> : t("room.noRegions")}
               </p>}
+              {offerId && !targetAvailable && !mine.some(order=>order.id===offerId) && <p role="status" className="mb-4 text-sm text-accent">{t("boosterAlerts.gone")}</p>}
               {!queue.length ? <p className="cv-portal-empty">{t("boostersPage.queueEmpty")}</p> :
               <ul>
                 {prioritizedQueue.map(order=>(
-                  <li key={order.id} className="cv-available-order">
+                  <li key={order.id} id={"offer-"+order.id} className="cv-available-order scroll-mt-24 target:ring-2 target:ring-inset target:ring-accent">
                     <div className="cv-order-meta">
                       <span>{order.order_number}</span>
                       {order.priority && <strong>{t("boostersPage.priority")}</strong>}
