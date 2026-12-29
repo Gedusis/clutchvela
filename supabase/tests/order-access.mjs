@@ -86,7 +86,7 @@ try {
   assert.deepEqual(await file(null),[]);
   await run(buyer,"select send_order_message($1,'When can we start?')");
   await run(buyer,"select set_order_typing($1,true)");
-  const [{id: message}] = await query("select id from order_messages where order_id=$1",[oid]);
+  const [{id: message}] = await query("select id from order_messages where order_id=$1 and sender_role='customer'",[oid]);
   const [{ticket}] = await as(buyer,"select submit_contact('Fixture','qa@example.invalid','Question','Help please') ticket");
 
   const room = async (actor,visible) => {

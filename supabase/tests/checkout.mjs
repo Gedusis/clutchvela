@@ -209,6 +209,9 @@ console.log("Coaching clips and timestamp notes enforce customer isolation: pass
 
 const updateOrder={...details,id:crypto.randomUUID(),session:"cs_updates",credits:0,base:10,total:10};
 await reserve(updateOrder);await settle(updateOrder,1000,false);
+// The previous user's claim is still set. Settlement must post as ClutchVela.
+assert.deepEqual((await db.query("select sender_role,sender_id from order_messages where order_id=$1",[updateOrder.id])).rows,
+  [{sender_role:"order_welcome",sender_id:null}]);
 await db.query("select set_config('request.jwt.claim.sub',$1,false)",[booster]);
 await db.query("select claim_order($1)",[updateOrder.id]);
 await db.query("select record_order_status($1,'in_progress','Started')",[updateOrder.id]);

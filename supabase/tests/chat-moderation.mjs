@@ -32,9 +32,29 @@ try {
   }
   await db.query("insert into user_roles(user_id,role) values($1,'admin')",[secondAdmin]);
   const chat=actor=>asUser(actor,"select sender_role from order_messages where order_id=$1 order by created_at",[oid]);
+  const welcomes=()=>asUser(buyer,"select id,sender_id,admin_requested,message from order_messages where order_id=$1 and sender_role='order_welcome'",[oid]);
+  const [welcome]=await welcomes();
+  assert.ok(welcome);
+  assert.equal(welcome.sender_id,null);
+  assert.equal(welcome.admin_requested,false);
+  assert.match(welcome.message,/^Welcome to ClutchVela!/);
+  assert.deepEqual(await chat(admin),[{sender_role:"order_welcome"}]);
+  assert.deepEqual(await asUser(outsider,"select * from order_messages"),[]);
+  assert.deepEqual((await db.query("select kind from user_notifications where kind in ('adminOrder','boostMessage')")).rows,[]);
+  await db.query("select settle_checkout(oid,oid::text,buyer,1000,'eur','pi_a',false) from actors");
+  assert.deepEqual(await welcomes(),[welcome]);
+  const [{id:pending}]=(await db.query("select id from orders where status='pending'")).rows;
+  const unpaid=()=>asUser(buyer,"select id from order_messages where order_id=$1",[pending]);
+  assert.deepEqual(await unpaid(),[]);
+  await db.query("select settle_checkout($1,$2,$3,1000,'eur',null,true)",[pending,pending,buyer]);
+  assert.deepEqual(await unpaid(),[]);
+  for (const actor of [buyer,admin]) {
+    await assert.rejects(asUser(actor,"insert into order_messages(order_id,sender_role,message) values ($1,'order_welcome','fake')",[oid]),/permission denied/);
+    await assert.rejects(asUser(actor,"select edit_order_message($1,'fake')",[welcome.id]),/Forbidden/);
+  }
   assert.equal(await send(buyer,"Please send me an update on CV-12345678. Clip https://dropbox.com/clip"),"sent");
   assert.equal(await send(secondAdmin,"Keep tips on ClutchVela."),"sent");
-  assert.equal((await chat(admin)).length,2);
+  assert.equal((await chat(admin)).length,3);
   assert.deepEqual(await chat(staff),[]);
   await assert.rejects(send(staff,"Before claiming"),/Forbidden/);
 
@@ -71,10 +91,10 @@ try {
   assert.deepEqual(await chat(staff),await chat(admin));
   assert.equal(await send(staff,"Ready on 2026-12-27 at 18:30 UTC?"),"sent");
   for (const actor of [buyer,admin,secondAdmin,staff]) {
-    assert.equal((await chat(actor)).length,3);
+    assert.equal((await chat(actor)).length,4);
   }
   assert.equal(await send(admin,"Welcome to the order."),"sent");
-  assert.equal((await chat(secondAdmin)).length,4);
+  assert.equal((await chat(secondAdmin)).length,5);
   assert.deepEqual(await chat(applicant),[]);
   // Return to one administrator for the notification fan-out assertions below.
   await db.query("delete from user_roles where user_id=$1 and role='admin'",[secondAdmin]);
@@ -106,8 +126,8 @@ try {
   ]) assert.equal(await send(staff,body),reason,body);
 
   const messages = await asUser(admin,"select * from order_messages");
-  assert.equal(messages.length,5);
-  assert.deepEqual(messages.map(x=>x.sender_role).sort(),["admin","admin","booster","customer","customer"]);
+  assert.equal(messages.length,6);
+  assert.deepEqual(messages.map(x=>x.sender_role).sort(),["admin","admin","booster","customer","customer","order_welcome"]);
   assert.deepEqual(await asUser(outsider,"select * from order_messages"),[]);
   const flags = await reviews(admin);
   assert.equal(flags.length,4);
@@ -209,6 +229,7 @@ try {
   assert.deepEqual((await db.query("select * from admin_push_jobs")).rows,[]);
 
   const result = await asUser(staff,"select release_order($1)",[oid]);
+  assert.deepEqual(await welcomes(),[welcome]);
   assert.ok(!JSON.stringify(result).includes("test@example.invalid"));
   await assert.rejects(send(staff,"Still here?"),/Forbidden/);
   await assert.rejects(report(staff,messages.find(m=>m.sender_id===buyer).id),/Forbidden/);

@@ -115,6 +115,33 @@ it("shows who has access and supports multiline drafts with Enter to send",async
  await waitFor(()=>expect(box).toHaveValue(""));
 });
 
+const welcome={id:"welcome",order_id:"order-a",sender_role:"order_welcome",sender_id:null,
+  created_at:"2026-12-01T10:00:00Z",message:"Stored English fallback"};
+
+it("shows one labeled welcome after payment even with duplicate realtime delivery",async()=>{
+ api.status="pending";
+ mount();await input();
+ expect(screen.queryByText(/Welcome to ClutchVela/)).toBeNull();
+ act(()=>api.listeners.get("orders")!({new:{...fixtureOrder(),status:"paid"}}));
+ for (let i=0;i<2;i++) act(()=>api.listeners.get("order_messages")!({new:welcome}));
+ expect(screen.getByText("ClutchVela · Automated message")).toBeVisible();
+ expect(screen.getByText(/Welcome to ClutchVela!/)).toHaveTextContent("Select “Ask admin”");
+ expect(screen.getByRole("log").querySelector("button")).toBeNull();
+ expect(screen.getByRole("button",{name:"Ask admin"})).toBeVisible();
+ expect(api.send).not.toHaveBeenCalled();
+});
+
+it.each([["fr","Contacter un admin"],["de","Admin fragen"],["es","Pedir ayuda"]])(
+ "localizes a saved welcome and its help action in %s",async (lang,action)=>{
+   localStorage.setItem("ekb.language",lang);
+   api.messages=[welcome];
+   mount();
+   const log=await screen.findByRole("log");
+   expect(log).toHaveTextContent(action);
+   expect(log).not.toHaveTextContent(welcome.message);
+   expect(screen.getByRole("button",{name:action})).toBeVisible();
+ });
+
 it("follows live messages unless reading older ones, and clears the typing hint",async()=>{
  mount();await input();
  const log=screen.getByRole("log");

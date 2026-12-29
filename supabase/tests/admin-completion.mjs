@@ -23,7 +23,8 @@ try {
   const eligible=actor=>as(actor,"select user_id from admin_completion_boosters($1)",[oid]);
   const count=table=>scalar("select count(*)::int from "+table+" where order_id=$1",[oid]);
   const clean=async()=>{
-    for(const table of ["order_messages","order_attachments","booster_earnings"]) assert.equal(await count(table),0,table);
+    assert.equal(await count("order_messages"),1,"Only the initial welcome remains");
+    for(const table of ["order_attachments","booster_earnings"]) assert.equal(await count(table),0,table);
     assert.equal(await scalar("select status from orders where id=$1",[oid]),"in_progress");
   };
   await query("update orders set status='in_progress' where id=$1",[oid]);
@@ -82,14 +83,14 @@ try {
   assert.equal(await complete({booster:staff,image:path}),"changed");
   assert.equal(await count("booster_earnings"),1);
   assert.equal(await scalar("select booster_id from booster_earnings where order_id=$1",[oid]),staff);
-  assert.equal(await count("order_messages"),1);
+  assert.equal(await count("order_messages"),2);
   await db.exec("rollback");
   await clean();
   assert.equal(await complete({image:path}),"completed");
   assert.equal(await complete({image:path}),"changed");
   assert.equal(await count("booster_earnings"),0);
   assert.equal(await count("order_attachments"),1);
-  assert.deepEqual(await as(buyer,"select message,completion_image,sender_role from order_messages where order_id=$1",[oid]),
+  assert.deepEqual(await as(buyer,"select message,completion_image,sender_role from order_messages where order_id=$1 and sender_role<>'order_welcome'",[oid]),
     [{message,completion_image:path,sender_role:"admin"}]);
   assert.deepEqual(await as(staff,"select * from order_messages where order_id=$1",[oid]),[]);
   assert.deepEqual(await query("select status,progress_pct,booster_id from orders where id=$1",[oid]),

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, Gamepad2, ShieldCheck, UserRound, Headset, History, Loader2, MessageCircle, Pencil, Reply, Send, Smile, X } from "lucide-react";
+import { ArrowDown, Bot, Gamepad2, ShieldCheck, UserRound, Headset, History, Loader2, MessageCircle, Pencil, Reply, Send, Smile, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -14,7 +14,7 @@ import { followOrderChat, type ChatMessage } from "@/lib/orderChat";
 import { readSessionValue, writeSessionValue } from "@/lib/supportState";
 import { cn } from "@/lib/utils";
 
-const roleKeys: Record<string,string> = {admin:"orderDetail.roleAdmin",customer:"orderDetail.roleCustomer",booster:"orderDetail.roleBooster"};
+const roleKeys: Record<string,string> = {order_welcome:"room.welcomeSender",admin:"orderDetail.roleAdmin",customer:"orderDetail.roleCustomer",booster:"orderDetail.roleBooster"};
 const sensitiveDraft = /@|\[at\]|\(at\)|(?:\d[\s().-]*){6}|password|passcode|passwd|passwort|mot de passe|contraseña|otp|2fa|mfa|\bpwd\b|discord|telegram|whatsapp|paypal|iban|cvv/i;
 const iconButton = "size-11 shrink-0 p-0";
 const action = "min-h-11 gap-1 px-2 text-[.8125rem] text-muted-foreground";
@@ -98,6 +98,8 @@ export function OrderChat({messages,orderId,userId,admin,assigned,hasLogin,reque
   const newest=messages.at(-1);
   const previous=useRef(newest?.id);
   const label=(role:string)=>roleKeys[role]?t(roleKeys[role]):role;
+  const messageText=(message:ChatMessage)=>message.sender_role==="order_welcome"
+    ? t("room.welcome",{action:t("studio.ask")}) : message.message;
   function latest(){
     if(log.current)log.current.scrollTop=log.current.scrollHeight;
     follow.current=true;setUnread(false);
@@ -182,16 +184,17 @@ export function OrderChat({messages,orderId,userId,admin,assigned,hasLogin,reque
         className="cv-room-log focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         {!messages.length && <p className="m-auto text-sm text-muted-foreground">{t("orderDetail.noMessages")}</p>}
         {messages.map((m,index)=>{
-          const mine=m.sender_id===userId;
+          const welcome=m.sender_role==="order_welcome";
+          const mine=!welcome && m.sender_id===userId;
           const parent=m.reply_to?byId.get(m.reply_to):undefined;
-          const Icon = m.sender_role==="admin" ? ShieldCheck : m.sender_role==="booster" ? Gamepad2 : UserRound;
+          const Icon = welcome ? Bot : m.sender_role==="admin" ? ShieldCheck : m.sender_role==="booster" ? Gamepad2 : UserRound;
           const sent = new Date(m.created_at);
           const day = !index || sent.toDateString() !== new Date(messages[index-1].created_at).toDateString();
           return <Fragment key={m.id}>
             {day && <div className="cv-room-day">{sent.toLocaleDateString(language,{dateStyle:"medium"})}</div>}
             <article id={"message-"+m.id} data-mine={mine} className={cn("cv-room-message target:ring-2 target:ring-accent",mine?"ml-auto items-end":"items-start")}>
               <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                <strong className={cn("inline-flex items-center gap-1.5 text-sm",m.sender_role==="admin"?"text-accent":"text-foreground")}>
+                <strong className={cn("inline-flex items-center gap-1.5 text-sm",welcome || m.sender_role==="admin"?"text-accent":"text-foreground")}>
                   <Icon aria-hidden size={16}/>{mine && t("room.you")+" · "}{label(m.sender_role)}
                 </strong>
                 <time dateTime={m.created_at} title={sent.toLocaleString(language)}>{sent.toLocaleTimeString(language,{timeStyle:"short"})}</time>
@@ -200,18 +203,18 @@ export function OrderChat({messages,orderId,userId,admin,assigned,hasLogin,reque
               </div>
               <div className="cv-room-bubble">
                 {parent && <a className="mb-2 block border-l-2 border-current pl-2 text-sm hover:underline" href={"#message-"+parent.id}>
-                  <strong>{label(parent.sender_role)}</strong><span className="line-clamp-2">{parent.message}</span>
+                  <strong>{label(parent.sender_role)}</strong><span className="line-clamp-2">{messageText(parent)}</span>
                 </a>}
-                <p dir="auto" className="whitespace-pre-wrap">{m.message}</p>
+                <p dir="auto" className="whitespace-pre-wrap">{messageText(m)}</p>
                 {m.completion_image && (m.sender_role==="admin" || m.sender_role==="booster") && <div className="mt-3">
                   <OrderFileButton path={m.completion_image} label={t("completion.view")}/>
                 </div>}
               </div>
-              <div className="cv-room-actions">
+              {!welcome && <div className="cv-room-actions">
                 <Button type="button" className={action} variant="ghost" disabled={busy} onClick={()=>select("reply",m)}><Reply aria-hidden/>{t("studio.reply")}</Button>
                 {mine?<Button type="button" className={action} variant="ghost" disabled={busy} onClick={()=>select("edit",m)}><Pencil aria-hidden/>{t("common.edit")}</Button>:<ReportMessage messageId={m.id}/>}
                 {admin && m.edited_at && <Versions message={m}/>}
-              </div>
+              </div>}
             </article>
           </Fragment>;
         })}
