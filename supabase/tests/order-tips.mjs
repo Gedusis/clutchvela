@@ -1,6 +1,6 @@
 // Run with node --experimental-transform-types supabase/tests/order-tips.mjs
 import assert from "node:assert/strict";
-import { paymentDatabase } from "./payment-db.mjs";
+import { paymentDatabase, stageProof } from "./payment-db.mjs";
 import { edgeHandler } from "./edge-handler.mjs";
 import * as body from "../functions/_shared/requestBody.ts";
 import * as limit from "../functions/_shared/actionLimit.ts";
@@ -86,7 +86,7 @@ async function order() {
 }
 const complete = async id => {
   await login(booster);
-  await query("select complete_order_with_payout($1)", [id]);
+  assert.equal((await query("select booster_complete_order($1,'Order complete',$2) result", [id,await stageProof(db,id,booster)]))[0].result,"completed");
   await login("");
 };
 const lastSession = () => [...sessions.values()].at(-1);

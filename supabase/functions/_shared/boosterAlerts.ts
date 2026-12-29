@@ -9,6 +9,7 @@ export function destination(job:Job) {
   if (!job.order_id || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(job.order_id)) return null;
   switch (job.kind) {
     case "boostAvailable": return "/boosters#offer-"+job.order_id;
+    case "boostOverdue":
     case "boostDeadline": return "/orders/"+job.order_id;
     case "boostMessage": return "/orders/"+job.order_id+"#order-chat";
     default: return null;
@@ -22,7 +23,8 @@ export async function discordNotice(job:Job, token:string, origin:string, reques
     || !["valorant","cs2"].includes(job.game) || !["EU","NA"].includes(job.region)
     || !origin.startsWith("https://")) return "invalid";
   const title=job.kind==="boostAvailable"?"New order available":
-    job.kind==="boostMessage"?"A customer sent a message":"An order is due within 30 minutes";
+    job.kind==="boostMessage"?"A customer sent a message":
+    job.kind==="boostOverdue"?"Order overdue. Update the estimate or complete the order":"An order is due within 30 minutes";
   const label=job.kind==="boostAvailable"?"View & claim":job.kind==="boostMessage"?"Open chat":"View order";
   return sendDirect(job.discord_id,token,job.job,{
     content:"**ClutchVela · "+title+"**\n"+(job.game==="cs2"?"CS2":"Valorant")+" · "+job.region,

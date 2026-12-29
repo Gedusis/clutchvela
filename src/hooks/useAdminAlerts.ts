@@ -9,7 +9,7 @@ export type Notice = {
   read_at: string | null;
 };
 export const isBoosterNotice = (kind:string) =>
-  ["boostAvailable","boostMessage","boostDeadline","boostTaken","boostUnavailable"].includes(kind);
+  ["boostAvailable","boostMessage","boostDeadline","boostOverdue","boostTaken","boostUnavailable"].includes(kind);
 export const Inbox = createContext<{
   rows: Notice[];
   error: boolean;

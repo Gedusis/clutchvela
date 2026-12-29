@@ -2,18 +2,18 @@ import { execFileSync } from "node:child_process";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/i18n/LocaleContext";
-import { AdminCompletion } from "@/components/AdminCompletion";
+import { OrderCompletion } from "@/components/OrderCompletion";
 import { OrderProgress } from "@/components/OrderProgress";
 import { OrderFileButton } from "@/components/OrderAttachments";
 
-const api=vi.hoisted(()=>({rpc:vi.fn(),upload:vi.fn(),remove:vi.fn(),sign:vi.fn(),done:vi.fn(),cancel:vi.fn(),toast:vi.fn()}));
+const api=vi.hoisted(()=>({admin:true,rpc:vi.fn(),upload:vi.fn(),remove:vi.fn(),sign:vi.fn(),done:vi.fn(),cancel:vi.fn(),toast:vi.fn()}));
 vi.mock("@/hooks/use-toast",()=>({useToast:()=>({toast:api.toast})}));
-vi.mock("@/hooks/useAuth",()=>({useAuth:()=>({user:{id:"admin"},isAdmin:true})}));
+vi.mock("@/hooks/useAuth",()=>({useAuth:()=>({user:{id:"admin"},isAdmin:api.admin,isBooster:!api.admin})}));
 vi.mock("@/integrations/supabase/client",()=>({supabase:{
   rpc:api.rpc,storage:{from:()=>({upload:api.upload,remove:api.remove,createSignedUrl:api.sign})},
 }}));
 const mount=(booster_id:string|null=null)=>render(<LocaleProvider>
-  <AdminCompletion order={{id:"order",game:"valorant",region:"NA",order_number:"CV-42",booster_id,from_rank:"Diamond II",to_rank:"Diamond III"}}
+  <OrderCompletion order={{id:"order",game:"valorant",region:"NA",order_number:"CV-42",booster_id,from_rank:"Diamond II",to_rank:"Diamond III"}}
     onCancel={api.cancel} onComplete={api.done}/>
 </LocaleProvider>);
 const submit=()=>screen.getByRole("button",{name:"Send and complete"});
@@ -25,6 +25,7 @@ const attach=(type="image/png")=>fireEvent.change(screen.getByLabelText("Career 
   target:{files:[new File(["pixels"],"personal-name.png",{type})]},
 });
 beforeEach(()=>{
+  api.admin=true;
   localStorage.clear();
   HTMLElement.prototype.scrollIntoView=()=>{};
   URL.createObjectURL=vi.fn(()=>"blob:preview");
@@ -36,7 +37,7 @@ afterEach(()=>{cleanup(); vi.resetAllMocks(); vi.restoreAllMocks();});
 
 it("allows an admin to start completion from the order page without a linked booster",()=>{
   render(<LocaleProvider><OrderProgress canEdit={false} orderId="order" boosterId={null} progressPct={40}
-    etaAt={null} status="in_progress" onUpdated={vi.fn()} onAdminComplete={api.done}/></LocaleProvider>);
+    etaAt={null} status="in_progress" onUpdated={vi.fn()} onComplete={api.done}/></LocaleProvider>);
   fireEvent.click(screen.getByRole("button",{name:"Mark complete"}));
   expect(api.done).toHaveBeenCalledOnce();
   expect(api.rpc).not.toHaveBeenCalled();
@@ -98,6 +99,38 @@ it("keeps a private upload intact on a lost response and suppresses duplicate su
   expect(api.rpc).toHaveBeenCalledOnce();
   expect(api.remove).not.toHaveBeenCalled();
   expect(api.done).not.toHaveBeenCalled();
+});
+
+it("requires a decoded screenshot from the assigned booster and sends it with a private chat message",async()=>{
+  api.admin=false;
+  mount("admin");
+  expect(screen.queryByRole("combobox")).toBeNull();
+  expect(submit()).toBeDisabled();
+  attach("application/pdf");
+  expect(submit()).toBeDisabled();
+  attach();
+  fireEvent.error(await screen.findByRole("img"));
+  expect(submit()).toBeDisabled();
+  attach("image/jpeg");
+  const preview=await screen.findByRole("img");
+  expect(submit()).toBeDisabled();
+  fireEvent.load(preview);
+  fireEvent.click(screen.getByRole("button",{name:"Remove screenshot"}));
+  expect(submit()).toBeDisabled();
+  attach();
+  fireEvent.load(await screen.findByRole("img"));
+  fireEvent.click(submit());
+  await waitFor(()=>expect(api.done).toHaveBeenCalledOnce());
+  expect(api.rpc).toHaveBeenCalledExactlyOnceWith("booster_complete_order",{
+    _order_id:"order",_message:"Your order is complete. Thank you for choosing ClutchVela!",_image_path:api.upload.mock.calls[0][0],
+  });
+});
+
+it("hides completion from other boosters",()=>{
+  api.admin=false;
+  mount("other");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(api.rpc).not.toHaveBeenCalled();
 });
 
 it("opens the evidence only after requesting a short-lived URL",async()=>{

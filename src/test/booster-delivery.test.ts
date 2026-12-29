@@ -88,6 +88,15 @@ it("resolves Discord identity from the OAuth grant and never accepts a caller's 
   expect(api).toHaveBeenCalledTimes(2);
 });
 
+it("sends a private overdue reminder linked to the order without customer details",async()=>{
+  const send=vi.fn<typeof fetch>().mockImplementation(async()=>Response.json({id:job.discord_id}));
+  expect(await discordNotice({...job,kind:"boostOverdue"},"test","https://example.invalid",send)).toBe("sent");
+  const body=JSON.parse(String(send.mock.calls[1][1]?.body));
+  expect(body.content).toContain("Order overdue");
+  expect(JSON.stringify(body)).not.toContain("private");
+  expect(body.components[0].components[0].url).toBe("https://example.invalid/orders/"+id);
+});
+
 it("keeps phone previews private and removes expired devices without touching admin jobs",async()=>{
   const rpc=vi.fn(async(name:string)=>({data:name==="claim_booster_alerts"?[{...job,endpoint,discord_id:null}]:[]}));
   const generateRequestDetails=vi.fn(()=>({body:"encrypted",headers:{}}));
@@ -106,6 +115,8 @@ it("keeps phone previews private and removes expired devices without touching ad
   });
   handlers.push({data:{json:()=>({id,path,kind:"boostAvailable",message:"private"})},waitUntil:vi.fn()});
   expect(showNotification).toHaveBeenCalledWith("ClutchVela",expect.objectContaining({body:"A new order is available.",data:{path}}));
+  handlers.push({data:{json:()=>({id,path:"/orders/"+id,kind:"boostOverdue"})},waitUntil:vi.fn()});
+  expect(showNotification).toHaveBeenLastCalledWith("ClutchVela",expect.objectContaining({body:expect.stringMatching(/Order overdue/),data:{path:"/orders/"+id}}));
   handlers.notificationclick({notification:{close:vi.fn(),data:{path}},waitUntil:vi.fn()});
   expect(openWindow).toHaveBeenCalledWith("https://example.invalid"+path);
   expect(safePath(path+"?leak=true")).toBe("/dashboard");

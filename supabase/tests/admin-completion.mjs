@@ -13,7 +13,6 @@ async function as(actor,sql,args=[]) {
   finally {await db.exec("reset role");await db.query("select set_config('request.jwt.claim.sub','',false)");}
 }
 try {
-  await db.exec("alter table storage.objects add column metadata jsonb");
   await db.exec(readFileSync("supabase/tests/payment-holds.sql","utf8"));
   const [{owner_id:admin,staff,buyer,oid}]=await query("select * from actors");
   const pending=await scalar("select id from orders where status='pending' limit 1");

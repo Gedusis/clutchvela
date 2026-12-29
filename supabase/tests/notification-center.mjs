@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { paymentDatabase } from "./payment-db.mjs";
+import { paymentDatabase, stageProof } from "./payment-db.mjs";
 
 const db = await paymentDatabase();
 const query = async (sql,args=[]) => (await db.query(sql,args)).rows;
@@ -67,7 +67,7 @@ try {
   await query("update orders set eta_at=now()-interval '5 minutes' where id=$1",[oid]);
   await db.exec("select check_admin_backlog();select check_admin_backlog();");
   assert.equal(await count("orderOverdue"),2);
-  await as(staff,"select complete_order_with_payout($1)",[oid]);
+  await as(staff,"select booster_complete_order($1,'Order complete',$2)",[oid,await stageProof(db,oid,staff)]);
   assert.equal(await count("orderFinished"),2);
   await query("insert into reviews(order_id,user_id,rating) values($1,$2,5)",[oid,buyer]);
   assert.equal(await count("reviewPosted"),2);

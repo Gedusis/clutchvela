@@ -203,7 +203,7 @@ export function OrderChat({messages,orderId,userId,admin,assigned,hasLogin,reque
                   <strong>{label(parent.sender_role)}</strong><span className="line-clamp-2">{parent.message}</span>
                 </a>}
                 <p dir="auto" className="whitespace-pre-wrap">{m.message}</p>
-                {m.completion_image && m.sender_role==="admin" && <div className="mt-3">
+                {m.completion_image && (m.sender_role==="admin" || m.sender_role==="booster") && <div className="mt-3">
                   <OrderFileButton path={m.completion_image} label={t("completion.view")}/>
                 </div>}
               </div>

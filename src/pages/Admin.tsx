@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/sections/Header";
 import {OperationalStatus} from '@/components/OperationalStatus';
 import {OrderWorkflow} from '@/components/OrderWorkflow';
-import { AdminCompletion } from "@/components/AdminCompletion";
+import { OrderCompletion } from "@/components/OrderCompletion";
 import { Button } from "@/components/ui/button";
 import { Loader2, RefreshCw, ShieldCheck, BadgeCheck, Hand, Users, Package, TrendingUp, Clock, Trash2, Archive } from "lucide-react";
 import { CheckCircle2, XCircle, FileImage, UserMinus, CreditCard, Headset, Tags, GraduationCap, Activity, ChevronRight } from "lucide-react";
@@ -524,7 +524,7 @@ const Admin = () => {
           </div>
         </div>
       </main>
-      {completion && <AdminCompletion order={completion} onCancel={()=>setCompletion(undefined)}
+      {completion && <OrderCompletion order={completion} onCancel={()=>setCompletion(undefined)}
         onComplete={()=>{setCompletion(undefined); void load();}}/>}
     </div>
   );

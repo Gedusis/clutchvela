@@ -1050,6 +1050,10 @@ export type Database = {
         Args: { _order_id: string; _expected_booster: string | null; _booster_id: string | null; _manual: boolean; _message: string; _image_path: string | null }
         Returns: string
       }
+      booster_complete_order: {
+        Args: { _order_id: string; _message: string; _image_path: string }
+        Returns: string
+      }
       complete_order_with_payout: {
         Args: { _order_id: string }
         Returns: number

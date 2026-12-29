@@ -483,12 +483,12 @@ try {
     }),
     "Atomic status event",
   );
-  must(
-    await booster.client.rpc("complete_order_with_payout", {
-      _order_id: orderId,
-    }),
-    "Complete QA order",
-  );
+  const proofPath = orderId + "/" + booster.id + "/" + crypto.randomUUID() + ".png";
+  must(await booster.client.storage.from("order-attachments").upload(proofPath, image, { contentType: "image/png" }), "Upload completion screenshot");
+  objects.push(["order-attachments", proofPath]);
+  assert(must(await booster.client.rpc("booster_complete_order", {
+    _order_id: orderId, _message: "Order complete", _image_path: proofPath,
+  }), "Complete QA order") === "completed", "Expected proof and completion");
   must(
     await booster.client.rpc("complete_order_with_payout", {
       _order_id: orderId,

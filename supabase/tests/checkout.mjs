@@ -1,4 +1,4 @@
-import { paymentDatabase } from "./payment-db.mjs";
+import { paymentDatabase, stageProof } from "./payment-db.mjs";
 import assert from "node:assert/strict";
 const db = await paymentDatabase();
 console.log("All migrations applied");
@@ -144,7 +144,8 @@ if (queue.length !== 1 || queue[0].id !== id)
 await db.query("select claim_order($1)", [id]);
 await db.query("select release_order($1)", [id]);
 await db.query("select claim_order($1)", [id]);
-await db.query("select complete_order_with_payout($1)", [id]);
+const proof = await stageProof(db,id,booster);
+assert.equal((await db.query("select booster_complete_order($1,'Order complete',$2) result",[id,proof])).rows[0].result,"completed");
 await db.query("select complete_order_with_payout($1)", [id]);
 await db.query("select touch_booster_presence()");
 const presence = await db.query("select online_booster_count() as count");

@@ -4,7 +4,7 @@ import { OrderRoute } from "@/components/OrderRoute";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
 import { boundedRead } from "@/lib/boundedRead";
 import { OrderAttachments } from "@/components/OrderAttachments";
-import { AdminCompletion } from "@/components/AdminCompletion";
+import { OrderCompletion } from "@/components/OrderCompletion";
 import { OrderChat } from "@/components/OrderChat";
 import { mergeOrderMessages } from "@/lib/orderChat";
 import { useEffect, useRef, useState } from "react";
@@ -261,10 +261,10 @@ const OrderDetailSession = () => {
               etaAt={order.eta_at}
               status={order.status}
               canEdit={canPostUpdate && !!order.booster_id && !order.closed_at}
-              onAdminComplete={isAdmin && active && !order.closed_at ? ()=>setCompletion(order) : undefined}
+              onComplete={canPostUpdate ? ()=>setCompletion(order) : undefined}
               onUpdated={patch => setOrder(current => current && { ...current, ...patch })}
             />}
-            {completion && <AdminCompletion order={completion} onCancel={()=>setCompletion(undefined)}
+            {completion && <OrderCompletion order={completion} onCancel={()=>setCompletion(undefined)}
               onComplete={()=>{setCompletion(undefined); setRetry(current=>current+1);}}/>}
             {canReview && <OrderTip order={order} />}
             {user?.is_anonymous && customer && (active || canReview) && <Button asChild variant="outline" className="min-h-11"><Link to={"/checkout/success/"+order.id}>{t("orderFlow.saveEmail")}</Link></Button>}

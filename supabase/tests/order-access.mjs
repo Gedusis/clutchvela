@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { paymentDatabase } from "./payment-db.mjs";
+import { paymentDatabase, stageProof } from "./payment-db.mjs";
 
 const db = await paymentDatabase();
 const query = async (sql, args = []) => (await db.query(sql, args)).rows;
@@ -173,7 +173,29 @@ try {
     await room(buyer,true);
     await db.exec("rollback");
   }
-  await run(second,"select complete_order_with_payout($1)");
+  const proof=await stageProof(db,oid,second);
+  const finish=(actor,image,body="Your boost is complete!")=>as(actor,
+    "select booster_complete_order($1,$2,$3) result",[oid,body,image]).then(rows=>rows[0].result);
+  await denied(run(second,"select complete_order_with_payout($1)"));
+  await denied(run(second,"select record_order_status($1,'completed')"));
+  await denied(finish(buyer,proof));
+  assert.equal(await finish(first,proof),"changed");
+  for (const invalid of [null,path,proof.replace(".png",".jpg"),await stageProof(db,oid,first)])
+    assert.equal(await finish(second,invalid),"image");
+  assert.equal(await finish(second,proof,"Discord: someone#1234"),"contact");
+  await query("insert into order_holds(order_id,reason,source_object_id) values($1,'dispute','proof-test')",[oid]);
+  assert.equal(await finish(second,proof),"held");
+  await query("delete from order_holds where source_object_id='proof-test'");
+  assert.deepEqual(await run(buyer,"select id from order_messages where order_id=$1 and completion_image is not null"),[]);
+  assert.deepEqual(await run(second,"select id from booster_earnings where order_id=$1"),[]);
+  assert.equal(await finish(second,proof),"completed");
+  assert.equal(await finish(second,proof),"changed");
+  for (const actor of [buyer,second,admin,first,other]) {
+    const visible=[buyer,second,admin].includes(actor);
+    assert.deepEqual(await run(actor,"select sender_role,completion_image from order_messages where order_id=$1 and completion_image is not null"),
+      visible?[{sender_role:"booster",completion_image:proof}]:[]);
+    assert.deepEqual(await as(actor,"select name from storage.objects where name=$1",[proof]),visible?[{name:proof}]:[]);
+  }
   for (const actor of [second,buyer,admin]) {
     await room(actor,true);
     await login(actor,false);

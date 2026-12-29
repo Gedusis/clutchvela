@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "@/i18n/LocaleContext";
 import { OrderProgress } from "@/components/OrderProgress";
@@ -65,16 +65,13 @@ it("shows live values read-only to customers and removes controls after completi
   expect(screen.queryByRole("button")).toBeNull();
 });
 
-it("only completes the order after explicit confirmation", async () => {
-  render(progress());
-  const open=()=>fireEvent.click(screen.getByRole("button",{name:"Mark complete"}));
-  open();
-  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button",{name:"Cancel"}));
+it("opens the completion form without changing the order or recording earnings", () => {
+  const open = vi.fn();
+  render(<LocaleProvider><OrderProgress {...props} onComplete={open}/></LocaleProvider>);
+  fireEvent.click(screen.getByRole("button",{name:"Mark complete"}));
+  expect(open).toHaveBeenCalledOnce();
+  expect(api.updated).not.toHaveBeenCalled();
   expect(api.rpc).not.toHaveBeenCalled();
-  open();
-  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button",{name:"Mark complete"}));
-  await waitFor(() => expect(api.updated).toHaveBeenCalledWith({status:"completed",progress_pct:100}));
-  expect(api.rpc).toHaveBeenCalledExactlyOnceWith("complete_order_with_payout",{_order_id:"id"});
 });
 
 it("posts a note on a waiting order without moving it out of the paid queue", async () => {

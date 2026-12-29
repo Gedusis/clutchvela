@@ -2,6 +2,7 @@
 const labelsByKind = {
   boostAvailable: ["A new order is available.","Une nouvelle commande est disponible.","Ein neuer Auftrag ist verfügbar.","Hay un nuevo pedido disponible."],
   boostMessage: ["A customer sent you a message.","Un client vous a écrit.","Ein Kunde hat dir geschrieben.","Un cliente te ha escrito."],
+  boostOverdue: ["Order overdue. Update the estimate or complete the order.","Commande en retard. Modifiez le délai ou terminez la commande.","Auftrag überfällig. Aktualisiere die Endzeit oder schließe den Auftrag ab.","Pedido atrasado. Actualiza la hora o completa el pedido."],
   boostDeadline: ["An order is due within 30 minutes.","Une commande arrive à échéance dans les 30 prochaines minutes.","Ein Auftrag ist in spätestens 30 Minuten fällig.","Un pedido vence en los próximos 30 minutos."],
   boostTest: ["Booster phone alerts are working.","Les alertes booster fonctionnent.","Booster-Benachrichtigungen funktionieren.","Las alertas de booster funcionan."],
   siteDown: ["The website failed two consecutive checks.","Le site a échoué à deux contrôles de suite.","Zwei Website-Prüfungen sind fehlgeschlagen.","El sitio falló dos comprobaciones seguidas."],
