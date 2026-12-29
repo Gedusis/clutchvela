@@ -3,6 +3,7 @@ import type { LanguageCode } from "./config";
 // Use the authored landing copy as English. The columns follow the site's FR, DE, ES choices.
 const phrases: Record<string, [string, string, string]> = {
   "Language": ["Langue", "Sprache", "Idioma"],
+  "Currency": ["Devise", "Währung", "Moneda"],
   "Skip to services": ["Aller aux services", "Zu den Angeboten", "Ir a los servicios"],
   "Services": ["Services", "Angebote", "Servicios"],
   "All services": ["Tous les services", "Alle Angebote", "Todos los servicios"],

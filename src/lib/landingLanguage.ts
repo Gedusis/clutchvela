@@ -1,22 +1,31 @@
-import { DEFAULT_LANGUAGE, LANGUAGES, type LanguageCode } from "@/i18n/config";
+import { CURRENCIES, DEFAULT_CURRENCY, DEFAULT_LANGUAGE, LANGUAGES, type CurrencyCode, type LanguageCode } from "@/i18n/config";
 import { landingText } from "@/i18n/landing";
 
-const key = "ekb.language";
+function preference(key: string) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
 
 export function landingLanguage(): LanguageCode {
-  try {
-    const saved = localStorage.getItem(key);
-    return LANGUAGES.find(item => item.code === saved)?.code ?? DEFAULT_LANGUAGE;
-  } catch { return DEFAULT_LANGUAGE; }
+  const saved = preference("ekb.language");
+  return LANGUAGES.find(item => item.code === saved)?.code ?? DEFAULT_LANGUAGE;
+}
+
+export function landingCurrency(): CurrencyCode {
+  const saved = preference("ekb.currency");
+  return CURRENCIES.find(item => item.code === saved)?.code ?? DEFAULT_CURRENCY;
 }
 
 // The landing page is authored HTML. Preserve its nodes, including buttons,
 // inline emphasis and links, as well as the current game and carousel state.
-export function mountLandingLanguage(doc: Document, onChange: (language: LanguageCode) => void) {
-  const select = doc.querySelector<HTMLSelectElement>("#homeLanguage");
-  const code = select?.parentElement?.querySelector("span");
-  if (!select || !code) return;
+export function mountLandingLanguage(doc: Document, onChange: (language: LanguageCode, currency: CurrencyCode) => void) {
+  const trigger = doc.querySelector<HTMLButtonElement>("#homeLanguage");
+  const root = trigger?.parentElement;
+  const code = trigger?.querySelector("span");
+  const panel = doc.querySelector<HTMLElement>("#homeLocaleMenu");
+  const groups = panel?.querySelectorAll('[role="group"]');
+  if (!trigger || !root || !code || !panel || groups?.length !== 2) return;
   let language = landingLanguage();
+  let currency = landingCurrency();
   const originals = new WeakMap<Node, { source: string; rendered: string }>();
   const translate = (node: Text | Attr) => {
     const current = node.nodeValue ?? "";
@@ -36,16 +45,39 @@ export function mountLandingLanguage(doc: Document, onChange: (language: Languag
       if (attr) translate(attr);
     }
   }
-  for (const item of LANGUAGES) {
-    const option = doc.createElement("option");
-    option.value = option.lang = item.code;
-    option.textContent = item.label;
-    select.append(option);
+  const options: HTMLButtonElement[] = [];
+  function option(prefix: string, label: string) {
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.tabIndex = -1;
+    button.translate = false;
+    button.setAttribute("role", "menuitemradio");
+    const symbol = doc.createElement("span");
+    symbol.setAttribute("aria-hidden", "true");
+    symbol.textContent = prefix;
+    button.append(symbol, label);
+    options.push(button);
+    return button;
   }
-  const apply = () => {
-    doc.documentElement.lang = language;
-    select.value = language;
+  for (const item of LANGUAGES) {
+    const button = option(item.intlLocale.split("-")[1], item.label);
+    button.lang = button.dataset.language = item.code;
+    groups[0].append(button);
+  }
+  for (const item of CURRENCIES) {
+    const button = option(item.symbol, item.code);
+    button.dataset.currency = item.code;
+    groups[1].append(button);
+  }
+  const updateMenu = () => {
     code.textContent = language.toUpperCase();
+    trigger.setAttribute("aria-label", `${landingText("Language", language)} / ${landingText("Currency", language)} · ${code.textContent} · ${currency}`);
+    for (const button of options) {
+      button.setAttribute("aria-checked", String(button.dataset.language === language || button.dataset.currency === currency));
+    }
+  };
+  const applyLanguage = () => {
+    doc.documentElement.lang = language;
     // Never translate customer text, the live Discord embed or the original gallery.
     for (const element of doc.body.querySelectorAll("*")) {
       if (!element.closest("script,style,svg,option,[translate=no],.dcCanvas,.rvQuote,[data-review],#dialogBody,.log .user,.log .answer")) {
@@ -57,17 +89,59 @@ export function mountLandingLanguage(doc: Document, onChange: (language: Languag
       time.textContent = dates.format(new Date(time.dateTime));
     }
   };
-  const change = () => {
-    const next = LANGUAGES.find(item => item.code === select.value);
-    if (!next || next.code === language) return;
-    language = next.code;
-    try { localStorage.setItem(key,language); } catch { /* Still switch this page. */ }
-    apply();
-    onChange(language);
+  const close = (restoreFocus = false) => {
+    panel.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    if (restoreFocus) trigger.focus({ preventScroll: true });
   };
-  apply();
-  select.parentElement!.hidden = false;
-  select.addEventListener("change",change);
+  const open = (index = options.findIndex(item => item.dataset.language === language)) => {
+    panel.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    options[index].focus();
+  };
+  const controller = new AbortController();
+  const { signal } = controller;
+  const outside = (event: Event) => {
+    if (!panel.hidden && !root.contains(event.target as Node)) close();
+  };
+  doc.addEventListener("click", outside, { signal });
+  doc.addEventListener("focusin", outside, { signal });
+  trigger.addEventListener("click", () => panel.hidden ? open() : close(), { signal });
+  panel.addEventListener("click", event => {
+    const button = (event.target as Element).closest("button");
+    if (!button) return;
+    close(true);
+    const nextLanguage = LANGUAGES.find(item => item.code === button.dataset.language);
+    const nextCurrency = CURRENCIES.find(item => item.code === button.dataset.currency);
+    if (nextLanguage && nextLanguage.code !== language) {
+      language = nextLanguage.code;
+      try { localStorage.setItem("ekb.language", language); } catch { /* Still switch this page. */ }
+      applyLanguage();
+    } else if (nextCurrency && nextCurrency.code !== currency) {
+      currency = nextCurrency.code;
+      try { localStorage.setItem("ekb.currency", currency); } catch { /* Still switch this page. */ }
+    } else return;
+    updateMenu();
+    onChange(language, currency);
+  }, { signal });
+  root.addEventListener("keydown", event => {
+    const index = options.indexOf(doc.activeElement as HTMLButtonElement);
+    const last = options.length - 1;
+    switch (event.key) {
+      case "ArrowDown": open(index === last ? 0 : index + 1); break;
+      case "ArrowUp": open(index <= 0 ? last : index - 1); break;
+      case "Home": if (panel.hidden) return; open(0); break;
+      case "End": if (panel.hidden) return; open(last); break;
+      case "Escape": if (panel.hidden) return; close(true); break;
+      case "Tab": if (!panel.hidden) close(true); return;
+      default: return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  }, { signal });
+  applyLanguage();
+  updateMenu();
+  root.hidden = false;
   // These controls replace their own labels as the user filters, plays or pauses.
   const observer = new MutationObserver(records => {
     for (const {target} of records) {
@@ -81,6 +155,9 @@ export function mountLandingLanguage(doc: Document, onChange: (language: Languag
   }
   return () => {
     observer.disconnect();
-    select.removeEventListener("change",change);
+    controller.abort();
+    close();
+    root.hidden = true;
+    for (const button of options) button.remove();
   };
 }

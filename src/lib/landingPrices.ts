@@ -1,6 +1,6 @@
-import { CURRENCIES, LANGUAGES, type LanguageCode } from "@/i18n/config";
+import { CURRENCIES, LANGUAGES, type CurrencyCode, type LanguageCode } from "@/i18n/config";
 import { landingText } from "@/i18n/landing";
-import { landingLanguage } from "./landingLanguage";
+import { landingCurrency, landingLanguage } from "./landingLanguage";
 import { BUNDLES, CS2_MAPS, VALORANT_RANKS, getRanks, getStepPrices, levelPrice } from "../../supabase/functions/_shared/pricing";
 import { coachingQuote } from "@/data/coachingPackages";
 import { premierExample, premierGoal, premierStart, starterRange } from "./startingGoals";
@@ -31,12 +31,11 @@ const prices: Record<string, { total: number | null; goal: string }> = {
   "cs-4": levelOffer("cs2"),
 };
 
-export function showLandingPrices(root: ParentNode, code: LanguageCode = landingLanguage()) {
+export function showLandingPrices(root: ParentNode, code: LanguageCode = landingLanguage(), currencyCode: CurrencyCode = landingCurrency()) {
   // Match the calculator's saved display preferences without mounting React.
-  const preference=(key:string)=>{try{return localStorage.getItem(key);}catch{return null;}};
   const language=LANGUAGES.find(item=>item.code===code)??LANGUAGES[0];
   const t=(text:string)=>landingText(text,language.code);
-  const currency=CURRENCIES.find(item=>item.code===preference("ekb.currency"))??CURRENCIES[0];
+  const currency=CURRENCIES.find(item=>item.code===currencyCode)??CURRENCIES[0];
   const money=new Intl.NumberFormat(language.intlLocale,{style:"currency",currency:currency.code});
   const priceText=(total:number)=>money.format(total*currency.rate);
   const premier=[premierStart,premierGoal].map(value=>value.toLocaleString(language.intlLocale)).join(" → ");

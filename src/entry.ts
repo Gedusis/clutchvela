@@ -113,8 +113,8 @@ if (location.pathname !== "/") {
   script.onload = async () => {
     scriptReady = true;
     document.body.classList.remove("catalogOffline");
-    const stopLanguage = (await languages)?.mountLandingLanguage(document, code => {
-      void prices.then(module => module?.showLandingPrices(document,code));
+    const stopLanguage = (await languages)?.mountLandingLanguage(document, (code, currency) => {
+      void prices.then(module => module?.showLandingPrices(document,code,currency));
     });
     if (stopLanguage && import.meta.hot) import.meta.hot.dispose(stopLanguage);
     const priced = prices.then(module => {

@@ -361,19 +361,58 @@ body>header .navlinks a:hover{color:var(--accent)}
 #serviceDrop img,.serviceGridIcon{width:42px;height:31px;border-radius:5px;object-fit:cover}
 
 #serviceDrop b,#serviceDrop small{display:block}#serviceDrop b{font-size:13px}#serviceDrop small{margin-top:2px;color:#adaeba;font:500 12px/1.35 "Segoe UI",sans-serif;text-transform:none;letter-spacing:0}
-.homeLanguage:not([hidden]){
+.homeLocale:not([hidden]){position:relative;display:flex;flex:none}
+.homeLanguage{
   position:relative;display:inline-flex;flex:none;align-items:center;justify-content:center;gap:6px;
-  min-width:44px;min-height:44px;padding:0 10px;color:var(--cv-text);font-size:13px;font-weight:650
+  min-width:44px;min-height:44px;padding:0 10px;color:var(--cv-text);font:650 13px/1 var(--cv-font-body);
+  border:0;background:transparent
 }
 .homeLanguage::before{
   content:"";position:absolute;inset:4px 0;border-radius:8px;
   background:color-mix(in srgb,var(--cv-text) 5%,transparent);border:1px solid var(--line)
 }
-.homeLanguage select{position:absolute;inset:0;width:100%;height:100%;font-size:16px;cursor:pointer;opacity:0}
 .homeLanguage .languageChevron{color:var(--cv-muted)}
-.homeLanguage:is(:hover,:focus-within)::before{border-color:var(--accent);background:rgb(var(--accent-rgb)/.1)}
-.homeLanguage:focus-within::before{outline:2px solid var(--accent-light);outline-offset:2px}
-@media(prefers-reduced-motion:no-preference){.homeLanguage::before{transition:border-color .18s ease,background-color .18s ease}}
+.homeLanguage[aria-expanded=true] .languageChevron{transform:rotate(180deg)}
+.homeLanguage:is(:hover,:focus-visible,[aria-expanded=true])::before{border-color:var(--accent);background:rgb(var(--accent-rgb)/.1)}
+.homeLanguage:focus-visible{outline-offset:-1px;border-radius:var(--cv-radius-sm)}
+#homeLocaleMenu{
+  position:absolute;z-index:3;top:calc(100% + 4px);right:0;width:min(224px,calc(100vw - 32px));
+  max-height:calc(100vh - 92px);max-height:calc(100dvh - 92px);overflow-y:auto;overscroll-behavior:contain;
+  padding:4px;border:1px solid var(--cv-border);border-radius:var(--cv-radius-md);
+  background:color-mix(in srgb,var(--cv-surface) 98%,var(--cv-text));box-shadow:var(--cv-shadow-menu);
+  color:var(--cv-text);font:550 14px/20px var(--cv-font-body);text-shadow:none
+}
+#homeLocaleMenu .localeTitle{
+  padding:6px 8px;color:var(--cv-muted);font-size:10px;font-weight:700;line-height:15px;
+  text-transform:uppercase;letter-spacing:.05em
+}
+#homeLocaleMenu [role=separator]{height:1px;margin:4px -4px;background:var(--line)}
+#homeLocaleMenu button{
+  display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:6px 8px;
+  border:0;border-radius:var(--cv-radius-sm);background:transparent;text-align:left;letter-spacing:-.02em
+}
+#homeLocaleMenu [data-language] span{font-size:10px;letter-spacing:0;font-weight:750}
+#homeLocaleMenu [data-currency]{font-family:var(--cv-font-label);letter-spacing:0}
+#homeLocaleMenu [data-currency] span{width:20px;text-align:center}
+#homeLocaleMenu button[aria-checked=true]::after{
+  content:"";width:5px;height:10px;margin:-2px 5px 0 auto;transform:rotate(45deg);
+  border:solid var(--accent);border-width:0 1.5px 1.5px 0;filter:drop-shadow(0 0 4px rgb(var(--accent-rgb)/.5))
+}
+#homeLocaleMenu button:is(:hover,:focus-visible){background:var(--cv-surface-raised)}
+#homeLocaleMenu button:focus-visible{outline:2px solid var(--accent-light);outline-offset:-2px}
+@media(pointer:coarse),(max-width:680px){
+  #homeLocaleMenu button{min-height:44px}
+}
+@media(max-width:680px){
+  .homeLocale:not([hidden]){position:static}
+  #homeLocaleMenu{right:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .homeLanguage::before{transition:border-color .18s ease,background-color .18s ease}
+  .homeLanguage .languageChevron{transition:transform .18s ease}
+  #homeLocaleMenu:not([hidden]){animation:service-reveal .16s ease-out}
+  #homeLocaleMenu button{transition:background-color .18s ease}
+}
 @media(max-width:1300px){
  nav{gap:12px}
  .launcher{position:static;width:44px;height:44px;flex-shrink:0;box-shadow:none;background:transparent;color:var(--cv-text)}
@@ -405,7 +444,7 @@ body>header .navlinks a:hover{color:var(--accent)}
  body>header .accountLink span{display:none}
 }
 @media(max-width:390px){
- .homeLanguage:not([hidden]){padding:0 6px;font-size:12px;gap:4px}
+ .homeLanguage{padding:0 6px;font-size:12px;gap:4px}
  .homeLanguage .languageChevron{display:none}
  body>header nav .brand{font-size:19px}
  body>header nav .brandmark{width:24px;height:23px;margin-right:4px}
