@@ -37,6 +37,23 @@ beforeEach(()=>{
 });
 afterEach(cleanup);
 
+it("shows distinct server flags for both approved regions on the roster and profile",async()=>{
+  api.stats.mockResolvedValue({data:[{...record,regions:["EU","NA"]}]});
+  mount();
+  async function checkFlags(){
+    const europe=await screen.findByText("Europe");
+    const america=screen.getByText("North America");
+    expect(europe.parentElement?.querySelector("svg[data-region='EU']")?.querySelectorAll("path")).toHaveLength(12);
+    expect(america.parentElement?.querySelector("svg[data-region='NA']")?.querySelectorAll("g path")).toHaveLength(50);
+    expect(screen.getByText("EU")).toBeVisible();
+    expect(screen.getByText("NA")).toBeVisible();
+  }
+  await checkFlags();
+  fireEvent.click(screen.getByRole("link",{name:"View profile"}));
+  await screen.findByText(/Fast and clear/);
+  await checkFlags();
+});
+
 it("distinguishes career boosts from completed website orders and links both staff and evidence",async()=>{
   mount();
   expect(await screen.findByText("North America")).toBeVisible();
@@ -84,6 +101,7 @@ it("keeps support visible and retries unavailable stats without inventing a regi
   expect(screen.getByText("Gedusis")).toBeVisible();
   expect(screen.queryByText("0")).toBeNull();
   expect(screen.queryByText("North America")).toBeNull();
+  expect(document.querySelector("svg[data-region]")).toBeNull();
   fireEvent.click(within(panel).getByRole("button"));
   expect(await screen.findByText("North America")).toBeVisible();
 });
