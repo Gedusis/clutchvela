@@ -2,11 +2,12 @@ import "@/styles/order-room.css";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { OrderRoute } from "@/components/OrderRoute";
 import { subscribeWithSnapshot } from "@/lib/realtimeSnapshot";
+import { boundedRead } from "@/lib/boundedRead";
 import { OrderAttachments } from "@/components/OrderAttachments";
 import { AdminCompletion } from "@/components/AdminCompletion";
 import { OrderChat } from "@/components/OrderChat";
 import { mergeOrderMessages } from "@/lib/orderChat";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -44,13 +45,56 @@ const OrderDetailSession = () => {
   const [creds, setCreds] = useState<{ username: string | null; password: string | null } | null>(null);
   const [showPwd, setShowPwd] = useState(false);
   const [credsLoading, setCredsLoading] = useState(false);
+  const revealVersion = useRef(0);
   const [loadError,setLoadError] = useState(false);
   const [retry,setRetry] = useState(0);
   useMarkAdminOrderViewed(!loading && !loadError && order?.id === id ? order?.id : undefined);
 
+  const customer = !!user && order?.user_id === user.id;
+  const active = order?.status === "paid" || order?.status === "in_progress";
+  const isAssignedBooster = !!user && isBooster && order?.booster_id === user.id;
+  const canRevealCreds = hasLogin && order?.mode === "solo" && !order.closed_at &&
+    ((active && (isAssignedBooster || isAdmin || customer)) ||
+     (order.status === "pending" && (isAdmin || customer)));
+
+  useEffect(() => {
+    // Discard both the displayed login and any reveal still in flight.
+    const invalidate = () => { revealVersion.current++; };
+    const clear = () => {
+      invalidate();
+      setCreds(null);
+      setShowPwd(false);
+      setCredsLoading(false);
+    };
+    const onVisibility = () => { if (document.hidden) clear(); };
+    if (!canRevealCreds) clear();
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", clear);
+    return () => {
+      invalidate();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", clear);
+    };
+  }, [canRevealCreds]);
+
   useEffect(() => {
     if (!id || !user) return;
     let active = true;
+    const controller = new AbortController();
+    const loseAccess = (unavailable: boolean) => {
+      active = false;
+      controller.abort();
+      setOrder(null);
+      setMessages([]);
+      setCompletion(undefined);
+      setHasLogin(false);
+      setLoading(false);
+      setLoadError(unavailable);
+      if (!unavailable) {
+        toast({ title: t("orderDetail.orderNotFound"), variant: "destructive" });
+        navigate("/dashboard", { replace: true });
+      }
+    };
     setOrder(null);
     setMessages([]);
     setLoading(true);
@@ -65,11 +109,7 @@ const OrderDetailSession = () => {
       if (!active) return;
       if(orderError || messageError) throw orderError || messageError;
       setLoadError(false);
-      if (!o) {
-        toast({ title: t("orderDetail.orderNotFound"), variant: "destructive" });
-        navigate("/dashboard");
-        return;
-      }
+      if (!o) return loseAccess(false);
       setOrder(previous => previous?.id===o.id && previous.updated_at>o.updated_at ? previous : o as OrderRow);
       setMessages(previous=>mergeOrderMessages(previous,m??[]));
       if (o.mode==="solo") {
@@ -77,9 +117,29 @@ const OrderDetailSession = () => {
           .then(({data,error})=>{ if(active && !error) setHasLogin(data===true); }).catch(()=>{});
       }
       setLoading(false);
-      } catch {if(active){setLoadError(true);setLoading(false);}}
+      } catch {if(active) loseAccess(true);}
     };
     load();
+
+    // RLS can stop delivering events when an assignment or role disappears.
+    // Check access again without fetching the chat or credentials.
+    let checking = false;
+    const recheck = async () => {
+      if (!active || checking || document.hidden) return;
+      checking = true;
+      try {
+        const { data, error } = await boundedRead(signal => supabase.from("orders")
+          .select(sharedOrderFields).eq("id", id).abortSignal(signal).maybeSingle(), controller.signal);
+        if (!active) return;
+        if (error) return loseAccess(true);
+        if (!data) return loseAccess(false);
+        setOrder(previous => previous && previous.updated_at < data.updated_at ? data as OrderRow : previous);
+      } catch { if (active) loseAccess(true); }
+      finally { checking = false; }
+    };
+    const timer = window.setInterval(recheck, isAdmin || isBooster ? 30000 : 60000);
+    document.addEventListener("visibilitychange", recheck);
+    window.addEventListener("focus", recheck);
 
     const ch = supabase
       .channel(`order-${id}`)
@@ -92,8 +152,15 @@ const OrderDetailSession = () => {
       })
       ;
     subscribeWithSnapshot(ch,load);
-    return () => { active=false; supabase.removeChannel(ch); };
-  }, [id, user, navigate, toast, t,retry]);
+    return () => {
+      active=false;
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", recheck);
+      window.removeEventListener("focus", recheck);
+      supabase.removeChannel(ch);
+    };
+  }, [id, user, isAdmin, isBooster, navigate, toast, t,retry]);
 
   useEffect(() => {
     if (!loading && (where.hash.startsWith("#message-") || where.hash === "#order-chat")) {
@@ -106,27 +173,25 @@ const OrderDetailSession = () => {
   if (!order) return null;
 
   const style = STATUS_STYLES[order.status] ?? STATUS_STYLES.pending;
-  const customer = order.user_id === user?.id;
-  const active = ["paid", "in_progress"].includes(order.status);
-  const canPostUpdate = active && !!user && (isAdmin || (isBooster && order.booster_id === user.id));
+  const canPostUpdate = active && !order.closed_at && (isAdmin || isAssignedBooster);
   const back = customer ? dashboardPath : isAdmin ? "/admin#orders" : "/boosters";
   const backLabel = customer ? "orderDetail.backToDashboard" : isAdmin ? "dashboard.admin" : "boostersPage.boosterPortal";
   const selection = new URLSearchParams(order.checkout_selection ?? "");
   const requestClip = user?.id===order.user_id && ["paid","in_progress"].includes(order.status) &&
     ["faceit","coaching"].includes(selection.get("service")??"") && selection.get("focus")==="analysis";
   const canReview = !!user && order.user_id === user.id && order.status === "completed";
-  const isAssignedBooster = !!user && isBooster && order.booster_id === user.id;
-  const canRevealCreds = (isAssignedBooster && order.mode === "solo") || isAdmin || order.user_id === user?.id;
-
   const loadCreds = async () => {
-    if (creds || credsLoading) return;
+    if (!canRevealCreds || creds || credsLoading || document.hidden) return;
+    const version = ++revealVersion.current;
     setCredsLoading(true);
     try {const { data,error } = await supabase.rpc("get_order_credentials", { _order_id: order.id });
+    if (version !== revealVersion.current) return;
     if(error) throw error;
     const row = Array.isArray(data) ? data[0] : null;
+    if (!row) { setHasLogin(false); return; }
     setCreds({ username: row?.account_username ?? null, password: row?.account_password ?? null });
-    }catch(error){toast({title:t("common.error"),description:error instanceof Error?error.message:t("experience.loadError"),variant:"destructive"});}
-    finally{setCredsLoading(false);}
+    }catch(error){if (version === revealVersion.current) toast({title:t("common.error"),description:error instanceof Error?error.message:t("experience.loadError"),variant:"destructive"});}
+    finally{if (version === revealVersion.current) setCredsLoading(false);}
   };
 
   return (
@@ -213,7 +278,7 @@ const OrderDetailSession = () => {
               </div>
             )}
 
-            {canRevealCreds && order.mode === "solo" && hasLogin && (
+            {canRevealCreds && (
               <div className="rounded-2xl border border-accent/30 bg-card p-5 text-sm">
                 <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-accent">
                   <Lock className="h-3.5 w-3.5" /> {t("orderDetail.accountLoginTitle")}

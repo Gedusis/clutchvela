@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-const api = vi.hoisted(() => ({ listeners:new Map<string,(payload:unknown)=>void>(), messages: [] as object[], typing:vi.fn(), send: vi.fn(), toast: vi.fn(), user: {id:"alice"}, orderId:"order-a",status:"paid",selection:"" }));
-vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({user:api.user,isAdmin:api.user.id==="admin",isBooster:false}) }));
+const api = vi.hoisted(() => ({ access:true, listeners:new Map<string,(payload:unknown)=>void>(), messages: [] as object[], typing:vi.fn(), send: vi.fn(), toast: vi.fn(), user: {id:"alice"}, orderId:"order-a",status:"paid",selection:"" }));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({user:api.user,isAdmin:api.user.id==="admin",isBooster:api.user.id==="booster"}) }));
 vi.mock("@/components/sections/Header", () => ({Header:()=>null}));
 vi.mock("@/components/OrderAttachments", () => ({OrderAttachments:()=>null}));
 vi.mock("@/components/OrderProgress", () => ({OrderProgress:()=>null}));
@@ -11,15 +11,84 @@ vi.mock("@/components/ReviewForm", () => ({ReviewForm:()=>null}));
 vi.mock("@/hooks/use-toast", () => ({useToast:()=>({toast:api.toast})}));
 vi.mock("@/integrations/supabase/client", () => ({supabase:{
  rpc:(name:string,args:unknown)=>name==="set_order_typing"?api.typing(args):api.send(name,args),
- from:(table:string)=>{const query={select:()=>query,eq:()=>query,order:async()=>({data:api.messages,error:null}),maybeSingle:async()=>({data:table==="order_messages"?api.messages[1]:{id:api.orderId,user_id:api.user.id,status:api.status,checkout_selection:api.selection,updated_at:"2026-12-05",created_at:"2026-12-05",order_number:"CV-001",game:"cs2",mode:"duo",region:"EU",from_rank:"Silver I",to_rank:"Gold Nova I",add_ons:[],total_price:10},error:null}),insert:api.send};return query;},
+ from:(table:string)=>{
+   const query={select:()=>query,eq:()=>query,abortSignal:()=>query,order:async()=>({data:api.messages,error:null}),
+     maybeSingle:async()=>({data:table==="order_messages"?api.messages[1]:api.access?fixtureOrder():null,error:null}),
+     insert:api.send};
+   return query;
+ },
  channel:()=>{const c={on:(_event:string,filter:{table?:string},listener:(payload:unknown)=>void)=>{if(filter.table)api.listeners.set(filter.table,listener);return c;},subscribe:()=>c};return c;},removeChannel:vi.fn(),
 }}));
 import OrderDetail from "@/pages/OrderDetail";
 import {LocaleProvider} from "@/i18n/LocaleContext";
-function mount(){return render(<LocaleProvider><MemoryRouter initialEntries={[{pathname:"/orders/"+api.orderId,state:{dashboardSearch:"game=cs2&status=paid"}}]}><Routes><Route path="/orders/:id" element={<OrderDetail/>}/></Routes></MemoryRouter></LocaleProvider>);}
+function fixtureOrder(){
+ const staff=api.user.id==="booster";
+ return {id:api.orderId,user_id:staff?"alice":api.user.id,booster_id:staff?"booster":null,
+   status:api.status,checkout_selection:api.selection,updated_at:"2026-12-05",created_at:"2026-12-05",
+   order_number:"CV-001",game:"cs2",mode:staff?"solo":"duo",region:"EU",from_rank:"Silver I",
+   to_rank:"Gold Nova I",add_ons:[],total_price:10};
+}
+function mount(){return render(<LocaleProvider><MemoryRouter initialEntries={[{pathname:"/orders/"+api.orderId,state:{dashboardSearch:"game=cs2&status=paid"}}]}><Routes><Route path="/orders/:id" element={<OrderDetail/>}/><Route path="/dashboard" element={<p>Dashboard</p>}/></Routes></MemoryRouter></LocaleProvider>);}
 const input=()=>screen.findByRole("textbox",{name:"Order chat"});
-beforeEach(()=>{vi.clearAllMocks();sessionStorage.clear();localStorage.clear();api.user={id:"alice"};api.orderId="order-a";api.status="paid";api.selection="";api.messages=[];});
+beforeEach(()=>{vi.clearAllMocks();sessionStorage.clear();localStorage.clear();api.user={id:"alice"};api.orderId="order-a";api.status="paid";api.selection="";api.messages=[];api.access=true;});
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
+
+async function openBoosterRoom(){
+  api.user={id:"booster"};
+  api.status="in_progress";
+  api.send.mockResolvedValueOnce({data:true,error:null});
+  mount();
+  return screen.findByRole("button",{name:"Reveal credentials"});
+}
+const credentials={data:[{account_username:"Fixture login",account_password:"synthetic"}],error:null};
+
+it.each(["completed","cancelled","refunded"])("removes a revealed login on %s and keeps it hidden on reopening",async status=>{
+  const reveal=await openBoosterRoom();
+  api.send.mockResolvedValueOnce(credentials);
+  fireEvent.click(reveal);
+  expect(await screen.findByText("Fixture login")).toBeVisible();
+  const update=(status:string)=>act(()=>api.listeners.get("orders")!({new:{...fixtureOrder(),status}}));
+  update(status);
+  expect(screen.queryByText("Fixture login")).toBeNull();
+  expect(screen.queryByText("Reveal credentials")).toBeNull();
+  update("in_progress");
+  expect(screen.getByText("Reveal credentials")).toBeVisible();
+  expect(screen.queryByText("Fixture login")).toBeNull();
+});
+
+it("discards a late reveal when the phone backgrounds the page",async()=>{
+  const reveal=await openBoosterRoom();
+  let resolve!: (value:typeof credentials)=>void;
+  api.send.mockReturnValueOnce(new Promise(done=>{resolve=done;}));
+  fireEvent.click(reveal);
+  fireEvent(window,new Event("pagehide"));
+  await act(async()=>resolve(credentials));
+  expect(screen.queryByText("Fixture login")).toBeNull();
+  expect(screen.getByText("Reveal credentials")).toBeEnabled();
+});
+
+it("drops the room when a focus check no longer returns the order",async()=>{
+  const reveal=await openBoosterRoom();
+  api.send.mockResolvedValueOnce(credentials);
+  fireEvent.click(reveal);
+  expect(await screen.findByText("Fixture login")).toBeVisible();
+  api.access=false;
+  fireEvent(window,new Event("focus"));
+  expect(await screen.findByText("Dashboard")).toBeVisible();
+  expect(screen.queryByText("Fixture login")).toBeNull();
+  expect(screen.queryByRole("log")).toBeNull();
+});
+
+it("rechecks a visible booster room even without a realtime event",async()=>{
+  const timer=vi.spyOn(window,"setInterval");
+  await openBoosterRoom();
+  const tick=timer.mock.calls.find(([,delay])=>delay===30000)?.[0];
+  if(typeof tick!=="function") throw Error("Missing access recheck");
+  api.access=false;
+  await act(async()=>{ await tick(); });
+  expect(screen.getByText("Dashboard")).toBeVisible();
+});
+
 it("marks a loaded direct order link viewed for the administrator only",async()=>{
  const customer=mount();
  await input();
