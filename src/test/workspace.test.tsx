@@ -19,7 +19,7 @@ vi.mock("@/integrations/supabase/client",()=>({supabase:{
   from:(table:string)=>({
     select(){return this;},order(){return this;},eq(){return this;},is(){return this;},range(){return this;},
     abortSignal(){
-      if(table==="booster_earnings")return api.earnings();
+      if(table==="my_booster_earnings")return api.earnings();
       if(table==="order_receipts")return {data:api.receipts()??[]};
       return {data:table==="booster_applications"?[{
         id:"pending",display_name:"Test booster",created_at:"2026-01-01",status:"pending",languages:[],main_games:[]

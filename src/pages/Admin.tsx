@@ -10,7 +10,7 @@ import {OrderWorkflow} from '@/components/OrderWorkflow';
 import { OrderCompletion } from "@/components/OrderCompletion";
 import { Button } from "@/components/ui/button";
 import { Loader2, RefreshCw, ShieldCheck, BadgeCheck, Hand, Users, Package, TrendingUp, Clock, Trash2, Archive } from "lucide-react";
-import { CheckCircle2, XCircle, FileImage, UserMinus, CreditCard, Headset, Tags, GraduationCap, Activity, ChevronRight } from "lucide-react";
+import { CheckCircle2, XCircle, FileImage, UserMinus, Wallet, CreditCard, Headset, Tags, GraduationCap, Activity, ChevronRight } from "lucide-react";
 import { formatOrderTotal, STATUS_STYLES, type OrderRow } from "@/lib/orderHelpers";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { formatEUR } from "@/data/pricing";
@@ -28,6 +28,7 @@ import {boundedRead} from '@/lib/boundedRead';
 import { BoosterRegions, type Region } from "@/components/BoosterRegions";
 import { AccountAdmin } from "@/components/AccountAdmin";
 import { PaymentIssues } from "@/components/PaymentIssues";
+import { AdminPayouts } from "@/components/AdminPayouts";
 import { AdminTips } from "@/components/AdminTips";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { AdminAlerts } from "@/components/AdminAlerts";
@@ -228,6 +229,7 @@ const Admin = () => {
     {id:"orders", label:t("adminDesign.queue"), icon:Package, count:pendingRequests},
     {id:"listings", label:t("workspace.listings"), icon:Tags},
     {id:"payments", label:t("workspace.payments"), icon:CreditCard, count:paymentCount},
+    ...(isAdmin ? [{id:"payouts", label:t("payouts.title"), icon:Wallet}] : []),
     {id:"moderation", label:t("moderation.queue"), icon:ShieldAlert, count:chatCount},
     {id:"tips", label:t("tips.queue"), icon:Heart},
     {id:"boosters", label:t("workspace.boosters"), icon:Users, count:pendingApps.length + pendingBoosters.length},
@@ -282,6 +284,7 @@ const Admin = () => {
           <div hidden={panel.id!=="listings"}><AccountAdmin /></div>
           <div hidden={panel.id!=="payments"}><PaymentIssues refresh={load} onCount={setPaymentCount} /></div>
           <ChatModeration active={panel.id==="moderation"} onCount={setChatCount}/>
+          {panel.id==="payouts" && isAdmin && <AdminPayouts/>}
           {panel.id==="tips" && <AdminTips/>}
           {panel.id==="notifications" && isAdmin && <NotificationCenter/>}
           {panel.id==="system" && <OperationalStatus/>}

@@ -118,6 +118,7 @@ export type Database = {
           net_amount: number
           order_id: string
           paid_at: string | null
+          payout_id: string | null
           platform_fee: number
           status: string
         }
@@ -130,6 +131,7 @@ export type Database = {
           net_amount?: number
           order_id: string
           paid_at?: string | null
+          payout_id?: string | null
           platform_fee?: number
           status?: string
         }
@@ -141,6 +143,7 @@ export type Database = {
           net_amount?: number
           order_id?: string
           paid_at?: string | null
+          payout_id?: string | null
           platform_fee?: number
           status?: string
         }
@@ -873,6 +876,10 @@ export type Database = {
       }
     }
     Views: {
+      my_booster_earnings: {
+        Row: Database["public"]["Tables"]["booster_earnings"]["Row"] & { order_number: string | null }
+        Relationships: []
+      }
       order_receipts: {
         Row: Pick<Database["public"]["Tables"]["orders"]["Row"],
           "id" | "order_number" | "user_id" | "booster_id" | "game" | "region" | "mode" |
@@ -982,6 +989,30 @@ export type Database = {
       review_chat_flag: {
         Args: { _flag_id: string; _decision: "reviewed" | "dismissed" }
         Returns: undefined
+      }
+      admin_booster_payouts: {
+        Args: Record<never, never>
+        Returns: {
+          id: string
+          booster_id: string
+          booster_name: string | null
+          order_id: string
+          order_number: string | null
+          gross_amount: number
+          net_amount: number
+          created_at: string
+          paid_at: string | null
+          state: "pending" | "held" | "paid"
+          proof: string | null
+          payout_id: string | null
+          reference: string | null
+          payout_amount: number | null
+          recorded_by: string | null
+        }[]
+      }
+      record_booster_payout: {
+        Args: { _booster: string; _earnings: string[]; _expected_cents: number; _reference: string }
+        Returns: string
       }
       admin_order_tips: {
         Args: Record<never, never>

@@ -1,113 +1,61 @@
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { formatEUR } from "@/data/pricing";
-import { Wallet, TrendingUp, Clock, CheckCircle2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { usePayouts, totalCents } from "@/hooks/usePayouts";
+import { useAuth } from "@/hooks/useAuth";
+import { formatBilledAmount } from "@/lib/orderHelpers";
+import { Wallet, TrendingUp, Clock, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { boundedRead } from "@/lib/boundedRead";
 import { useLocale } from "@/i18n/LocaleContext";
-
-interface EarningRow {
-  id: string;
-  order_id: string;
-  gross_amount: number;
-  platform_fee: number;
-  net_amount: number;
-  status: string;
-  created_at: string;
-  paid_at: string | null;
-}
 
 /** Booster earnings dashboard — shows pending/paid totals + recent payouts. */
 export const BoosterEarnings = () => {
   const { t,language } = useLocale();
   const { user } = useAuth();
-  const [rows, setRows] = useState<EarningRow[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const [failed,setFailed] = useState(false);
-  const [retry,setRetry] = useState(0);
-  const id = user?.id;
-  useEffect(() => {
-    if (!id) return;
-    const controller = new AbortController();
-    setLoading(true);
-    setFailed(false);
-    void boundedRead(signal=>supabase.from("booster_earnings")
-      .select("id, order_id, gross_amount, platform_fee, net_amount, status, created_at, paid_at")
-      .eq("booster_id",id).order("created_at",{ascending:false}).abortSignal(signal),controller.signal)
-      .then(({data,error})=>{
-        if(controller.signal.aborted) return;
-        if(error) throw error;
-        setRows(data ?? []);
-      }).catch(()=>{if(!controller.signal.aborted) setFailed(true);})
-      .finally(()=>{if(!controller.signal.aborted) setLoading(false);});
-    return ()=>controller.abort();
-  },[id,retry]);
-
-  const pending = rows.filter((r) => r.status === "pending").reduce((s, r) => s + Number(r.net_amount), 0);
-  const paid = rows.filter((r) => r.status === "paid").reduce((s, r) => s + Number(r.net_amount), 0);
-  const lifetime = pending + paid;
-
-  const statusLabel = (status: string) => {
-    if (status === "paid") return t("earnings.statusPaid");
-    if (status === "pending") return t("earnings.statusPending");
-    return status;
-  };
+  const {rows,loading,failed,refresh} = usePayouts(false,user?.id);
+  const pending = totalCents(rows.filter(row=>row.status==="pending"));
+  const paid = totalCents(rows.filter(row=>row.status==="paid"));
+  const eur = (amount:number)=>formatBilledAmount(amount,"EUR",language);
+  const date = (value:string)=>new Date(value).toLocaleDateString(language,{dateStyle:"medium"});
 
   return (
     <section className="cv-earnings">
-      <h2 className="flex items-center gap-2"><Wallet size={20} aria-hidden/>{t("earnings.title")}</h2>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="flex items-center gap-2"><Wallet size={20} aria-hidden/>{t("earnings.title")}</h2>
+        {!failed && <Button variant="outline" className="min-h-11" disabled={loading} onClick={refresh}>{t("adminDesign.refresh")}</Button>}
+      </div>
       {loading ? <p className="cv-portal-empty" role="status">{t("common.loading")}</p> :
         failed ? <div role="alert" className="flex flex-wrap items-center gap-3">
-          {t("workspace.noEarnings")}<Button variant="outline" onClick={()=>setRetry(value=>value+1)}>{t("common.tryAgain")}</Button>
+          {t("workspace.noEarnings")}<Button variant="outline" className="min-h-11" onClick={refresh}>{t("common.tryAgain")}</Button>
         </div> : <>
       <div className="cv-earnings-summary">
-        <Stat icon={Clock} label={t("earnings.pendingPayout")} value={formatEUR(pending)} accent="text-accent" />
-        <Stat icon={CheckCircle2} label={t("earnings.paidOut")} value={formatEUR(paid)} accent="text-success" />
-        <Stat icon={TrendingUp} label={t("earnings.lifetimeEarned")} value={formatEUR(lifetime)} />
+        <Stat icon={Clock} label={t("earnings.pendingPayout")} value={eur(pending/100)} accent="text-accent" />
+        <Stat icon={CheckCircle2} label={t("earnings.paidOut")} value={eur(paid/100)} accent="text-success" />
+        <Stat icon={TrendingUp} label={t("earnings.lifetimeEarned")} value={eur((pending+paid)/100)} />
       </div>
 
-      <div className="mt-4 overflow-x-auto" role="region" aria-label={t("workspace.payoutHistory")} tabIndex={0}>
-        {rows.length === 0 ? (
-          <div className="p-6 text-center text-sm text-muted-foreground">
-            {t("earnings.noEarnings")}
-          </div>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="border-b border-border bg-background/40 text-xs uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="p-3 text-left">{t("earnings.colDate")}</th>
-                <th className="p-3 text-left">{t("earnings.colOrder")}</th>
-                <th className="p-3 text-right">{t("earnings.colGross")}</th>
-                <th className="p-3 text-right">{t("earnings.colFee")}</th>
-                <th className="p-3 text-right">{t("earnings.colNet")}</th>
-                <th className="p-3 text-left">{t("earnings.colStatus")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-b border-border/50 last:border-0">
-                  <td className="p-3 text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString(language)}</td>
-                  <td className="p-3 font-mono text-xs">{r.order_id.slice(0, 8)}</td>
-                  <td className="p-3 text-right">{formatEUR(Number(r.gross_amount))}</td>
-                  <td className="p-3 text-right text-muted-foreground">−{formatEUR(Number(r.platform_fee))}</td>
-                  <td className="p-3 text-right font-bold text-success">{formatEUR(Number(r.net_amount))}</td>
-                  <td className="p-3">
-                    <span className={cn(
-                      "rounded-md border px-2 py-1 text-xs font-semibold whitespace-nowrap",
-                      r.status === "paid"
-                        ? "border-success/30 bg-success/15 text-success"
-                        : "border-accent/30 bg-accent/15 text-accent",
-                    )}>{statusLabel(r.status)}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <h3 className="mt-6 font-semibold">{t("workspace.payoutHistory")}</h3>
+      {rows.length===0 ? <p className="py-5 text-sm text-muted-foreground">{t("earnings.noEarnings")}</p> :
+        <ul className="mt-2 divide-y divide-border border-y border-border text-sm">
+          {rows.map(row=><li key={row.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 tabular-nums">
+            <div className="min-w-0 flex-1 basis-36">
+              {row.order_number ? <Link className="context-link inline-flex min-h-11 items-center font-mono font-semibold"
+                to={"/orders/"+row.order_id}>{row.order_number}</Link> :
+                <span className="font-mono [overflow-wrap:anywhere]">{row.order_id}</span>}
+              <p className="text-xs text-muted-foreground">{date(row.created_at)}</p>
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-1 text-muted-foreground">
+              <p>{t("earnings.colGross")} · {eur(row.gross_amount)}</p>
+              <p>{t("earnings.colFee")} · {eur(row.platform_fee)}</p>
+            </div>
+            <div className="ml-auto text-right">
+              <strong className="text-base">{eur(row.net_amount)}</strong>
+              <p className={row.status==="paid"?"text-success":"text-accent"}>
+                {t(row.status==="paid"?"earnings.statusPaid":"earnings.statusPending")}
+                {row.paid_at && <time dateTime={row.paid_at}> · {date(row.paid_at)}</time>}
+              </p>
+            </div>
+          </li>)}
+        </ul>}
       </>}
     </section>
   );
