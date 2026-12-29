@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { boundedRead } from "@/lib/boundedRead";
 
-export type Stats = Database["public"]["Functions"]["public_team_stats"]["Returns"][number];
+export type Stats = Database["public"]["Functions"]["public_team_cards"]["Returns"][number];
 
 export function useTeamStats(profile?: string) {
   const [attempt, retry] = useState(0);
@@ -11,7 +11,7 @@ export function useTeamStats(profile?: string) {
   useEffect(() => {
     const controller = new AbortController();
     setResult(undefined);
-    boundedRead(signal => supabase.rpc("public_team_stats", profile ? {_profile:profile} : {})
+    boundedRead(signal => supabase.rpc("public_team_cards", profile ? {_profile:profile} : {})
       .abortSignal(signal),controller.signal)
       .then(({data,error}) => {
         if (error || !data) throw Error();

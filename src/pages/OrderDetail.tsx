@@ -269,7 +269,7 @@ const OrderDetailSession = () => {
             {canReview && <OrderTip order={order} />}
             {user?.is_anonymous && customer && (active || canReview) && <Button asChild variant="outline" className="min-h-11"><Link to={"/checkout/success/"+order.id}>{t("orderFlow.saveEmail")}</Link></Button>}
             {canReview && (
-              <div id="order-review" className="scroll-mt-24"><ReviewForm orderId={order.id} boosterId={order.booster_id} customerName={user?.email?.split("@")[0] ?? null} /></div>
+              <div id="order-review" className="scroll-mt-24"><ReviewForm orderId={order.id} assigned={!!order.booster_id} /></div>
             )}
             {order.notes && (
               <div className="rounded-2xl border border-border bg-card p-5 text-sm">
@@ -312,6 +312,9 @@ const OrderDetailSession = () => {
               </div>
             )}
             <OrderTimeline orderId={order.id} canUpdate={canPostUpdate} currentStatus={order.status}/>
+            {isAdmin && order.status==="completed" && <Button asChild variant="outline" className="min-h-11 w-full">
+              <Link to="/admin#reviews">{t("boosterProfile.reviewsHeading")}</Link>
+            </Button>}
             {customer && <div className="flex flex-wrap items-center gap-x-4">
               <Button asChild variant="outline" className="min-h-11"><Link to={"/configure?"+(order.checkout_selection||new URLSearchParams({game:order.game,service:"rank"}).toString())}>{t("experience.repeatOrder")}</Link></Button>
               {canReview && <a className="context-link py-3" href="#order-tip">{t("tips.title")}</a>}

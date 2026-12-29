@@ -4,8 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { PageShell } from "@/components/sections/PageShell";
-import { Loader2, Star, Trophy } from "lucide-react";
+import { Loader2, Trophy } from "lucide-react";
 import { useLocale } from "@/i18n/LocaleContext";
+import { RatingSummary, ReviewStars } from "@/components/ReviewStars";
 import { StatsRetry, TeamPlayer } from "@/components/TeamPlayer";
 import { useTeamStats } from "@/hooks/useTeamStats";
 import { CoachDetails } from "@/components/CoachDetails";
@@ -26,7 +27,6 @@ interface ReviewRow {
   id: string;
   rating: number;
   comment: string | null;
-  display_name: string | null;
   created_at: string;
 }
 
@@ -54,7 +54,7 @@ const BoosterProfile = () => {
       if (!p) { setLoading(false); return; }
       setProfile(p);
       const [{ data: r, error: reviewsError }, { data: totals, error: summaryError }] = await Promise.all([
-        supabase.from("reviews").select("id, rating, comment, display_name, created_at").eq("booster_id", p.user_id).order("created_at", { ascending: false }).limit(20),
+        supabase.rpc("published_booster_reviews",{_profile:id}),
         (supabase as SupabaseClient).rpc("booster_public_summary", { _profile: id }),
       ]);
       if (!active) return;
@@ -79,7 +79,6 @@ const BoosterProfile = () => {
     );
   }
 
-  const avg = rating;
 
   return (
     <PageShell title={profile.display_name} subtitle={profile.bio || undefined} className="[overflow-wrap:anywhere]"
@@ -90,9 +89,7 @@ const BoosterProfile = () => {
           <CoachDetails profile={profile}/>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-xl font-bold"><Trophy aria-hidden className="size-5 text-accent"/>{t("boosterProfile.reviewsHeading")}</h2>
-            {!failed && reviewCount>0 && <span className="flex items-center gap-2 font-semibold">
-              <Star aria-hidden className="size-4 fill-current text-accent"/>{avg.toLocaleString(language,{maximumFractionDigits:2})} / 5 · {reviewCount}
-            </span>}
+            {!failed && reviewCount>0 && <RatingSummary rating={rating} count={reviewCount}/>}
           </div>
           {failed ? <div role="alert" className="py-4">
             <p>{t("detail.reviews")}</p>
@@ -103,12 +100,10 @@ const BoosterProfile = () => {
             <div className="grid gap-3">
               {reviews.map((r) => (
                 <figure key={r.id} className="rounded-2xl border border-border bg-card p-5">
-                  <div className="flex items-center gap-1 text-success">
-                    {Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`h-4 w-4 ${i < r.rating ? "fill-current" : "opacity-30"}`} />)}
-                  </div>
-                  {r.comment && <blockquote className="mt-2 text-sm text-foreground/90">"{r.comment}"</blockquote>}
+                  <ReviewStars rating={r.rating}/>
+                  {r.comment && <blockquote className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">"{r.comment}"</blockquote>}
                   <figcaption className="mt-3 text-xs text-muted-foreground">
-                    {r.display_name ?? t("boosterProfile.anonymous")} · {new Date(r.created_at).toLocaleDateString(language)}
+                    {t("testimonials.verifiedBuyer")} · {new Date(r.created_at).toLocaleDateString(language)}
                   </figcaption>
                 </figure>
               ))}

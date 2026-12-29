@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { useLocale } from "@/i18n/LocaleContext";
 import type { Tables } from "@/integrations/supabase/types";
 import type { Stats } from "@/hooks/useTeamStats";
+import { RatingSummary } from "@/components/ReviewStars";
 import { RegionFlag } from "@/components/RegionFlag";
 import rankHistory from "@/assets/team/rank-history.png";
 
@@ -95,6 +96,7 @@ export function TeamPlayer({member, stats, detail=false, completed}:{
           </div>
         </div>
       </div>
+      {!detail && stats && <div className="mt-4"><RatingSummary rating={stats.rating} count={stats.review_count}/></div>}
       <dl className={"mt-5 grid grid-cols-2 gap-y-4 border-y border-border py-5 text-sm leading-snug text-muted-foreground "+
         (spotlight?"sm:grid-cols-[1fr_1fr_1.2fr]":"")}>
         <div className={metric+" pr-3"}>

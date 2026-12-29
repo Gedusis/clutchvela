@@ -15,15 +15,14 @@ vi.mock("@/integrations/supabase/client",()=>({supabase:{
     select(){return this;},eq(){return this;},order(){return this;},
     abortSignal:()=>api.members(),
     maybeSingle:async()=>({data:(await api.members()).data[0]}),
-    limit:async()=>({data:[{id:"r",display_name:"Player",rating:5,comment:"Fast and clear",created_at:"2026-01-01"}]}),
   }),
-  rpc:(name:string,args:unknown)=>name==="public_team_stats"?
+  rpc:(name:string,args:unknown)=>name==="published_booster_reviews"?Promise.resolve({data:[{id:"r",rating:5,comment:"Fast and clear",created_at:"2026-01-01"}]}):name==="public_team_cards"?
     {abortSignal:()=>api.stats(args)}:api.summary(),
 }}));
 
 const player={id:"793fceab-0fa3-49de-9ec3-d37a1924641b",user_id:"test",display_name:"dagestan aim f#splsh",
   languages:["EN"],main_games:["valorant"],peak_rank:"Old rank text",is_verified:true};
-const record={profile_id:player.id,regions:["NA"],completed:3};
+const record={profile_id:player.id,regions:["NA"],completed:3,rating:5,review_count:1};
 function mount(){
   render(<LocaleProvider><MemoryRouter initialEntries={["/team"]}><Routes>
     <Route path="/team" element={<Team/>}/><Route path="/boosters/:id" element={<BoosterProfile/>}/>
@@ -59,6 +58,7 @@ it("distinguishes career boosts from completed website orders and links both sta
   expect(await screen.findByText("North America")).toBeVisible();
   expect(screen.getByText("700+")).toBeVisible();
   expect(screen.getByText("3")).toBeVisible();
+  expect(screen.getByText("1 verified review")).toBeVisible();
   expect(screen.getByText("Radiant")).toBeVisible();
   expect(screen.queryByText("Old rank text")).toBeNull();
   expect(screen.getByRole("link",{name:/Tracker.gg/})).toHaveAttribute("href",
@@ -88,6 +88,7 @@ it("never assigns the featured record to a different profile with a matching nam
   mount();
   expect(await screen.findByText("Europe")).toBeVisible();
   expect(screen.getByText("0")).toBeVisible();
+  expect(screen.getByText("No reviews yet.")).toBeVisible();
   expect(screen.getByText("Immortal")).toBeVisible();
   expect(screen.queryByText("700+")).toBeNull();
   expect(screen.queryByRole("link",{name:/Tracker.gg/})).toBeNull();

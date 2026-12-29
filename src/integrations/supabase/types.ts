@@ -646,6 +646,9 @@ export type Database = {
         Row: {
           booster_id: string | null
           comment: string | null
+          comment_state: string
+          moderated_at: string | null
+          moderated_by: string | null
           created_at: string
           display_name: string | null
           id: string
@@ -657,6 +660,9 @@ export type Database = {
         Insert: {
           booster_id?: string | null
           comment?: string | null
+          comment_state?: string
+          moderated_at?: string | null
+          moderated_by?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
@@ -667,6 +673,9 @@ export type Database = {
         Update: {
           booster_id?: string | null
           comment?: string | null
+          comment_state?: string
+          moderated_at?: string | null
+          moderated_by?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
@@ -952,6 +961,34 @@ export type Database = {
       }
     }
     Functions: {
+      admin_order_reviews: {
+        Args: { _state: string; _offset?: number }
+        Returns: { id: string; order_id: string; order_number: string; booster_name: string | null; rating: number; comment: string; created_at: string; state: string; moderated_at: string | null }[]
+      }
+      moderate_order_review: {
+        Args: { _review: string; _expected: string; _decision: string }
+        Returns: boolean
+      }
+      published_order_reviews: {
+        Args: { _game?: string | null; _service?: string | null }
+        Returns: { id: string; rating: number; comment: string | null; display_name: string | null; created_at: string; game: string; service: string }[]
+      }
+      public_team_cards: {
+        Args: { _profile?: string }
+        Returns: { profile_id: string; regions: Database["public"]["Enums"]["order_region"][]; completed: number; rating: number | null; review_count: number }[]
+      }
+      published_booster_reviews: {
+        Args: { _profile: string }
+        Returns: { id: string; rating: number; comment: string | null; created_at: string }[]
+      }
+      my_order_review: {
+        Args: { _order_id: string }
+        Returns: { rating: number; comment: string | null; state: string }[]
+      }
+      submit_order_review: {
+        Args: { _order_id: string; _rating: number; _comment: string | null }
+        Returns: Database["public"]["Functions"]["my_order_review"]["Returns"]
+      }
       public_team_stats: {
         Args: { _profile?: string }
         Returns: { profile_id: string; regions: Database["public"]["Enums"]["order_region"][]; completed: number }[]

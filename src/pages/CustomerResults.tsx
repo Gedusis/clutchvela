@@ -9,8 +9,7 @@ import {StatePanel} from '@/components/StatePanel';
 type Review = {
   id: string;
   rating: number;
-  comment: string;
-  display_name: string;
+  comment: string | null;
   created_at: string;
   game: string;
   service: string;
@@ -110,11 +109,9 @@ export default function CustomerResults() {
                 {"★".repeat(row.rating)}
                 {"☆".repeat(5 - row.rating)}
               </div>
-              <p className="my-4 whitespace-pre-wrap text-sm leading-relaxed">
-                {row.comment}
-              </p>
-              <div className="mt-auto border-t border-border pt-4 text-sm text-muted-foreground">
-                <b className="text-foreground">{row.display_name}</b>
+              {row.comment && <p className="my-4 whitespace-pre-wrap text-sm leading-relaxed">{row.comment}</p>}
+              <div className="mt-4 border-t border-border pt-4 text-sm text-muted-foreground">
+                <b className="text-foreground">{t("testimonials.verifiedBuyer")}</b>
                 <br />
                 {row.game.toUpperCase()} ·{" "}
                 {t("experience.service" + row.service)}
