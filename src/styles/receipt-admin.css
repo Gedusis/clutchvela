@@ -15,6 +15,41 @@
 .cv-admin-filters [role=status] { align-self:center;color:var(--cv-muted);font-size:.875rem;font-variant-numeric:tabular-nums }
 .cv-admin-content table :is(td,th) { vertical-align:middle;line-height:1.5 }
 .cv-admin-content tbody tr:hover { background:hsl(var(--foreground)/.035) }
+.cv-admin-orders { overflow-wrap:normal }
+.cv-admin-orders .order-customer { overflow-wrap:anywhere }
+@container admin-content (min-width:59rem) {
+  .cv-admin-orders .order-customer { min-width:9rem;max-width:16rem }
+  .cv-admin-orders .order-status { width:12.5rem }
+}
+@container admin-content (width < 59rem) {
+  .cv-admin-orders, .cv-admin-orders tbody { display:block }
+  .cv-admin-orders thead {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+  }
+  .cv-admin-orders tbody tr {
+    display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"number total" "game game" "boost boost" "customer customer" "status status" "actions actions";
+    gap:var(--cv-space-1) var(--cv-space-3);padding:var(--cv-space-4);border-color:var(--cv-border)
+  }
+  .cv-admin-orders tbody :is(td,th) { min-width:0;padding:0 }
+  .cv-admin-orders .order-number { grid-area:number;font-size:.875rem }
+  .cv-admin-orders .order-total { grid-area:total;font-size:1rem }
+  .cv-admin-orders .order-game { grid-area:game;margin-top:var(--cv-space-2);font-size:.8125rem;color:var(--cv-muted) }
+  .cv-admin-orders .order-boost { grid-area:boost;font-size:1rem;overflow-wrap:break-word }
+  .cv-admin-orders .order-boost span:last-child { display:inline;font-size:inherit;color:inherit }
+  .cv-admin-orders .order-customer { grid-area:customer }
+  .cv-admin-orders .order-status { grid-area:status;margin-top:var(--cv-space-2);overflow-wrap:break-word }
+  .cv-admin-orders .order-actions { grid-area:actions;margin-top:var(--cv-space-1) }
+}
+@container admin-content (width < 34rem) {
+  .cv-admin-orders .order-actions :is(a,button) { flex:1 1 auto }
+}
+@container admin-content (34rem <= width < 59rem) {
+  .cv-admin-orders tbody tr {
+    grid-template-columns:minmax(0,1fr) 13rem;
+    grid-template-areas:"number total" "game status" "boost status" "customer actions"
+  }
+}
 @container admin-content (min-width:520px) { .cv-admin-filters { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) } }
 @container admin-content (min-width:830px) { .cv-admin-filters { grid-template-columns:minmax(0,1fr) 13rem auto auto } }
 .cv-admin-content > div > :first-child { margin-block-start:0 }

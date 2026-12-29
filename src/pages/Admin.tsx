@@ -443,39 +443,52 @@ const Admin = () => {
           <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-accent" /></div>
         ) : (
           <div tabIndex={0} role="region" aria-labelledby="order-table-title" className="mt-3 overflow-x-auto rounded-2xl border border-border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border bg-background/40 text-xs uppercase tracking-wider text-muted-foreground">
-                <tr><th className="p-3 text-left">Order</th><th className="p-3 text-left">Game</th><th className="p-3 text-left">Boost</th><th className="p-3 text-left">Customer</th><th className="p-3 text-right">Total</th><th className="p-3 text-left">Status</th><th className="p-3"></th></tr>
+            {/* Keep table semantics when narrow screens switch rows to CSS grid. */}
+            <table role="table" aria-labelledby="order-table-title" className="cv-admin-orders w-full text-sm">
+              <thead role="rowgroup" className="border-b border-border bg-background/40 text-xs uppercase tracking-wider text-muted-foreground">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="p-3 text-left">Order</th>
+                  <th role="columnheader" scope="col" className="p-3 text-left">Game</th>
+                  <th role="columnheader" scope="col" className="p-3 text-left">Boost</th>
+                  <th role="columnheader" scope="col" className="p-3 text-left">Customer</th>
+                  <th role="columnheader" scope="col" className="p-3 text-right">Total</th>
+                  <th role="columnheader" scope="col" className="p-3 text-left">Status</th>
+                  <th role="columnheader" scope="col" className="p-3"></th>
+                </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {visibleOrders.map((o) => {
                   const style = STATUS_STYLES[o.status] ?? STATUS_STYLES.pending;
+                  const numberId = `admin-order-${o.id}`;
                   return (
-                    <tr key={o.id} className="border-b border-border/50 last:border-0">
-                      <td className="p-3 font-mono text-xs">{o.order_number}</td>
-                      <td className="p-3 capitalize">{o.game}</td>
-                      <td className="p-3"><div className="font-semibold">{o.from_rank}</div><div className="text-xs text-muted-foreground">→ {o.to_rank}</div></td>
-                      <td className="min-w-40 max-w-64 break-words p-3 text-sm text-muted-foreground">{o.contact_email}</td>
-                      <td className="p-3 text-right font-bold text-success">{formatEUR(Number(o.total_price))}</td>
-                      <td className="p-3">
+                    <tr key={o.id} role="row" className="border-b border-border/50 last:border-0">
+                      <th role="rowheader" scope="row" id={numberId} className="order-number whitespace-nowrap p-3 text-left font-mono text-xs font-medium">{o.order_number}</th>
+                      <td role="cell" className="order-game whitespace-nowrap p-3 capitalize">{o.game}</td>
+                      <td role="cell" className="order-boost p-3">
+                        <span className="font-semibold">{o.from_rank}</span>{" "}
+                        <span className="block text-xs text-muted-foreground">→ {o.to_rank}</span>
+                      </td>
+                      <td role="cell" className="order-customer p-3 text-muted-foreground">{o.contact_email}</td>
+                      <td role="cell" className="order-total whitespace-nowrap p-3 text-right font-bold tabular-nums text-success">{formatEUR(Number(o.total_price))}</td>
+                      <td role="cell" className="order-status p-3">
                         {o.status==="pending" && o.checkout_selection!=null ?
-                          <span className="inline-flex min-h-11 w-44 items-center gap-2 rounded-md border border-border bg-secondary px-3 text-sm font-medium leading-snug text-foreground">
+                          <span className="flex min-h-11 items-center gap-2 rounded-md border border-border bg-secondary px-3 py-2 text-sm font-medium leading-snug text-foreground">
                             <Clock aria-hidden className="size-4 shrink-0 text-accent"/>{t("orderFlow.waiting")}
                           </span> :
                         <Select value={o.status} onValueChange={(v) => updateStatus(o.id, v as typeof STATUSES[number])}>
-                          <SelectTrigger aria-label={t('orderTools.status')+' · '+o.order_number} className={cn("min-h-11 w-44 border text-left", style.className)}><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={t('orderTools.status')+' · '+o.order_number} className={cn("h-auto min-h-11 gap-2 text-left hover:border-accent [&>span]:line-clamp-none [&>svg]:shrink-0", style.className)}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {STATUSES.map((s) => <SelectItem key={s} value={s}>{t("orderFlow.status."+s)}</SelectItem>)}
                           </SelectContent>
                         </Select>}
                       </td>
-                      <td className="p-3">
-                        <div className="flex justify-end gap-2">
-                          <Button asChild size="sm" variant="ghost"><Link to={`/orders/${o.id}`}>Open</Link></Button>
+                      <td role="cell" className="order-actions p-3">
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Button asChild size="sm" variant="outline" className="min-h-11"><Link aria-describedby={numberId} to={`/orders/${o.id}`}>Open <ChevronRight aria-hidden /></Link></Button>
                           {o.closed_at ? (
-                            <Button size="sm" variant="ghost" onClick={() => reopenOrder(o)}>Reopen</Button>
+                            <Button size="sm" variant="ghost" aria-describedby={numberId} onClick={() => reopenOrder(o)}>Reopen</Button>
                           ) : ["completed", "cancelled", "refunded"].includes(o.status) ? (
-                            <Button size="sm" variant="ghost" className="gap-1" onClick={() => closeOrder(o)}>
+                            <Button size="sm" variant="ghost" className="gap-1" aria-describedby={numberId} onClick={() => closeOrder(o)}>
                               <Archive className="h-3.5 w-3.5" /> Close
                             </Button>
                           ) : null}

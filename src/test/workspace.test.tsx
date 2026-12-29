@@ -7,7 +7,7 @@ import {BoosterEarnings} from "@/components/BoosterEarnings";
 import type {OrderRow} from "@/lib/orderHelpers";
 import Admin from "@/pages/Admin";
 
-const api=vi.hoisted(()=>({rpc:vi.fn(),earnings:vi.fn(),profile:vi.fn()}));
+const api=vi.hoisted(()=>({rpc:vi.fn(),earnings:vi.fn(),profile:vi.fn(),receipts:vi.fn()}));
 vi.mock("@/components/sections/Header",()=>({Header:()=>null}));
 vi.mock("@/components/AccountAdmin",()=>({AccountAdmin:()=><p>Editor</p>}));
 vi.mock("@/components/PaymentIssues",()=>({PaymentIssues:()=><p>Payment review</p>}));
@@ -19,6 +19,7 @@ vi.mock("@/integrations/supabase/client",()=>({supabase:{
     select(){return this;},order(){return this;},eq(){return this;},is(){return this;},range(){return this;},
     abortSignal(){
       if(table==="booster_earnings")return api.earnings();
+      if(table==="order_receipts")return {data:api.receipts()??[]};
       return {data:table==="booster_applications"?[{
         id:"pending",display_name:"Test booster",created_at:"2026-01-01",status:"pending",languages:[],main_games:[]
       }]:table==="booster_profiles"?[{
@@ -27,11 +28,42 @@ vi.mock("@/integrations/supabase/client",()=>({supabase:{
     },
   }),
 }}));
-function mount(child:React.ReactNode){
-  return render(<LocaleProvider><MemoryRouter initialEntries={["/admin#boosters"]}>{child}</MemoryRouter></LocaleProvider>);
+function mount(child:React.ReactNode,route="/admin#boosters"){
+  return render(<LocaleProvider><MemoryRouter initialEntries={[route]}>{child}</MemoryRouter></LocaleProvider>);
 }
 beforeEach(()=>{localStorage.clear();api.rpc.mockResolvedValue({error:null});});
 afterEach(()=>{cleanup();vi.clearAllMocks();vi.restoreAllMocks();});
+
+it("keeps a single accessible row with the right controls for each filtered admin order",async()=>{
+  const order={game:"valorant",from_rank:"Diamond II",to_rank:"Diamond III",total_price:27,
+    contact_email:"player.with.a.long.email.address.for.mobile@example.com"};
+  api.receipts.mockReturnValueOnce([
+    {...order,id:"one",order_number:"CV-12345678",status:"pending",checkout_selection:{}},
+    {...order,id:"two",order_number:"CV-22222222",status:"in_progress"},
+    {...order,id:"three",order_number:"CV-33333333",status:"cancelled"},
+    {...order,id:"four",order_number:"CV-44444444",status:"completed",closed_at:"2026-01-01"},
+  ]);
+  mount(<Admin/>,"/admin#orders");
+  const table=within(await screen.findByRole("table",{name:"All orders"}));
+  const row=(number:string)=>within(table.getByRole("row",{name:new RegExp(number)}));
+  const pending=row("CV-12345678");
+  expect(pending.getByText("Waiting for payment confirmation")).toBeVisible();
+  expect(pending.queryByRole("combobox")).toBeNull();
+  const active=row("CV-22222222");
+  expect(active.getByRole("rowheader")).toHaveTextContent("CV-22222222");
+  expect(active.getByRole("cell",{name:order.contact_email})).toBeVisible();
+  expect(active.getByRole("cell",{name:/Diamond II → Diamond III/})).toBeVisible();
+  expect(active.getByRole("link",{name:"Open",description:"CV-22222222"})).toHaveAttribute("href","/orders/two");
+  expect(active.getByRole("combobox",{name:/Order status.*CV-22222222/})).toBeEnabled();
+  expect(active.queryByRole("button",{name:"Close"})).toBeNull();
+  expect(row("CV-33333333").getByRole("button",{name:"Close"})).toBeEnabled();
+  fireEvent.change(screen.getByRole("searchbox"),{target:{value:"CV-2222"}});
+  expect(table.getAllByRole("rowheader")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button",{name:"Clear filters"}));
+  expect(table.getAllByRole("rowheader")).toHaveLength(3);
+  fireEvent.click(screen.getByRole("button",{name:/Show closed orders/}));
+  expect(row("CV-44444444").getByRole("button",{name:"Reopen"})).toBeEnabled();
+});
 
 it("requires a region before approving and sends just the selected regions",async()=>{
   mount(<Admin/>);
